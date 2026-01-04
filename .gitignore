@@ -1,0 +1,15 @@
+# Maven
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+.factorypath
+
+# Cấu hình máy cá nhân (có thể chứa mật khẩu)
+*.local.properties
+.env

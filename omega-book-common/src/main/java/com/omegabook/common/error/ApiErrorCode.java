@@ -1,0 +1,46 @@
+package com.omegabook.common.error;
+
+/**
+ * Mã lỗi nghiệp vụ trả về trong trường {@code code} của ProblemDetail
+ * (RFC 9457). Client dựa vào mã này để xử lý, còn {@code detail} là thông báo
+ * tiếng Việt để hiển thị.
+ */
+public enum ApiErrorCode {
+	// Chung
+	VALIDATION_FAILED("Dữ liệu gửi lên không hợp lệ"),
+	MALFORMED_REQUEST("Yêu cầu không đúng định dạng"),
+	NOT_FOUND("Không tìm thấy tài nguyên"),
+	INTERNAL_ERROR("Có lỗi không mong muốn ở máy chủ, vui lòng thử lại"),
+	CONCURRENT_UPDATE("Dữ liệu vừa bị thay đổi bởi thao tác khác, vui lòng thử lại"),
+
+	// Xác thực & phân quyền
+	UNAUTHENTICATED("Phiên đăng nhập không hợp lệ hoặc đã hết hạn, vui lòng đăng nhập lại"),
+	ACCESS_DENIED("Bạn không có quyền thực hiện chức năng này"),
+	INVALID_CREDENTIALS("Mã nhân viên hoặc mật khẩu không chính xác"),
+	ACCOUNT_DISABLED("Tài khoản đã bị vô hiệu hóa do nhân viên đã thôi việc"),
+	ALREADY_LOGGED_IN("Tài khoản đang đăng nhập ở thiết bị khác"),
+	WEAK_PASSWORD("Mật khẩu phải có ít nhất 8 kí tự, bao gồm chữ hoa, chữ thường và số"),
+	PASSWORD_UNCHANGED("Mật khẩu mới phải khác mật khẩu hiện tại"),
+
+	// Danh mục
+	PRODUCT_NOT_FOUND("Không tìm thấy sản phẩm"),
+	CUSTOMER_NOT_FOUND("Không tìm thấy khách hàng"),
+	PROMOTION_NOT_APPLICABLE("Khuyến mãi không thể áp dụng cho hóa đơn này"),
+
+	// Bán hàng
+	EMPTY_CART("Bạn chưa thêm sản phẩm vào danh sách"),
+	INSUFFICIENT_STOCK("Số lượng sản phẩm trong kho không đủ"),
+	INSUFFICIENT_PAYMENT("Tiền khách đưa ít hơn số tiền cần thanh toán"),
+	DRAFT_NOT_FOUND("Không tìm thấy đơn lưu tạm (có thể đã được xử lí)"),
+	DRAFT_LIMIT_REACHED("Bạn đã lưu tối đa số đơn tạm cho phép, vui lòng xử lí các đơn lưu tạm trước đó");
+
+	private final String defaultMessage;
+
+	ApiErrorCode(String defaultMessage) {
+		this.defaultMessage = defaultMessage;
+	}
+
+	public String defaultMessage() {
+		return defaultMessage;
+	}
+}
