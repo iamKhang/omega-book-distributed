@@ -26,6 +26,7 @@
 
 	<modules>
 		<module>omega-book-common</module>
+		<module>omega-book-server</module>
 	</modules>
 
 	<properties>
