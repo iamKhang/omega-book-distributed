@@ -1,0 +1,12 @@
+package com.omegabook.common.dto.auth;
+
+import java.time.Instant;
+
+/**
+ * @param accessToken JWT gửi kèm mọi request sau đó qua header {@code Authorization: Bearer ...}
+ * @param expiresAt   thời điểm token hết hạn
+ * @param shiftId     mã ca làm việc vừa được mở
+ * @param employee    thông tin nhân viên đăng nhập
+ */
+public record LoginResponse(String accessToken, Instant expiresAt, String shiftId, EmployeeDto employee) {
+}
