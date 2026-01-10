@@ -240,21 +240,21 @@ INSERT [dbo].[Customer] ([customerID], [name], [dateOfBirth], [gender], [phoneNu
 GO
 INSERT [dbo].[Customer] ([customerID], [name], [dateOfBirth], [gender], [phoneNumber], [score], [address]) VALUES (N'KH201810067', N'Trần Thị Mai', CAST(N'2018-05-10' AS Date), 1, N'0771776828', 36000, N'Số 47, Đường Trần Quang Diệu, Phường 6, Quận 3, TP.Hồ Chí Minh')
 GO
-INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [acountingVoucherID]) VALUES (N'HD010320240000', N'NV120032023002', N'KH000000000', 1, CAST(N'2024-03-01 18:39:25.227' AS DateTime), 0, 192500, 192500, 193000, NULL, NULL)
+INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [accountingVoucherID]) VALUES (N'HD010320240000', N'NV120032023002', N'KH000000000', 1, CAST(N'2024-03-01 18:39:25.227' AS DateTime), 0, 192500, 192500, 193000, NULL, NULL)
 GO
-INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [acountingVoucherID]) VALUES (N'HD051020230000', N'NV120032023003', N'KH199200084', 1, CAST(N'2023-10-05 00:00:00.000' AS DateTime), 0, 42034, 42034, 45000, NULL, NULL)
+INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [accountingVoucherID]) VALUES (N'HD051020230000', N'NV120032023003', N'KH199200084', 1, CAST(N'2023-10-05 00:00:00.000' AS DateTime), 0, 42034, 42034, 45000, NULL, NULL)
 GO
-INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [acountingVoucherID]) VALUES (N'HD051220230000', N'NV120032023002', N'KH199200084', 1, CAST(N'2023-12-05 12:56:10.720' AS DateTime), 0, 98884.8, 98884.8, 100000, NULL, NULL)
+INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [accountingVoucherID]) VALUES (N'HD051220230000', N'NV120032023002', N'KH199200084', 1, CAST(N'2023-12-05 12:56:10.720' AS DateTime), 0, 98884.8, 98884.8, 100000, NULL, NULL)
 GO
-INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [acountingVoucherID]) VALUES (N'HD051220230001', N'NV120032023002', N'KH000000000', 1, CAST(N'2023-12-05 13:12:51.913' AS DateTime), 0, 365134, 365134, 400000, NULL, NULL)
+INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [accountingVoucherID]) VALUES (N'HD051220230001', N'NV120032023002', N'KH000000000', 1, CAST(N'2023-12-05 13:12:51.913' AS DateTime), 0, 365134, 365134, 400000, NULL, NULL)
 GO
-INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [acountingVoucherID]) VALUES (N'HD051220230002', N'NV120032023002', N'KH000000000', 1, CAST(N'2023-12-05 15:29:28.267' AS DateTime), 0, 671832, 671832, 675000, NULL, NULL)
+INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [accountingVoucherID]) VALUES (N'HD051220230002', N'NV120032023002', N'KH000000000', 1, CAST(N'2023-12-05 15:29:28.267' AS DateTime), 0, 671832, 671832, 675000, NULL, NULL)
 GO
-INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [acountingVoucherID]) VALUES (N'HD051220230003', N'NV120032023002', N'KH000000000', 1, CAST(N'2023-12-05 17:30:35.070' AS DateTime), 0, 157080, 157080, 160000, NULL, NULL)
+INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [accountingVoucherID]) VALUES (N'HD051220230003', N'NV120032023002', N'KH000000000', 1, CAST(N'2023-12-05 17:30:35.070' AS DateTime), 0, 157080, 157080, 160000, NULL, NULL)
 GO
-INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [acountingVoucherID]) VALUES (N'HD251120230001', N'NV120032023002', N'KH000000000', 1, CAST(N'2023-11-25 15:32:32.670' AS DateTime), 0, 437668, 437668, 450000, NULL, NULL)
+INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [accountingVoucherID]) VALUES (N'HD251120230001', N'NV120032023002', N'KH000000000', 1, CAST(N'2023-11-25 15:32:32.670' AS DateTime), 0, 437668, 437668, 450000, NULL, NULL)
 GO
-INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [acountingVoucherID]) VALUES (N'HD301120230000', N'NV120032023002', N'KH000000000', 1, CAST(N'2023-11-30 20:52:42.650' AS DateTime), 0, 181440, 181440, 182000, NULL, NULL)
+INSERT [dbo].[Bill] ([orderID], [employeeID], [customerID], [status], [orderAt], [payment], [totalDue], [subTotal], [moneyGiven], [promotionID], [accountingVoucherID]) VALUES (N'HD301120230000', N'NV120032023002', N'KH000000000', 1, CAST(N'2023-11-30 20:52:42.650' AS DateTime), 0, 181440, 181440, 182000, NULL, NULL)
 GO
 INSERT [dbo].[Brand] ([brandID], [name], [country]) VALUES (N'TH0001', N'Hải Tiến', N'Việt Nam')
 GO
