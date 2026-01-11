@@ -1,0 +1,169 @@
+package com.omegabook.server.domain;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import com.omegabook.common.enums.PaymentMethod;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+
+/**
+ * Hóa đơn. {@code status = false} là đơn lưu tạm, {@code true} là đã thanh toán.
+ * <p>
+ * Cột {@code accountingVoucherID} (gán khi kết toán) chưa thuộc phạm vi giai đoạn 1
+ * nên không ánh xạ; hóa đơn mới để NULL như hệ thống cũ.
+ */
+@Entity
+@Table(name = "Bill")
+public class Bill {
+
+	@Id
+	@Column(name = "orderID")
+	private String orderId;
+
+	@Column(name = "orderAt")
+	private LocalDateTime orderAt;
+
+	@Column(name = "status", nullable = false)
+	private boolean paid;
+
+	@Column(name = "subTotal", nullable = false)
+	private double subTotal;
+
+	@Column(name = "totalDue", nullable = false)
+	private double totalDue;
+
+	/** true = ATM, false = tiền mặt. */
+	@Column(name = "payment", nullable = false)
+	private boolean atmPayment;
+
+	@Column(name = "moneyGiven", nullable = false)
+	private double moneyGiven;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "promotionID")
+	private Promotion promotion;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "employeeID")
+	private Employee employee;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "customerID")
+	private Customer customer;
+
+	@OneToMany(mappedBy = "bill", cascade = CascadeType.ALL, orphanRemoval = true)
+	@OrderBy("id.productId")
+	private List<OrderDetail> details = new ArrayList<>();
+
+	protected Bill() {
+	}
+
+	public static Bill paid(String orderId, LocalDateTime orderAt, Employee employee, Customer customer,
+			Promotion promotion, double subTotal, double totalDue, PaymentMethod paymentMethod, double moneyGiven) {
+		Bill bill = new Bill();
+		bill.orderId = orderId;
+		bill.orderAt = orderAt;
+		bill.paid = true;
+		bill.employee = employee;
+		bill.customer = customer;
+		bill.promotion = promotion;
+		bill.subTotal = subTotal;
+		bill.totalDue = totalDue;
+		bill.atmPayment = paymentMethod == PaymentMethod.ATM;
+		bill.moneyGiven = moneyGiven;
+		return bill;
+	}
+
+	public static Bill draft(String orderId, LocalDateTime createdAt, Employee employee, Customer customer) {
+		Bill bill = new Bill();
+		bill.orderId = orderId;
+		bill.orderAt = createdAt;
+		bill.paid = false;
+		bill.employee = employee;
+		bill.customer = customer;
+		return bill;
+	}
+
+	public void addDetail(Product product, int quantity, double unitPrice, double vat, double discountAmount,
+			double lineTotal) {
+		details.add(new OrderDetail(this, product, quantity, unitPrice, vat, discountAmount, lineTotal));
+	}
+
+	/** Thay toàn bộ nội dung của đơn lưu tạm. */
+	public void replaceDraftContent(Customer customer, Employee employee, LocalDateTime updatedAt) {
+		this.customer = customer;
+		this.employee = employee;
+		this.orderAt = updatedAt;
+		this.details.clear();
+	}
+
+	/** Tính lại tổng tiền của đơn tạm (đơn tạm không giữ khuyến mãi). */
+	public void recalculateDraftTotals() {
+		double total = details.stream().mapToDouble(OrderDetail::getLineTotal).sum();
+		this.subTotal = total;
+		this.totalDue = total;
+		this.promotion = null;
+		this.moneyGiven = 0;
+		this.atmPayment = false;
+	}
+
+	public String getOrderId() {
+		return orderId;
+	}
+
+	public LocalDateTime getOrderAt() {
+		return orderAt;
+	}
+
+	public boolean isPaid() {
+		return paid;
+	}
+
+	public boolean isDraft() {
+		return !paid;
+	}
+
+	public double getSubTotal() {
+		return subTotal;
+	}
+
+	public double getTotalDue() {
+		return totalDue;
+	}
+
+	public PaymentMethod getPaymentMethod() {
+		return atmPayment ? PaymentMethod.ATM : PaymentMethod.CASH;
+	}
+
+	public double getMoneyGiven() {
+		return moneyGiven;
+	}
+
+	public Promotion getPromotion() {
+		return promotion;
+	}
+
+	public Employee getEmployee() {
+		return employee;
+	}
+
+	public Customer getCustomer() {
+		return customer;
+	}
+
+	public List<OrderDetail> getDetails() {
+		return Collections.unmodifiableList(details);
+	}
+}
