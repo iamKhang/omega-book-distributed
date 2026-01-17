@@ -1,0 +1,50 @@
+package com.omegabook.server.auth;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.omegabook.common.api.ApiPaths;
+import com.omegabook.common.dto.auth.ChangePasswordRequest;
+import com.omegabook.common.dto.auth.LoginRequest;
+import com.omegabook.common.dto.auth.LoginResponse;
+import com.omegabook.common.dto.auth.SessionDto;
+
+import jakarta.validation.Valid;
+
+@RestController
+public class AuthController {
+
+	private final AuthService authService;
+
+	public AuthController(AuthService authService) {
+		this.authService = authService;
+	}
+
+	@PostMapping(ApiPaths.AUTH_LOGIN)
+	public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+		return authService.login(request);
+	}
+
+	@PostMapping(ApiPaths.AUTH_LOGOUT)
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void logout(@AuthenticationPrincipal Jwt jwt) {
+		authService.logout(CurrentEmployee.from(jwt));
+	}
+
+	@GetMapping(ApiPaths.AUTH_ME)
+	public SessionDto me(@AuthenticationPrincipal Jwt jwt) {
+		return authService.session(CurrentEmployee.from(jwt));
+	}
+
+	@PostMapping(ApiPaths.AUTH_CHANGE_PASSWORD)
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+		authService.changePassword(request);
+	}
+}
