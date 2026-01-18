@@ -1,0 +1,67 @@
+-- Dữ liệu cố định cho integration test, nạp lại trước MỖI test.
+-- Ngày khuyến mãi tính tương đối theo ngày hiện tại của SQL Server (±10 ngày)
+-- để không phụ thuộc lệch múi giờ giữa JVM và container.
+
+DELETE FROM OrderDetail;
+DELETE FROM ReturnOrderDetail;
+DELETE FROM ReturnOrder;
+DELETE FROM Bill;
+DELETE FROM ProductPromotionDetail;
+DELETE FROM Promotion;
+DELETE FROM PurchaseOrderDetail;
+DELETE FROM PurchaseOrder;
+DELETE FROM Shift;
+DELETE FROM Account;
+DELETE FROM CashCountSheetDetail;
+DELETE FROM AcountingVoucher;
+DELETE FROM CashCount;
+DELETE FROM CashCountSheet;
+DELETE FROM Employee;
+DELETE FROM Store;
+DELETE FROM Customer;
+DELETE FROM Product;
+DELETE FROM Brand;
+DELETE FROM Supplier;
+
+INSERT INTO Store (storeID, name, address) VALUES
+  (N'ST001', N'OmegaBook Nguyễn Văn Bảo', N'12 Nguyễn Văn Bảo, Gò Vấp'),
+  (N'ST002', N'OmegaBook Lê Đức Thọ', N'237 Lê Đức Thọ, Gò Vấp');
+
+INSERT INTO Employee (employeeID, name, role, status, dateOfBirth, gender, phoneNumber, citizenIdentification, address, storeID) VALUES
+  (N'NV120032023002', N'Lê Hoàng Khang', N'Cửa Hàng Trưởng', 1, '2003-01-01', 1, N'0331118972', N'079203000001', N'TP HCM', N'ST001'),
+  (N'NV020032023001', N'Trần Thị Bán', N'Nhân Viên Bán Hàng', 1, '2003-02-02', 0, N'0331118973', N'079203000002', N'TP HCM', N'ST001'),
+  (N'NV020032023002', N'Nguyễn Văn Khác', N'Nhân Viên Bán Hàng', 1, '2003-03-03', 1, N'0331118974', N'079203000003', N'TP HCM', N'ST002'),
+  (N'NV120002018001', N'Phạm Đã Nghỉ', N'Nhân Viên Bán Hàng', 0, '2000-04-04', 1, N'0331118975', N'079200000004', N'TP HCM', N'ST001');
+
+-- Mật khẩu "OmegaTest2026" băm MD5 kiểu hệ thống cũ.
+INSERT INTO Account (employeeID, password) VALUES
+  (N'NV120032023002', N'24b0fce8b9e1409e947a49db8ffcdbda'),
+  (N'NV020032023001', N'24b0fce8b9e1409e947a49db8ffcdbda'),
+  (N'NV020032023002', N'24b0fce8b9e1409e947a49db8ffcdbda'),
+  (N'NV120002018001', N'24b0fce8b9e1409e947a49db8ffcdbda');
+
+INSERT INTO Customer (customerID, name, phoneNumber, score, gender, dateOfBirth, address) VALUES
+  (N'KH000000000', N'Chưa có tài khoản', N'0987654321', 0, 1, '2000-01-01', N'Không'),
+  (N'KH199200001', N'Khách Hạng Bạc', N'0901111111', 1500, 1, '1992-01-01', N'TP HCM'),
+  (N'KH199200002', N'Khách Mới', N'0902222222', 0, 0, '1992-02-02', N'TP HCM');
+
+INSERT INTO Product (productID, productType, type, name, costPrice, price, VAT, inventory) VALUES
+  (N'SP11020001', 'Book', 0, N'Sách có khuyến mãi', 65000, 100000, 10, 10),
+  (N'SP11020002', 'Book', 0, N'Sách sắp hết hàng', 32000, 50000, 10, 2),
+  (N'SP11020003', 'Book', 0, N'Sách khuyến mãi đã hết hạn', 20000, 30000, 10, 5),
+  (N'SP21010001', 'Stationary', 1, N'Bút bi', 12000, 20000, 8, 100);
+
+-- typeDiscount: 0 = PERCENT, 1 = PRICE. condition: 0 = NOTHING, 1 = SILVER, 2 = GOLD, 3 = DIAMOND.
+INSERT INTO Promotion (promotionID, promotionType, typeDiscount, discount, condition, startedDate, endedDate) VALUES
+  (N'KM-SP-10PCT', 'PromotionForProduct', 0, 10, NULL, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
+  (N'KM-SP-15K', 'PromotionForProduct', 1, 15000, NULL, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
+  (N'KM-SP-EXPIRED', 'PromotionForProduct', 0, 50, NULL, DATEADD(day, -20, CAST(SYSDATETIME() AS date)), DATEADD(day, -10, CAST(SYSDATETIME() AS date))),
+  (N'KM-HD-BAC-5PCT', 'PromotionForOrder', 0, 5, 1, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
+  (N'KM-HD-ALL-20K', 'PromotionForOrder', 1, 20000, 0, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
+  (N'KM-HD-VANG-50PCT', 'PromotionForOrder', 0, 50, 2, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
+  (N'KM-HD-FUTURE', 'PromotionForOrder', 0, 90, 0, DATEADD(day, 10, CAST(SYSDATETIME() AS date)), DATEADD(day, 20, CAST(SYSDATETIME() AS date)));
+
+INSERT INTO ProductPromotionDetail (productID, promotionID) VALUES
+  (N'SP11020001', N'KM-SP-10PCT'),
+  (N'SP11020001', N'KM-SP-15K'),
+  (N'SP11020003', N'KM-SP-EXPIRED');
