@@ -1,0 +1,20 @@
+package com.omegabook.server.sales;
+
+import java.util.List;
+
+import com.omegabook.server.domain.Customer;
+import com.omegabook.server.domain.Product;
+import com.omegabook.server.domain.Promotion;
+
+/** Giỏ hàng đã được server tính tiền (dùng nội bộ cho báo giá, thanh toán, lưu tạm). */
+record PricedCart(Customer customer, boolean defaultCustomer, List<Item> items, double subTotal,
+		PricingCalculator.Choice<Promotion> appliedPromotion, double totalDue,
+		List<PricingCalculator.Choice<Promotion>> availablePromotions) {
+
+	double orderDiscount() {
+		return appliedPromotion == null ? 0 : appliedPromotion.amount();
+	}
+
+	record Item(Product product, PricingCalculator.Line line) {
+	}
+}
