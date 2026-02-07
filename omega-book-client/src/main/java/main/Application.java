@@ -5,11 +5,8 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.io.File;
-import java.net.MalformedURLException;
-import java.rmi.Naming;
-import java.rmi.NotBoundException;
-import java.rmi.RemoteException;
-import java.util.Date;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -24,13 +21,12 @@ import com.formdev.flatlaf.extras.FlatAnimatedLafChange;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import com.formdev.flatlaf.fonts.roboto.FlatRobotoFont;
 import com.formdev.flatlaf.themes.FlatMacLightLaf;
-import com.github.kwhat.jnativehook.GlobalScreen;
-import com.github.kwhat.jnativehook.NativeHookException;
+import com.omegabook.client.config.ClientConfig;
+import com.omegabook.client.session.ClientContext;
+import com.omegabook.client.swing.Background;
+import com.omegabook.common.dto.auth.LoginResponse;
 
-import bus.ShiftsManagement_BUS;
-import entity.Account;
 import entity.Employee;
-import entity.Shift;
 import raven.toast.Notifications;
 import ui.Login_GUI;
 import ui.MainView;
@@ -43,23 +39,19 @@ import utilities.RMIService;
  */
 public class Application extends javax.swing.JFrame {
 
-	/**
-	 * 
-	 */
 	private static final long serialVersionUID = -2088519052512921965L;
+	private static final Logger LOGGER = Logger.getLogger(Application.class.getName());
+
 	public static Application app;
 	private final MainView mainForm;
+	/**
+	 * Entity nhân viên của hệ thống cũ, chỉ để các màn hình chưa chuyển sang REST
+	 * tiếp tục hoạt động. Phiên đăng nhập thật nằm ở {@link ClientContext}.
+	 */
 	public static Employee employee = null;
 	private final Login_GUI loginForm;
-	private static ShiftsManagement_BUS shift_BUS;// = new ShiftsManagement_BUSImpl();
-	private static Shift shift = null;
 
-	public Application() throws MalformedURLException, NotBoundException {
-		try {
-			shift_BUS = (ShiftsManagement_BUS) Naming.lookup(RMIService.shiftBus);
-		} catch (RemoteException e) {
-			e.printStackTrace();
-		}
+	public Application() {
 		initComponents();
 		setExtendedState(JFrame.MAXIMIZED_BOTH);
 		setLocationRelativeTo(null);
@@ -71,23 +63,17 @@ public class Application extends javax.swing.JFrame {
 		setContentPane(loginForm);
 		Notifications.getInstance().setJFrame(this);
 
-		// Handle on close
+		// Server báo phiên không còn hiệu lực (hết hạn hoặc bị đăng nhập ở máy khác)
+		ClientContext.api().client()
+				.setSessionExpiredListener(() -> SwingUtilities.invokeLater(Application::onSessionExpired));
+
 		this.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 		this.addWindowListener(new java.awt.event.WindowAdapter() {
 			@Override
 			public void windowClosing(java.awt.event.WindowEvent windowEvent) {
 				if (JOptionPane.showConfirmDialog(null, "Bạn có thật sự muốn tắt OmegaBook?", "Đóng ứng dụng?",
-						JOptionPane.YES_NO_OPTION, JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-					if (employee != null) {
-						try {
-							// Đóng kết nối
-							shift.setEndedAt(new Date());
-							shift_BUS.updateShift(shift);
-						} catch (Exception ex) {
-							Logger.getLogger(Application.class.getName()).log(Level.SEVERE, null, ex);
-						}
-					}
-					System.exit(0);
+						JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+					close();
 				}
 			}
 		});
@@ -98,7 +84,7 @@ public class Application extends javax.swing.JFrame {
 		app.mainForm.showForm(component);
 	}
 
-	public static void refreshMainView() throws RemoteException {
+	public static void refreshMainView() {
 		app.mainForm.refreshSalesForm();
 	}
 
@@ -106,16 +92,18 @@ public class Application extends javax.swing.JFrame {
 		app.mainForm.setSelectedMenu(index, subIndex);
 	}
 
-	public static void login(Employee employee) throws Exception {
-		//      Update UI
-		Account acc_current = shift_BUS.findAccount(employee);
-		if (isLogining(acc_current) == true) {
-			Notifications.getInstance().show(Notifications.Type.ERROR, "Tài khoản đang đăng nhập ở thiết bị khác!");
-			return;
-		}
-		shift = new Shift(shift_BUS.renderID(), new Date(), acc_current);
-		shift.setEndedAt(null);
-		shift_BUS.createShifts(shift);
+	/**
+	 * Vào màn hình chính sau khi server đã xác thực và mở ca làm việc.
+	 *
+	 * @param session        kết quả đăng nhập từ server
+	 * @param legacyEmployee entity nhân viên cho các màn hình cũ (RMI)
+	 */
+	public static void login(LoginResponse session, Employee legacyEmployee) {
+		// Cập nhật trạng thái trước để menu phân quyền đúng ngay khi hiển thị
+		ClientContext.startSession(session);
+		Application.employee = legacyEmployee;
+		MainView.rerenderMenuByEmployee();
+
 		FlatAnimatedLafChange.showSnapshot();
 		app.setContentPane(app.mainForm);
 		app.mainForm.applyComponentOrientation(app.getComponentOrientation());
@@ -123,41 +111,57 @@ public class Application extends javax.swing.JFrame {
 		setSelectedMenu(0, 0);
 		SwingUtilities.updateComponentTreeUI(app.mainForm);
 		FlatAnimatedLafChange.hideSnapshotWithAnimation();
-		//      Update state
-		Application.employee = employee;
-		MainView.rerenderMenuByEmployee();
 		Notifications.getInstance().show(Notifications.Type.SUCCESS, "Đăng nhập vào hệ thống thành công");
 	}
-	public static boolean isLogining(Account acc) throws RemoteException {
-		Shift current_shift = null;
-		try {
-			current_shift = shift_BUS.getAccount(acc.getEmployee().getEmployeeID());
-		} catch (Exception e) {
-			current_shift = null;
-			return false;
-		}
-		if (current_shift.getEndedAt() == null) {
-			return true;
-		}
-		return false;
+
+	/** Đăng xuất: đóng ca trên server rồi quay về màn hình đăng nhập. */
+	public static void logout() {
+		// Lấy token trước khi chuyển màn hình (showLoginForm xóa token khỏi client)
+		String token = ClientContext.api().client().accessToken();
+		showLoginForm();
+		Background.run(() -> {
+			ClientContext.api().logout(token);
+			return null;
+		}, ignored -> Notifications.getInstance().show(Notifications.Type.INFO, "Đăng xuất khỏi hệ thống thành công"),
+				error -> {
+					LOGGER.log(Level.WARNING, "Không đóng được ca làm việc trên server", error);
+					Notifications.getInstance().show(Notifications.Type.WARNING,
+							"Đã đăng xuất, nhưng không báo được cho máy chủ: " + error.getMessage());
+				});
 	}
-	public static void logout() throws Exception {
-		//      Update UI
+
+	private static void onSessionExpired() {
+		if (!ClientContext.isLoggedIn()) {
+			return;
+		}
+		showLoginForm();
+		JOptionPane.showMessageDialog(app,
+				"Phiên đăng nhập đã kết thúc (hết hạn hoặc tài khoản vừa đăng nhập ở máy khác).\nVui lòng đăng nhập lại.",
+				"Hết phiên đăng nhập", JOptionPane.WARNING_MESSAGE);
+	}
+
+	private static void showLoginForm() {
+		ClientContext.endSession();
+		Application.employee = null;
+		app.mainForm.resetSalesForm();
+
 		FlatAnimatedLafChange.showSnapshot();
 		app.setContentPane(app.loginForm);
 		app.loginForm.applyComponentOrientation(app.getComponentOrientation());
+		app.loginForm.reset();
 		SwingUtilities.updateComponentTreeUI(app.loginForm);
 		FlatAnimatedLafChange.hideSnapshotWithAnimation();
-
-		//      Update state
-		Application.employee = null;
-		shift.setEndedAt(new Date());
-		shift_BUS.updateShift(shift);
-		Notifications.getInstance().show(Notifications.Type.INFO, "Đăng xuất khỏi hệ thống thành công");
 	}
-	
 
+	/** Thoát ứng dụng; nếu đang đăng nhập thì cố gắng đóng ca trên server (tối đa 3 giây). */
 	public static void close() {
+		if (ClientContext.isLoggedIn()) {
+			try {
+				CompletableFuture.runAsync(() -> ClientContext.api().logout()).get(3, TimeUnit.SECONDS);
+			} catch (Exception ex) {
+				LOGGER.log(Level.WARNING, "Không đóng được ca làm việc khi thoát", ex);
+			}
+		}
 		System.exit(0);
 	}
 
@@ -189,47 +193,26 @@ public class Application extends javax.swing.JFrame {
 
 	}// GEN-LAST:event_formKeyTyped
 
-	public static void main(String args[]) throws MalformedURLException, NotBoundException {
-		//		SET PORT & URL SERVICE
-		//RMIService.setPU(7878, "rmi://192.168.0.160:");
-		RMIService.setPU(7878, "rmi://localhost:");
+	public static void main(String args[]) {
+		ClientConfig config = ClientConfig.load();
+		ClientContext.init(config);
+		// Các màn hình chưa chuyển sang REST vẫn gọi RMI server cũ
+		RMIService.setPU(config.rmiPort(), config.rmiUrl());
+		LOGGER.info(() -> "REST server: " + config.serverUrl() + " | RMI server: " + config.rmiUrl() + config.rmiPort());
 
 		FlatRobotoFont.install();
 		FlatLaf.registerCustomDefaultsSource("theme");
 		UIManager.put("defaultFont", new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 15));
 		FlatMacLightLaf.setup();
 
-		//        Contact native 
-		try {
-			GlobalScreen.registerNativeHook();
-		} catch (NativeHookException ex) {
-			System.err.println("There was a problem registering the native hook.");
-			System.err.println(ex.getMessage());
-
-			System.exit(1);
-		}
-
-		//        Fake loading
-		new Welcome_GUI().setVisible(true);
-		//        Connect db
-		//        try {
-		//            ConnectDB.connect();
-		//        } catch (SQLException e) {
-		//            e.printStackTrace();
-		//            JOptionPane.showMessageDialog(null, "Không thể kết nối đến database!", "Không thể khởi động ứng dụng", JOptionPane.DEFAULT_OPTION);
-		//            System.exit(0);
-		//        }
-
-		app = new Application();
-		//        Delay render
-		Timer timer = new Timer(2500, (ActionEvent evt) -> {
-			java.awt.EventQueue.invokeLater(() -> {
-				app.setVisible(true);
-			});
+		java.awt.EventQueue.invokeLater(() -> {
+			// Màn hình chào trong lúc khởi tạo giao diện
+			new Welcome_GUI().setVisible(true);
+			app = new Application();
+			Timer timer = new Timer(2500, (ActionEvent evt) -> app.setVisible(true));
+			timer.setRepeats(false);
+			timer.start();
 		});
-		timer.setRepeats(false);
-		timer.start();
-
 	}
 
 	// Variables declaration - do not modify//GEN-BEGIN:variables

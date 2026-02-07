@@ -10,8 +10,6 @@ import java.awt.LayoutManager;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.rmi.RemoteException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import javax.swing.JButton;
 import javax.swing.JLayeredPane;
@@ -37,7 +35,8 @@ public class MainView extends JLayeredPane {
 	 * 
 	 */
 	private static final long serialVersionUID = 1957023053261238771L;
-	private Sales_GUI salesForm = new Sales_GUI();
+	/** Tạo khi mở màn hình Bán hàng lần đầu sau khi đăng nhập, bỏ đi khi đăng xuất. */
+	private Sales_GUI salesForm;
 
 	public MainView() {
 		init();
@@ -67,9 +66,23 @@ public class MainView extends JLayeredPane {
 		initMenuArrowIcon();
 	}
 
-	public void refreshSalesForm() throws RemoteException {
+	public void refreshSalesForm() {
 		salesForm = new Sales_GUI();
 		Application.showForm(salesForm);
+	}
+
+	private Sales_GUI salesForm() {
+		if (salesForm == null) {
+			salesForm = new Sales_GUI();
+		}
+		return salesForm;
+	}
+
+	/** Bỏ màn hình Bán hàng của phiên trước (giỏ hàng, khách hàng...) khi đăng xuất. */
+	public void resetSalesForm() {
+		salesForm = null;
+		pnl_body.removeAll();
+		pnl_body.repaint();
 	}
 	
 	private void initMenuArrowIcon() {
@@ -88,7 +101,7 @@ public class MainView extends JLayeredPane {
 		menu.addMenuEvent((int index, int subIndex, MenuAction action) -> {
 			switch (index) {
 			case 0:
-				Application.showForm(salesForm);
+				Application.showForm(salesForm());
 				break;
 			case 1:
 				switch (subIndex) {
@@ -240,11 +253,7 @@ public class MainView extends JLayeredPane {
 			case 10:
 				if (JOptionPane.showConfirmDialog(this, "Bạn có thật sự muốn đăng xuất", "Xác nhận hành động",
 						JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-					try {
-						Application.logout();
-					} catch (Exception ex) {
-						Logger.getLogger(MainView.class.getName()).log(Level.SEVERE, null, ex);
-					}
+					Application.logout();
 				}
 
 				break;

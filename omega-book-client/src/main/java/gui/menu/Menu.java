@@ -19,7 +19,10 @@ import com.formdev.flatlaf.extras.FlatSVGIcon;
 import com.formdev.flatlaf.ui.FlatUIUtils;
 import com.formdev.flatlaf.util.UIScale;
 
-import main.Application;
+import com.omegabook.client.session.ClientContext;
+import com.omegabook.common.dto.auth.EmployeeDto;
+
+import raven.toast.Notifications;
 
 /**
  *
@@ -82,17 +85,16 @@ public class Menu extends JPanel {
     }
 
     public static boolean isBan(String menuItemName) {
-//        Nếu nhân viên rỗng thì cấm tất cả
-        if (Application.employee == null) {
+//        Nếu chưa đăng nhập thì cấm tất cả
+        if (!ClientContext.isLoggedIn()) {
             return true;
         }
 
 //        Xác định xem tài khoản thuộc loại nào để ban
         int roleIndex = Menu.STORE_EMPLOYEE;
-        String roleName = Application.employee.getRole();
 
-//        Nếu cửa hàng trưởng thì cho phép tất cả
-        if (roleName.equalsIgnoreCase("Cửa hàng trưởng")) {
+//        Nếu cửa hàng trưởng thì cho phép tất cả (vai trò do server xác thực)
+        if (ClientContext.isStoreManager()) {
             return false;
         }
 
@@ -187,7 +189,8 @@ public class Menu extends JPanel {
     }
 
     private void createMenu() {
-        String title = Application.employee == null ? " Chủ tịch Cảnh " : String.format(" %s. %s ", Application.employee.getRole(), Application.employee.getName());
+        EmployeeDto employee = ClientContext.employee();
+        String title = employee == null ? " Omega Book " : String.format(" %s. %s ", employee.role().displayName(), employee.name());
         lbl_currentEmployee = createTitle(title);
         pnl_menu.add(lbl_currentEmployee);
 
@@ -233,6 +236,11 @@ public class Menu extends JPanel {
     }
 
     protected void runEvent(int index, int subIndex) {
+//        Chặn tập trung: mọi đường vào chức năng (menu đầy đủ, menu thu gọn, gọi trực tiếp) đều qua đây
+        if (isBan(menuItems[index][subIndex])) {
+            Notifications.getInstance().show(Notifications.Type.INFO, "Tài khoản của bạn không thể sử dụng chức năng này");
+            return;
+        }
         MenuAction menuAction = new MenuAction();
         for (MenuEvent event : events) {
             event.menuSelected(index, subIndex, menuAction);
