@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -14,13 +15,15 @@ import com.omegabook.common.dto.catalog.CustomerDto;
 import com.omegabook.common.dto.sales.BillDto;
 import com.omegabook.common.dto.sales.BillLineDto;
 import com.omegabook.common.enums.CustomerRank;
+import com.omegabook.common.enums.Gender;
 import com.omegabook.common.enums.PaymentMethod;
 
 class BillPdfWriterTest {
 
 	@Test
 	void writesPdfForCashBillWithDiscountedLine() throws Exception {
-		CustomerDto customer = new CustomerDto("KH1", "Trương Văn Tâm", "0565970622", 27000, CustomerRank.GOLD, false);
+		CustomerDto customer = new CustomerDto("KH1", "Trương Văn Tâm", "0565970622", 27000, CustomerRank.GOLD, false,
+				Gender.MALE, LocalDate.of(1990, 1, 1), "TP HCM");
 		BillDto bill = new BillDto("HD141220260001", LocalDateTime.of(2026, 12, 14, 15, 4), "NV1", "Lê Hoàng Khang",
 				"OmegaBook", null, customer,
 				List.of(new BillLineDto("SP1", "Sách", 2, 100_000, 10, 30_000, 170_000),
