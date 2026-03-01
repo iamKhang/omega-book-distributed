@@ -45,11 +45,22 @@ INSERT INTO Customer (customerID, name, phoneNumber, score, gender, dateOfBirth,
   (N'KH199200001', N'Khách Hạng Bạc', N'0901111111', 1500, 1, '1992-01-01', N'TP HCM'),
   (N'KH199200002', N'Khách Mới', N'0902222222', 0, 0, '1992-02-02', N'TP HCM');
 
+INSERT INTO Brand (brandID, name, country) VALUES
+  (N'TH0001', N'Thiên Long', N'Việt Nam'),
+  (N'TH0002', N'Deli', N'Trung Quốc');
+
+INSERT INTO Supplier (supplierID, name, address) VALUES
+  (N'NCC0001', N'Kim Đồng', N'55 Quang Trung, Hà Nội'),
+  (N'NCC0002', N'Nhã Nam', N'59 Đỗ Quang, Hà Nội');
+
 INSERT INTO Product (productID, productType, type, name, costPrice, price, VAT, inventory) VALUES
   (N'SP11020001', 'Book', 0, N'Sách có khuyến mãi', 65000, 100000, 10, 10),
   (N'SP11020002', 'Book', 0, N'Sách sắp hết hàng', 32000, 50000, 10, 2),
   (N'SP11020003', 'Book', 0, N'Sách khuyến mãi đã hết hạn', 20000, 30000, 10, 5),
   (N'SP21010001', 'Stationary', 1, N'Bút bi', 12000, 20000, 8, 100);
+-- Chi tiết văn phòng phẩm (stationeryType: 0 = PEN).
+UPDATE Product SET color = N'Xanh dương', weight = 10, material = N'Nhựa', origin = N'Việt Nam',
+  stationeryType = 0, brandID = N'TH0001' WHERE productID = N'SP21010001';
 
 -- typeDiscount: 0 = PERCENT, 1 = PRICE. condition: 0 = NOTHING, 1 = SILVER, 2 = GOLD, 3 = DIAMOND.
 INSERT INTO Promotion (promotionID, promotionType, typeDiscount, discount, condition, startedDate, endedDate) VALUES
