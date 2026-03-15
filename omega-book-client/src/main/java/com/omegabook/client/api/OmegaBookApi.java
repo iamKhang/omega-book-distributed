@@ -1,17 +1,24 @@
 package com.omegabook.client.api;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntFunction;
 
 import com.omegabook.common.api.ApiPaths;
 import com.omegabook.common.dto.auth.ChangePasswordRequest;
 import com.omegabook.common.dto.auth.LoginRequest;
 import com.omegabook.common.dto.auth.LoginResponse;
 import com.omegabook.common.dto.auth.SessionDto;
+import com.omegabook.common.dto.catalog.BrandDto;
+import com.omegabook.common.dto.catalog.BrandRequest;
 import com.omegabook.common.dto.catalog.CustomerDto;
+import com.omegabook.common.dto.catalog.CustomerRequest;
 import com.omegabook.common.dto.catalog.ProductDto;
+import com.omegabook.common.dto.catalog.ProductRequest;
+import com.omegabook.common.dto.catalog.SupplierDto;
+import com.omegabook.common.dto.catalog.SupplierRequest;
+import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.dto.sales.BillDto;
 import com.omegabook.common.dto.sales.CheckoutRequest;
 import com.omegabook.common.dto.sales.DraftDto;
@@ -77,10 +84,76 @@ public final class OmegaBookApi {
 				Void.class);
 	}
 
-	// ---------------------------------------------------------------- Danh mục
+	// ---------------------------------------------------------------- Sản phẩm
+
+	/** Số phần tử tối đa server trả về trong một trang. */
+	public static final int MAX_PAGE_SIZE = 200;
 
 	public ProductDto product(String productId) {
 		return client.get(ApiPaths.PRODUCTS + "/" + encode(productId), ProductDto.class);
+	}
+
+	/** @param page số trang, bắt đầu từ 0 */
+	public PageResponse<ProductDto> searchProducts(ProductQuery query, int page, int size) {
+		return client.get(query.appendTo(ApiPaths.PRODUCTS, page, size), new TypeReference<PageResponse<ProductDto>>() {
+		});
+	}
+
+	/** Mọi sản phẩm khớp bộ lọc (tải lần lượt từng trang), dùng cho xuất Excel. */
+	public List<ProductDto> allProducts(ProductQuery query) {
+		return collectPages(page -> searchProducts(query, page, MAX_PAGE_SIZE));
+	}
+
+	public ProductDto createProduct(ProductRequest request) {
+		return client.post(ApiPaths.PRODUCTS, request, ProductDto.class);
+	}
+
+	public ProductDto updateProduct(String productId, ProductRequest request) {
+		return client.put(ApiPaths.PRODUCTS + "/" + encode(productId), request, ProductDto.class);
+	}
+
+	/** Ảnh của sản phẩm (JPEG, PNG hoặc GIF), {@code null} nếu sản phẩm chưa có ảnh. */
+	public byte[] productImage(String productId) {
+		try {
+			return client.getBytes(ApiPaths.PRODUCTS + "/" + encode(productId) + ApiPaths.IMAGE);
+		} catch (ApiException e) {
+			if (e.is(ApiErrorCode.PRODUCT_IMAGE_NOT_FOUND)) {
+				return null;
+			}
+			throw e;
+		}
+	}
+
+	/** Lưu ảnh sản phẩm. Server tự nhận dạng định dạng từ nội dung file. */
+	public void saveProductImage(String productId, byte[] image) {
+		client.putBytes(ApiPaths.PRODUCTS + "/" + encode(productId) + ApiPaths.IMAGE, image,
+				"application/octet-stream");
+	}
+
+	// ---------------------------------------------------------------- Khách hàng
+
+	public CustomerDto customer(String customerId) {
+		return client.get(ApiPaths.CUSTOMERS + "/" + encode(customerId), CustomerDto.class);
+	}
+
+	/** @param page số trang, bắt đầu từ 0 */
+	public PageResponse<CustomerDto> searchCustomers(CustomerQuery query, int page, int size) {
+		return client.get(query.appendTo(ApiPaths.CUSTOMERS, page, size),
+				new TypeReference<PageResponse<CustomerDto>>() {
+				});
+	}
+
+	/** Mọi khách hàng khớp bộ lọc (tải lần lượt từng trang). */
+	public List<CustomerDto> allCustomers(CustomerQuery query) {
+		return collectPages(page -> searchCustomers(query, page, MAX_PAGE_SIZE));
+	}
+
+	public CustomerDto createCustomer(CustomerRequest request) {
+		return client.post(ApiPaths.CUSTOMERS, request, CustomerDto.class);
+	}
+
+	public CustomerDto updateCustomer(String customerId, CustomerRequest request) {
+		return client.put(ApiPaths.CUSTOMERS + "/" + encode(customerId), request, CustomerDto.class);
 	}
 
 	/** Tìm khách hàng theo số điện thoại, trả về {@code null} nếu không có. */
@@ -97,6 +170,40 @@ public final class OmegaBookApi {
 
 	public CustomerDto defaultCustomer() {
 		return client.get(ApiPaths.CUSTOMERS_DEFAULT, CustomerDto.class);
+	}
+
+	// ---------------------------------------------------------------- Thương hiệu, nhà cung cấp
+
+	/** @param search mã bắt đầu bằng, hoặc tên/quốc gia chứa chuỗi này; rỗng để lấy tất cả */
+	public List<BrandDto> brands(String search) {
+		return client.get(new QueryString().add("search", search).appendTo(ApiPaths.BRANDS),
+				new TypeReference<List<BrandDto>>() {
+				});
+	}
+
+	public BrandDto createBrand(BrandRequest request) {
+		return client.post(ApiPaths.BRANDS, request, BrandDto.class);
+	}
+
+	public BrandDto updateBrand(String brandId, BrandRequest request) {
+		return client.put(ApiPaths.BRANDS + "/" + encode(brandId), request, BrandDto.class);
+	}
+
+	/** @param search mã bắt đầu bằng, hoặc tên/địa chỉ chứa chuỗi này; rỗng để lấy tất cả */
+	public List<SupplierDto> suppliers(String search) {
+		return client.get(new QueryString().add("search", search).appendTo(ApiPaths.SUPPLIERS),
+				new TypeReference<List<SupplierDto>>() {
+				});
+	}
+
+	/** Chỉ cửa hàng trưởng. */
+	public SupplierDto createSupplier(SupplierRequest request) {
+		return client.post(ApiPaths.SUPPLIERS, request, SupplierDto.class);
+	}
+
+	/** Chỉ cửa hàng trưởng. */
+	public SupplierDto updateSupplier(String supplierId, SupplierRequest request) {
+		return client.put(ApiPaths.SUPPLIERS + "/" + encode(supplierId), request, SupplierDto.class);
 	}
 
 	// ---------------------------------------------------------------- Bán hàng
@@ -138,6 +245,19 @@ public final class OmegaBookApi {
 	}
 
 	private static String encode(String value) {
-		return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
+		return QueryString.encode(value);
+	}
+
+	/** Gom mọi trang; dừng ở trang cuối mà server báo, tối đa 1000 trang để không lặp vô hạn. */
+	static <T> List<T> collectPages(IntFunction<PageResponse<T>> loader) {
+		List<T> all = new ArrayList<>();
+		for (int page = 0; page < 1000; page++) {
+			PageResponse<T> result = loader.apply(page);
+			all.addAll(result.content());
+			if (!result.hasNext() || result.content().isEmpty()) {
+				break;
+			}
+		}
+		return all;
 	}
 }
