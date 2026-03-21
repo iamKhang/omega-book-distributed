@@ -1,0 +1,110 @@
+package com.omegabook.server.support;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import com.omegabook.common.dto.auth.LoginRequest;
+import com.omegabook.common.dto.auth.LoginResponse;
+
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Nền cho integration test: Spring context đầy đủ + SQL Server trong Docker.
+ * Bỏ qua (không báo lỗi) khi máy không có Docker.
+ * <p>
+ * {@code ddl-auto=validate}: Hibernate đối chiếu entity với schema do Flyway tạo,
+ * nên sai lệch ánh xạ sẽ làm test thất bại ngay.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfig.class)
+@Testcontainers(disabledWithoutDocker = true)
+@Sql(scripts = "/db/test-data.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
+@TestPropertySource(properties = { "spring.jpa.hibernate.ddl-auto=validate",
+		"omega.security.jwt.secret=integration-test-secret-0123456789abcdef",
+		"omega.sales.draft-cleanup.enabled=false" })
+public abstract class IntegrationTest {
+
+	public static final String PASSWORD = "OmegaTest2026";
+	public static final String MANAGER = "NV120032023002";
+	public static final String STAFF = "NV020032023001";
+	public static final String OTHER_STORE_STAFF = "NV020032023002";
+	public static final String INACTIVE = "NV120002018001";
+
+	public static final String DEFAULT_CUSTOMER = "KH000000000";
+	public static final String SILVER_CUSTOMER = "KH199200001";
+
+	@Autowired
+	protected MockMvc mvc;
+
+	@Autowired
+	protected JsonMapper json;
+
+	@Autowired
+	protected JdbcTemplate jdbc;
+
+	protected String login(String employeeId) throws Exception {
+		MvcResult result = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+				.content(json.writeValueAsString(new LoginRequest(employeeId, PASSWORD, true)))).andReturn();
+		if (result.getResponse().getStatus() != 200) {
+			throw new IllegalStateException("Đăng nhập thất bại: " + result.getResponse().getContentAsString());
+		}
+		return read(result, LoginResponse.class).accessToken();
+	}
+
+	protected ResultActions postJson(String token, String path, Object body) throws Exception {
+		return mvc.perform(withToken(post(path), token).contentType(MediaType.APPLICATION_JSON)
+				.content(json.writeValueAsString(body)));
+	}
+
+	protected ResultActions putJson(String token, String path, Object body) throws Exception {
+		return mvc.perform(withToken(put(path), token).contentType(MediaType.APPLICATION_JSON)
+				.content(json.writeValueAsString(body)));
+	}
+
+	protected ResultActions getWith(String token, String path) throws Exception {
+		return mvc.perform(withToken(get(path), token));
+	}
+
+	protected ResultActions deleteWith(String token, String path) throws Exception {
+		return mvc.perform(withToken(delete(path), token));
+	}
+
+	protected <T> T read(MvcResult result, Class<T> type) throws Exception {
+		return json.readValue(result.getResponse().getContentAsByteArray(), type);
+	}
+
+	protected Map<String, Object> row(String sql, Object... args) {
+		return jdbc.queryForMap(sql, args);
+	}
+
+	protected int inventoryOf(String productId) {
+		return jdbc.queryForObject("select inventory from Product where productID = ?", Integer.class, productId);
+	}
+
+	protected int scoreOf(String customerId) {
+		return jdbc.queryForObject("select score from Customer where customerID = ?", Integer.class, customerId);
+	}
+
+	private static MockHttpServletRequestBuilder withToken(MockHttpServletRequestBuilder builder, String token) {
+		return token == null ? builder : builder.header("Authorization", "Bearer " + token);
+	}
+}
