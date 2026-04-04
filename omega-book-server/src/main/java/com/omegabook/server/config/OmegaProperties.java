@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /** Cấu hình nghiệp vụ, đọc từ nhóm {@code omega.*} trong application.yml. */
 @ConfigurationProperties("omega")
 public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone, @DefaultValue Security security,
-		@DefaultValue Sales sales) {
+		@DefaultValue Sales sales, @DefaultValue Returns returns) {
 
 	public record Security(@DefaultValue Jwt jwt) {
 	}
@@ -23,6 +23,13 @@ public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone,
 
 	public record Sales(@DefaultValue("KH000000000") String defaultCustomerId,
 			@DefaultValue("5") int maxDraftsPerEmployee, @DefaultValue DraftCleanup draftCleanup) {
+	}
+
+	/**
+	 * @param windowDays số ngày (tính từ ngày mua) khách còn được đổi trả
+	 * @param refundDays số ngày kế toán phải chuyển khoản hoàn tiền, tính từ lúc đơn được xác nhận
+	 */
+	public record Returns(@DefaultValue("7") int windowDays, @DefaultValue("7") int refundDays) {
 	}
 
 	public record DraftCleanup(@DefaultValue("true") boolean enabled, @DefaultValue("24h") Duration maxAge,

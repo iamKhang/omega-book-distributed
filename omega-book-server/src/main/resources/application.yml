@@ -71,6 +71,11 @@ omega:
       enabled: true
       max-age: 24h
       cron: "0 0 * * * *"
+  returns:
+    # Khách được đổi trả trong 7 ngày kể từ ngày mua (tính cả ngày thứ 7).
+    window-days: 7
+    # Kế toán phải chuyển khoản hoàn tiền trong 7 ngày kể từ lúc đơn đổi trả được xác nhận.
+    refund-days: 7
 
 logging:
   level:

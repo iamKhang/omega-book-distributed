@@ -19,6 +19,11 @@ public interface CustomerRepository extends JpaRepository<Customer, String>, Jpa
 	@Query("update Customer c set c.score = c.score + :points where c.customerId = :customerId")
 	int addPoints(String customerId, int points);
 
+	/** Đọc điểm và khóa dòng khách hàng tới hết transaction (để trừ điểm mà không bị âm). */
+	@Query(value = "select score from Customer with (updlock, holdlock) where customerID = :customerId",
+			nativeQuery = true)
+	Integer lockScore(String customerId);
+
 	/**
 	 * Mã các khách hàng đang dùng số điện thoại này, đồng thời GIỮ KHÓA (UPDLOCK, HOLDLOCK) trên khoảng khóa
 	 * của số đó trong index IX_Customer_phoneNumber tới hết transaction. Hai máy cùng thêm một số điện thoại
