@@ -38,7 +38,16 @@ public enum ApiErrorCode {
 	INSUFFICIENT_STOCK("Số lượng sản phẩm trong kho không đủ"),
 	INSUFFICIENT_PAYMENT("Tiền khách đưa ít hơn số tiền cần thanh toán"),
 	DRAFT_NOT_FOUND("Không tìm thấy đơn lưu tạm (có thể đã được xử lí)"),
-	DRAFT_LIMIT_REACHED("Bạn đã lưu tối đa số đơn tạm cho phép, vui lòng xử lí các đơn lưu tạm trước đó");
+	DRAFT_LIMIT_REACHED("Bạn đã lưu tối đa số đơn tạm cho phép, vui lòng xử lí các đơn lưu tạm trước đó"),
+
+	// Hóa đơn & đổi trả
+	BILL_NOT_FOUND("Không tìm thấy hóa đơn"),
+	RETURN_ORDER_NOT_FOUND("Không tìm thấy đơn đổi trả"),
+	RETURN_WINDOW_EXPIRED("Hóa đơn đã quá hạn đổi trả"),
+	RETURN_QUANTITY_EXCEEDED("Số lượng đổi trả vượt quá số lượng còn lại của hóa đơn"),
+	RETURN_ORDER_NOT_PENDING("Đơn đổi trả đã được xử lí trước đó"),
+	LEGACY_RETURN_ORDER("Đơn đổi trả lập từ hệ thống cũ chỉ có thể từ chối, vui lòng lập đơn mới"),
+	REFUND_NOT_PENDING("Đơn này không ở trạng thái chờ hoàn tiền");
 
 	private final String defaultMessage;
 

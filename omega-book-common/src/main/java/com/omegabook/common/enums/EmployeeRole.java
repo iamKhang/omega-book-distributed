@@ -7,16 +7,23 @@ import java.util.Locale;
  * Vai trò của nhân viên.
  * <p>
  * CSDL cũ lưu vai trò dưới dạng chuỗi tiếng Việt tự do ("Cửa Hàng Trưởng",
- * "Nhân Viên Bán Hàng"). Enum này chuẩn hóa giá trị đó để server phân quyền.
+ * "Nhân Viên Bán Hàng"; từ giai đoạn 3 có thêm "Kế Toán"). Enum này chuẩn hóa giá trị đó để server phân quyền.
  */
 public enum EmployeeRole {
 	STORE_MANAGER("Cửa Hàng Trưởng"),
-	SALES_STAFF("Nhân Viên Bán Hàng");
+	SALES_STAFF("Nhân Viên Bán Hàng"),
+	/** Kế toán: chỉ xem hóa đơn/đơn đổi trả và xử lí hoàn tiền chuyển khoản, không bán hàng. */
+	ACCOUNTANT("Kế Toán");
 
 	private final String displayName;
 
 	EmployeeRole(String displayName) {
 		this.displayName = displayName;
+	}
+
+	/** Nhân viên bán hàng và cửa hàng trưởng: được bán hàng, tạo và duyệt đơn đổi trả. */
+	public boolean canSell() {
+		return this == STORE_MANAGER || this == SALES_STAFF;
 	}
 
 	/** Tên hiển thị, đồng thời là giá trị được lưu trong cột Employee.role. */
