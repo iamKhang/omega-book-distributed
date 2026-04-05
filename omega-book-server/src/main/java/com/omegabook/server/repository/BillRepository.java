@@ -6,11 +6,15 @@ import java.util.Optional;
 
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import com.omegabook.server.domain.Bill;
 
-public interface BillRepository extends JpaRepository<Bill, String> {
+import jakarta.persistence.LockModeType;
+
+public interface BillRepository extends JpaRepository<Bill, String>, JpaSpecificationExecutor<Bill> {
 
 	@Query("select b.orderId from Bill b where b.orderId like concat(:prefix, '%') order by b.orderId desc")
 	List<String> findIdsWithPrefix(String prefix, Limit limit);
@@ -45,4 +49,23 @@ public interface BillRepository extends JpaRepository<Bill, String> {
 
 	@Query("select b from Bill b where b.paid = false and b.orderAt < :before")
 	List<Bill> findDraftsCreatedBefore(LocalDateTime before);
+
+	/** Hóa đơn đã thanh toán kèm khách hàng, nhân viên, cửa hàng, khuyến mãi (để xem/in). */
+	@Query("""
+			select b from Bill b
+			join fetch b.customer
+			join fetch b.employee e
+			left join fetch e.store
+			left join fetch b.promotion
+			where b.orderId = :orderId and b.paid = true
+			""")
+	Optional<Bill> findPaid(String orderId);
+
+	/**
+	 * Khóa hóa đơn đã thanh toán tới hết transaction. Hai đơn đổi trả lập cùng lúc cho một hóa đơn phải
+	 * chờ nhau, nên tổng số lượng đổi trả không vượt số lượng đã mua.
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select b from Bill b where b.orderId = :orderId and b.paid = true")
+	Optional<Bill> findPaidForUpdate(String orderId);
 }
