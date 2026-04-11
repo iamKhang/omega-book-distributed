@@ -1,5 +1,6 @@
 package com.omegabook.server.auth;
 
+import java.util.Arrays;
 import java.util.Map;
 
 import javax.crypto.SecretKey;
@@ -40,6 +41,10 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableWebSecurity
 public class SecurityConfig {
 
+	/** Vai trò được bán hàng và thay đổi dữ liệu (mọi vai trò trừ kế toán). */
+	private static final String[] SELLER_ROLES = Arrays.stream(EmployeeRole.values())
+			.filter(EmployeeRole::canSell).map(EmployeeRole::name).toArray(String[]::new);
+
 	@Bean
 	SecurityFilterChain apiSecurity(HttpSecurity http, JsonMapper jsonMapper) throws Exception {
 		ProblemSecurityHandlers handlers = new ProblemSecurityHandlers(jsonMapper);
@@ -48,9 +53,17 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(HttpMethod.POST, ApiPaths.AUTH_LOGIN, ApiPaths.AUTH_CHANGE_PASSWORD).permitAll()
 						.requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
+						// Hoàn tiền cho khách (chuyển khoản) là việc của kế toán.
+						.requestMatchers(ApiPaths.REFUNDS, ApiPaths.REFUNDS + "/**").hasRole(EmployeeRole.ACCOUNTANT.name())
+						.requestMatchers(HttpMethod.POST, ApiPaths.AUTH_LOGOUT).authenticated()
 						// Như menu hệ thống cũ: nhân viên bán hàng được xem nhưng không được thêm/sửa nhà cung cấp.
 						.requestMatchers(HttpMethod.POST, ApiPaths.SUPPLIERS).hasRole(EmployeeRole.STORE_MANAGER.name())
 						.requestMatchers(HttpMethod.PUT, ApiPaths.SUPPLIERS + "/**").hasRole(EmployeeRole.STORE_MANAGER.name())
+						// Kế toán chỉ xem: bán hàng, lập/xác nhận đổi trả, sửa danh mục là của quản lí và nhân viên bán hàng.
+						.requestMatchers(HttpMethod.POST, ApiPaths.API + "/**").hasAnyRole(SELLER_ROLES)
+						.requestMatchers(HttpMethod.PUT, ApiPaths.API + "/**").hasAnyRole(SELLER_ROLES)
+						.requestMatchers(HttpMethod.PATCH, ApiPaths.API + "/**").hasAnyRole(SELLER_ROLES)
+						.requestMatchers(HttpMethod.DELETE, ApiPaths.API + "/**").hasAnyRole(SELLER_ROLES)
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(oauth -> oauth
 						.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
