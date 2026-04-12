@@ -1,0 +1,75 @@
+package com.omegabook.server.sales;
+
+import java.util.List;
+
+import org.springframework.stereotype.Component;
+
+import com.omegabook.common.dto.sales.BillDto;
+import com.omegabook.common.dto.sales.BillLineDto;
+import com.omegabook.common.dto.sales.DraftDto;
+import com.omegabook.common.dto.sales.DraftLineDto;
+import com.omegabook.common.dto.sales.DraftSummaryDto;
+import com.omegabook.common.dto.sales.PromotionOption;
+import com.omegabook.common.dto.sales.QuoteLine;
+import com.omegabook.common.dto.sales.QuoteResponse;
+import com.omegabook.server.catalog.CatalogMapper;
+import com.omegabook.server.domain.Bill;
+import com.omegabook.server.domain.Employee;
+import com.omegabook.server.domain.Promotion;
+import com.omegabook.server.domain.Store;
+
+@Component
+class SalesMapper {
+
+	private final CatalogMapper catalogMapper;
+
+	SalesMapper(CatalogMapper catalogMapper) {
+		this.catalogMapper = catalogMapper;
+	}
+
+	QuoteResponse toQuote(PricedCart cart) {
+		List<QuoteLine> lines = cart.items().stream().map(item -> {
+			PricingCalculator.Line line = item.line();
+			return new QuoteLine(item.product().getProductId(), item.product().getName(), line.quantity(),
+					line.unitPrice(), item.product().getVat(), line.unitDiscount(), line.grossAmount(),
+					line.discountAmount(), line.lineTotal(), item.product().getInventory());
+		}).toList();
+		return new QuoteResponse(catalogMapper.toDto(cart.customer()), lines, cart.subTotal(),
+				toOption(cart.appliedPromotion()), cart.orderDiscount(), cart.totalDue(),
+				cart.availablePromotions().stream().map(this::toOption).toList());
+	}
+
+	BillDto toBill(Bill bill, PricedCart cart, int pointsEarned) {
+		Employee employee = bill.getEmployee();
+		Store store = employee.getStore();
+		List<BillLineDto> lines = bill.getDetails().stream()
+				.map(d -> new BillLineDto(d.getProductId(), d.getProduct().getName(), d.getQuantity(), d.getPrice(),
+						d.getVat(), d.getSeasonalDiscount(), d.getLineTotal()))
+				.toList();
+		double change = bill.getPaymentMethod() == com.omegabook.common.enums.PaymentMethod.CASH
+				? Math.max(0, bill.getMoneyGiven() - bill.getTotalDue())
+				: 0;
+		return new BillDto(bill.getOrderId(), bill.getOrderAt(), employee.getEmployeeId(), employee.getName(),
+				store == null ? null : store.getName(), store == null ? null : store.getAddress(),
+				catalogMapper.toDto(bill.getCustomer()), lines, bill.getSubTotal(), toOption(cart.appliedPromotion()),
+				cart.orderDiscount(), bill.getTotalDue(), bill.getPaymentMethod(), bill.getMoneyGiven(), change,
+				pointsEarned);
+	}
+
+	DraftSummaryDto toSummary(Bill draft) {
+		return new DraftSummaryDto(draft.getOrderId(), draft.getOrderAt(), draft.getCustomer().getCustomerId(),
+				draft.getCustomer().getName(), draft.getEmployee().getEmployeeId(), draft.getEmployee().getName(),
+				draft.getDetails().size());
+	}
+
+	DraftDto toDraft(Bill draft) {
+		List<DraftLineDto> lines = draft.getDetails().stream()
+				.map(d -> new DraftLineDto(d.getProductId(), d.getProduct().getName(), d.getQuantity())).toList();
+		return new DraftDto(draft.getOrderId(), draft.getOrderAt(), catalogMapper.toDto(draft.getCustomer()),
+				draft.getEmployee().getEmployeeId(), draft.getEmployee().getName(), lines);
+	}
+
+	private PromotionOption toOption(PricingCalculator.Choice<Promotion> choice) {
+		return choice == null ? null : new PromotionOption(catalogMapper.toDto(choice.promotion()), choice.amount());
+	}
+}
