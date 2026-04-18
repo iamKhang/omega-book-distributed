@@ -88,6 +88,8 @@ public record ExcelTable(String title, List<String> columns, List<List<Object>> 
 
 		CellStyle dateStyle = workbook.createCellStyle();
 		dateStyle.setDataFormat(workbook.getCreationHelper().createDataFormat().getFormat("dd/mm/yyyy"));
+		CellStyle dateTimeStyle = workbook.createCellStyle();
+		dateTimeStyle.setDataFormat(workbook.getCreationHelper().createDataFormat().getFormat("dd/mm/yyyy hh:mm"));
 
 		Cell titleCell = sheet.createRow(0).createCell(0);
 		titleCell.setCellValue(title);
@@ -120,6 +122,10 @@ public record ExcelTable(String title, List<String> columns, List<List<Object>> 
 				case LocalDate date -> {
 					cell.setCellValue(date);
 					cell.setCellStyle(dateStyle);
+				}
+				case LocalDateTime dateTime -> {
+					cell.setCellValue(dateTime);
+					cell.setCellStyle(dateTimeStyle);
 				}
 				default -> cell.setCellValue(value.toString());
 				}

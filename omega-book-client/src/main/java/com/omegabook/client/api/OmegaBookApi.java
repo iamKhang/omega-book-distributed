@@ -19,13 +19,25 @@ import com.omegabook.common.dto.catalog.ProductRequest;
 import com.omegabook.common.dto.catalog.SupplierDto;
 import com.omegabook.common.dto.catalog.SupplierRequest;
 import com.omegabook.common.dto.common.PageResponse;
+import com.omegabook.common.dto.returns.ApproveReturnRequest;
+import com.omegabook.common.dto.returns.CompleteRefundRequest;
+import com.omegabook.common.dto.returns.RefundDto;
+import com.omegabook.common.dto.returns.ReturnOrderDto;
+import com.omegabook.common.dto.returns.ReturnOrderSummaryDto;
+import com.omegabook.common.dto.returns.ReturnQuoteDto;
+import com.omegabook.common.dto.returns.ReturnQuoteRequest;
+import com.omegabook.common.dto.returns.ReturnRequest;
+import com.omegabook.common.dto.returns.ReturnableBillDto;
 import com.omegabook.common.dto.sales.BillDto;
+import com.omegabook.common.dto.sales.BillSummaryDto;
 import com.omegabook.common.dto.sales.CheckoutRequest;
 import com.omegabook.common.dto.sales.DraftDto;
 import com.omegabook.common.dto.sales.DraftRequest;
 import com.omegabook.common.dto.sales.DraftSummaryDto;
 import com.omegabook.common.dto.sales.QuoteRequest;
 import com.omegabook.common.dto.sales.QuoteResponse;
+import com.omegabook.common.enums.PaymentMethod;
+import com.omegabook.common.enums.RefundStatus;
 import com.omegabook.common.error.ApiErrorCode;
 
 import tools.jackson.core.type.TypeReference;
@@ -242,6 +254,77 @@ public final class OmegaBookApi {
 		Map<?, ?> result = client.delete(ApiPaths.SALES_DRAFTS_MINE, Map.class);
 		Object deleted = result == null ? null : result.get("deleted");
 		return deleted instanceof Number number ? number.intValue() : 0;
+	}
+
+	// ---------------------------------------------------------------- Hóa đơn
+
+	/** Hóa đơn đã thanh toán, mới nhất trước. @param page số trang, bắt đầu từ 0 */
+	public PageResponse<BillSummaryDto> searchBills(BillQuery query, int page, int size) {
+		return client.get(query.appendTo(ApiPaths.BILLS, page, size),
+				new TypeReference<PageResponse<BillSummaryDto>>() {
+				});
+	}
+
+	/** Mọi hóa đơn khớp bộ lọc, dùng cho xuất Excel. */
+	public List<BillSummaryDto> allBills(BillQuery query) {
+		return collectPages(page -> searchBills(query, page, MAX_PAGE_SIZE));
+	}
+
+	/** Hóa đơn đầy đủ (xem chi tiết, in lại). */
+	public BillDto bill(String orderId) {
+		return client.get(ApiPaths.BILLS + "/" + encode(orderId), BillDto.class);
+	}
+
+	// ---------------------------------------------------------------- Đổi trả
+
+	/** Hạn đổi trả và số lượng còn được đổi trả của từng sản phẩm trong hóa đơn. */
+	public ReturnableBillDto returnableBill(String orderId) {
+		return client.get(ApiPaths.BILLS + "/" + encode(orderId) + ApiPaths.RETURNABLE, ReturnableBillDto.class);
+	}
+
+	public ReturnQuoteDto quoteReturn(ReturnQuoteRequest request) {
+		return client.post(ApiPaths.RETURNS_QUOTE, request, ReturnQuoteDto.class);
+	}
+
+	public ReturnOrderDto createReturn(ReturnRequest request) {
+		return client.post(ApiPaths.RETURNS, request, ReturnOrderDto.class);
+	}
+
+	/** Đơn đổi trả, mới nhất trước. @param page số trang, bắt đầu từ 0 */
+	public PageResponse<ReturnOrderSummaryDto> searchReturns(ReturnQuery query, int page, int size) {
+		return client.get(query.appendTo(ApiPaths.RETURNS, page, size),
+				new TypeReference<PageResponse<ReturnOrderSummaryDto>>() {
+				});
+	}
+
+	public ReturnOrderDto returnOrder(String returnOrderId) {
+		return client.get(ApiPaths.RETURNS + "/" + encode(returnOrderId), ReturnOrderDto.class);
+	}
+
+	/** @param paymentMethod cách khách trả phần chênh lệch khi đổi sang hàng đắt hơn, còn lại {@code null} */
+	public ReturnOrderDto approveReturn(String returnOrderId, PaymentMethod paymentMethod) {
+		return client.post(ApiPaths.RETURNS + "/" + encode(returnOrderId) + ApiPaths.APPROVE,
+				new ApproveReturnRequest(paymentMethod), ReturnOrderDto.class);
+	}
+
+	public ReturnOrderDto rejectReturn(String returnOrderId) {
+		return client.post(ApiPaths.RETURNS + "/" + encode(returnOrderId) + ApiPaths.REJECT, Map.of(),
+				ReturnOrderDto.class);
+	}
+
+	// ---------------------------------------------------------------- Hoàn tiền (kế toán)
+
+	/** @param status {@code PENDING} (xếp theo hạn chót) hoặc {@code REFUNDED} (mới hoàn trước) */
+	public PageResponse<RefundDto> refunds(RefundStatus status, int page, int size) {
+		return client.get(new QueryString().add("status", status).add("page", page).add("size", size)
+				.appendTo(ApiPaths.REFUNDS), new TypeReference<PageResponse<RefundDto>>() {
+				});
+	}
+
+	/** Ghi nhận đã chuyển khoản hoàn tiền, kèm mã giao dịch ngân hàng. */
+	public RefundDto completeRefund(String returnOrderId, String reference) {
+		return client.post(ApiPaths.REFUNDS + "/" + encode(returnOrderId) + ApiPaths.COMPLETE,
+				new CompleteRefundRequest(reference), RefundDto.class);
 	}
 
 	private static String encode(String value) {

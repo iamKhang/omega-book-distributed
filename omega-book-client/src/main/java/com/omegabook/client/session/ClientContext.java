@@ -64,4 +64,10 @@ public final class ClientContext {
 		EmployeeDto employee = employee();
 		return employee != null && employee.role() == EmployeeRole.STORE_MANAGER;
 	}
+
+	/** Kế toán: chỉ xem đơn và hoàn tiền cho khách, không bán hàng hay duyệt đổi trả. */
+	public static boolean isAccountant() {
+		EmployeeDto employee = employee();
+		return employee != null && employee.role() == EmployeeRole.ACCOUNTANT;
+	}
 }
