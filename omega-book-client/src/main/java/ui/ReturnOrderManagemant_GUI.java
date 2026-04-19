@@ -1,742 +1,454 @@
 package ui;
 
-import java.awt.event.KeyEvent;
-import java.net.MalformedURLException;
-import java.rmi.Naming;
-import java.rmi.NotBoundException;
-import java.rmi.RemoteException;
-import java.util.ArrayList;
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.List;
 
-import javax.swing.DefaultComboBoxModel;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
-
-import bus.ReturnOrderManagement_BUS;
-import entity.ReturnOrder;
-import entity.ReturnOrderDetail;
-import enums.ReturnOrderStatus;
-import raven.toast.Notifications;
-import utilities.FormatNumber;
-import utilities.RMIService;
-import utilities.ReturnOrderPrinter;
-import utilities.SVGIcon;
+import com.omegabook.client.api.OmegaBookApi;
+import com.omegabook.client.api.ReturnQuery;
+import com.omegabook.client.print.BillPdfWriter;
+import com.omegabook.client.print.Money;
+import com.omegabook.client.print.ReturnPdfWriter;
+import com.omegabook.client.session.ClientContext;
+import com.omegabook.client.swing.Background;
+import com.omegabook.client.swing.BusyGuard;
+import com.omegabook.client.swing.Toasts;
+import com.omegabook.client.swing.Ui;
+import com.omegabook.common.dto.common.PageResponse;
+import com.omegabook.common.dto.returns.BankAccount;
+import com.omegabook.common.dto.returns.ExchangeLineDto;
+import com.omegabook.common.dto.returns.ReturnLineDto;
+import com.omegabook.common.dto.returns.ReturnOrderDto;
+import com.omegabook.common.dto.returns.ReturnOrderSummaryDto;
+import com.omegabook.common.enums.PaymentMethod;
+import com.omegabook.common.enums.RefundStatus;
+import com.omegabook.common.enums.ReturnStatus;
+import com.omegabook.common.enums.ReturnType;
+import com.toedter.calendar.JDateChooser;
 
 /**
+ * Quản lí đơn đổi trả qua REST API. Cửa hàng trưởng và nhân viên bán hàng xác nhận hoặc từ chối đơn đang
+ * chờ; kế toán chỉ xem.
+ * <p>
+ * Khi xác nhận, server nhập lại kho phần hàng còn nguyên vẹn, xuất kho hàng đổi, trừ/cộng điểm và mở khoản
+ * chờ hoàn tiền cho kế toán - tất cả trong một transaction. Hệ thống cũ chỉ đổi trạng thái đơn và nhập lại
+ * kho toàn bộ hàng trả (kể cả hàng lỗi).
  *
  * @author Như Tâm
  */
-public class ReturnOrderManagemant_GUI extends javax.swing.JPanel {
+public class ReturnOrderManagemant_GUI extends JPanel {
 
-	/**
-	 * 
-	 */
-	private static final long serialVersionUID = 8110520352555123913L;
-	private ReturnOrderManagement_BUS bus;
-	private DefaultTableModel tblModel_returnOrder;
-	private DefaultTableModel tblModel_product;
-	private ReturnOrder currentReturnOrder;
-	@SuppressWarnings("rawtypes")
-	private DefaultComboBoxModel cmbModel_statusReturnOrder;
-	@SuppressWarnings("rawtypes")
-	private DefaultComboBoxModel cmbModel_typeReturnOrder;
-	private ArrayList<ReturnOrderDetail> listDetail;
+	private static final long serialVersionUID = 4919419066718466236L;
+	private static final int PAGE_SIZE = 50;
+	private static final String[] TYPE_FILTER = { "Tất cả loại", "Trả hàng", "Đổi hàng" };
+	private static final ReturnType[] TYPES = { null, ReturnType.REFUND, ReturnType.EXCHANGE };
+	private static final String[] STATUS_FILTER = { "Tất cả trạng thái", "Đang chờ", "Đã xác nhận", "Đã từ chối" };
+	private static final ReturnStatus[] STATUSES = { null, ReturnStatus.PENDING, ReturnStatus.APPROVED,
+			ReturnStatus.REJECTED };
+	private static final String[] REFUND_FILTER = { "Tất cả", "Chờ hoàn tiền", "Đã hoàn tiền" };
+	private static final RefundStatus[] REFUND_STATUSES = { null, RefundStatus.PENDING, RefundStatus.REFUNDED };
 
-	/**
-	 * Creates new form ReturnOrderManagemant_GUI
-	 */
+	private final transient OmegaBookApi api = ClientContext.api();
+	private final boolean canDecide = !ClientContext.isAccountant();
+
+	private final JTextField txt_search = new JTextField(16);
+	private final JComboBox<String> cmb_type = new JComboBox<>(TYPE_FILTER);
+	private final JComboBox<String> cmb_status = new JComboBox<>(STATUS_FILTER);
+	private final JComboBox<String> cmb_refund = new JComboBox<>(REFUND_FILTER);
+	private final JDateChooser date_from = Ui.dateChooser();
+	private final JDateChooser date_to = Ui.dateChooser();
+	private final JButton btn_search = Ui.button("Lọc", "filter.svg");
+	private final JButton btn_refresh = Ui.button("Làm mới", "refresh.svg");
+	private final JButton btn_previous = Ui.button(null, "prev.svg");
+	private final JButton btn_next = Ui.button(null, "next.svg");
+	private final JLabel lbl_page = new JLabel("0/0");
+
+	private final DefaultTableModel tblModel_returns = Ui.readOnlyModel("Mã đơn", "Hóa đơn", "Ngày lập", "Loại",
+			"Trạng thái", "Khách hàng", "Nhân viên lập", "Hoàn cho khách", "Khách trả thêm", "Hoàn tiền");
+	private final JTable tbl_returns = Ui.table(tblModel_returns);
+	private final DefaultTableModel tblModel_lines = Ui.readOnlyModel("Mã sản phẩm", "Tên sản phẩm", "SL trả",
+			"Nhập lại kho", "Tiền hoàn");
+	private final JTable tbl_lines = Ui.table(tblModel_lines);
+	private final DefaultTableModel tblModel_exchange = Ui.readOnlyModel("Mã sản phẩm", "Tên sản phẩm", "SL",
+			"Đơn giá", "Giảm/SP", "Thành tiền");
+	private final JTable tbl_exchange = Ui.table(tblModel_exchange);
+
+	private final JLabel lbl_customer = new JLabel();
+	private final JLabel lbl_reason = new JLabel();
+	private final JLabel lbl_decided = new JLabel();
+	private final JLabel lbl_money = new JLabel();
+	private final JLabel lbl_bank = new JLabel();
+	private final JLabel lbl_refundState = new JLabel();
+	private final JLabel lbl_points = new JLabel();
+	private final JLabel lbl_note = new JLabel();
+
+	private final JButton btn_approve = Ui.primaryButton("Xác nhận", "check.svg");
+	private final JButton btn_reject = Ui.button("Từ chối", "close.svg");
+	private final JButton btn_print = Ui.button("In phiếu", null);
+
+	private final transient BusyGuard guard = new BusyGuard(this, btn_search, btn_refresh, btn_previous, btn_next,
+			btn_approve, btn_reject, btn_print);
+
+	private transient ReturnQuery query = ReturnQuery.ALL;
+	private transient List<ReturnOrderSummaryDto> orders = List.of();
+	private int page;
+	private int totalPages;
+	private transient ReturnOrderDto shown;
+	private int detailRequest;
+
 	public ReturnOrderManagemant_GUI() {
 		initComponents();
-		init();
+		load(ReturnQuery.ALL, 0, null);
 	}
 
-	@SuppressWarnings({ "unchecked", "rawtypes" })
-	private void init() {
-		try {
-			try {
-				bus = (ReturnOrderManagement_BUS) Naming.lookup(RMIService.returnOrderBus);
-			} catch (MalformedURLException | NotBoundException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		// model
-		tblModel_returnOrder = new DefaultTableModel(
-				new String[] { "Mã hoá đơn đổi trả", "Mã hoá đơn", "Ngày đổi trả", "Trạng thái" }, 0);
-		tbl_inforReturnOrder.setModel(tblModel_returnOrder);
-		tblModel_product = new DefaultTableModel(new String[] { "Mã sản phẩm", "Số lượng" }, 0);
-		tbl_productInfor.setModel(tblModel_product);
-		// combobox
-		cmbModel_statusReturnOrder = new DefaultComboBoxModel(
-				new String[] { "Trạng thái", "Đang chờ", "Đã xác nhận", "Đã từ chối" });
-		cmb_statusReturnOrder.setModel(cmbModel_statusReturnOrder);
-		cmbModel_typeReturnOrder = new DefaultComboBoxModel(new String[] { "Loại", "Đơn đổi", "Đơn trả" });
-		cmb_typeReturnOrder.setModel(cmbModel_typeReturnOrder);
-
-		tbl_inforReturnOrder.getSelectionModel().addListSelectionListener((e) -> {
-			int rowIndex = tbl_inforReturnOrder.getSelectedRow();
-			if (rowIndex == -1)
-				return;
-
-			String returnOrderID = tblModel_returnOrder.getValueAt(rowIndex, 0).toString();
-			try {
-				this.currentReturnOrder = bus.getReturnOrder(returnOrderID);
-			} catch (RemoteException e1) {
-				// TODO Auto-generated catch block
-				e1.printStackTrace();
-			}
-			try {
-				this.listDetail = bus.getAllReturnOrderDetail(currentReturnOrder.getReturnOrderID());
-			} catch (RemoteException e1) {
-				// TODO Auto-generated catch block
-				e1.printStackTrace();
-			}
-			renderCurrentReturnOrder();
-		});
-		rdb_admit.setSelected(true);
-		rdb_exchange.setSelected(true);
-		try {
-			renderReturnOrderTables(bus.getAllReturnOrder());
-		} catch (RemoteException e1) {
-			// TODO Auto-generated catch block
-			e1.printStackTrace();
-		}
-	}
-
-	private void renderCurrentReturnOrder() {
-		txt_returnOrderID.setText(currentReturnOrder.getReturnOrderID());
-		txt_employeeID.setText(currentReturnOrder.getEmployee().getEmployeeID());
-		txt_orderID.setText(currentReturnOrder.getOrder().getOrderID());
-		chooseDateReturnOrder.setDate(currentReturnOrder.getOrderDate());
-		if (currentReturnOrder.getStatus().getValue() == 1)
-			rdb_admit.setSelected(true);
-		else if (currentReturnOrder.getStatus().getValue() == 2)
-			rdb_deny.setSelected(true);
-		else
-			group_statusReturnOrder.clearSelection();
-		// 0-exchange; 1-return
-		if (currentReturnOrder.isType())
-			rdb_return.setSelected(true);
-		else
-			rdb_exchange.setSelected(true);
-		txt_refund.setText(FormatNumber.toVND(currentReturnOrder.getRefund()));
-		txt_reason.setText(currentReturnOrder.getReason());
-		try {
-			renderProductTable(currentReturnOrder.getReturnOrderID());
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-	}
-
-	private void renderReturnOrderDetail() {
-		txt_returnOrderID.setText("");
-		txt_employeeID.setText("");
-		txt_orderID.setText("");
-		txt_searchReturnOrder.setText("");
-		rdb_admit.setSelected(true);
-		rdb_exchange.setSelected(true);
-		txt_reason.setText("");
-		txt_refund.setText("");
-		tblModel_product.setRowCount(0);
-	}
-
-	private void renderProductTable(String returnOrderID) throws RemoteException {
-		tblModel_product.setRowCount(0);
-		ArrayList<ReturnOrderDetail> detailList = bus.getAllReturnOrderDetail(returnOrderID);
-		for (ReturnOrderDetail returnOrderDetail : detailList) {
-			String[] newRow = { returnOrderDetail.getProduct().getProductID(), returnOrderDetail.getQuantity() + "" };
-			tblModel_product.addRow(newRow);
-		}
-	}
-
-	private void renderReturnOrderTables(ArrayList<ReturnOrder> allReturnOrder) {
-		tblModel_returnOrder.setRowCount(0);
-		String status;
-		for (ReturnOrder returnOrder : allReturnOrder) {
-			if (returnOrder.getStatus().getValue() == 0)
-				status = "Đang chờ";
-			else if (returnOrder.getStatus().getValue() == 1)
-				status = "Đã xác nhận";
-			else
-				status = "Đã từ chối";
-			String[] newRow = { returnOrder.getReturnOrderID(), returnOrder.getOrder().getOrderID(),
-					returnOrder.getOrderDate().toString(), status };
-			tblModel_returnOrder.addRow(newRow);
-		}
-	}
-
-	private ReturnOrder getNewValue() {
-		int status;
-		if (rdb_admit.isSelected())
-			status = 1;
-		else if (rdb_deny.isSelected())
-			status = 2;
-		else
-			status = 0;
-		currentReturnOrder.setStatus(ReturnOrderStatus.fromInt(status));
-		return currentReturnOrder;
-	}
-
-	private void updateReturnOrder() throws RemoteException {
-		ReturnOrder newReturnOrder = getNewValue();
-		if (newReturnOrder == null) {
-			Notifications.getInstance().show(Notifications.Type.WARNING, "Không có đơn đổi trả để xác nhận");
-			return;
-		}
-		if (!rdb_admit.isSelected() & !rdb_deny.isSelected()) {
-			Notifications.getInstance().show(Notifications.Type.WARNING,
-					"Vui lòng chọn trạng thái xác nhận đơn đổi trả");
-			return;
-		}
-		if (bus.updateReturnOder(newReturnOrder)) {
-			if (rdb_admit.isSelected()) {
-				Notifications.getInstance().show(Notifications.Type.SUCCESS, "Xác nhận đơn đổi trả thành công");
-				bus.updateReturnOrderDetail(newReturnOrder, listDetail);
-				renderReturnOrderTables(bus.getAllReturnOrder());
-				renderReturnOrderDetail();
-			} else {
-				Notifications.getInstance().show(Notifications.Type.INFO, "Đã từ chối đơn đổi trả thành công");
-				bus.updateReturnOrderDetail(newReturnOrder, listDetail);
-				renderReturnOrderTables(bus.getAllReturnOrder());
-				renderReturnOrderDetail();
-			}
-		} else
-			Notifications.getInstance().show(Notifications.Type.ERROR, "Cập nhật không thành công");
-	}
-
-	private void Print() {
-		ReturnOrder newReturnOrder = getNewValue();
-		ReturnOrderPrinter printer = new ReturnOrderPrinter(newReturnOrder);
-		printer.generatePDF();
-//        ReturnOrderPrinter.PrintStatus status = printer.printFile();
-//        if (status == ReturnOrderPrinter.PrintStatus.NOT_FOUND_FILE) {
-//            Notifications.getInstance().show(Notifications.Type.ERROR, "Lỗi không thể in hóa đơn: Không tìm thấy file");
-//        } else if (status == ReturnOrderPrinter.PrintStatus.NOT_FOUND_PRINTER) {
-//            Notifications.getInstance().show(Notifications.Type.ERROR, "Lỗi không thể in hóa đơn: Không tìm thấy máy in");
-//        }
-	}
-
-	/**
-	 * This method is called from within the constructor to initialize the form.
-	 * WARNING: Do NOT modify this code. The content of this method is always
-	 * regenerated by the Form Editor.
-	 */
-	@SuppressWarnings({ "unchecked", "serial" })
-	// <editor-fold defaultstate="collapsed" desc="Generated
-	// Code">//GEN-BEGIN:initComponents
 	private void initComponents() {
+		setLayout(new BorderLayout(0, 6));
+		setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 
-		group_statusReturnOrder = new javax.swing.ButtonGroup();
-		group_typeReturnOrder = new javax.swing.ButtonGroup();
-		pnl_topReturnOrder = new javax.swing.JPanel();
-		pnl_searchRerturnOrder = new javax.swing.JPanel();
-		txt_searchReturnOrder = new javax.swing.JTextField();
-		pnl_container = new javax.swing.JPanel();
-		btn_searchReturnOrder = new javax.swing.JButton();
-		pnl_filterReturnOrder = new javax.swing.JPanel();
-		cmb_statusReturnOrder = new javax.swing.JComboBox<>();
-		cmb_typeReturnOrder = new javax.swing.JComboBox<>();
-		btn_searchFilterReturnOrder = new javax.swing.JButton();
-		btn_refeshReturnOrder = new javax.swing.JButton();
-		pnl_centerReturnOrder = new javax.swing.JPanel();
-		scr_inforReturnOrder = new javax.swing.JScrollPane();
-		tbl_inforReturnOrder = new javax.swing.JTable();
-		pnl_eastReturnOrder = new javax.swing.JPanel();
-		pnl_employeeID = new javax.swing.JPanel();
-		lbl_employeeID = new javax.swing.JLabel();
-		txt_employeeID = new javax.swing.JTextField();
-		pnl_orderID = new javax.swing.JPanel();
-		lbl_orderID = new javax.swing.JLabel();
-		txt_orderID = new javax.swing.JTextField();
-		pnl_returnOrderID = new javax.swing.JPanel();
-		lbl_returnOrderID = new javax.swing.JLabel();
-		txt_returnOrderID = new javax.swing.JTextField();
-		pnl_dateReturnOrder = new javax.swing.JPanel();
-		lbl_dateReturnOrder = new javax.swing.JLabel();
-		pnl_chooseDateReturnOrder = new javax.swing.JPanel();
-		chooseDateReturnOrder = new com.toedter.calendar.JDateChooser();
-		pnl_statusReturnOrder = new javax.swing.JPanel();
-		lbl_status = new javax.swing.JLabel();
-		pnl_radioStatusReturnOrder = new javax.swing.JPanel();
-		rdb_admit = new javax.swing.JRadioButton();
-		rdb_deny = new javax.swing.JRadioButton();
-		pnl_typeReturnOrder = new javax.swing.JPanel();
-		lbl_typeReturnOrder = new javax.swing.JLabel();
-		pnl_radioTypeReturnOrder = new javax.swing.JPanel();
-		rdb_exchange = new javax.swing.JRadioButton();
-		rdb_return = new javax.swing.JRadioButton();
-		pnl_productID = new javax.swing.JPanel();
-		lbl_product = new javax.swing.JLabel();
-		scr_productInfor = new javax.swing.JScrollPane();
-		tbl_productInfor = new javax.swing.JTable();
-		pnl_refund = new javax.swing.JPanel();
-		lbl_refund = new javax.swing.JLabel();
-		txt_refund = new javax.swing.JTextField();
-		pnl_reason = new javax.swing.JPanel();
-		lbl_reason = new javax.swing.JLabel();
-		txt_reason = new javax.swing.JTextField();
-		pnl_buttonSave = new javax.swing.JPanel();
-		btn_saveReturnOrder = new javax.swing.JButton();
+		txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã đơn, hóa đơn, SĐT, tên khách");
+		txt_search.addActionListener(e -> search());
+		btn_search.addActionListener(e -> search());
+		btn_refresh.addActionListener(e -> {
+			txt_search.setText("");
+			cmb_type.setSelectedIndex(0);
+			cmb_status.setSelectedIndex(0);
+			cmb_refund.setSelectedIndex(0);
+			date_from.setDate(null);
+			date_to.setDate(null);
+			load(ReturnQuery.ALL, 0, null);
+		});
+		add(Ui.titled("Lọc đơn đổi trả", Ui.row(txt_search, cmb_type, cmb_status, new JLabel("Hoàn tiền:"),
+				cmb_refund, new JLabel("Từ:"), date_from, new JLabel("Đến:"), date_to, btn_search, btn_refresh)),
+				BorderLayout.NORTH);
 
-		setPreferredSize(new java.awt.Dimension(1366, 768));
-		setLayout(new java.awt.BorderLayout());
-
-		pnl_topReturnOrder.setPreferredSize(new java.awt.Dimension(1368, 60));
-		pnl_topReturnOrder.setLayout(new javax.swing.BoxLayout(pnl_topReturnOrder, javax.swing.BoxLayout.LINE_AXIS));
-
-		pnl_searchRerturnOrder
-				.setLayout(new javax.swing.BoxLayout(pnl_searchRerturnOrder, javax.swing.BoxLayout.X_AXIS));
-
-		txt_searchReturnOrder.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Nhập mã đơn đổi trả");
-		txt_searchReturnOrder.setPreferredSize(new java.awt.Dimension(500, 22));
-		txt_searchReturnOrder.addKeyListener(new java.awt.event.KeyAdapter() {
-			public void keyPressed(java.awt.event.KeyEvent evt) {
-				txt_searchReturnOrderKeyPressed(evt);
+		Ui.alignRight(tbl_returns, 2, 7, 8);
+		Ui.columnWidths(tbl_returns, 140, 130, 120, 80, 90, 160, 140, 110, 110, 100);
+		tbl_returns.getSelectionModel().addListSelectionListener(e -> {
+			if (!e.getValueIsAdjusting()) {
+				showSelected();
 			}
 		});
-		pnl_searchRerturnOrder.add(txt_searchReturnOrder);
-
-		pnl_container.setLayout(new java.awt.GridLayout(1, 0));
-
-		btn_searchReturnOrder.setText("Tìm kiếm");
-		btn_searchReturnOrder.putClientProperty(FlatClientProperties.STYLE,
-				"" + "background:$Menu.background;" + "foreground:$Menu.foreground;");
-		btn_searchReturnOrder.setMaximumSize(new java.awt.Dimension(79, 43));
-		btn_searchReturnOrder.setPreferredSize(new java.awt.Dimension(90, 50));
-		btn_searchReturnOrder.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				btn_searchReturnOrderActionPerformed(evt);
-			}
-		});
-		pnl_container.add(btn_searchReturnOrder);
-
-		pnl_searchRerturnOrder.add(pnl_container);
-
-		pnl_topReturnOrder.add(pnl_searchRerturnOrder);
-
-		pnl_filterReturnOrder.setLayout(new java.awt.GridLayout(1, 0));
-
-		cmb_statusReturnOrder.setModel(new javax.swing.DefaultComboBoxModel<>(
-				new String[] { "Trạng thái", "Đang chờ", "Đã xác nhận", "Đã từ chối" }));
-		pnl_filterReturnOrder.add(cmb_statusReturnOrder);
-
-		cmb_typeReturnOrder
-				.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Loại đơn", "Đổi hàng", "Trả hàng" }));
-		pnl_filterReturnOrder.add(cmb_typeReturnOrder);
-
-		btn_searchFilterReturnOrder.setText("Lọc");
-		btn_searchFilterReturnOrder.setMaximumSize(new java.awt.Dimension(72, 33));
-		btn_searchFilterReturnOrder.setPreferredSize(new java.awt.Dimension(72, 33));
-		btn_searchFilterReturnOrder.setIcon(SVGIcon.getSVGIcon("resources/imgs/public/filter.svg"));
-		btn_searchFilterReturnOrder.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				btn_searchFilterReturnOrderActionPerformed(evt);
-			}
-		});
-		pnl_filterReturnOrder.add(btn_searchFilterReturnOrder);
-
-		btn_refeshReturnOrder.setIcon(SVGIcon.getSVGIcon("resources/imgs/public/refresh.svg"));
-		btn_refeshReturnOrder.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				btn_refeshReturnOrderActionPerformed(evt);
-			}
-		});
-		pnl_filterReturnOrder.add(btn_refeshReturnOrder);
-
-		pnl_topReturnOrder.add(pnl_filterReturnOrder);
-
-		add(pnl_topReturnOrder, java.awt.BorderLayout.NORTH);
-
-		pnl_centerReturnOrder.setLayout(new java.awt.BorderLayout());
-
-		tbl_inforReturnOrder
-				.setModel(new javax.swing.table.DefaultTableModel(
-						new Object[][] { { null, null, null, null }, { null, null, null, null },
-								{ null, null, null, null }, { null, null, null, null } },
-						new String[] { "Mã HĐĐT", "Mã HĐ", "Ngày đổi", "Trạng thái" }) {
-					@SuppressWarnings("rawtypes")
-					Class[] types = new Class[] { java.lang.String.class, java.lang.String.class,
-							java.lang.String.class, java.lang.String.class };
-					boolean[] canEdit = new boolean[] { false, false, false, false };
-
-					@SuppressWarnings({ "rawtypes" })
-					public Class getColumnClass(int columnIndex) {
-						return types[columnIndex];
-					}
-
-					public boolean isCellEditable(int rowIndex, int columnIndex) {
-						return canEdit[columnIndex];
-					}
-				});
-		tbl_inforReturnOrder.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-		scr_inforReturnOrder.setViewportView(tbl_inforReturnOrder);
-
-		pnl_centerReturnOrder.add(scr_inforReturnOrder, java.awt.BorderLayout.CENTER);
-
-		add(pnl_centerReturnOrder, java.awt.BorderLayout.CENTER);
-
-		pnl_eastReturnOrder
-				.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-						javax.swing.BorderFactory.createTitledBorder(null, "Chi tiết đơn đổi trả",
-								javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION,
-								javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 14),
-								new java.awt.Color(71, 118, 185)),
-						javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5))); // NOI18N
-		pnl_eastReturnOrder.setPreferredSize(new java.awt.Dimension(500, 437));
-		pnl_eastReturnOrder.setLayout(new javax.swing.BoxLayout(pnl_eastReturnOrder, javax.swing.BoxLayout.Y_AXIS));
-
-		pnl_employeeID.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_employeeID.setLayout(new javax.swing.BoxLayout(pnl_employeeID, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_employeeID.setText("Mã nhân viên:");
-		lbl_employeeID.setMaximumSize(new java.awt.Dimension(100, 16));
-		lbl_employeeID.setPreferredSize(new java.awt.Dimension(100, 16));
-		pnl_employeeID.add(lbl_employeeID);
-
-		txt_employeeID.setEditable(false);
-		txt_employeeID.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		txt_employeeID.setMinimumSize(new java.awt.Dimension(64, 30));
-		txt_employeeID.setPreferredSize(new java.awt.Dimension(64, 40));
-		pnl_employeeID.add(txt_employeeID);
-
-		pnl_eastReturnOrder.add(pnl_employeeID);
-
-		pnl_orderID.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_orderID.setLayout(new javax.swing.BoxLayout(pnl_orderID, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_orderID.setText("Mã hoá đơn:");
-		lbl_orderID.setMaximumSize(new java.awt.Dimension(100, 16));
-		lbl_orderID.setPreferredSize(new java.awt.Dimension(100, 16));
-		pnl_orderID.add(lbl_orderID);
-
-		txt_orderID.setEditable(false);
-		txt_orderID.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		txt_orderID.setMinimumSize(new java.awt.Dimension(64, 30));
-		txt_orderID.setPreferredSize(new java.awt.Dimension(64, 40));
-		pnl_orderID.add(txt_orderID);
-
-		pnl_eastReturnOrder.add(pnl_orderID);
-
-		pnl_returnOrderID.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_returnOrderID.setLayout(new javax.swing.BoxLayout(pnl_returnOrderID, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_returnOrderID.setText("Mã đơn ĐT:");
-		lbl_returnOrderID.setMaximumSize(new java.awt.Dimension(100, 16));
-		lbl_returnOrderID.setPreferredSize(new java.awt.Dimension(100, 16));
-		pnl_returnOrderID.add(lbl_returnOrderID);
-
-		txt_returnOrderID.setEditable(false);
-		txt_returnOrderID.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		txt_returnOrderID.setMinimumSize(new java.awt.Dimension(64, 30));
-		txt_returnOrderID.setPreferredSize(new java.awt.Dimension(64, 40));
-		pnl_returnOrderID.add(txt_returnOrderID);
-
-		pnl_eastReturnOrder.add(pnl_returnOrderID);
-
-		pnl_dateReturnOrder.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_dateReturnOrder.setLayout(new javax.swing.BoxLayout(pnl_dateReturnOrder, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_dateReturnOrder.setText("Ngày đổi trả:");
-		lbl_dateReturnOrder.setMaximumSize(new java.awt.Dimension(100, 16));
-		lbl_dateReturnOrder.setPreferredSize(new java.awt.Dimension(100, 16));
-		pnl_dateReturnOrder.add(lbl_dateReturnOrder);
-
-		pnl_chooseDateReturnOrder.setMaximumSize(new java.awt.Dimension(32767, 30));
-		pnl_chooseDateReturnOrder.setPreferredSize(new java.awt.Dimension(100, 30));
-		pnl_chooseDateReturnOrder.setLayout(new java.awt.GridLayout(1, 0));
-
-		chooseDateReturnOrder.setEnabled(false);
-		pnl_chooseDateReturnOrder.add(chooseDateReturnOrder);
-
-		pnl_dateReturnOrder.add(pnl_chooseDateReturnOrder);
-
-		pnl_eastReturnOrder.add(pnl_dateReturnOrder);
-
-		pnl_statusReturnOrder.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_statusReturnOrder.setMaximumSize(new java.awt.Dimension(32833, 40));
-		pnl_statusReturnOrder.setMinimumSize(new java.awt.Dimension(135, 30));
-		pnl_statusReturnOrder.setPreferredSize(new java.awt.Dimension(290, 40));
-		pnl_statusReturnOrder
-				.setLayout(new javax.swing.BoxLayout(pnl_statusReturnOrder, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_status.setText("Trạng thái:");
-		lbl_status.setMaximumSize(new java.awt.Dimension(100, 16));
-		lbl_status.setPreferredSize(new java.awt.Dimension(100, 16));
-		pnl_statusReturnOrder.add(lbl_status);
-		lbl_status.getAccessibleContext().setAccessibleName("Trạng thái");
-
-		pnl_radioStatusReturnOrder.setMaximumSize(new java.awt.Dimension(32767, 30));
-		pnl_radioStatusReturnOrder.setPreferredSize(new java.awt.Dimension(219, 30));
-		pnl_radioStatusReturnOrder.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 2));
-
-		group_statusReturnOrder.add(rdb_admit);
-		rdb_admit.setText("Xác nhận");
-		pnl_radioStatusReturnOrder.add(rdb_admit);
-
-		group_statusReturnOrder.add(rdb_deny);
-		rdb_deny.setText("Từ chối");
-		pnl_radioStatusReturnOrder.add(rdb_deny);
-
-		pnl_statusReturnOrder.add(pnl_radioStatusReturnOrder);
-
-		pnl_eastReturnOrder.add(pnl_statusReturnOrder);
-
-		pnl_typeReturnOrder.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_typeReturnOrder.setMaximumSize(new java.awt.Dimension(32833, 40));
-		pnl_typeReturnOrder.setMinimumSize(new java.awt.Dimension(135, 30));
-		pnl_typeReturnOrder.setPreferredSize(new java.awt.Dimension(290, 40));
-		pnl_typeReturnOrder.setLayout(new javax.swing.BoxLayout(pnl_typeReturnOrder, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_typeReturnOrder.setText("Loại:");
-		lbl_typeReturnOrder.setMaximumSize(new java.awt.Dimension(100, 16));
-		lbl_typeReturnOrder.setPreferredSize(new java.awt.Dimension(100, 16));
-		pnl_typeReturnOrder.add(lbl_typeReturnOrder);
-
-		pnl_radioTypeReturnOrder.setEnabled(false);
-		pnl_radioTypeReturnOrder.setMaximumSize(new java.awt.Dimension(32767, 30));
-		pnl_radioTypeReturnOrder.setPreferredSize(new java.awt.Dimension(219, 30));
-		pnl_radioTypeReturnOrder.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 2));
-
-		group_typeReturnOrder.add(rdb_exchange);
-		rdb_exchange.setText("Đơn đổi");
-		pnl_radioTypeReturnOrder.add(rdb_exchange);
-
-		group_typeReturnOrder.add(rdb_return);
-		rdb_return.setText("Đơn trả");
-		pnl_radioTypeReturnOrder.add(rdb_return);
-
-		pnl_typeReturnOrder.add(pnl_radioTypeReturnOrder);
-
-		pnl_eastReturnOrder.add(pnl_typeReturnOrder);
-
-		pnl_productID.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_productID.setPreferredSize(new java.awt.Dimension(462, 260));
-		pnl_productID.setLayout(new java.awt.BorderLayout());
-
-		lbl_product.setText("Sản phẩm:");
-		lbl_product.setPreferredSize(new java.awt.Dimension(56, 26));
-		pnl_productID.add(lbl_product, java.awt.BorderLayout.PAGE_START);
-
-		scr_productInfor.setPreferredSize(new java.awt.Dimension(452, 250));
-
-		tbl_productInfor.setAutoCreateRowSorter(true);
-		tbl_productInfor.setModel(new javax.swing.table.DefaultTableModel(
-				new Object[][] { { null, null }, { null, null }, { null, null }, { null, null } },
-				new String[] { "Mã SP", "Tên SP" }) {
-			@SuppressWarnings("rawtypes")
-			Class[] types = new Class[] { java.lang.String.class, java.lang.String.class };
-			boolean[] canEdit = new boolean[] { false, false };
-
-			@SuppressWarnings("rawtypes")
-			public Class getColumnClass(int columnIndex) {
-				return types[columnIndex];
-			}
-
-			public boolean isCellEditable(int rowIndex, int columnIndex) {
-				return canEdit[columnIndex];
-			}
-		});
-		tbl_productInfor.setMinimumSize(new java.awt.Dimension(30, 40));
-		tbl_productInfor.setPreferredSize(new java.awt.Dimension(150, 40));
-		tbl_productInfor.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-		tbl_productInfor.setShowGrid(false);
-		scr_productInfor.setViewportView(tbl_productInfor);
-
-		pnl_productID.add(scr_productInfor, java.awt.BorderLayout.CENTER);
-
-		pnl_eastReturnOrder.add(pnl_productID);
-
-		pnl_refund.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_refund.setLayout(new javax.swing.BoxLayout(pnl_refund, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_refund.setText("Tiền hoàn:");
-		lbl_refund.setMaximumSize(new java.awt.Dimension(100, 16));
-		lbl_refund.setPreferredSize(new java.awt.Dimension(100, 16));
-		pnl_refund.add(lbl_refund);
-
-		txt_refund.setEditable(false);
-		txt_refund.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		txt_refund.setMinimumSize(new java.awt.Dimension(64, 30));
-		txt_refund.setPreferredSize(new java.awt.Dimension(64, 40));
-		pnl_refund.add(txt_refund);
-
-		pnl_eastReturnOrder.add(pnl_refund);
-
-		pnl_reason.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_reason.setLayout(new javax.swing.BoxLayout(pnl_reason, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_reason.setText("Lý do:");
-		lbl_reason.setMaximumSize(new java.awt.Dimension(100, 16));
-		lbl_reason.setPreferredSize(new java.awt.Dimension(100, 16));
-		pnl_reason.add(lbl_reason);
-
-		txt_reason.setEditable(false);
-		txt_reason.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		txt_reason.setMinimumSize(new java.awt.Dimension(64, 30));
-		txt_reason.setPreferredSize(new java.awt.Dimension(64, 40));
-		txt_reason.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				txt_reasonActionPerformed(evt);
-			}
-		});
-		pnl_reason.add(txt_reason);
-
-		pnl_eastReturnOrder.add(pnl_reason);
-
-		pnl_buttonSave.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		pnl_buttonSave.setMinimumSize(new java.awt.Dimension(72, 40));
-		pnl_buttonSave.setPreferredSize(new java.awt.Dimension(300, 45));
-		pnl_buttonSave.setLayout(new java.awt.BorderLayout());
-
-		btn_saveReturnOrder.setText("Lưu");
-		btn_saveReturnOrder.putClientProperty(FlatClientProperties.STYLE,
-				"" + "background:$Menu.background;" + "foreground:$Menu.foreground;");
-		btn_saveReturnOrder.setPreferredSize(new java.awt.Dimension(300, 40));
-		btn_saveReturnOrder.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				btn_saveReturnOrderActionPerformed(evt);
-			}
-		});
-		pnl_buttonSave.add(btn_saveReturnOrder, java.awt.BorderLayout.CENTER);
-
-		pnl_eastReturnOrder.add(pnl_buttonSave);
-
-		add(pnl_eastReturnOrder, java.awt.BorderLayout.EAST);
-	}// </editor-fold>//GEN-END:initComponents
-
-	private void btn_saveReturnOrderActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_saveReturnOrderActionPerformed
-		if (currentReturnOrder == null) {
-			Notifications.getInstance().show(Notifications.Type.WARNING, "Không có đơn đổi trả để xác nhận");
+		btn_previous.addActionListener(e -> load(query, page - 1, null));
+		btn_next.addActionListener(e -> load(query, page + 1, null));
+		JPanel list = new JPanel(new BorderLayout());
+		list.add(new JScrollPane(tbl_returns), BorderLayout.CENTER);
+		list.add(Ui.row(btn_previous, lbl_page, btn_next), BorderLayout.SOUTH);
+
+		JPanel info = new JPanel(new GridLayout(4, 4, 8, 4));
+		info.add(Ui.bold("Khách hàng:"));
+		info.add(lbl_customer);
+		info.add(Ui.bold("Tiền:"));
+		info.add(lbl_money);
+		info.add(Ui.bold("Lí do:"));
+		info.add(lbl_reason);
+		info.add(Ui.bold("Tài khoản hoàn:"));
+		info.add(lbl_bank);
+		info.add(Ui.bold("Xử lí:"));
+		info.add(lbl_decided);
+		info.add(Ui.bold("Hoàn tiền:"));
+		info.add(lbl_refundState);
+		info.add(Ui.bold("Điểm tích lũy:"));
+		info.add(lbl_points);
+		info.add(new JLabel());
+		info.add(lbl_note);
+
+		Ui.alignRight(tbl_lines, 2, 3, 4);
+		Ui.alignRight(tbl_exchange, 2, 3, 4, 5);
+		JPanel tables = new JPanel(new GridLayout(1, 2, 6, 0));
+		tables.add(Ui.titled("Hàng khách trả", new JScrollPane(tbl_lines)));
+		tables.add(Ui.titled("Hàng khách nhận (đổi)", new JScrollPane(tbl_exchange)));
+
+		btn_approve.addActionListener(e -> approveSelected());
+		btn_reject.addActionListener(e -> rejectSelected());
+		btn_print.addActionListener(e -> printSelected());
+		btn_approve.setVisible(canDecide);
+		btn_reject.setVisible(canDecide);
+
+		JPanel detail = new JPanel(new BorderLayout(0, 6));
+		detail.add(info, BorderLayout.NORTH);
+		detail.add(tables, BorderLayout.CENTER);
+		JPanel actions = new JPanel(new BorderLayout());
+		actions.add(Ui.row(btn_print, btn_reject, btn_approve), BorderLayout.EAST);
+		detail.add(actions, BorderLayout.SOUTH);
+
+		JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, Ui.titled("Danh sách đơn đổi trả", list),
+				Ui.titled("Chi tiết đơn", detail));
+		split.setResizeWeight(0.5);
+		add(split, BorderLayout.CENTER);
+		clearDetail();
+	}
+
+	// ======================================================================
+	// Danh sách
+	// ======================================================================
+
+	private void search() {
+		LocalDate from = Ui.localDate(date_from);
+		LocalDate to = Ui.localDate(date_to);
+		if (from != null && to != null && from.isAfter(to)) {
+			Toasts.warning("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc");
 			return;
 		}
-		if (currentReturnOrder.getStatus().getValue() != 0) {
-			Notifications.getInstance().show(Notifications.Type.WARNING, "Đơn đổi trả này đã được xác nhận");
-			renderCurrentReturnOrder();
+		load(new ReturnQuery(txt_search.getText().trim(), TYPES[Math.max(0, cmb_type.getSelectedIndex())],
+				STATUSES[Math.max(0, cmb_status.getSelectedIndex())],
+				REFUND_STATUSES[Math.max(0, cmb_refund.getSelectedIndex())], from, to), 0, null);
+	}
+
+	/** @param selectId đơn cần chọn lại sau khi tải (nếu còn trong trang) */
+	private void load(ReturnQuery newQuery, int newPage, String selectId) {
+		guard.run(() -> api.searchReturns(newQuery, Math.max(0, newPage), PAGE_SIZE), result -> {
+			query = newQuery;
+			render(result, selectId);
+			if (result.content().isEmpty() && newQuery != ReturnQuery.ALL) {
+				Toasts.info("Không có đơn đổi trả nào khớp điều kiện lọc");
+			}
+		}, "Không thể tải danh sách đơn đổi trả: ");
+	}
+
+	private void render(PageResponse<ReturnOrderSummaryDto> result, String selectId) {
+		orders = result.content();
+		page = result.page();
+		totalPages = result.totalPages();
+		tblModel_returns.setRowCount(0);
+		int selectRow = -1;
+		for (ReturnOrderSummaryDto order : orders) {
+			if (order.returnOrderId().equals(selectId)) {
+				selectRow = tblModel_returns.getRowCount();
+			}
+			tblModel_returns.addRow(new Object[] { order.returnOrderId(), order.orderId(),
+					Ui.format(order.createdAt()), order.type().displayName(), order.status().displayName(),
+					order.customerName(), Ui.text(order.employeeName()), money(order.refund()),
+					money(order.amountDue()), refundText(order.refundStatus()) });
+		}
+		lbl_page.setText(totalPages == 0 ? "0/0" : (page + 1) + "/" + totalPages);
+		btn_previous.setEnabled(page > 0);
+		btn_next.setEnabled(page + 1 < totalPages);
+		clearDetail();
+		Ui.select(tbl_returns, selectRow);
+	}
+
+	private ReturnOrderSummaryDto selectedSummary() {
+		int row = tbl_returns.getSelectedRow();
+		return row < 0 ? null : orders.get(tbl_returns.convertRowIndexToModel(row));
+	}
+
+	// ======================================================================
+	// Chi tiết
+	// ======================================================================
+
+	private void showSelected() {
+		ReturnOrderSummaryDto summary = selectedSummary();
+		int request = ++detailRequest;
+		if (summary == null) {
+			clearDetail();
 			return;
 		}
-		try {
-			updateReturnOrder();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		Print();
-	}// GEN-LAST:event_btn_saveReturnOrderActionPerformed
+		Background.run(() -> api.returnOrder(summary.returnOrderId()), order -> {
+			if (request == detailRequest) {
+				showDetail(order);
+			}
+		}, error -> {
+			if (request == detailRequest) {
+				Toasts.error("Không thể tải chi tiết đơn đổi trả: ", error);
+			}
+		});
+	}
 
-	@SuppressWarnings("unlikely-arg-type")
-	private void btn_searchReturnOrderActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_searchReturnOrderActionPerformed
-		String returnOrderID = txt_searchReturnOrder.getText();
-		if (txt_searchReturnOrder.equals("")) {
-			Notifications.getInstance().show(Notifications.Type.INFO, "Vui lòng nhập mã hoá đơn cần tìm");
+	private void showDetail(ReturnOrderDto order) {
+		shown = order;
+		lbl_customer.setText(order.customer().name() + " - " + Ui.text(order.customer().phoneNumber()));
+		lbl_reason.setText(Ui.text(order.reason()));
+		lbl_reason.setToolTipText(order.reason());
+		lbl_decided.setText(order.decidedByName() == null ? "Chưa xử lí"
+				: order.status().displayName() + " bởi " + order.decidedByName() + " lúc "
+						+ Ui.format(order.decidedAt()));
+		StringBuilder money = new StringBuilder();
+		if (order.legacy()) {
+			money.append("Hoàn ").append(Money.vnd(order.refund())).append(" (đơn hệ thống cũ)");
+		} else {
+			money.append("Trả ").append(Money.vnd(order.returnValue()));
+			if (order.type() == ReturnType.EXCHANGE) {
+				money.append(" / Đổi ").append(Money.vnd(order.exchangeValue()));
+			}
+			if (order.refund() > 0) {
+				money.append(" → hoàn ").append(Money.vnd(order.refund()));
+			}
+			if (order.amountDue() > 0) {
+				money.append(" → khách trả thêm ").append(Money.vnd(order.amountDue()));
+				if (order.amountDuePaymentMethod() != null) {
+					money.append(" (").append(order.amountDuePaymentMethod().displayName()).append(")");
+				}
+			}
+		}
+		lbl_money.setText(money.toString());
+		BankAccount bank = order.bankAccount();
+		lbl_bank.setText(bank == null ? "" : bank.accountHolder() + " - " + bank.accountNumber() + " - "
+				+ bank.bankName());
+		lbl_refundState.setText(refundDetail(order));
+		lbl_points.setText(order.pointsChange() == 0 ? "0"
+				: (order.pointsChange() > 0 ? "+" : "") + order.pointsChange());
+		lbl_note.setText(order.legacy() && order.status() == ReturnStatus.PENDING
+				? "Đơn hệ thống cũ thiếu thông tin: chỉ có thể từ chối và lập đơn mới."
+				: "");
+
+		tblModel_lines.setRowCount(0);
+		for (ReturnLineDto line : order.lines()) {
+			tblModel_lines.addRow(new Object[] { line.productId(), line.productName(), line.quantity(),
+					line.restockQuantity(), Money.vnd(line.amount()) });
+		}
+		tblModel_exchange.setRowCount(0);
+		for (ExchangeLineDto item : order.exchangeItems()) {
+			tblModel_exchange.addRow(new Object[] { item.productId(), item.productName(), item.quantity(),
+					Money.vnd(item.unitPrice()), Money.vnd(item.unitDiscount()), Money.vnd(item.lineTotal()) });
+		}
+		boolean pending = order.status() == ReturnStatus.PENDING;
+		btn_approve.setEnabled(canDecide && pending && !order.legacy());
+		btn_reject.setEnabled(canDecide && pending);
+		btn_print.setEnabled(true);
+	}
+
+	private void clearDetail() {
+		shown = null;
+		for (JLabel label : new JLabel[] { lbl_customer, lbl_reason, lbl_decided, lbl_money, lbl_bank,
+				lbl_refundState, lbl_points, lbl_note }) {
+			label.setText("");
+		}
+		tblModel_lines.setRowCount(0);
+		tblModel_exchange.setRowCount(0);
+		btn_approve.setEnabled(false);
+		btn_reject.setEnabled(false);
+		btn_print.setEnabled(false);
+	}
+
+	// ======================================================================
+	// Xác nhận, từ chối, in
+	// ======================================================================
+
+	private void approveSelected() {
+		ReturnOrderDto order = shown;
+		if (order == null || order.status() != ReturnStatus.PENDING) {
 			return;
 		}
-		try {
-			renderReturnOrderTables(bus.searchById(returnOrderID));
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-
-	}// GEN-LAST:event_btn_searchReturnOrderActionPerformed
-
-	private void btn_searchFilterReturnOrderActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_searchFilterReturnOrderActionPerformed
-		int type = cmb_typeReturnOrder.getSelectedIndex();
-		int status = cmb_statusReturnOrder.getSelectedIndex();
-		try {
-			renderReturnOrderTables(bus.filter(type, status));
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-	}// GEN-LAST:event_btn_searchFilterReturnOrderActionPerformed
-
-	private void btn_refeshReturnOrderActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_refeshReturnOrderActionPerformed
-		try {
-			renderReturnOrderTables(bus.getAllReturnOrder());
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		renderReturnOrderDetail();
-	}// GEN-LAST:event_btn_refeshReturnOrderActionPerformed
-
-	@SuppressWarnings("unlikely-arg-type")
-	private void txt_searchReturnOrderKeyPressed(java.awt.event.KeyEvent evt) {// GEN-FIRST:event_txt_searchReturnOrderKeyPressed
-		if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
-			String returnOrderID = txt_searchReturnOrder.getText();
-			if (txt_searchReturnOrder.equals("")) {
-				Notifications.getInstance().show(Notifications.Type.INFO, "Vui lòng nhập mã hoá đơn cần tìm");
+		PaymentMethod paymentMethod = null;
+		if (order.amountDue() > 0) {
+			paymentMethod = askPaymentMethod(order);
+			if (paymentMethod == null) {
 				return;
 			}
-			try {
-				renderReturnOrderTables(bus.searchById(returnOrderID));
-			} catch (RemoteException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
 		}
-	}// GEN-LAST:event_txt_searchReturnOrderKeyPressed
+		StringBuilder message = new StringBuilder("Xác nhận đơn ").append(order.returnOrderId()).append("?\n");
+		int restock = order.lines().stream().mapToInt(ReturnLineDto::restockQuantity).sum();
+		message.append("\n- Nhập lại kho ").append(restock).append(" sản phẩm còn nguyên vẹn");
+		if (!order.exchangeItems().isEmpty()) {
+			int given = order.exchangeItems().stream().mapToInt(ExchangeLineDto::quantity).sum();
+			message.append("\n- Xuất kho ").append(given).append(" sản phẩm giao cho khách");
+		}
+		if (order.amountDue() > 0) {
+			message.append("\n- Thu thêm ").append(Money.vnd(order.amountDue())).append(" (")
+					.append(paymentMethod.displayName()).append(")");
+		}
+		if (order.refund() > 0) {
+			message.append("\n- Chuyển ").append(Money.vnd(order.refund()))
+					.append(" cho kế toán hoàn tiền (không chi tiền mặt tại quầy)");
+		}
+		if (JOptionPane.showConfirmDialog(this, message.toString(), "Xác nhận đơn đổi trả",
+				JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.YES_OPTION) {
+			return;
+		}
+		PaymentMethod method = paymentMethod;
+		guard.run(() -> api.approveReturn(order.returnOrderId(), method), approved -> {
+			Toasts.success("Đã xác nhận đơn " + approved.returnOrderId());
+			load(query, page, approved.returnOrderId());
+		}, error -> {
+			Toasts.error("Không thể xác nhận đơn: ", error);
+			load(query, page, order.returnOrderId());
+		});
+	}
 
-	private void txt_reasonActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_txt_reasonActionPerformed
-		// TODO add your handling code here:
-	}// GEN-LAST:event_txt_reasonActionPerformed
+	private PaymentMethod askPaymentMethod(ReturnOrderDto order) {
+		Object[] options = { PaymentMethod.CASH.displayName(), PaymentMethod.ATM.displayName() };
+		int choice = JOptionPane.showOptionDialog(this,
+				"Khách đổi sang hàng đắt hơn, cần trả thêm " + Money.vnd(order.amountDue())
+						+ ".\nKhách trả bằng hình thức nào?",
+				"Thu tiền chênh lệch", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options,
+				options[0]);
+		return switch (choice) {
+		case 0 -> PaymentMethod.CASH;
+		case 1 -> PaymentMethod.ATM;
+		default -> null;
+		};
+	}
 
-	// Variables declaration - do not modify//GEN-BEGIN:variables
-	private javax.swing.JButton btn_refeshReturnOrder;
-	private javax.swing.JButton btn_saveReturnOrder;
-	private javax.swing.JButton btn_searchFilterReturnOrder;
-	private javax.swing.JButton btn_searchReturnOrder;
-	private com.toedter.calendar.JDateChooser chooseDateReturnOrder;
-	private javax.swing.JComboBox<String> cmb_statusReturnOrder;
-	private javax.swing.JComboBox<String> cmb_typeReturnOrder;
-	private javax.swing.ButtonGroup group_statusReturnOrder;
-	private javax.swing.ButtonGroup group_typeReturnOrder;
-	private javax.swing.JLabel lbl_dateReturnOrder;
-	private javax.swing.JLabel lbl_employeeID;
-	private javax.swing.JLabel lbl_orderID;
-	private javax.swing.JLabel lbl_product;
-	private javax.swing.JLabel lbl_reason;
-	private javax.swing.JLabel lbl_refund;
-	private javax.swing.JLabel lbl_returnOrderID;
-	private javax.swing.JLabel lbl_status;
-	private javax.swing.JLabel lbl_typeReturnOrder;
-	private javax.swing.JPanel pnl_buttonSave;
-	private javax.swing.JPanel pnl_centerReturnOrder;
-	private javax.swing.JPanel pnl_chooseDateReturnOrder;
-	private javax.swing.JPanel pnl_container;
-	private javax.swing.JPanel pnl_dateReturnOrder;
-	private javax.swing.JPanel pnl_eastReturnOrder;
-	private javax.swing.JPanel pnl_employeeID;
-	private javax.swing.JPanel pnl_filterReturnOrder;
-	private javax.swing.JPanel pnl_orderID;
-	private javax.swing.JPanel pnl_productID;
-	private javax.swing.JPanel pnl_radioStatusReturnOrder;
-	private javax.swing.JPanel pnl_radioTypeReturnOrder;
-	private javax.swing.JPanel pnl_reason;
-	private javax.swing.JPanel pnl_refund;
-	private javax.swing.JPanel pnl_returnOrderID;
-	private javax.swing.JPanel pnl_searchRerturnOrder;
-	private javax.swing.JPanel pnl_statusReturnOrder;
-	private javax.swing.JPanel pnl_topReturnOrder;
-	private javax.swing.JPanel pnl_typeReturnOrder;
-	private javax.swing.JRadioButton rdb_admit;
-	private javax.swing.JRadioButton rdb_deny;
-	private javax.swing.JRadioButton rdb_exchange;
-	private javax.swing.JRadioButton rdb_return;
-	private javax.swing.JScrollPane scr_inforReturnOrder;
-	private javax.swing.JScrollPane scr_productInfor;
-	private javax.swing.JTable tbl_inforReturnOrder;
-	private javax.swing.JTable tbl_productInfor;
-	private javax.swing.JTextField txt_employeeID;
-	private javax.swing.JTextField txt_orderID;
-	private javax.swing.JTextField txt_reason;
-	private javax.swing.JTextField txt_refund;
-	private javax.swing.JTextField txt_returnOrderID;
-	private javax.swing.JTextField txt_searchReturnOrder;
-	// End of variables declaration//GEN-END:variables
+	private void rejectSelected() {
+		ReturnOrderDto order = shown;
+		if (order == null || order.status() != ReturnStatus.PENDING) {
+			return;
+		}
+		if (JOptionPane.showConfirmDialog(this,
+				"Từ chối đơn " + order.returnOrderId() + "? Kho, điểm và tiền không thay đổi.",
+				"Từ chối đơn đổi trả", JOptionPane.YES_NO_OPTION,
+				JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+			return;
+		}
+		guard.run(() -> api.rejectReturn(order.returnOrderId()), rejected -> {
+			Toasts.success("Đã từ chối đơn " + rejected.returnOrderId());
+			load(query, page, rejected.returnOrderId());
+		}, error -> {
+			Toasts.error("Không thể từ chối đơn: ", error);
+			load(query, page, order.returnOrderId());
+		});
+	}
 
+	private void printSelected() {
+		ReturnOrderDto order = shown;
+		if (order == null) {
+			return;
+		}
+		guard.run(() -> {
+			Path file = ReturnPdfWriter.write(order);
+			return BillPdfWriter.open(file) ? null : file;
+		}, notOpened -> {
+			if (notOpened != null) {
+				Toasts.info("Đã lưu phiếu tại " + notOpened);
+			}
+		}, "Không thể xuất phiếu đổi trả: ");
+	}
+
+	// ======================================================================
+
+	private static String money(double amount) {
+		return amount > 0 ? Money.vnd(amount) : "";
+	}
+
+	private static String refundText(RefundStatus status) {
+		return switch (status) {
+		case PENDING -> "Chờ hoàn tiền";
+		case REFUNDED -> "Đã hoàn tiền";
+		case NONE -> "";
+		};
+	}
+
+	private static String refundDetail(ReturnOrderDto order) {
+		return switch (order.refundStatus()) {
+		case PENDING -> "Chờ kế toán chuyển khoản, hạn " + Ui.format(order.refundDueAt());
+		case REFUNDED -> "Đã chuyển khoản " + Ui.format(order.refundedAt()) + " (" + Ui.text(order.refundedByName())
+				+ ", mã " + Ui.text(order.refundReference()) + ")";
+		case NONE -> order.refund() > 0 ? "Mở khi đơn được xác nhận" : "Không";
+		};
+	}
 }
