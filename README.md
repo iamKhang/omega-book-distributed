@@ -5,12 +5,14 @@ Phần mềm quản lý nhà sách: client Swing cho nhân viên cửa hàng, se
 Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sang **REST**, mỗi giai đoạn chuyển một nhóm chức năng.
 - **Giai đoạn 1:** phần nền (cấu trúc module, CSDL, đăng nhập, phân quyền, xử lí lỗi) và toàn bộ chức năng **Bán hàng**.
 - **Giai đoạn 2:** **Danh mục**: Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu.
+- **Giai đoạn 3:** **Đơn bán, Đổi trả, Hoàn tiền**, thêm vai trò **Kế toán**.
 
 ## Kiến trúc
 
 ```
                     ┌──────────── REST/JSON + JWT ───────────┐
-                    │  (Đăng nhập, Bán hàng, Danh mục)       ▼
+                    │  (Đăng nhập, Bán hàng, Danh mục,       ▼
+                    │   Đơn bán, Đổi trả, Hoàn tiền)         │
  omega-book-client ─┤                               omega-book-server ──┐
    (Swing)          │                                 (Spring Boot)     │
                     └──────────── Java RMI ──────────┐                  ├──► SQL Server (OmegaBook2)
@@ -23,7 +25,7 @@ Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sa
 |---|---|
 | `omega-book-common` | Hợp đồng API dùng chung cho client và server: DTO (record), enum, mã lỗi, đường dẫn API. Không phụ thuộc framework. |
 | `omega-book-server` | REST server Spring Boot 4: Spring Data JPA, Spring Security + JWT, Flyway. Mọi quy tắc nghiệp vụ và phân quyền nằm ở đây. |
-| `omega-book-client` | Ứng dụng Swing (giao diện giữ nguyên). Đăng nhập, Bán hàng, Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu gọi REST; các màn hình còn lại tạm thời vẫn gọi RMI. |
+| `omega-book-client` | Ứng dụng Swing. Đăng nhập, Bán hàng, Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu, Quản lí đơn bán, Đổi trả, Hoàn tiền gọi REST; các màn hình còn lại tạm thời vẫn gọi RMI. |
 | `omega-book-source` | RMI server cũ, **không** nằm trong Maven build mới. Chỉ cần chạy khi dùng các màn hình chưa chuyển. |
 
 ## Yêu cầu
@@ -51,6 +53,20 @@ Mọi thay đổi schema về sau phải là một file migration mới (`V3__mo
 |---|---|
 | `V1__baseline.sql` | Schema của hệ thống cũ |
 | `V2__catalog.sql` | Cột `Product.color` đổi từ `varchar` sang `nvarchar` (giữ được tiếng Việt); thêm chỉ mục `Customer.phoneNumber` |
+| `V3__returns.sql` | Bỏ unique index trên `ReturnOrder.orderID` (một hóa đơn đổi trả nhiều lần); thêm cột giá trị hàng trả/hàng đổi, tiền khách trả thêm, tài khoản ngân hàng, trạng thái hoàn tiền, người xác nhận, điểm thay đổi; thêm `ReturnOrderDetail.restockQuantity` và bảng `ReturnOrderExchangeItem` (hàng đổi) |
+
+**Đơn đổi trả của hệ thống cũ sau V3:**
+- Đơn trả hàng đã xác nhận được ghi là **đã hoàn tiền** (bản cũ chi tiền mặt tại quầy), mã giao dịch `Hoàn tiền mặt tại quầy (hệ thống cũ)`. Chúng không vào danh sách chờ của kế toán.
+- Đơn đang chờ của hệ thống cũ không có đủ thông tin (giá trị từng dòng, tài khoản ngân hàng), nên **chỉ từ chối được**. Cần lập lại đơn mới nếu khách vẫn muốn đổi trả.
+
+**Tạo tài khoản kế toán.** Màn hình Nhân viên chưa chuyển sang REST, nên tạm thời tạo bằng SQL. Mật khẩu ban đầu dùng chữ không dấu, đăng nhập lần đầu xong thì đổi ở màn hình đăng nhập:
+
+```sql
+INSERT INTO Employee (employeeID, name, role, status, dateOfBirth, gender, phoneNumber, citizenIdentification, address, storeID)
+VALUES (N'NV220002024001', N'Tên kế toán', N'Kế Toán', 1, '2000-01-01', 0, N'09xxxxxxxx', N'0xxxxxxxxxxx', N'TP HCM', N'ST001');
+INSERT INTO Account (employeeID, password)
+VALUES (N'NV220002024001', LOWER(CONVERT(varchar(32), HASHBYTES('MD5', 'MatKhauTam2026'), 2)));
+```
 
 **Dữ liệu màu sắc đã hỏng từ trước.** Cột `color` cũ là `varchar`, nên chữ có dấu đã bị mất trước khi chạy V2 (ví dụ `Nhi?u màu`). Trong CSDL mẫu có 10/13 văn phòng phẩm như vậy. V2 không tự đoán lại chữ. Script gợi ý bên dưới cần **xem lại trước khi chạy**:
 
@@ -75,7 +91,7 @@ SELECT productID, color FROM Product WHERE color LIKE N'%?%';             -- cò
 | `OMEGA_JWT_SECRET` | (trống) | Tối thiểu 32 kí tự. Bỏ trống thì mỗi lần khởi động sinh khóa ngẫu nhiên, nên mọi phiên đăng nhập mất hiệu lực khi restart. |
 | `OMEGA_SERVER_PORT` | `8080` | |
 
-Các tham số nghiệp vụ nằm trong `application.yml` (`omega.*`): múi giờ, thời hạn token, mã khách hàng mặc định, số đơn tạm tối đa, lịch tự xóa đơn tạm.
+Các tham số nghiệp vụ nằm trong `application.yml` (`omega.*`): múi giờ, thời hạn token, mã khách hàng mặc định, số đơn tạm tối đa, lịch tự xóa đơn tạm, hạn đổi trả và hạn hoàn tiền (`omega.returns.window-days`, `omega.returns.refund-days`, mặc định 7 ngày).
 
 ### 3. Build và chạy
 
@@ -103,7 +119,7 @@ java -jar target/omega-book-client.jar
 
 Hoặc chạy bằng Maven: `mvn -pl omega-book-client -am install -DskipTests`, sau đó `mvn -pl omega-book-client exec:exec`.
 
-Các màn hình chưa chuyển (Đơn hàng, Đổi trả, Khuyến mãi, Nhân viên, Thống kê, Báo cáo, Quản lí phiên đăng nhập) vẫn cần RMI server cũ (`omega-book-source`) chạy như trước.
+Các màn hình chưa chuyển (Tạo đơn nhập, Quản lí đơn nhập, Khuyến mãi, Nhân viên, Thống kê, Báo cáo, Quản lí phiên đăng nhập) vẫn cần RMI server cũ (`omega-book-source`) chạy như trước.
 
 Các jar không có trên Maven Central (`lib.jar`, `swing-toast-notifications`, `custom-chart`) được lưu trong `omega-book-client/local-repo/`, Maven tự đọc từ đó.
 
@@ -116,11 +132,14 @@ mvn verify
 - **Server:** unit test (tính giá, sinh mã, mật khẩu, escape chuỗi tìm kiếm) và test tích hợp chạy trên SQL Server thật bằng Testcontainers (image `mcr.microsoft.com/mssql/server:2022-latest`). Có các kịch bản đồng thời:
   - nhiều quầy cùng bán một sản phẩm sắp hết hàng: không được bán vượt tồn kho;
   - nhiều máy cùng thêm khách hàng có cùng số điện thoại: chỉ tạo được một;
-  - sửa sản phẩm trong lúc quầy khác vừa bán: không ghi đè tồn kho.
+  - sửa sản phẩm trong lúc quầy khác vừa bán: không ghi đè tồn kho;
+  - nhiều người cùng xác nhận một đơn đổi trả: chỉ một người thành công, kho và điểm chỉ đổi một lần.
+- **Server, đổi trả:** tiền hoàn khi hóa đơn có khuyến mãi, trả nhiều lần cộng lại đúng số khách đã trả, vượt số lượng còn lại, hạn 7 ngày (ngày cuối vẫn được), đơn tạm không đổi trả được, nhập lại kho chỉ phần nguyên vẹn, đổi sang hàng đắt hơn/rẻ hơn, thiếu hàng đổi lúc xác nhận thì không ghi gì, trừ điểm không âm, đơn bị từ chối trả lại số lượng, chỉ kế toán xem và ghi nhận hoàn tiền, kế toán không bán hàng hay duyệt đơn được, đơn hệ thống cũ chỉ từ chối được.
 - **Client:**
   - `ApiClient` và API danh mục: đọc JSON, ghép tham số tìm kiếm, tải nhiều trang, ảnh, phân loại lỗi, xử lí hết phiên;
   - xuất Excel (đọc lại file để kiểm tra);
-  - hóa đơn PDF và tem mã vạch PDF;
+  - API hóa đơn, đổi trả, hoàn tiền (tham số lọc, nội dung gửi đi, mã lỗi);
+  - hóa đơn PDF, phiếu đổi trả PDF và tem mã vạch PDF;
   - kiểm tra định dạng ảnh.
 
 ## API
@@ -150,7 +169,7 @@ Các API danh sách lớn được phân trang: `page` bắt đầu từ 0, `siz
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/api/products?id=&name=&kind=&bookCategory=&stationeryType=&outOfStock=&page=&size=` | Tìm sản phẩm: mã **bắt đầu bằng**, tên **chứa** (không phân biệt hoa thường), lọc theo loại/danh mục/hết hàng |
+| GET | `/api/products?id=&name=&kind=&bookCategory=&stationeryType=&outOfStock=&page=&size=` | Tìm sản phẩm: mã **bắt đầu bằng**, tên **chứa** (không phân biệt hoa thường), lọc theo loại/danh mục/hết hàng. |
 | POST | `/api/products` | Thêm sản phẩm. Mã và giá bán do server tạo. |
 | PUT | `/api/products/{id}` | Sửa sản phẩm. Bắt buộc gửi `expectedInventory` (số tồn lúc mở sản phẩm), xem phần lưu ý bên dưới. |
 | GET / PUT | `/api/products/{id}/image` | Tải / lưu ảnh. PUT gửi thẳng nội dung file (JPEG, PNG, GIF, tối đa 2 MB). |
@@ -159,6 +178,24 @@ Các API danh sách lớn được phân trang: `page` bắt đầu từ 0, `siz
 | PUT | `/api/customers/{id}` | Sửa thông tin cá nhân (không sửa được điểm) |
 | GET / POST / PUT | `/api/brands`, `/api/brands/{id}` | Thương hiệu (`?search=` tìm theo mã, tên, quốc gia) |
 | GET / POST / PUT | `/api/suppliers`, `/api/suppliers/{id}` | Nhà cung cấp (`?search=` tìm theo mã, tên, địa chỉ). **Thêm/sửa chỉ dành cho cửa hàng trưởng.** |
+
+### Giai đoạn 3: Đơn bán, Đổi trả, Hoàn tiền
+
+| Method | Đường dẫn | Mô tả | Vai trò |
+|---|---|---|---|
+| GET | `/api/bills?orderId=&customer=&employeeId=&from=&to=&minTotal=&maxTotal=&page=&size=` | Hóa đơn đã thanh toán, mới nhất trước. `customer`: mã/SĐT **bắt đầu bằng** hoặc tên **chứa**. `from`, `to` dạng `yyyy-MM-dd`. Lọc theo số tiền khách trả: `minTotal` ≤ tiền < `maxTotal`. Có số đơn đổi trả (đang chờ + đã xác nhận) của mỗi hóa đơn. | Mọi vai trò |
+| GET | `/api/bills/{id}` | Hóa đơn đầy đủ để xem/in lại | Mọi vai trò |
+| GET | `/api/bills/{id}/returnable` | Hạn đổi trả, số lượng còn được đổi trả và tiền hoàn ước tính của từng sản phẩm | Mọi vai trò |
+| POST | `/api/returns/quote` | Tính thử tiền hoàn / tiền khách trả thêm (không lưu) | Quản lí, nhân viên bán hàng |
+| POST | `/api/returns` | Lập đơn đổi trả (đang chờ). Chưa đổi kho, điểm, tiền. | Quản lí, nhân viên bán hàng |
+| GET | `/api/returns?q=&type=&status=&refundStatus=&from=&to=&page=&size=` | Tìm đơn đổi trả. `q`: mã đơn, mã hóa đơn, SĐT (bắt đầu bằng) hoặc tên khách (chứa) | Mọi vai trò |
+| GET | `/api/returns/{id}` | Chi tiết đơn | Mọi vai trò |
+| POST | `/api/returns/{id}/approve` | Xác nhận: `{"paymentMethod": "CASH"\|"ATM"}`, bắt buộc khi khách phải trả thêm | Quản lí, nhân viên bán hàng |
+| POST | `/api/returns/{id}/reject` | Từ chối | Quản lí, nhân viên bán hàng |
+| GET | `/api/refunds?status=PENDING\|REFUNDED&page=&size=` | Khoản chờ hoàn (hạn gần nhất trước, có cờ `overdue`) / đã hoàn | **Chỉ kế toán** |
+| POST | `/api/refunds/{id}/complete` | Ghi nhận đã chuyển khoản: `{"reference": "<mã giao dịch>"}` | **Chỉ kế toán** |
+
+Kế toán chỉ được đọc: mọi `POST/PUT/PATCH/DELETE` khác (bán hàng, lưu tạm, đổi trả, danh mục) trả 403. Ngược lại quản lí và nhân viên bán hàng không xem được `/api/refunds`.
 
 Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiErrorCode`) và thông báo tiếng Việt trong `detail`.
 
@@ -245,14 +282,73 @@ Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiE
 - **Xuất Excel khách hàng** xuất đúng danh sách đang hiển thị theo bộ lọc (bản cũ luôn xuất tất cả).
 - **Tìm kiếm** không phân biệt hoa thường. Ký tự `%`, `_` được hiểu đúng là ký tự thường.
 
+## Thay đổi so với hệ thống cũ (giai đoạn 3)
+
+### Quy tắc nghiệp vụ đổi trả
+
+- **Hạn đổi trả:** 7 ngày kể từ ngày mua, tính cả ngày thứ 7, theo giờ server (`omega.returns.window-days`). Chỉ hóa đơn đã thanh toán.
+- **Một hóa đơn đổi trả được nhiều lần.** Tổng số lượng của các đơn đang chờ và đã xác nhận không vượt số đã mua. Đơn bị từ chối trả lại số lượng.
+- **Tiền hoàn = số khách thực trả cho phần hàng đó.** Lấy thành tiền dòng (đã trừ giảm giá sản phẩm), chia khuyến mãi hóa đơn theo tỉ lệ giá trị dòng, làm tròn tới đồng. Trả một dòng làm nhiều lần thì cộng lại vẫn đúng bằng số khách đã trả cho dòng đó.
+- **Nhập lại kho:** mỗi dòng ghi số sản phẩm còn nguyên vẹn. Chỉ phần này được nhập lại kho khi đơn được xác nhận; hàng lỗi không nhập.
+- **Đổi hàng** sang bất kỳ sản phẩm nào, theo giá bán hiện tại (có giảm giá sản phẩm, không có khuyến mãi hóa đơn).
+  - Hàng mới đắt hơn: khách trả thêm khi xác nhận, chọn tiền mặt hoặc chuyển khoản.
+  - Hàng mới rẻ hơn: khách được hoàn phần chênh lệch.
+- **Hoàn tiền chỉ qua chuyển khoản.** Khách để lại tài khoản ngân hàng khi lập đơn. Sau khi đơn được xác nhận, kế toán chuyển khoản trong 7 ngày (`omega.returns.refund-days`) rồi ghi mã giao dịch. Nhân viên không chi tiền mặt từ két.
+- **Ai làm gì:**
+  - nhân viên bán hàng và cửa hàng trưởng: lập, xác nhận, từ chối đơn;
+  - kế toán: xem đơn, hoàn tiền.
+- **Khi xác nhận**, mọi việc sau nằm trong một transaction. Thiếu hàng đổi thì không có gì được ghi.
+  - nhập lại kho hàng nguyên vẹn, xuất kho hàng đổi;
+  - trừ điểm theo tiền hoàn, cùng tỉ lệ khi tích điểm (100đ = 1 điểm), không để điểm âm;
+  - cộng điểm cho tiền khách trả thêm;
+  - mở khoản chờ hoàn tiền.
+  Khách vãng lai không tích điểm.
+
+### Lỗi đã sửa (cách kiểm tra)
+
+| # | Lỗi cũ | Cách kiểm tra |
+|---|---|---|
+| 1 | Sinh mã đơn bằng `createNamedQuery` với chuỗi JPQL nên luôn lỗi (bị nuốt): mã luôn là `HDT<ngày>0000`, mỗi ngày chỉ tạo được một đơn | Tạo hai đơn trong ngày: `...0000`, `...0001` |
+| 2 | Kiểm tra "hóa đơn đã đổi trả" cùng lỗi trên nên không bao giờ chạy; chỉ unique index chặn lại và báo lỗi chung chung | Thay bằng quy tắc số lượng còn lại; vượt thì báo rõ sản phẩm nào còn bao nhiêu |
+| 3 | Trả nhiều sản phẩm một dòng: màn hình hiện đúng nhưng CSDL chỉ lưu tiền của 1 sản phẩm | Tiền hoàn do server tính, lưu từng dòng |
+| 4 | Khuyến mãi số tiền cố định chia đều cho mỗi dòng, dòng rẻ có thể bị hoàn tiền âm; tiền hoàn tính theo giá niêm yết, bỏ qua giảm giá sản phẩm | Hóa đơn 2 sách (170.000đ) + 1 bút (20.000đ), giảm 20.000đ: hoàn 1 sách 76.053đ, bút 17.895đ |
+| 5 | Đổi trả được cả đơn tạm chưa thanh toán | Nhập mã đơn tạm: "Không tìm thấy hóa đơn" |
+| 6 | Chọn hàng từ hóa đơn A rồi tìm hóa đơn B (quá hạn) vẫn lưu được đơn cho B với hàng của A | Đổi hóa đơn thì toàn bộ lựa chọn được xóa; server kiểm tra sản phẩm thuộc hóa đơn |
+| 7 | Giới hạn số lượng dùng chung một biến cho mọi dòng: trả được nhiều hơn số đã mua | Mỗi dòng có "Còn lại" riêng, server kiểm tra lại |
+| 8 | Xóa giỏ hàng trong vòng for-each: lỗi `ConcurrentModificationException` hoặc sót hàng sang đơn sau | Sau khi tạo đơn, màn hình tải lại hóa đơn từ server |
+| 9 | Phần đầu và phần chi tiết đơn lưu bằng hai transaction: có thể có đơn không có dòng nào | Một transaction |
+| 10 | Hai máy cùng xác nhận một đơn thì trừ kho hai lần; lỗi trừ kho mà đơn vẫn "Đã xác nhận" | Đơn bị khóa khi xác nhận; có test 4 người cùng bấm |
+| 11 | Cập nhật kho bằng cách ghi đè cả sản phẩm qua EntityManager dùng chung suốt đời RMI server: mất số trừ kho của quầy khác, tồn kho có thể âm | Cập nhật có điều kiện bằng câu `UPDATE`, như khi thanh toán |
+| 13 | So sánh `JTextField.equals("")`, bấm "Thêm sản phẩm" khi chưa chọn dòng thì lỗi, vẫn in khi cập nhật thất bại | Màn hình viết lại |
+| 14 | Xác nhận đơn **đổi** trừ kho đúng sản phẩm khách trả (như thể giao lại hàng cũ), còn hàng khách trả không bao giờ được nhập lại kho | Kho chỉ thay đổi theo "Nhập lại kho" và hàng đổi |
+| 15 | Không trừ điểm khi trả hàng: mua rồi trả để lên hạng | Trả hàng trừ điểm tương ứng |
+| 16 | Tiền hoàn chi từ két nhưng không đưa vào kiểm tiền/kết toán cuối ca, két hụt đúng số đã hoàn | Không chi tiền mặt; kế toán chuyển khoản và ghi mã giao dịch |
+| 17 | Quản lí đơn bán tải mọi hóa đơn (kể cả đơn tạm) về máy rồi lọc theo tạm tính | Server lọc và phân trang, chỉ hóa đơn đã thanh toán, lọc theo số tiền khách trả |
+
+Lỗi số 12 (thống kê số đơn đổi trả luôn ra 0, tổng tiền hoàn lọc theo tháng của hóa đơn gốc) thuộc màn hình Thống kê, sẽ sửa ở giai đoạn Thống kê.
+
+### Hành vi cần lưu ý
+
+- **Đơn đang chờ đã giữ số lượng:** trong lúc chờ xác nhận, không lập được đơn khác vượt phần còn lại.
+- **Tiền hoàn đã chốt khi lập đơn.** Giá hàng đổi cũng chốt lúc lập đơn. Khi xác nhận chỉ kiểm tra lại tồn kho hàng đổi.
+- **Hạn hoàn tiền** tính từ lúc xác nhận. Quá hạn thì khoản đó hiện màu đỏ ở màn hình Hoàn tiền.
+- **Xác nhận đơn không còn tự in phiếu** (bản cũ in cả khi cập nhật thất bại). Nút "In phiếu" ở màn hình Quản lí đơn đổi trả in được ở mọi trạng thái.
+- **Đăng nhập bằng tài khoản kế toán:** vào thẳng màn hình Hoàn tiền. Menu chỉ mở Quản lí đơn bán, Quản lí đơn đổi trả (chỉ xem) và Hoàn tiền.
+- **Nhân viên bán hàng** giờ vào được Quản lí đơn đổi trả để xác nhận đơn. Cửa hàng trưởng không vào được Hoàn tiền.
+
 ## Lộ trình
 
 | Giai đoạn | Nội dung | Trạng thái |
 |---|---|---|
 | 1 | Nền tảng, Đăng nhập, Bán hàng | Xong |
 | 2 | Danh mục: Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu | Xong |
-| Tiếp theo | Khuyến mãi, Đơn hàng/Đơn nhập, Đổi trả, Nhân viên, Báo cáo (kiểm tiền, kết toán), Thống kê, Quản lí phiên đăng nhập | Chưa làm |
+| 3 | Đơn bán, Đổi trả, Hoàn tiền (vai trò Kế toán) | Xong |
+| 4 | Đơn nhập (tạo, quản lí, nhập kho) | Chưa làm |
+| 5 | Khuyến mãi | Chưa làm |
+| 6 | Nhân viên (cả tạo tài khoản kế toán), Quản lí phiên đăng nhập | Chưa làm |
+| 7 | Báo cáo: kiểm tiền, kết toán | Chưa làm |
+| 8 | Thống kê | Chưa làm |
 
 Khi màn hình cuối cùng đã chuyển: gỡ `lib.jar` và `hibernate-core` khỏi client, rồi ngừng RMI server.
 
-Các màn hình Tạo đơn nhập, Đổi trả... vẫn đọc sản phẩm, nhà cung cấp qua RMI cho tới giai đoạn của chúng. Dữ liệu dùng chung một CSDL nên vẫn thấy ngay thay đổi từ màn hình mới.
+Các màn hình Tạo đơn nhập, Khuyến mãi... vẫn đọc sản phẩm, nhà cung cấp qua RMI cho tới giai đoạn của chúng. Dữ liệu dùng chung một CSDL nên vẫn thấy ngay thay đổi từ màn hình mới.
