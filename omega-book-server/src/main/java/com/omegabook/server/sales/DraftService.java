@@ -1,0 +1,180 @@
+package com.omegabook.server.sales;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.omegabook.common.dto.sales.DraftDto;
+import com.omegabook.common.dto.sales.DraftRequest;
+import com.omegabook.common.dto.sales.DraftSummaryDto;
+import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.server.auth.CurrentEmployee;
+import com.omegabook.server.common.ApiException;
+import com.omegabook.server.common.TransactionRetry;
+import com.omegabook.server.config.OmegaProperties;
+import com.omegabook.server.domain.Bill;
+import com.omegabook.server.domain.Employee;
+import com.omegabook.server.domain.Store;
+import com.omegabook.server.repository.BillRepository;
+import com.omegabook.server.repository.EmployeeRepository;
+
+import jakarta.persistence.EntityManager;
+
+/**
+ * Đơn lưu tạm: lưu trong bảng Bill với status = false (tương thích hệ thống cũ).
+ * <ul>
+ * <li>Giới hạn số đơn tạm tính theo TỪNG nhân viên (hệ thống cũ giới hạn chung toàn hệ thống).</li>
+ * <li>Nhân viên xem/xử lí được đơn tạm của đồng nghiệp cùng cửa hàng.</li>
+ * <li>"Xóa toàn bộ" chỉ xóa đơn tạm của chính mình.</li>
+ * </ul>
+ */
+@Service
+public class DraftService {
+
+	private static final Logger log = LoggerFactory.getLogger(DraftService.class);
+
+	private final PricingService pricingService;
+	private final SalesMapper mapper;
+	private final BillIds billIds;
+	private final BillRepository billRepository;
+	private final EmployeeRepository employeeRepository;
+	private final TransactionRetry transactionRetry;
+	private final EntityManager entityManager;
+	private final OmegaProperties.Sales settings;
+	private final Clock clock;
+
+	DraftService(PricingService pricingService, SalesMapper mapper, BillIds billIds, BillRepository billRepository,
+			EmployeeRepository employeeRepository, TransactionRetry transactionRetry, EntityManager entityManager,
+			OmegaProperties properties, Clock clock) {
+		this.pricingService = pricingService;
+		this.mapper = mapper;
+		this.billIds = billIds;
+		this.billRepository = billRepository;
+		this.employeeRepository = employeeRepository;
+		this.transactionRetry = transactionRetry;
+		this.entityManager = entityManager;
+		this.settings = properties.sales();
+		this.clock = clock;
+	}
+
+	@Transactional(readOnly = true)
+	public List<DraftSummaryDto> list(CurrentEmployee current) {
+		Employee employee = employee(current);
+		String storeId = employee.getStore() == null ? null : employee.getStore().getStoreId();
+		return billRepository.findDraftsInStore(storeId).stream().map(mapper::toSummary).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public DraftDto get(CurrentEmployee current, String draftId) {
+		return mapper.toDraft(accessibleDraft(employee(current), draftId));
+	}
+
+	public DraftDto create(CurrentEmployee current, DraftRequest request) {
+		return transactionRetry.execute(() -> {
+			Employee employee = employee(current);
+			ensureBelowLimit(employee);
+			PricedCart cart = priceDraft(request);
+			LocalDateTime now = LocalDateTime.now(clock);
+			Bill draft = Bill.draft(billIds.next(now), now, employee, cart.customer());
+			fill(draft, cart);
+			entityManager.persist(draft);
+			billRepository.flush();
+			return mapper.toDraft(draft);
+		});
+	}
+
+	@Transactional
+	public DraftDto update(CurrentEmployee current, String draftId, DraftRequest request) {
+		Employee employee = employee(current);
+		Bill draft = accessibleDraft(employee, draftId);
+		if (!draft.getEmployee().getEmployeeId().equals(employee.getEmployeeId())) {
+			// Nhận lại đơn tạm của đồng nghiệp -> tính vào giới hạn của người nhận.
+			ensureBelowLimit(employee);
+		}
+		PricedCart cart = priceDraft(request);
+		draft.replaceDraftContent(cart.customer(), employee, LocalDateTime.now(clock));
+		billRepository.flush(); // xóa chi tiết cũ trước khi thêm lại (cùng khóa chính)
+		fill(draft, cart);
+		billRepository.flush();
+		return mapper.toDraft(draft);
+	}
+
+	@Transactional
+	public void delete(CurrentEmployee current, String draftId) {
+		billRepository.delete(accessibleDraft(employee(current), draftId));
+	}
+
+	@Transactional
+	public int deleteMine(CurrentEmployee current) {
+		List<Bill> drafts = billRepository.findDraftsOf(current.employeeId());
+		billRepository.deleteAll(drafts);
+		return drafts.size();
+	}
+
+	/** Tự xóa đơn tạm bị bỏ quên quá lâu. */
+	@Scheduled(cron = "${omega.sales.draft-cleanup.cron:0 0 * * * *}")
+	@Transactional
+	public void purgeExpiredDrafts() {
+		OmegaProperties.DraftCleanup cleanup = settings.draftCleanup();
+		if (!cleanup.enabled()) {
+			return;
+		}
+		LocalDateTime before = LocalDateTime.now(clock).minus(cleanup.maxAge());
+		List<Bill> expired = billRepository.findDraftsCreatedBefore(before);
+		if (!expired.isEmpty()) {
+			billRepository.deleteAll(expired);
+			log.info("Đã xóa {} đơn lưu tạm tạo trước {}", expired.size(), before);
+		}
+	}
+
+	private PricedCart priceDraft(DraftRequest request) {
+		PricedCart cart = pricingService.price(request.customerId(), request.items(), null, false);
+		if (cart.items().isEmpty()) {
+			throw new ApiException(ApiErrorCode.EMPTY_CART);
+		}
+		return cart;
+	}
+
+	private static void fill(Bill draft, PricedCart cart) {
+		for (PricedCart.Item item : cart.items()) {
+			PricingCalculator.Line line = item.line();
+			draft.addDetail(item.product(), line.quantity(), line.unitPrice(), item.product().getVat(), 0,
+					line.grossAmount());
+		}
+		draft.recalculateDraftTotals();
+	}
+
+	private void ensureBelowLimit(Employee employee) {
+		if (billRepository.countDraftsOf(employee.getEmployeeId()) >= settings.maxDraftsPerEmployee()) {
+			throw new ApiException(ApiErrorCode.DRAFT_LIMIT_REACHED, "Bạn đã lưu tối đa "
+					+ settings.maxDraftsPerEmployee() + " đơn tạm, vui lòng xử lí các đơn lưu tạm trước đó");
+		}
+	}
+
+	private Employee employee(CurrentEmployee current) {
+		return employeeRepository.findWithStore(current.employeeId())
+				.orElseThrow(() -> new ApiException(ApiErrorCode.UNAUTHENTICATED));
+	}
+
+	/** Đơn tạm tồn tại và thuộc cùng cửa hàng với người gọi. */
+	private Bill accessibleDraft(Employee employee, String draftId) {
+		Bill draft = billRepository.findDraft(draftId.trim())
+				.orElseThrow(() -> new ApiException(ApiErrorCode.DRAFT_NOT_FOUND));
+		if (!Objects.equals(storeId(employee), storeId(draft.getEmployee()))) {
+			throw new ApiException(ApiErrorCode.DRAFT_NOT_FOUND);
+		}
+		return draft;
+	}
+
+	private static String storeId(Employee employee) {
+		Store store = employee.getStore();
+		return store == null ? null : store.getStoreId();
+	}
+}
