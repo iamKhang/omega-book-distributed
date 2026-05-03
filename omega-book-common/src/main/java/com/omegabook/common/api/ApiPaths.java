@@ -40,6 +40,48 @@ public final class ApiPaths {
 	/** Hậu tố: {@code /api/refunds/{returnOrderId}/complete}. */
 	public static final String COMPLETE = "/complete";
 
+	public static final String STORES = API + "/stores";
+	/** Hậu tố: {@code /api/products/{id}/stock} - tồn của sản phẩm ở từng cửa hàng. */
+	public static final String STOCK = "/stock";
+
+	/** Tồn kho theo cửa hàng; {@code /api/stock/levels/{storeId}/{productId}/min-quantity} để đặt tồn tối thiểu. */
+	public static final String STOCK_LEVELS = API + "/stock/levels";
+	public static final String MIN_QUANTITY = "/min-quantity";
+	/** Thẻ kho. */
+	public static final String STOCK_MOVEMENTS = API + "/stock/movements";
+	/** Báo cáo nhập - xuất - tồn. */
+	public static final String STOCK_SUMMARY = API + "/stock/summary";
+
+	public static final String PURCHASE_ORDERS = API + "/purchase-orders";
+	/** Gợi ý đặt hàng: sản phẩm sắp hết tại cửa hàng của người gọi. */
+	public static final String PURCHASE_ORDER_SUGGESTIONS = PURCHASE_ORDERS + "/suggestions";
+	/** Hậu tố: chốt đơn nháp gửi nhà cung cấp. */
+	public static final String PLACE = "/place";
+	/** Hậu tố: huỷ chứng từ. */
+	public static final String CANCEL = "/cancel";
+	/** Hậu tố: đóng đơn đặt hàng khi nhà cung cấp không giao nốt. */
+	public static final String CLOSE = "/close";
+
+	public static final String GOODS_RECEIPTS = API + "/goods-receipts";
+	public static final String SUPPLIER_RETURNS = API + "/supplier-returns";
+
+	public static final String TRANSFERS = API + "/transfers";
+	/** Hậu tố: cửa hàng nhận xác nhận phiếu chuyển kho. */
+	public static final String RECEIVE = "/receive";
+
+	public static final String STOCKTAKES = API + "/stocktakes";
+	/** Hậu tố: ghi số đếm. */
+	public static final String COUNTS = "/counts";
+	/** Hậu tố: duyệt cân bằng kho. */
+	public static final String BALANCE = "/balance";
+
+	public static final String WRITE_OFFS = API + "/write-offs";
+
+	/** Công nợ nhà cung cấp; {@code /api/payables/{supplierId}/transactions} và {@code .../payments}. */
+	public static final String PAYABLES = API + "/payables";
+	public static final String TRANSACTIONS = "/transactions";
+	public static final String PAYMENTS = "/payments";
+
 	private ApiPaths() {
 	}
 }

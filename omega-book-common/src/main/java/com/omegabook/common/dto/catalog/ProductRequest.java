@@ -10,21 +10,17 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 
 /**
- * Thêm hoặc cập nhật sản phẩm. Giá bán do server tính từ giá nhập, VAT và loại sản phẩm.
+ * Thêm hoặc cập nhật sản phẩm.
  * <p>
- * Đúng một trong hai trường {@code book} / {@code stationery} phải có, theo {@code kind}.
+ * Đúng một trong hai trường {@code book} / {@code stationery} phải có, theo {@code kind}. Tồn kho không sửa ở
+ * đây (chỉ thay đổi qua phiếu nhập, bán hàng, kiểm kê...), giá vốn do các phiếu nhập tính.
  *
- * @param inventory         số lượng tồn kho mong muốn
- * @param expectedInventory chỉ dùng khi cập nhật: số tồn kho đang hiển thị lúc mở sản phẩm. Nếu
- *                          {@code inventory} khác giá trị này, server chỉ ghi khi tồn kho trong CSDL vẫn
- *                          bằng {@code expectedInventory} (tránh ghi đè lượng vừa bán ở quầy khác).
+ * @param price giá bán đã gồm VAT: với sách là giá bìa, với văn phòng phẩm do cửa hàng trưởng đặt
  */
 public record ProductRequest(@NotBlank(message = "Tên sản phẩm không được để trống") String name,
 		@NotNull(message = "Chưa chọn loại sản phẩm") ProductKind kind,
-		@NotNull(message = "Chưa nhập giá nhập") @Positive(message = "Giá nhập phải lớn hơn 0") Double costPrice,
+		@NotNull(message = "Chưa nhập giá bán") @Positive(message = "Giá bán phải lớn hơn 0") Double price,
 		@NotNull(message = "Chưa nhập VAT") @PositiveOrZero(message = "VAT phải lớn hơn hoặc bằng 0") @DecimalMax(value = "100", message = "VAT không được lớn hơn 100%") Double vat,
-		@NotNull(message = "Chưa nhập số lượng tồn") @PositiveOrZero(message = "Số lượng tồn phải lớn hơn hoặc bằng 0") Integer inventory,
-		Integer expectedInventory,
 		@Valid BookDetails book,
 		@Valid StationeryDetails stationery) {
 }

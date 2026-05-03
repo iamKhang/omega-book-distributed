@@ -47,7 +47,21 @@ public enum ApiErrorCode {
 	RETURN_QUANTITY_EXCEEDED("Số lượng đổi trả vượt quá số lượng còn lại của hóa đơn"),
 	RETURN_ORDER_NOT_PENDING("Đơn đổi trả đã được xử lí trước đó"),
 	LEGACY_RETURN_ORDER("Đơn đổi trả lập từ hệ thống cũ chỉ có thể từ chối, vui lòng lập đơn mới"),
-	REFUND_NOT_PENDING("Đơn này không ở trạng thái chờ hoàn tiền");
+	REFUND_NOT_PENDING("Đơn này không ở trạng thái chờ hoàn tiền"),
+
+	// Nhập hàng & kho
+	STORE_NOT_FOUND("Không tìm thấy cửa hàng"),
+	NO_STORE_ASSIGNED("Tài khoản chưa thuộc cửa hàng nào"),
+	OTHER_STORE("Chứng từ thuộc cửa hàng khác"),
+	INVALID_DOCUMENT_STATUS("Chứng từ không ở trạng thái cho phép thao tác này"),
+	PURCHASE_ORDER_NOT_FOUND("Không tìm thấy đơn đặt hàng"),
+	GOODS_RECEIPT_NOT_FOUND("Không tìm thấy phiếu nhập kho"),
+	RECEIPT_QUANTITY_EXCEEDED("Số lượng nhận vượt quá số còn lại của đơn đặt hàng"),
+	SUPPLIER_RETURN_NOT_FOUND("Không tìm thấy phiếu trả hàng nhà cung cấp"),
+	TRANSFER_NOT_FOUND("Không tìm thấy phiếu chuyển kho"),
+	STOCKTAKE_NOT_FOUND("Không tìm thấy phiếu kiểm kê"),
+	WRITE_OFF_NOT_FOUND("Không tìm thấy phiếu xuất huỷ"),
+	PAYMENT_EXCEEDS_BALANCE("Số tiền thanh toán lớn hơn công nợ hiện tại");
 
 	private final String defaultMessage;
 
