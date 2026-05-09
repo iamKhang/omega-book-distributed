@@ -15,6 +15,7 @@ record PricedCart(Customer customer, boolean defaultCustomer, List<Item> items, 
 		return appliedPromotion == null ? 0 : appliedPromotion.amount();
 	}
 
-	record Item(Product product, PricingCalculator.Line line) {
+	/** @param available tồn bán được của cửa hàng lúc tính tiền */
+	record Item(Product product, PricingCalculator.Line line, int available) {
 	}
 }

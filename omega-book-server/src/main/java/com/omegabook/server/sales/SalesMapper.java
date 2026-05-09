@@ -32,7 +32,7 @@ class SalesMapper {
 			PricingCalculator.Line line = item.line();
 			return new QuoteLine(item.product().getProductId(), item.product().getName(), line.quantity(),
 					line.unitPrice(), item.product().getVat(), line.unitDiscount(), line.grossAmount(),
-					line.discountAmount(), line.lineTotal(), item.product().getInventory());
+					line.discountAmount(), line.lineTotal(), item.available());
 		}).toList();
 		return new QuoteResponse(catalogMapper.toDto(cart.customer()), lines, cart.subTotal(),
 				toOption(cart.appliedPromotion()), cart.orderDiscount(), cart.totalDue(),

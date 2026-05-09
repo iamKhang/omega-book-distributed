@@ -23,6 +23,7 @@ import com.omegabook.server.domain.Bill;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Store;
 import com.omegabook.server.repository.BillRepository;
+import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.EmployeeRepository;
 
 import jakarta.persistence.EntityManager;
@@ -45,19 +46,21 @@ public class DraftService {
 	private final BillIds billIds;
 	private final BillRepository billRepository;
 	private final EmployeeRepository employeeRepository;
+	private final StoreContext storeContext;
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final OmegaProperties.Sales settings;
 	private final Clock clock;
 
 	DraftService(PricingService pricingService, SalesMapper mapper, BillIds billIds, BillRepository billRepository,
-			EmployeeRepository employeeRepository, TransactionRetry transactionRetry, EntityManager entityManager,
-			OmegaProperties properties, Clock clock) {
+			EmployeeRepository employeeRepository, StoreContext storeContext, TransactionRetry transactionRetry,
+			EntityManager entityManager, OmegaProperties properties, Clock clock) {
 		this.pricingService = pricingService;
 		this.mapper = mapper;
 		this.billIds = billIds;
 		this.billRepository = billRepository;
 		this.employeeRepository = employeeRepository;
+		this.storeContext = storeContext;
 		this.transactionRetry = transactionRetry;
 		this.entityManager = entityManager;
 		this.settings = properties.sales();
@@ -80,7 +83,7 @@ public class DraftService {
 		return transactionRetry.execute(() -> {
 			Employee employee = employee(current);
 			ensureBelowLimit(employee);
-			PricedCart cart = priceDraft(request);
+			PricedCart cart = priceDraft(employee, request);
 			LocalDateTime now = LocalDateTime.now(clock);
 			Bill draft = Bill.draft(billIds.next(now), now, employee, cart.customer());
 			fill(draft, cart);
@@ -98,7 +101,7 @@ public class DraftService {
 			// Nhận lại đơn tạm của đồng nghiệp -> tính vào giới hạn của người nhận.
 			ensureBelowLimit(employee);
 		}
-		PricedCart cart = priceDraft(request);
+		PricedCart cart = priceDraft(employee, request);
 		draft.replaceDraftContent(cart.customer(), employee, LocalDateTime.now(clock));
 		billRepository.flush(); // xóa chi tiết cũ trước khi thêm lại (cùng khóa chính)
 		fill(draft, cart);
@@ -134,8 +137,9 @@ public class DraftService {
 		}
 	}
 
-	private PricedCart priceDraft(DraftRequest request) {
-		PricedCart cart = pricingService.price(request.customerId(), request.items(), null, false);
+	private PricedCart priceDraft(Employee employee, DraftRequest request) {
+		PricedCart cart = pricingService.price(storeContext.storeOf(employee).getStoreId(), request.customerId(),
+				request.items(), null, false);
 		if (cart.items().isEmpty()) {
 			throw new ApiException(ApiErrorCode.EMPTY_CART);
 		}

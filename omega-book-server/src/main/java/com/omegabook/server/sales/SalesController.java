@@ -39,8 +39,8 @@ public class SalesController {
 	}
 
 	@PostMapping(ApiPaths.SALES_QUOTE)
-	public QuoteResponse quote(@Valid @RequestBody QuoteRequest request) {
-		return salesService.quote(request);
+	public QuoteResponse quote(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody QuoteRequest request) {
+		return salesService.quote(CurrentEmployee.from(jwt), request);
 	}
 
 	@PostMapping(ApiPaths.SALES_CHECKOUT)

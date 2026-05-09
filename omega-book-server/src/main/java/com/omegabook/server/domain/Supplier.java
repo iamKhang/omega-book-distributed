@@ -20,17 +20,39 @@ public class Supplier {
 	@Column(name = "address", columnDefinition = "nvarchar(max)")
 	private String address;
 
+	@Column(name = "phone")
+	private String phone;
+
+	@Column(name = "email")
+	private String email;
+
+	@Column(name = "taxCode")
+	private String taxCode;
+
+	/** Chiết khấu mặc định (%) trên giá bìa khi đặt sách. */
+	@Column(name = "defaultDiscount", nullable = false)
+	private double defaultDiscount;
+
+	/** Số ngày được nợ kể từ ngày nhận hàng. */
+	@Column(name = "paymentTermDays", nullable = false)
+	private int paymentTermDays = 30;
+
 	protected Supplier() {
 	}
 
-	public Supplier(String supplierId, String name, String address) {
+	public Supplier(String supplierId) {
 		this.supplierId = supplierId;
-		update(name, address);
 	}
 
-	public void update(String name, String address) {
+	public void update(String name, String address, String phone, String email, String taxCode,
+			double defaultDiscount, int paymentTermDays) {
 		this.name = name;
 		this.address = address;
+		this.phone = phone;
+		this.email = email;
+		this.taxCode = taxCode;
+		this.defaultDiscount = defaultDiscount;
+		this.paymentTermDays = paymentTermDays;
 	}
 
 	public String getSupplierId() {
@@ -43,5 +65,25 @@ public class Supplier {
 
 	public String getAddress() {
 		return address;
+	}
+
+	public String getPhone() {
+		return phone;
+	}
+
+	public String getEmail() {
+		return email;
+	}
+
+	public String getTaxCode() {
+		return taxCode;
+	}
+
+	public double getDefaultDiscount() {
+		return defaultDiscount;
+	}
+
+	public int getPaymentTermDays() {
+		return paymentTermDays;
 	}
 }

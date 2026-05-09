@@ -35,6 +35,8 @@ spring:
         jdbc:
           batch_size: 50
         order_inserts: true
+        # Danh sách chứng từ đọc dòng chi tiết/nhân viên theo lô thay vì từng bản ghi.
+        default_batch_fetch_size: 50
   flyway:
     enabled: true
     locations: classpath:db/migration

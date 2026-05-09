@@ -37,7 +37,7 @@ public class CatalogMapper {
 	}
 
 	/** @param brandName tên thương hiệu của văn phòng phẩm ({@code null} với sách hoặc khi không cần) */
-	public ProductDto toDto(Product product, String brandName) {
+	public ProductDto toDto(Product product, String brandName, int storeInventory) {
 		BookDetails book = null;
 		StationeryDetails stationery = null;
 		if (product.getKind() == ProductKind.BOOK) {
@@ -49,7 +49,7 @@ public class CatalogMapper {
 					product.getOrigin(), product.getStationeryType(), product.getBrandId(), brandName);
 		}
 		return new ProductDto(product.getProductId(), product.getName(), product.getKind(), product.getPrice(),
-				product.getVat(), product.getInventory(), product.getCostPrice(), product.hasImage(), book,
+				product.getVat(), product.getInventory(), storeInventory, product.getCostPrice(), product.hasImage(), book,
 				stationery);
 	}
 
@@ -58,7 +58,9 @@ public class CatalogMapper {
 	}
 
 	public SupplierDto toDto(Supplier supplier) {
-		return new SupplierDto(supplier.getSupplierId(), supplier.getName(), supplier.getAddress());
+		return new SupplierDto(supplier.getSupplierId(), supplier.getName(), supplier.getAddress(),
+				supplier.getPhone(), supplier.getEmail(), supplier.getTaxCode(), supplier.getDefaultDiscount(),
+				supplier.getPaymentTermDays());
 	}
 
 	public PromotionDto toDto(Promotion promotion) {

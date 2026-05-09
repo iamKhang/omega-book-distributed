@@ -53,7 +53,8 @@ public class SupplierService {
 			String prefix = CatalogIds.SUPPLIER_PREFIX;
 			String id = SequentialIds.next(prefix,
 					supplierRepository.findMaxId(prefix, CatalogIds.length(prefix)));
-			Supplier supplier = new Supplier(id, request.name().trim(), request.address().trim());
+			Supplier supplier = new Supplier(id);
+			apply(supplier, request);
 			entityManager.persist(supplier);
 			entityManager.flush();
 			return mapper.toDto(supplier);
@@ -63,8 +64,18 @@ public class SupplierService {
 	@Transactional
 	public SupplierDto update(String supplierId, SupplierRequest request) {
 		Supplier supplier = find(supplierId);
-		supplier.update(request.name().trim(), request.address().trim());
+		apply(supplier, request);
 		return mapper.toDto(supplier);
+	}
+
+	private static void apply(Supplier supplier, SupplierRequest request) {
+		supplier.update(request.name().trim(), request.address().trim(), blankToNull(request.phone()),
+				blankToNull(request.email()), blankToNull(request.taxCode()), request.defaultDiscount(),
+				request.paymentTermDays());
+	}
+
+	private static String blankToNull(String value) {
+		return value == null || value.isBlank() ? null : value.trim();
 	}
 
 	private Supplier find(String supplierId) {

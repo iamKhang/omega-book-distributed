@@ -24,8 +24,9 @@ import jakarta.persistence.Table;
  * Cột ảnh (varbinary lớn) cố ý KHÔNG ánh xạ để danh sách sản phẩm không tải ảnh; ảnh được đọc/ghi riêng
  * qua {@code ProductImageStore}.
  * <p>
- * Tồn kho không bao giờ được ghi qua entity: {@link DynamicUpdate} chỉ cập nhật các cột thay đổi, còn tồn
- * kho chỉ đổi bằng câu lệnh UPDATE có điều kiện trong ProductRepository (không ghi đè lượng vừa bán).
+ * Từ V4, tồn kho nằm ở bảng StockLevel theo từng cửa hàng; cột {@code inventory} là tổng tồn bán được của cả
+ * chuỗi (cho các màn hình RMI chưa chuyển). Tồn và giá vốn chỉ được {@code StockService} thay đổi, sau khi
+ * khoá dòng sản phẩm; {@link DynamicUpdate} chỉ ghi các cột thay đổi.
  */
 @Entity
 @Table(name = "Product")
@@ -141,16 +142,27 @@ public class Product {
 		this.discriminator = discriminator;
 	}
 
-	/** Thông tin chung. Tồn kho chỉ được đặt khi tạo mới (sản phẩm chưa có trong CSDL). */
-	public void setCommon(String name, double costPrice, double vat, double price) {
+	/** Thông tin chung; giá bán đã gồm VAT (sách: giá bìa). */
+	public void setCommon(String name, double vat, double price) {
 		this.name = name;
-		this.costPrice = costPrice;
 		this.vat = vat;
 		this.price = price;
 	}
 
-	public void setInitialInventory(int inventory) {
-		this.inventory = inventory;
+	/** Sản phẩm mới: chưa có hàng, chưa có giá vốn (giá vốn có từ phiếu nhập đầu tiên). */
+	public void initStock() {
+		this.inventory = 0;
+		this.costPrice = 0.0;
+	}
+
+	/** Chỉ StockService gọi, khi đã khoá dòng sản phẩm. */
+	public void adjustInventory(int delta) {
+		this.inventory = getInventory() + delta;
+	}
+
+	/** Chỉ StockService gọi, khi đã khoá dòng sản phẩm. */
+	public void setCostPrice(double costPrice) {
+		this.costPrice = costPrice;
 	}
 
 	public void applyBook(BookFields book) {

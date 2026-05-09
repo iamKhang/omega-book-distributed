@@ -17,10 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.omegabook.common.dto.catalog.BookDetails;
 import com.omegabook.common.dto.catalog.ProductDto;
+import com.omegabook.common.dto.inventory.ProductStockDto;
 import com.omegabook.common.dto.catalog.ProductRequest;
 import com.omegabook.common.dto.catalog.StationeryDetails;
 import com.omegabook.common.dto.common.PageResponse;
-import com.omegabook.common.enums.BookOrigin;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.common.ApiException;
@@ -30,14 +30,25 @@ import com.omegabook.server.common.Paging;
 import com.omegabook.server.common.SequentialIds;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Brand;
+import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.domain.Product;
+import com.omegabook.server.domain.StockLevel;
+import com.omegabook.server.inventory.StockService;
+import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.BrandRepository;
 import com.omegabook.server.repository.ProductRepository;
+import com.omegabook.server.repository.StockLevelRepository;
+import com.omegabook.server.repository.StoreRepository;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 
-/** Quản lý sản phẩm: tra cứu, thêm, sửa, ảnh. */
+/**
+ * Quản lý sản phẩm: tra cứu, thêm, sửa, ảnh. Từ giai đoạn 4 không sửa tồn kho ở đây (chỉ qua chứng từ kho) và
+ * giá bán do người dùng nhập (sách: giá bìa); giá vốn do phiếu nhập tính.
+ */
 @Service
 public class ProductService {
 
@@ -46,6 +57,10 @@ public class ProductService {
 
 	private final ProductRepository productRepository;
 	private final BrandRepository brandRepository;
+	private final StockLevelRepository stockLevelRepository;
+	private final StoreRepository storeRepository;
+	private final StockService stockService;
+	private final StoreContext storeContext;
 	private final ProductImageStore imageStore;
 	private final CatalogMapper mapper;
 	private final TransactionRetry transactionRetry;
@@ -53,10 +68,15 @@ public class ProductService {
 	private final Clock clock;
 
 	public ProductService(ProductRepository productRepository, BrandRepository brandRepository,
-			ProductImageStore imageStore, CatalogMapper mapper, TransactionRetry transactionRetry,
-			EntityManager entityManager, Clock clock) {
+			StockLevelRepository stockLevelRepository, StoreRepository storeRepository, StockService stockService,
+			StoreContext storeContext, ProductImageStore imageStore, CatalogMapper mapper,
+			TransactionRetry transactionRetry, EntityManager entityManager, Clock clock) {
 		this.productRepository = productRepository;
 		this.brandRepository = brandRepository;
+		this.stockLevelRepository = stockLevelRepository;
+		this.storeRepository = storeRepository;
+		this.stockService = stockService;
+		this.storeContext = storeContext;
 		this.imageStore = imageStore;
 		this.mapper = mapper;
 		this.transactionRetry = transactionRetry;
@@ -65,14 +85,28 @@ public class ProductService {
 	}
 
 	@Transactional(readOnly = true)
-	public PageResponse<ProductDto> search(ProductFilter filter, int page, int size) {
+	public PageResponse<ProductDto> search(CurrentEmployee current, ProductFilter filter, int page, int size) {
+		String storeId = storeContext.storeId(current);
 		var pageable = Paging.of(page, size, Sort.by("productId"));
-		return Paging.toResponse(productRepository.findAll(matching(filter), pageable), this::toDtos);
+		return Paging.toResponse(productRepository.findAll(matching(filter, storeId), pageable),
+				products -> toDtos(products, storeId));
 	}
 
 	@Transactional(readOnly = true)
-	public ProductDto get(String productId) {
-		return toDtos(List.of(find(productId))).get(0);
+	public ProductDto get(CurrentEmployee current, String productId) {
+		return toDtos(List.of(find(productId)), storeContext.storeId(current)).get(0);
+	}
+
+	@Transactional(readOnly = true)
+	public List<ProductStockDto> stock(String productId) {
+		Product product = find(productId);
+		Map<String, StockLevel> levels = stockLevelRepository.findByProduct(product.getProductId()).stream()
+				.collect(Collectors.toMap(StockLevel::getStoreId, level -> level));
+		return storeRepository.findAll(Sort.by("storeId")).stream().map(store -> {
+			StockLevel level = levels.get(store.getStoreId());
+			return new ProductStockDto(store.getStoreId(), store.getName(), level == null ? 0 : level.getOnHand(),
+					level == null ? 0 : level.getDamaged(), level == null ? 0 : level.getMinQuantity());
+		}).toList();
 	}
 
 	public ProductDto create(ProductRequest request) {
@@ -85,53 +119,33 @@ public class ProductService {
 					productRepository.findMaxId(prefix, CatalogIds.length(prefix)));
 			Product product = request.kind() == ProductKind.BOOK ? Product.newBook(id, bookFields(request.book()))
 					: Product.newStationery(id, stationeryFields(request.stationery()));
-			product.setCommon(request.name().trim(), request.costPrice(), request.vat(),
-					ProductPricing.price(request.kind(), bookOrigin(request), request.costPrice(), request.vat()));
-			product.setInitialInventory(request.inventory());
+			product.setCommon(request.name().trim(), request.vat(), request.price());
+			product.initStock();
 			entityManager.persist(product);
 			entityManager.flush();
-			return toDtos(List.of(product)).get(0);
+			stockService.initialize(product);
+			entityManager.flush();
+			return toDtos(List.of(product), null).get(0);
 		});
 	}
 
-	/**
-	 * Sửa sản phẩm. Không đổi được loại (mã sản phẩm mã hóa loại). Giá bán chỉ tính lại khi giá nhập, VAT
-	 * hoặc nguồn gốc sách thay đổi, để việc sửa tên/mô tả không làm đổi giá đang bán.
-	 */
-	public ProductDto update(String productId, ProductRequest request) {
+	/** Sửa sản phẩm. Không đổi được loại (mã sản phẩm mã hóa loại), không sửa tồn kho và giá vốn. */
+	public ProductDto update(CurrentEmployee current, String productId, ProductRequest request) {
 		validate(request);
-		if (request.expectedInventory() == null) {
-			throw FieldErrors.invalid("expectedInventory", "Thiếu số lượng tồn lúc mở sản phẩm");
-		}
+		String storeId = storeContext.storeId(current);
 		return transactionRetry.execute(() -> {
 			Product product = find(productId);
 			if (product.getKind() != request.kind()) {
 				throw FieldErrors.invalid("kind", "Không thể đổi loại sản phẩm, hãy thêm sản phẩm mới");
 			}
-			BookOrigin origin = bookOrigin(request);
-			boolean priceInputsChanged = Double.compare(product.getCostPrice(), request.costPrice()) != 0
-					|| Double.compare(product.getVat(), request.vat()) != 0
-					|| (request.kind() == ProductKind.BOOK && product.getBookOrigin() != origin);
-			double price = priceInputsChanged
-					? ProductPricing.price(request.kind(), origin, request.costPrice(), request.vat())
-					: product.getPrice();
-			product.setCommon(request.name().trim(), request.costPrice(), request.vat(), price);
+			product.setCommon(request.name().trim(), request.vat(), request.price());
 			if (request.kind() == ProductKind.BOOK) {
 				product.applyBook(bookFields(request.book()));
 			} else {
 				product.applyStationery(stationeryFields(request.stationery()));
 			}
 			entityManager.flush();
-			if (!request.inventory().equals(request.expectedInventory())
-					&& productRepository.setInventoryIfUnchanged(productId, request.expectedInventory(),
-							request.inventory()) == 0) {
-				throw new ApiException(ApiErrorCode.CONCURRENT_UPDATE,
-						"Tồn kho của sản phẩm vừa thay đổi (có thể do bán hàng ở quầy khác). "
-								+ "Vui lòng tải lại sản phẩm rồi sửa lại số lượng tồn.",
-						Map.of("productId", productId));
-			}
-			entityManager.clear();
-			return toDtos(List.of(find(productId))).get(0);
+			return toDtos(List.of(product), storeId).get(0);
 		});
 	}
 
@@ -169,13 +183,18 @@ public class ProductService {
 				Map.of("productId", productId));
 	}
 
-	private List<ProductDto> toDtos(List<Product> products) {
+	/** @param storeId cửa hàng để lấy tồn; {@code null} = không lấy (tồn cửa hàng = 0) */
+	private List<ProductDto> toDtos(List<Product> products, String storeId) {
 		Set<String> brandIds = products.stream().map(Product::getBrandId).filter(id -> id != null)
 				.collect(Collectors.toSet());
 		Map<String, String> brandNames = brandRepository.findAllById(brandIds).stream()
 				.collect(Collectors.toMap(Brand::getBrandId, Brand::getName));
-		return products.stream().map(product -> mapper.toDto(product, brandNames.get(product.getBrandId())))
-				.toList();
+		Map<String, Integer> storeStock = storeId == null || products.isEmpty() ? Map.of()
+				: stockLevelRepository
+						.findByStore(storeId, products.stream().map(Product::getProductId).toList()).stream()
+						.collect(Collectors.toMap(StockLevel::getProductId, StockLevel::getOnHand));
+		return products.stream().map(product -> mapper.toDto(product, brandNames.get(product.getBrandId()),
+				storeStock.getOrDefault(product.getProductId(), 0))).toList();
 	}
 
 	private void validate(ProductRequest request) {
@@ -203,10 +222,6 @@ public class ProductService {
 		}
 	}
 
-	private static BookOrigin bookOrigin(ProductRequest request) {
-		return request.kind() == ProductKind.BOOK ? request.book().origin() : null;
-	}
-
 	private static Product.BookFields bookFields(BookDetails book) {
 		return new Product.BookFields(book.author().trim(), book.publisher().trim(), book.publishYear(),
 				blankToNull(book.description()), book.pageQuantity(), book.hardCover(), book.language().trim(),
@@ -223,7 +238,7 @@ public class ProductService {
 		return value == null || value.isBlank() ? null : value.trim();
 	}
 
-	private static Specification<Product> matching(ProductFilter filter) {
+	private static Specification<Product> matching(ProductFilter filter, String storeId) {
 		return (root, query, cb) -> {
 			List<Predicate> predicates = new ArrayList<>();
 			if (hasText(filter.id())) {
@@ -244,7 +259,13 @@ public class ProductService {
 				predicates.add(cb.equal(root.get("stationeryType"), filter.stationeryType()));
 			}
 			if (filter.outOfStock()) {
-				predicates.add(cb.lessThanOrEqualTo(root.get("inventory"), 0));
+				// Hết hàng tại cửa hàng của người xem.
+				Subquery<Integer> inStock = query.subquery(Integer.class);
+				Root<StockLevel> level = inStock.from(StockLevel.class);
+				inStock.select(cb.literal(1)).where(cb.equal(level.get("key").get("storeId"), storeId),
+						cb.equal(level.get("key").get("productId"), root.get("productId")),
+						cb.greaterThan(level.get("onHand"), 0));
+				predicates.add(cb.not(cb.exists(inStock)));
 			}
 			return cb.and(predicates.toArray(Predicate[]::new));
 		};

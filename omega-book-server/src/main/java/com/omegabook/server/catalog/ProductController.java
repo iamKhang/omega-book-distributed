@@ -1,9 +1,12 @@
 package com.omegabook.server.catalog;
 
 import java.io.IOException;
+import java.util.List;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,12 +18,14 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.omegabook.common.api.ApiPaths;
+import com.omegabook.common.dto.inventory.ProductStockDto;
 import com.omegabook.common.dto.catalog.ProductDto;
 import com.omegabook.common.dto.catalog.ProductRequest;
 import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.enums.BookCategory;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.StationeryType;
+import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.Paging;
@@ -38,19 +43,25 @@ public class ProductController {
 	}
 
 	@GetMapping(ApiPaths.PRODUCTS)
-	public PageResponse<ProductDto> search(@RequestParam(required = false) String id,
+	public PageResponse<ProductDto> search(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String id,
 			@RequestParam(required = false) String name, @RequestParam(required = false) ProductKind kind,
 			@RequestParam(required = false) BookCategory bookCategory,
 			@RequestParam(required = false) StationeryType stationeryType,
 			@RequestParam(defaultValue = "false") boolean outOfStock, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "" + Paging.DEFAULT_SIZE) int size) {
-		return productService.search(new ProductFilter(id, name, kind, bookCategory, stationeryType, outOfStock),
-				page, size);
+		return productService.search(CurrentEmployee.from(jwt),
+				new ProductFilter(id, name, kind, bookCategory, stationeryType, outOfStock), page, size);
 	}
 
 	@GetMapping(ApiPaths.PRODUCTS + "/{productId}")
-	public ProductDto product(@PathVariable String productId) {
-		return productService.get(productId);
+	public ProductDto product(@AuthenticationPrincipal Jwt jwt, @PathVariable String productId) {
+		return productService.get(CurrentEmployee.from(jwt), productId);
+	}
+
+	/** Tồn của sản phẩm ở từng cửa hàng. */
+	@GetMapping(ApiPaths.PRODUCTS + "/{productId}" + ApiPaths.STOCK)
+	public List<ProductStockDto> stock(@PathVariable String productId) {
+		return productService.stock(productId);
 	}
 
 	@PostMapping(ApiPaths.PRODUCTS)
@@ -60,8 +71,9 @@ public class ProductController {
 	}
 
 	@PutMapping(ApiPaths.PRODUCTS + "/{productId}")
-	public ProductDto update(@PathVariable String productId, @Valid @RequestBody ProductRequest request) {
-		return productService.update(productId, request);
+	public ProductDto update(@AuthenticationPrincipal Jwt jwt, @PathVariable String productId,
+			@Valid @RequestBody ProductRequest request) {
+		return productService.update(CurrentEmployee.from(jwt), productId, request);
 	}
 
 	@GetMapping(ApiPaths.PRODUCTS + "/{productId}" + ApiPaths.IMAGE)
