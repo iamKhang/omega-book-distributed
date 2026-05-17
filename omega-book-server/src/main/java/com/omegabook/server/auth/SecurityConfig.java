@@ -59,6 +59,21 @@ public class SecurityConfig {
 						// Như menu hệ thống cũ: nhân viên bán hàng được xem nhưng không được thêm/sửa nhà cung cấp.
 						.requestMatchers(HttpMethod.POST, ApiPaths.SUPPLIERS).hasRole(EmployeeRole.STORE_MANAGER.name())
 						.requestMatchers(HttpMethod.PUT, ApiPaths.SUPPLIERS + "/**").hasRole(EmployeeRole.STORE_MANAGER.name())
+						// Công nợ nhà cung cấp: cửa hàng trưởng xem, kế toán xem và ghi nhận thanh toán.
+						.requestMatchers(HttpMethod.GET, ApiPaths.PAYABLES, ApiPaths.PAYABLES + "/**")
+								.hasAnyRole(EmployeeRole.STORE_MANAGER.name(), EmployeeRole.ACCOUNTANT.name())
+						.requestMatchers(ApiPaths.PAYABLES, ApiPaths.PAYABLES + "/**").hasRole(EmployeeRole.ACCOUNTANT.name())
+						// Quyết định nhập/xuất của cửa hàng: đặt hàng, trả nhà cung cấp, xuất huỷ, chuyển kho, kiểm kê,
+						// tồn tối thiểu. Nhân viên bán hàng chỉ nhận hàng (phiếu nhập, nhận chuyển kho) và nhập số đếm.
+						.requestMatchers(HttpMethod.GET, ApiPaths.PURCHASE_ORDER_SUGGESTIONS).hasRole(EmployeeRole.STORE_MANAGER.name())
+						.requestMatchers(HttpMethod.POST, ApiPaths.PURCHASE_ORDERS, ApiPaths.PURCHASE_ORDERS + "/**")
+								.hasRole(EmployeeRole.STORE_MANAGER.name())
+						.requestMatchers(HttpMethod.PUT, ApiPaths.PURCHASE_ORDERS + "/**").hasRole(EmployeeRole.STORE_MANAGER.name())
+						.requestMatchers(HttpMethod.POST, ApiPaths.SUPPLIER_RETURNS, ApiPaths.WRITE_OFFS, ApiPaths.TRANSFERS,
+								ApiPaths.TRANSFERS + "/*" + ApiPaths.CANCEL, ApiPaths.STOCKTAKES,
+								ApiPaths.STOCKTAKES + "/*" + ApiPaths.BALANCE, ApiPaths.STOCKTAKES + "/*" + ApiPaths.CANCEL)
+								.hasRole(EmployeeRole.STORE_MANAGER.name())
+						.requestMatchers(HttpMethod.PUT, ApiPaths.STOCK_LEVELS + "/**").hasRole(EmployeeRole.STORE_MANAGER.name())
 						// Kế toán chỉ xem: bán hàng, lập/xác nhận đổi trả, sửa danh mục là của quản lí và nhân viên bán hàng.
 						.requestMatchers(HttpMethod.POST, ApiPaths.API + "/**").hasAnyRole(SELLER_ROLES)
 						.requestMatchers(HttpMethod.PUT, ApiPaths.API + "/**").hasAnyRole(SELLER_ROLES)
