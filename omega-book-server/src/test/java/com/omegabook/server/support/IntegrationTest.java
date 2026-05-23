@@ -48,6 +48,10 @@ public abstract class IntegrationTest {
 	public static final String STAFF = "NV020032023001";
 	public static final String OTHER_STORE_STAFF = "NV020032023002";
 	public static final String INACTIVE = "NV120002018001";
+	public static final String ACCOUNTANT = "NV220032023003";
+
+	public static final String STORE = "ST001";
+	public static final String OTHER_STORE = "ST002";
 
 	public static final String DEFAULT_CUSTOMER = "KH000000000";
 	public static final String SILVER_CUSTOMER = "KH199200001";
@@ -103,6 +107,28 @@ public abstract class IntegrationTest {
 
 	protected int inventoryOf(String productId) {
 		return jdbc.queryForObject("select inventory from Product where productID = ?", Integer.class, productId);
+	}
+
+	/** Hàng bán được của một sản phẩm tại cửa hàng. */
+	protected int stockOf(String storeId, String productId) {
+		return jdbc.queryForObject("select onHand from StockLevel where storeID = ? and productID = ?", Integer.class,
+				storeId, productId);
+	}
+
+	protected int damagedOf(String storeId, String productId) {
+		return jdbc.queryForObject("select damaged from StockLevel where storeID = ? and productID = ?", Integer.class,
+				storeId, productId);
+	}
+
+	/** Đặt tồn bán được tại cửa hàng (giả lập quầy khác vừa bán), giữ tổng tồn của sản phẩm khớp. */
+	protected void setStock(String storeId, String productId, int onHand) {
+		jdbc.update("update StockLevel set onHand = ? where storeID = ? and productID = ?", onHand, storeId, productId);
+		jdbc.update("update Product set inventory = (select sum(onHand) from StockLevel where productID = ?) "
+				+ "where productID = ?", productId, productId);
+	}
+
+	protected double costOf(String productId) {
+		return jdbc.queryForObject("select costPrice from Product where productID = ?", Double.class, productId);
 	}
 
 	protected int scoreOf(String customerId) {

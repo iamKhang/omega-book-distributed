@@ -48,8 +48,8 @@ class ProductIntegrationTest extends IntegrationTest {
 				category);
 	}
 
-	private static ProductRequest bookRequest(String name, double cost, BookDetails book) {
-		return new ProductRequest(name, ProductKind.BOOK, cost, 10.0, 20, null, book, null);
+	private static ProductRequest bookRequest(String name, double price, BookDetails book) {
+		return new ProductRequest(name, ProductKind.BOOK, price, 10.0, book, null);
 	}
 
 	private static StationeryDetails pen(String brandId) {
@@ -66,29 +66,34 @@ class ProductIntegrationTest extends IntegrationTest {
 	}
 
 	private PageResponse<ProductDto> search(String query, Object... uriVariables) throws Exception {
-		byte[] body = getWith(token, "/api/products?" + query, uriVariables).andExpect(status().isOk()).andReturn().getResponse()
-				.getContentAsByteArray();
+		return searchAs(token, query, uriVariables);
+	}
+
+	private PageResponse<ProductDto> searchAs(String as, String query, Object... uriVariables) throws Exception {
+		byte[] body = getWith(as, "/api/products?" + query, uriVariables).andExpect(status().isOk()).andReturn()
+				.getResponse().getContentAsByteArray();
 		return json.readValue(body, new TypeReference<PageResponse<ProductDto>>() {
 		});
 	}
 
-	private static ProductRequest edit(ProductDto product, String name, double cost, int inventory,
-			int expectedInventory) {
-		return new ProductRequest(name, product.kind(), cost, product.vat(), inventory, expectedInventory,
-				product.book(), product.stationery());
+	private static ProductRequest edit(ProductDto product, String name, double price) {
+		return new ProductRequest(name, product.kind(), price, product.vat(), product.book(), product.stationery());
 	}
 
 	@Test
-	void foreignBookGetsLegacyIdAndRate1_6() throws Exception {
-		ProductDto first = create(bookRequest("Rừng Na Uy", 100_000, book(BookOrigin.FOREIGN, BookCategory.LITERATURE)));
-		ProductDto second = create(bookRequest("Kafka bên bờ biển", 50_000, book(BookOrigin.FOREIGN, BookCategory.LITERATURE)));
+	void newBookKeepsLegacyIdAndCoverPriceAndStartsWithoutStock() throws Exception {
+		ProductDto first = create(bookRequest("Rừng Na Uy", 176_000, book(BookOrigin.FOREIGN, BookCategory.LITERATURE)));
+		ProductDto second = create(bookRequest("Kafka bên bờ biển", 98_000, book(BookOrigin.FOREIGN, BookCategory.LITERATURE)));
 
 		assertThat(first.productId()).isEqualTo("SP12010000");
 		assertThat(second.productId()).isEqualTo("SP12010001");
-		assertThat(first.price()).isEqualTo(176_000); // 100.000 x 1.6 x 1.1
-		assertThat(first.inventory()).isEqualTo(20);
+		assertThat(first.price()).isEqualTo(176_000); // giá bìa nhập thẳng, không còn nhân hệ số
+		assertThat(first.inventory()).isZero(); // hàng chỉ vào kho qua phiếu nhập
+		assertThat(first.costPrice()).isZero();
 		assertThat(first.hasImage()).isFalse();
 		assertThat(first.book().origin()).isEqualTo(BookOrigin.FOREIGN);
+		assertThat(jdbc.queryForObject("select count(*) from StockLevel where productID = ? and onHand = 0",
+				Integer.class, first.productId())).isEqualTo(2); // có dòng tồn ở mọi cửa hàng
 
 		// Giá trị lưu đúng như hệ thống cũ để các màn hình RMI chưa chuyển vẫn đọc được
 		Map<String, Object> row = row("select productType, type, bookOrigin, bookCategory, translator, image "
@@ -102,19 +107,19 @@ class ProductIntegrationTest extends IntegrationTest {
 	}
 
 	@Test
-	void localBookUsesRate1_4() throws Exception {
-		ProductDto created = create(bookRequest("Đắc nhân tâm", 100_000, book(BookOrigin.LOCAL, BookCategory.PSYCHOLOGY)));
+	void localBookGetsLocalPrefix() throws Exception {
+		ProductDto created = create(bookRequest("Đắc nhân tâm", 86_000, book(BookOrigin.LOCAL, BookCategory.PSYCHOLOGY)));
 		assertThat(created.productId()).isEqualTo("SP11030000");
-		assertThat(created.price()).isEqualTo(154_000);
+		assertThat(created.price()).isEqualTo(86_000);
 	}
 
 	@Test
 	void stationeryIsStoredWithLegacyDiscriminatorAndBrand() throws Exception {
-		ProductDto created = create(new ProductRequest("Bút gel", ProductKind.STATIONERY, 15_000.0, 8.0, 50, null,
-				null, pen("TH0002")));
+		ProductDto created = create(new ProductRequest("Bút gel", ProductKind.STATIONERY, 25_000.0, 8.0, null,
+				pen("TH0002")));
 
 		assertThat(created.productId()).isEqualTo("SP20010000");
-		assertThat(created.price()).isEqualTo(25_920); // 15.000 x 1.6 x 1.08
+		assertThat(created.price()).isEqualTo(25_000);
 		assertThat(created.stationery().brandName()).isEqualTo("Deli");
 		Map<String, Object> row = row("select productType, type, stationeryType, brandID, color from Product "
 				+ "where productID = ?", created.productId());
@@ -140,89 +145,74 @@ class ProductIntegrationTest extends IntegrationTest {
 				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
 				.andExpect(jsonPath("$.errors.book").value("Thiếu thông tin sách"));
 		postJson(token, "/api/products", bookRequest("Giá 0", 0, book(BookOrigin.LOCAL, BookCategory.LITERATURE)))
-				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.costPrice").exists());
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.price").exists());
 		postJson(token, "/api/products", bookRequest("Sách tương lai", 10_000,
 				new BookDetails("A", "B", Year.now(clock).getValue() + 1, null, 10, false, "Việt", null, BookOrigin.LOCAL,
 						BookCategory.LITERATURE)))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors['book.publishYear']").exists());
-		postJson(token, "/api/products", new ProductRequest("Bút", ProductKind.STATIONERY, 10_000.0, 8.0, 1, null,
-				null, pen("TH9999"))).andExpect(status().isBadRequest())
+		postJson(token, "/api/products", new ProductRequest("Bút", ProductKind.STATIONERY, 10_000.0, 8.0, null,
+				pen("TH9999"))).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errors['stationery.brandId']").exists());
-		postJson(token, "/api/products", new ProductRequest("Bút", ProductKind.STATIONERY, 10_000.0, 8.0, 1, null,
-				null, new StationeryDetails(" ", 0.0, "Nhựa", "VN", StationeryType.PEN, "TH0001", null)))
+		postJson(token, "/api/products", new ProductRequest("Bút", ProductKind.STATIONERY, 10_000.0, 8.0, null,
+				new StationeryDetails(" ", 0.0, "Nhựa", "VN", StationeryType.PEN, "TH0001", null)))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors['stationery.color']").exists())
 				.andExpect(jsonPath("$.errors['stationery.weight']").exists());
 		assertThat(jdbc.queryForObject("select count(*) from Product", Integer.class)).isEqualTo(4);
 	}
 
 	@Test
-	void editingNameKeepsPriceButEditingCostRecalculatesIt() throws Exception {
-		ProductDto created = create(bookRequest("Sách ngoại", 100_000, book(BookOrigin.FOREIGN, BookCategory.ECONOMICS)));
-		// Mô phỏng sách ngoại văn cũ bị tính giá 1.4
-		jdbc.update("update Product set price = 154000 where productID = ?", created.productId());
+	void editingChangesPriceButNeverStockOrCost() throws Exception {
+		ProductDto pen = get(PEN); // tồn 100, giá vốn 12.000
+		setStock(STORE, PEN, 97); // quầy khác vừa bán 3
 
-		ProductDto renamed = read(putJson(token, "/api/products/" + created.productId(),
-				edit(created, "Sách ngoại (bìa mới)", 100_000, 20, 20)).andExpect(status().isOk()).andReturn(),
-				ProductDto.class);
-		assertThat(renamed.name()).isEqualTo("Sách ngoại (bìa mới)");
-		assertThat(renamed.price()).isEqualTo(154_000);
+		ProductDto updated = read(putJson(token, "/api/products/" + PEN, edit(pen, "Bút bi xanh", 22_000))
+				.andExpect(status().isOk()).andReturn(), ProductDto.class);
 
-		ProductDto repriced = read(putJson(token, "/api/products/" + created.productId(),
-				edit(created, "Sách ngoại (bìa mới)", 110_000, 20, 20)).andExpect(status().isOk()).andReturn(),
-				ProductDto.class);
-		assertThat(repriced.price()).isEqualTo(193_600); // 110.000 x 1.6 x 1.1
+		assertThat(updated.name()).isEqualTo("Bút bi xanh");
+		assertThat(updated.price()).isEqualTo(22_000);
+		assertThat(updated.inventory()).isEqualTo(97);
+		assertThat(updated.storeInventory()).isEqualTo(97);
+		assertThat(costOf(PEN)).isEqualTo(12_000);
+		assertThat(stockOf(STORE, PEN)).isEqualTo(97);
 	}
 
 	@Test
 	void cannotChangeProductKind() throws Exception {
 		ProductDto pen = get(PEN);
-		putJson(token, "/api/products/" + PEN, new ProductRequest(pen.name(), ProductKind.BOOK, 12_000.0, 8.0, 100, 100,
+		putJson(token, "/api/products/" + PEN, new ProductRequest(pen.name(), ProductKind.BOOK, 20_000.0, 8.0,
 				book(BookOrigin.LOCAL, BookCategory.LITERATURE), null)).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errors.kind").exists());
 	}
 
 	@Test
-	void editingOtherFieldsNeverOverwritesStockSoldMeanwhile() throws Exception {
-		ProductDto pen = get(PEN); // tồn 100
-		jdbc.update("update Product set inventory = 97 where productID = ?", PEN); // quầy khác vừa bán 3
-
-		ProductDto updated = read(putJson(token, "/api/products/" + PEN, edit(pen, "Bút bi xanh", 12_000, 100, 100))
-				.andExpect(status().isOk()).andReturn(), ProductDto.class);
-
-		assertThat(updated.name()).isEqualTo("Bút bi xanh");
-		assertThat(inventoryOf(PEN)).isEqualTo(97);
-	}
-
-	@Test
-	void stockEditFailsWhenStockChangedMeanwhileAndNothingIsSaved() throws Exception {
+	void updateRequiresExistingProduct() throws Exception {
 		ProductDto pen = get(PEN);
-		jdbc.update("update Product set inventory = 97 where productID = ?", PEN);
-
-		putJson(token, "/api/products/" + PEN, edit(pen, "Tên mới", 12_000, 150, 100)).andExpect(status().isConflict())
-				.andExpect(jsonPath("$.code").value("CONCURRENT_UPDATE"));
-		assertThat(inventoryOf(PEN)).isEqualTo(97);
-		assertThat(get(PEN).name()).isEqualTo("Bút bi");
-
-		ProductDto reloaded = get(PEN);
-		ProductDto saved = read(putJson(token, "/api/products/" + PEN, edit(reloaded, "Tên mới", 12_000, 150, 97))
-				.andExpect(status().isOk()).andReturn(), ProductDto.class);
-		assertThat(saved.inventory()).isEqualTo(150);
-		assertThat(saved.name()).isEqualTo("Tên mới");
-	}
-
-	@Test
-	void updateRequiresExpectedInventoryAndExistingProduct() throws Exception {
-		ProductDto pen = get(PEN);
-		putJson(token, "/api/products/" + PEN, new ProductRequest(pen.name(), pen.kind(), 12_000.0, 8.0, 100, null,
-				null, pen.stationery())).andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.errors.expectedInventory").exists());
-		putJson(token, "/api/products/SP99999999", edit(pen, "X", 12_000, 1, 1)).andExpect(status().isNotFound())
+		putJson(token, "/api/products/SP99999999", edit(pen, "X", 12_000)).andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
 	}
 
 	@Test
+	void stockIsShownPerStore() throws Exception {
+		jdbc.update("update StockLevel set onHand = 5, damaged = 2, minQuantity = 10 where storeID = ? and productID = ?",
+				OTHER_STORE, PEN);
+		jdbc.update("update Product set inventory = 105 where productID = ?", PEN);
+
+		getWith(token, "/api/products/" + PEN + "/stock").andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[0].storeId").value(STORE))
+				.andExpect(jsonPath("$[0].onHand").value(100)).andExpect(jsonPath("$[1].storeId").value(OTHER_STORE))
+				.andExpect(jsonPath("$[1].onHand").value(5)).andExpect(jsonPath("$[1].damaged").value(2))
+				.andExpect(jsonPath("$[1].minQuantity").value(10));
+		// Tổng tồn toàn chuỗi và tồn tại cửa hàng của người xem
+		assertThat(get(PEN).storeInventory()).isEqualTo(100);
+		ProductDto seenByOtherStore = read(getWith(login(OTHER_STORE_STAFF), "/api/products/" + PEN)
+				.andExpect(status().isOk()).andReturn(), ProductDto.class);
+		assertThat(seenByOtherStore.inventory()).isEqualTo(105);
+		assertThat(seenByOtherStore.storeInventory()).isEqualTo(5);
+	}
+
+	@Test
 	void searchFiltersAndPages() throws Exception {
-		jdbc.update("update Product set inventory = 0 where productID = 'SP11020003'");
+		setStock(STORE, "SP11020003", 0);
 		jdbc.update("update Product set name = N'Giảm 100% hôm nay' where productID = 'SP11020002'");
 
 		assertThat(search("size=50").totalElements()).isEqualTo(4);
@@ -236,6 +226,8 @@ class ProductIntegrationTest extends IntegrationTest {
 				.containsExactly("SP11020002");
 		assertThat(search("outOfStock=true").content()).extracting(ProductDto::productId)
 				.containsExactly("SP11020003");
+		// Hết hàng tính theo cửa hàng của người xem: ST002 chưa có hàng nào
+		assertThat(searchAs(login(OTHER_STORE_STAFF), "outOfStock=true").totalElements()).isEqualTo(4);
 
 		PageResponse<ProductDto> page = search("page=1&size=3");
 		assertThat(page.content()).extracting(ProductDto::productId).containsExactly(PEN);

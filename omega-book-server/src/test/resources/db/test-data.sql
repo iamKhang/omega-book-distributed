@@ -2,7 +2,22 @@
 -- Ngày khuyến mãi tính tương đối theo ngày hiện tại của SQL Server (±10 ngày)
 -- để không phụ thuộc lệch múi giờ giữa JVM và container.
 
+-- Giai đoạn 4: công nợ, thẻ kho, chứng từ kho (con trước cha).
+DELETE FROM SupplierTransaction;
+DELETE FROM StockMovement;
+DELETE FROM StockWriteOffDetail;
+DELETE FROM StockWriteOff;
+DELETE FROM StocktakeLine;
+DELETE FROM Stocktake;
+DELETE FROM StockTransferDetail;
+DELETE FROM StockTransfer;
+DELETE FROM SupplierReturnDetail;
+DELETE FROM SupplierReturn;
+DELETE FROM GoodsReceiptDetail;
+DELETE FROM GoodsReceipt;
+DELETE FROM StockLevel;
 DELETE FROM OrderDetail;
+DELETE FROM ReturnOrderExchangeItem;
 DELETE FROM ReturnOrderDetail;
 DELETE FROM ReturnOrder;
 DELETE FROM Bill;
@@ -31,14 +46,16 @@ INSERT INTO Employee (employeeID, name, role, status, dateOfBirth, gender, phone
   (N'NV120032023002', N'Lê Hoàng Khang', N'Cửa Hàng Trưởng', 1, '2003-01-01', 1, N'0331118972', N'079203000001', N'TP HCM', N'ST001'),
   (N'NV020032023001', N'Trần Thị Bán', N'Nhân Viên Bán Hàng', 1, '2003-02-02', 0, N'0331118973', N'079203000002', N'TP HCM', N'ST001'),
   (N'NV020032023002', N'Nguyễn Văn Khác', N'Nhân Viên Bán Hàng', 1, '2003-03-03', 1, N'0331118974', N'079203000003', N'TP HCM', N'ST002'),
-  (N'NV120002018001', N'Phạm Đã Nghỉ', N'Nhân Viên Bán Hàng', 0, '2000-04-04', 1, N'0331118975', N'079200000004', N'TP HCM', N'ST001');
+  (N'NV120002018001', N'Phạm Đã Nghỉ', N'Nhân Viên Bán Hàng', 0, '2000-04-04', 1, N'0331118975', N'079200000004', N'TP HCM', N'ST001'),
+  (N'NV220032023003', N'Võ Kế Toán', N'Kế Toán', 1, '2003-05-05', 0, N'0331118976', N'079203000005', N'TP HCM', N'ST001');
 
 -- Mật khẩu "OmegaTest2026" băm MD5 kiểu hệ thống cũ.
 INSERT INTO Account (employeeID, password) VALUES
   (N'NV120032023002', N'24b0fce8b9e1409e947a49db8ffcdbda'),
   (N'NV020032023001', N'24b0fce8b9e1409e947a49db8ffcdbda'),
   (N'NV020032023002', N'24b0fce8b9e1409e947a49db8ffcdbda'),
-  (N'NV120002018001', N'24b0fce8b9e1409e947a49db8ffcdbda');
+  (N'NV120002018001', N'24b0fce8b9e1409e947a49db8ffcdbda'),
+  (N'NV220032023003', N'24b0fce8b9e1409e947a49db8ffcdbda');
 
 INSERT INTO Customer (customerID, name, phoneNumber, score, gender, dateOfBirth, address) VALUES
   (N'KH000000000', N'Chưa có tài khoản', N'0987654321', 0, 1, '2000-01-01', N'Không'),
@@ -49,9 +66,9 @@ INSERT INTO Brand (brandID, name, country) VALUES
   (N'TH0001', N'Thiên Long', N'Việt Nam'),
   (N'TH0002', N'Deli', N'Trung Quốc');
 
-INSERT INTO Supplier (supplierID, name, address) VALUES
-  (N'NCC0001', N'Kim Đồng', N'55 Quang Trung, Hà Nội'),
-  (N'NCC0002', N'Nhã Nam', N'59 Đỗ Quang, Hà Nội');
+INSERT INTO Supplier (supplierID, name, address, defaultDiscount, paymentTermDays) VALUES
+  (N'NCC0001', N'Kim Đồng', N'55 Quang Trung, Hà Nội', 30, 30),
+  (N'NCC0002', N'Nhã Nam', N'59 Đỗ Quang, Hà Nội', 0, 45);
 
 INSERT INTO Product (productID, productType, type, name, costPrice, price, VAT, inventory) VALUES
   (N'SP11020001', 'Book', 0, N'Sách có khuyến mãi', 65000, 100000, 10, 10),
@@ -76,3 +93,15 @@ INSERT INTO ProductPromotionDetail (productID, promotionID) VALUES
   (N'SP11020001', N'KM-SP-10PCT'),
   (N'SP11020001', N'KM-SP-15K'),
   (N'SP11020003', N'KM-SP-EXPIRED');
+
+-- Tồn theo cửa hàng: toàn bộ hàng đang ở ST001, ST002 chưa có hàng (Product.inventory = tổng hàng bán được).
+INSERT INTO StockLevel (storeID, productID, onHand, damaged, minQuantity)
+SELECT N'ST001', productID, inventory, 0, 0 FROM Product;
+INSERT INTO StockLevel (storeID, productID, onHand, damaged, minQuantity)
+SELECT N'ST002', productID, 0, 0, 0 FROM Product;
+-- Thẻ kho mở đầu như migration V4 tạo cho dữ liệu cũ.
+INSERT INTO StockMovement (storeID, productID, movementType, bucket, quantity, balanceAfter, unitCost, createdAt, note)
+SELECT l.storeID, l.productID, 0, 0, l.onHand, l.onHand, p.costPrice, DATEADD(DAY, -1, SYSDATETIME()),
+  N'Tồn đầu kỳ'
+FROM StockLevel l JOIN Product p ON p.productID = l.productID
+WHERE l.onHand > 0;

@@ -81,7 +81,7 @@ class BrandSupplierIntegrationTest extends IntegrationTest {
 
 		SupplierDto created = read(postJson(manager, "/api/suppliers", new SupplierRequest("Fahasa", "TP HCM"))
 				.andExpect(status().isCreated()).andReturn(), SupplierDto.class);
-		assertThat(created).isEqualTo(new SupplierDto("NCC0003", "Fahasa", "TP HCM"));
+		assertThat(created).isEqualTo(new SupplierDto("NCC0003", "Fahasa", "TP HCM", null, null, null, 0, 30));
 
 		putJson(manager, "/api/suppliers/NCC0003", new SupplierRequest("Fahasa", "60 Lê Lợi, TP HCM"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.address").value("60 Lê Lợi, TP HCM"));
@@ -92,5 +92,23 @@ class BrandSupplierIntegrationTest extends IntegrationTest {
 				.andExpect(jsonPath("$.errors.name").exists());
 		putJson(manager, "/api/suppliers/NCC9999", new SupplierRequest("Không có", "TP HCM"))
 				.andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SUPPLIER_NOT_FOUND"));
+	}
+
+	@Test
+	void supplierKeepsContactTaxCodeAndTerms() throws Exception {
+		String manager = login(MANAGER);
+		SupplierRequest request = new SupplierRequest("Phương Nam", "TP HCM", "028 3822 1234", "sales@phuongnam.vn",
+				"0301234567", 25.0, 60);
+		SupplierDto created = read(postJson(manager, "/api/suppliers", request).andExpect(status().isCreated())
+				.andReturn(), SupplierDto.class);
+		assertThat(created.taxCode()).isEqualTo("0301234567");
+		assertThat(created.defaultDiscount()).isEqualTo(25.0);
+		assertThat(created.paymentTermDays()).isEqualTo(60);
+
+		postJson(manager, "/api/suppliers", new SupplierRequest("Sai", "TP HCM", "abc", "không-phải-email", "123",
+				120.0, 400)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.phone").exists())
+				.andExpect(jsonPath("$.errors.email").exists()).andExpect(jsonPath("$.errors.taxCode").exists())
+				.andExpect(jsonPath("$.errors.defaultDiscount").exists())
+				.andExpect(jsonPath("$.errors.paymentTermDays").exists());
 	}
 }
