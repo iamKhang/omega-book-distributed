@@ -1,5 +1,6 @@
 package com.omegabook.client.api;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,31 @@ import com.omegabook.common.dto.catalog.ProductRequest;
 import com.omegabook.common.dto.catalog.SupplierDto;
 import com.omegabook.common.dto.catalog.SupplierRequest;
 import com.omegabook.common.dto.common.PageResponse;
+import com.omegabook.common.dto.inventory.CountRequest;
+import com.omegabook.common.dto.inventory.MinQuantityRequest;
+import com.omegabook.common.dto.inventory.ProductStockDto;
+import com.omegabook.common.dto.inventory.ReceiveTransferRequest;
+import com.omegabook.common.dto.inventory.StockLevelDto;
+import com.omegabook.common.dto.inventory.StockMovementDto;
+import com.omegabook.common.dto.inventory.StockSummaryDto;
+import com.omegabook.common.dto.inventory.StocktakeDto;
+import com.omegabook.common.dto.inventory.StocktakeRequest;
+import com.omegabook.common.dto.inventory.StoreDto;
+import com.omegabook.common.dto.inventory.TransferDto;
+import com.omegabook.common.dto.inventory.TransferRequest;
+import com.omegabook.common.dto.inventory.WriteOffDto;
+import com.omegabook.common.dto.inventory.WriteOffRequest;
+import com.omegabook.common.dto.payables.SupplierBalanceDto;
+import com.omegabook.common.dto.payables.SupplierPaymentRequest;
+import com.omegabook.common.dto.payables.SupplierTransactionDto;
+import com.omegabook.common.dto.purchasing.GoodsReceiptDto;
+import com.omegabook.common.dto.purchasing.GoodsReceiptRequest;
+import com.omegabook.common.dto.purchasing.PurchaseOrderDto;
+import com.omegabook.common.dto.purchasing.PurchaseOrderRequest;
+import com.omegabook.common.dto.purchasing.ReasonRequest;
+import com.omegabook.common.dto.purchasing.ReorderSuggestionDto;
+import com.omegabook.common.dto.purchasing.SupplierReturnDto;
+import com.omegabook.common.dto.purchasing.SupplierReturnRequest;
 import com.omegabook.common.dto.returns.ApproveReturnRequest;
 import com.omegabook.common.dto.returns.CompleteRefundRequest;
 import com.omegabook.common.dto.returns.RefundDto;
@@ -37,7 +63,9 @@ import com.omegabook.common.dto.sales.DraftSummaryDto;
 import com.omegabook.common.dto.sales.QuoteRequest;
 import com.omegabook.common.dto.sales.QuoteResponse;
 import com.omegabook.common.enums.PaymentMethod;
+import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.RefundStatus;
+import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.error.ApiErrorCode;
 
 import tools.jackson.core.type.TypeReference;
@@ -325,6 +353,233 @@ public final class OmegaBookApi {
 	public RefundDto completeRefund(String returnOrderId, String reference) {
 		return client.post(ApiPaths.REFUNDS + "/" + encode(returnOrderId) + ApiPaths.COMPLETE,
 				new CompleteRefundRequest(reference), RefundDto.class);
+	}
+
+	// ---------------------------------------------------------------- Cửa hàng, tồn kho
+
+	public List<StoreDto> stores() {
+		return client.get(ApiPaths.STORES, new TypeReference<List<StoreDto>>() {
+		});
+	}
+
+	/** Tồn của một sản phẩm ở từng cửa hàng. */
+	public List<ProductStockDto> productStock(String productId) {
+		return client.get(ApiPaths.PRODUCTS + "/" + encode(productId) + ApiPaths.STOCK,
+				new TypeReference<List<ProductStockDto>>() {
+				});
+	}
+
+	/** @param storeId {@code null}: cửa hàng của người đăng nhập (nhân viên bán hàng luôn là cửa hàng mình) */
+	public PageResponse<StockLevelDto> stockLevels(String storeId, String search, ProductKind kind, boolean lowOnly,
+			int page, int size) {
+		return client.get(new QueryString().add("storeId", storeId).add("q", search).add("kind", kind)
+				.add("lowOnly", lowOnly ? "true" : null).add("page", page).add("size", size)
+				.appendTo(ApiPaths.STOCK_LEVELS), new TypeReference<PageResponse<StockLevelDto>>() {
+				});
+	}
+
+	public List<StockLevelDto> allStockLevels(String storeId, String search, ProductKind kind, boolean lowOnly) {
+		return collectPages(page -> stockLevels(storeId, search, kind, lowOnly, page, MAX_PAGE_SIZE));
+	}
+
+	/** Đặt tồn tối thiểu tại cửa hàng của người đăng nhập (cửa hàng trưởng). */
+	public StockLevelDto setMinQuantity(String productId, int minQuantity) {
+		return client.put(ApiPaths.STOCK_LEVELS + "/" + encode(productId) + ApiPaths.MIN_QUANTITY,
+				new MinQuantityRequest(minQuantity), StockLevelDto.class);
+	}
+
+	/** Thẻ kho, mới nhất trước. */
+	public PageResponse<StockMovementDto> stockMovements(StockMovementQuery query, int page, int size) {
+		return client.get(query.appendTo(ApiPaths.STOCK_MOVEMENTS, page, size),
+				new TypeReference<PageResponse<StockMovementDto>>() {
+				});
+	}
+
+	public List<StockMovementDto> allStockMovements(StockMovementQuery query) {
+		return collectPages(page -> stockMovements(query, page, MAX_PAGE_SIZE));
+	}
+
+	/** Báo cáo nhập - xuất - tồn của một cửa hàng trong khoảng ngày. */
+	public List<StockSummaryDto> stockSummary(String storeId, StockBucket bucket, LocalDate from, LocalDate to) {
+		return client.get(new QueryString().add("storeId", storeId).add("bucket", bucket).add("from", from)
+				.add("to", to).appendTo(ApiPaths.STOCK_SUMMARY), new TypeReference<List<StockSummaryDto>>() {
+				});
+	}
+
+	// ---------------------------------------------------------------- Đơn đặt hàng nhà cung cấp
+
+	public PageResponse<PurchaseOrderDto> purchaseOrders(DocumentQuery query, int page, int size) {
+		return client.get(query.appendTo(ApiPaths.PURCHASE_ORDERS, page, size),
+				new TypeReference<PageResponse<PurchaseOrderDto>>() {
+				});
+	}
+
+	public List<PurchaseOrderDto> allPurchaseOrders(DocumentQuery query) {
+		return collectPages(page -> purchaseOrders(query, page, MAX_PAGE_SIZE));
+	}
+
+	/** Đơn đầy đủ: các dòng hàng và các lần nhận hàng. */
+	public PurchaseOrderDto purchaseOrder(String purchaseOrderId) {
+		return client.get(ApiPaths.PURCHASE_ORDERS + "/" + encode(purchaseOrderId), PurchaseOrderDto.class);
+	}
+
+	public PurchaseOrderDto createPurchaseOrder(PurchaseOrderRequest request) {
+		return client.post(ApiPaths.PURCHASE_ORDERS, request, PurchaseOrderDto.class);
+	}
+
+	public PurchaseOrderDto updatePurchaseOrder(String purchaseOrderId, PurchaseOrderRequest request) {
+		return client.put(ApiPaths.PURCHASE_ORDERS + "/" + encode(purchaseOrderId), request, PurchaseOrderDto.class);
+	}
+
+	public PurchaseOrderDto placePurchaseOrder(String purchaseOrderId) {
+		return client.post(ApiPaths.PURCHASE_ORDERS + "/" + encode(purchaseOrderId) + ApiPaths.PLACE, Map.of(),
+				PurchaseOrderDto.class);
+	}
+
+	public PurchaseOrderDto cancelPurchaseOrder(String purchaseOrderId, String reason) {
+		return client.post(ApiPaths.PURCHASE_ORDERS + "/" + encode(purchaseOrderId) + ApiPaths.CANCEL,
+				new ReasonRequest(reason), PurchaseOrderDto.class);
+	}
+
+	public PurchaseOrderDto closePurchaseOrder(String purchaseOrderId, String reason) {
+		return client.post(ApiPaths.PURCHASE_ORDERS + "/" + encode(purchaseOrderId) + ApiPaths.CLOSE,
+				new ReasonRequest(reason), PurchaseOrderDto.class);
+	}
+
+	/** Sản phẩm có tồn + đang đặt không vượt tồn tối thiểu tại cửa hàng (cửa hàng trưởng). */
+	public List<ReorderSuggestionDto> reorderSuggestions() {
+		return client.get(ApiPaths.PURCHASE_ORDER_SUGGESTIONS, new TypeReference<List<ReorderSuggestionDto>>() {
+		});
+	}
+
+	// ---------------------------------------------------------------- Phiếu nhập, trả hàng nhà cung cấp
+
+	public PageResponse<GoodsReceiptDto> goodsReceipts(DocumentQuery query, int page, int size) {
+		return client.get(query.appendTo(ApiPaths.GOODS_RECEIPTS, page, size),
+				new TypeReference<PageResponse<GoodsReceiptDto>>() {
+				});
+	}
+
+	public List<GoodsReceiptDto> allGoodsReceipts(DocumentQuery query) {
+		return collectPages(page -> goodsReceipts(query, page, MAX_PAGE_SIZE));
+	}
+
+	public GoodsReceiptDto goodsReceipt(String receiptId) {
+		return client.get(ApiPaths.GOODS_RECEIPTS + "/" + encode(receiptId), GoodsReceiptDto.class);
+	}
+
+	public GoodsReceiptDto receiveGoods(GoodsReceiptRequest request) {
+		return client.post(ApiPaths.GOODS_RECEIPTS, request, GoodsReceiptDto.class);
+	}
+
+	public PageResponse<SupplierReturnDto> supplierReturns(DocumentQuery query, int page, int size) {
+		return client.get(query.appendTo(ApiPaths.SUPPLIER_RETURNS, page, size),
+				new TypeReference<PageResponse<SupplierReturnDto>>() {
+				});
+	}
+
+	public SupplierReturnDto supplierReturn(String supplierReturnId) {
+		return client.get(ApiPaths.SUPPLIER_RETURNS + "/" + encode(supplierReturnId), SupplierReturnDto.class);
+	}
+
+	public SupplierReturnDto createSupplierReturn(SupplierReturnRequest request) {
+		return client.post(ApiPaths.SUPPLIER_RETURNS, request, SupplierReturnDto.class);
+	}
+
+	// ---------------------------------------------------------------- Chuyển kho, kiểm kê, xuất huỷ
+
+	public PageResponse<TransferDto> transfers(DocumentQuery query, int page, int size) {
+		return client.get(query.appendTo(ApiPaths.TRANSFERS, page, size),
+				new TypeReference<PageResponse<TransferDto>>() {
+				});
+	}
+
+	public TransferDto transfer(String transferId) {
+		return client.get(ApiPaths.TRANSFERS + "/" + encode(transferId), TransferDto.class);
+	}
+
+	public TransferDto createTransfer(TransferRequest request) {
+		return client.post(ApiPaths.TRANSFERS, request, TransferDto.class);
+	}
+
+	public TransferDto receiveTransfer(String transferId, ReceiveTransferRequest request) {
+		return client.post(ApiPaths.TRANSFERS + "/" + encode(transferId) + ApiPaths.RECEIVE, request,
+				TransferDto.class);
+	}
+
+	public TransferDto cancelTransfer(String transferId, String reason) {
+		return client.post(ApiPaths.TRANSFERS + "/" + encode(transferId) + ApiPaths.CANCEL, new ReasonRequest(reason),
+				TransferDto.class);
+	}
+
+	public PageResponse<StocktakeDto> stocktakes(DocumentQuery query, int page, int size) {
+		return client.get(query.appendTo(ApiPaths.STOCKTAKES, page, size),
+				new TypeReference<PageResponse<StocktakeDto>>() {
+				});
+	}
+
+	public StocktakeDto stocktake(String stocktakeId) {
+		return client.get(ApiPaths.STOCKTAKES + "/" + encode(stocktakeId), StocktakeDto.class);
+	}
+
+	public StocktakeDto openStocktake(StocktakeRequest request) {
+		return client.post(ApiPaths.STOCKTAKES, request, StocktakeDto.class);
+	}
+
+	public StocktakeDto countStocktake(String stocktakeId, CountRequest request) {
+		return client.put(ApiPaths.STOCKTAKES + "/" + encode(stocktakeId) + ApiPaths.COUNTS, request,
+				StocktakeDto.class);
+	}
+
+	public StocktakeDto balanceStocktake(String stocktakeId) {
+		return client.post(ApiPaths.STOCKTAKES + "/" + encode(stocktakeId) + ApiPaths.BALANCE, Map.of(),
+				StocktakeDto.class);
+	}
+
+	public StocktakeDto cancelStocktake(String stocktakeId) {
+		return client.post(ApiPaths.STOCKTAKES + "/" + encode(stocktakeId) + ApiPaths.CANCEL, Map.of(),
+				StocktakeDto.class);
+	}
+
+	public PageResponse<WriteOffDto> writeOffs(DocumentQuery query, int page, int size) {
+		return client.get(query.appendTo(ApiPaths.WRITE_OFFS, page, size),
+				new TypeReference<PageResponse<WriteOffDto>>() {
+				});
+	}
+
+	public WriteOffDto writeOff(String writeOffId) {
+		return client.get(ApiPaths.WRITE_OFFS + "/" + encode(writeOffId), WriteOffDto.class);
+	}
+
+	public WriteOffDto createWriteOff(WriteOffRequest request) {
+		return client.post(ApiPaths.WRITE_OFFS, request, WriteOffDto.class);
+	}
+
+	// ---------------------------------------------------------------- Công nợ nhà cung cấp
+
+	/** @param outstandingOnly chỉ nhà cung cấp còn nợ */
+	public List<SupplierBalanceDto> payables(String search, boolean outstandingOnly) {
+		return client.get(new QueryString().add("q", search).add("outstandingOnly", outstandingOnly ? "true" : null)
+				.appendTo(ApiPaths.PAYABLES), new TypeReference<List<SupplierBalanceDto>>() {
+				});
+	}
+
+	public SupplierBalanceDto payable(String supplierId) {
+		return client.get(ApiPaths.PAYABLES + "/" + encode(supplierId), SupplierBalanceDto.class);
+	}
+
+	/** Sổ chi tiết công nợ, mới nhất trước. */
+	public PageResponse<SupplierTransactionDto> payableTransactions(String supplierId, int page, int size) {
+		return client.get(new QueryString().add("page", page).add("size", size)
+				.appendTo(ApiPaths.PAYABLES + "/" + encode(supplierId) + ApiPaths.TRANSACTIONS),
+				new TypeReference<PageResponse<SupplierTransactionDto>>() {
+				});
+	}
+
+	/** Ghi nhận trả tiền nhà cung cấp (kế toán). */
+	public SupplierTransactionDto paySupplier(String supplierId, SupplierPaymentRequest request) {
+		return client.post(ApiPaths.PAYABLES + "/" + encode(supplierId) + ApiPaths.PAYMENTS, request,
+				SupplierTransactionDto.class);
 	}
 
 	private static String encode(String value) {

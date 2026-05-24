@@ -31,11 +31,11 @@ import com.omegabook.common.enums.StationeryType;
 class ExcelTableTest {
 
 	private static final ProductDto BOOK = new ProductDto("SP11010001", "Dế Mèn", ProductKind.BOOK, 154000, 10, 5,
-			100000, false, new BookDetails("Tô Hoài", "Kim Đồng", 2020, "Truyện", 120, true, "Tiếng Việt", null,
+			5, 100000, false, new BookDetails("Tô Hoài", "Kim Đồng", 2020, "Truyện", 120, true, "Tiếng Việt", null,
 					BookOrigin.LOCAL, BookCategory.LITERATURE),
 			null);
 	private static final ProductDto PEN = new ProductDto("SP20010001", "Bút bi", ProductKind.STATIONERY, 25920, 8, 0,
-			16000, true, null,
+			0, 16000, true, null,
 			new StationeryDetails("Nhiều màu", 10.5, "Nhựa", "Việt Nam", StationeryType.PEN, "TH0001", "Thiên Long"));
 
 	@TempDir

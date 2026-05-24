@@ -66,7 +66,7 @@ class CatalogApiTest {
 			queries.add(exchange.getRequestURI().getRawQuery());
 			write(exchange, 200, "application/json", pageJson("""
 					{"productId":"SP11010001","name":"Giảm 100%","kind":"BOOK","price":154000,"vat":10,
-					 "inventory":3,"costPrice":100000,"hasImage":true,
+					 "inventory":3,"storeInventory":2,"costPrice":100000,"hasImage":true,
 					 "book":{"author":"A","publisher":"B","publishYear":2020,"pageQuantity":100,"hardCover":false,
 					         "language":"Tiếng Việt","origin":"LOCAL","category":"LITERATURE"}}
 					""", 0, 1, 1).getBytes(StandardCharsets.UTF_8));
