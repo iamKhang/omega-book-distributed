@@ -23,13 +23,19 @@ import utilities.SVGIcon;
 public class SupplierManagement_GUI extends javax.swing.JPanel {
 
 	private static final long serialVersionUID = -8491343702182644534L;
-	private static final String[] COLUMNS = { "Mã nhà cung cấp", "Tên nhà cung cấp", "Địa chỉ" };
+	private static final String[] COLUMNS = { "Mã nhà cung cấp", "Tên nhà cung cấp", "Địa chỉ", "Số điện thoại",
+			"Chiết khấu sách", "Số ngày nợ" };
 
 	private final transient OmegaBookApi api = ClientContext.api();
 	private final transient BusyGuard guard;
 	private DefaultTableModel tblModel_supplier;
 	/** Các nhà cung cấp đang hiển thị, cùng thứ tự với các dòng của {@link #tblModel_supplier}. */
 	private transient List<SupplierDto> suppliers = List.of();
+	private final javax.swing.JTextField txt_phone = new javax.swing.JTextField();
+	private final javax.swing.JTextField txt_email = new javax.swing.JTextField();
+	private final javax.swing.JTextField txt_taxCode = new javax.swing.JTextField();
+	private final javax.swing.JTextField txt_discount = new javax.swing.JTextField();
+	private final javax.swing.JTextField txt_paymentTerm = new javax.swing.JTextField();
 
 	public SupplierManagement_GUI() {
 		initComponents();
@@ -43,6 +49,20 @@ public class SupplierManagement_GUI extends javax.swing.JPanel {
 		txt_supplierID.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tự tạo khi thêm mới");
 		txa_address.setLineWrap(true);
 		txa_address.setWrapStyleWord(true);
+		txa_address.setRows(4);
+		txa_address.setPreferredSize(null);
+		txt_discount.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "% trên giá bìa, ví dụ 30");
+		txt_paymentTerm.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mặc định 30 ngày");
+		txt_discount.setToolTipText("Chiết khấu mặc định khi đặt sách của nhà cung cấp này (giá nhập = giá bìa × (100 - CK)%)");
+		txt_paymentTerm.setToolTipText("Số ngày được nợ kể từ ngày nhập hàng, dùng để tính hạn thanh toán công nợ");
+		int index = 2;
+		for (Object[] field : new Object[][] { { "Số điện thoại: ", txt_phone }, { "Email: ", txt_email },
+				{ "Mã số thuế: ", txt_taxCode }, { "Chiết khấu sách (%): ", txt_discount },
+				{ "Số ngày nợ: ", txt_paymentTerm } }) {
+			pnl_orderInfo.add(fieldRow((String) field[0], (javax.swing.JTextField) field[1]), index++);
+		}
+		pnl_orderInfo.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 520));
+		pnl_orderInfo.setPreferredSize(new java.awt.Dimension(500, 520));
 		if (!ClientContext.isStoreManager()) {
 			String tip = "Chỉ cửa hàng trưởng được thêm hoặc sửa nhà cung cấp";
 			btn_create.setEnabled(false);
@@ -74,7 +94,9 @@ public class SupplierManagement_GUI extends javax.swing.JPanel {
 			suppliers = result;
 			tblModel_supplier.setRowCount(0);
 			for (SupplierDto supplier : suppliers) {
-				tblModel_supplier.addRow(new Object[] { supplier.supplierId(), supplier.name(), supplier.address() });
+				tblModel_supplier.addRow(new Object[] { supplier.supplierId(), supplier.name(), supplier.address(),
+						supplier.phone(), supplier.defaultDiscount() > 0 ? percent(supplier.defaultDiscount()) + "%" : "",
+						supplier.paymentTermDays() });
 			}
 			selectSupplier(selectId);
 		}, "Không thể tải danh sách nhà cung cấp: ");
@@ -104,6 +126,38 @@ public class SupplierManagement_GUI extends javax.swing.JPanel {
 		txt_supplierID.setText(supplier.supplierId());
 		txt_supplierName.setText(supplier.name());
 		txa_address.setText(supplier.address());
+		txt_phone.setText(text(supplier.phone()));
+		txt_email.setText(text(supplier.email()));
+		txt_taxCode.setText(text(supplier.taxCode()));
+		txt_discount.setText(percent(supplier.defaultDiscount()));
+		txt_paymentTerm.setText(Integer.toString(supplier.paymentTermDays()));
+	}
+
+	private static javax.swing.JPanel fieldRow(String label, javax.swing.JTextField field) {
+		javax.swing.JPanel row = new javax.swing.JPanel();
+		row.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 0, 0, 0));
+		row.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 40));
+		row.setPreferredSize(new java.awt.Dimension(561, 40));
+		row.setLayout(new javax.swing.BoxLayout(row, javax.swing.BoxLayout.LINE_AXIS));
+		javax.swing.JLabel title = new javax.swing.JLabel(label);
+		title.setPreferredSize(new java.awt.Dimension(130, 40));
+		row.add(title);
+		field.setPreferredSize(new java.awt.Dimension(64, 40));
+		row.add(field);
+		return row;
+	}
+
+	private static String text(String value) {
+		return value == null ? "" : value;
+	}
+
+	private static String percent(double value) {
+		return value == Math.rint(value) ? Long.toString((long) value) : Double.toString(value);
+	}
+
+	private static String blankToNull(String value) {
+		String trimmed = value.trim();
+		return trimmed.isEmpty() ? null : trimmed;
 	}
 
 	private void clearForm() {
@@ -111,10 +165,39 @@ public class SupplierManagement_GUI extends javax.swing.JPanel {
 		txt_supplierID.setText("");
 		txt_supplierName.setText("");
 		txa_address.setText("");
+		for (javax.swing.JTextField field : new javax.swing.JTextField[] { txt_phone, txt_email, txt_taxCode,
+				txt_discount, txt_paymentTerm }) {
+			field.setText("");
+		}
 	}
 
+	/** Đọc form; {@code null} (đã báo lỗi) nếu chiết khấu hoặc số ngày nợ không phải số. */
 	private SupplierRequest formRequest() {
-		return new SupplierRequest(txt_supplierName.getText().trim(), txa_address.getText().trim());
+		Double discount = null;
+		String discountText = txt_discount.getText().trim().replace(",", ".").replace("%", "");
+		if (!discountText.isEmpty()) {
+			try {
+				discount = Double.valueOf(discountText);
+			} catch (NumberFormatException e) {
+				Toasts.warning("Chiết khấu phải là số từ 0 đến 100");
+				txt_discount.requestFocus();
+				return null;
+			}
+		}
+		Integer term = null;
+		String termText = txt_paymentTerm.getText().trim();
+		if (!termText.isEmpty()) {
+			try {
+				term = Integer.valueOf(termText);
+			} catch (NumberFormatException e) {
+				Toasts.warning("Số ngày nợ phải là số nguyên");
+				txt_paymentTerm.requestFocus();
+				return null;
+			}
+		}
+		return new SupplierRequest(txt_supplierName.getText().trim(), txa_address.getText().trim(),
+				blankToNull(txt_phone.getText()), blankToNull(txt_email.getText()), blankToNull(txt_taxCode.getText()),
+				discount, term);
 	}
 
     /**
@@ -327,6 +410,9 @@ public class SupplierManagement_GUI extends javax.swing.JPanel {
 			return;
 		}
 		SupplierRequest request = formRequest();
+		if (request == null) {
+			return;
+		}
 		guard.run(() -> api.createSupplier(request), supplier -> {
 			Toasts.success("Đã thêm nhà cung cấp " + supplier.supplierId());
 			txt_search.setText("");
@@ -357,6 +443,9 @@ public class SupplierManagement_GUI extends javax.swing.JPanel {
 			return;
 		}
 		SupplierRequest request = formRequest();
+		if (request == null) {
+			return;
+		}
 		guard.run(() -> api.updateSupplier(supplierId, request), supplier -> {
 			Toasts.success("Đã cập nhật nhà cung cấp " + supplier.supplierId());
 			loadSuppliers(supplier.supplierId());

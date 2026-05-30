@@ -16,6 +16,8 @@ import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -24,7 +26,6 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumnModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
-import com.omegabook.client.api.ApiException;
 import com.omegabook.client.api.OmegaBookApi;
 import com.omegabook.client.api.ProductQuery;
 import com.omegabook.client.export.ExcelFiles;
@@ -38,6 +39,7 @@ import com.omegabook.client.swing.Background;
 import com.omegabook.client.swing.BusyGuard;
 import com.omegabook.client.swing.ImageFiles;
 import com.omegabook.client.swing.Toasts;
+import com.omegabook.client.swing.Ui;
 import com.omegabook.common.dto.auth.EmployeeDto;
 import com.omegabook.common.dto.catalog.BookDetails;
 import com.omegabook.common.dto.catalog.BrandDto;
@@ -49,7 +51,6 @@ import com.omegabook.common.enums.BookCategory;
 import com.omegabook.common.enums.BookOrigin;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.StationeryType;
-import com.omegabook.common.error.ApiErrorCode;
 
 import utilities.SVGIcon;
 
@@ -62,7 +63,8 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 
 	private static final long serialVersionUID = -7735722976684885532L;
 	private static final int PAGE_SIZE = 50;
-	private static final String[] COLUMNS = { "Mã sản phẩm", "Tên sản phẩm", "Giá nhập", "Giá bán", "Số lượng tồn" };
+	private static final String[] COLUMNS = { "Mã sản phẩm", "Tên sản phẩm", "Giá vốn", "Giá bán", "Tồn cửa hàng",
+			"Tồn toàn chuỗi" };
 	private static final String ALL = "Tất cả";
 	private static final String NO_IMAGE = "Không có hình ảnh mô tả";
 
@@ -114,8 +116,21 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		txt_name.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tên sản phẩm");
 		txt_name.addActionListener(event -> btn_filter.doClick());
 		txt_productId.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tự tạo khi thêm mới");
-		txt_productPrice.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tự tính khi lưu");
-		txt_productPrice.setToolTipText("Giá bán = giá nhập × hệ số lợi nhuận × (1 + VAT)");
+		// Giai đoạn 4: sách bán theo giá bìa, văn phòng phẩm theo giá cửa hàng đặt; giá vốn và tồn kho chỉ thay
+		// đổi qua chứng từ kho (phiếu nhập, bán hàng, chuyển kho, kiểm kê...).
+		txt_productPrice.setEditable(true);
+		txt_productPrice.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Giá bìa / giá bán (VD: 86000)");
+		txt_productPrice.setToolTipText("Giá bán đã gồm VAT: sách là giá bìa in trên sách, văn phòng phẩm do cửa hàng đặt");
+		lbl_productCostPrice.setText("Giá vốn");
+		txt_productCostPrice.setEditable(false);
+		txt_productCostPrice.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tính từ phiếu nhập");
+		txt_productCostPrice.setToolTipText("Giá vốn bình quân gia quyền, cập nhật mỗi lần nhận hàng nhập kho");
+		txt_productInventory.setEditable(false);
+		txt_productInventory.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Nhập kho qua phiếu nhập");
+		txt_productInventory.setToolTipText("Tồn bán được tại cửa hàng của bạn / toàn chuỗi");
+		btn_stockByStore.setToolTipText("Xem tồn từng cửa hàng");
+		btn_stockByStore.addActionListener(event -> showStockByStore());
+		pnl_container5.add(btn_stockByStore);
 		lbl_pageNumber.setText("");
 
 		initTable();
@@ -207,7 +222,8 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		tblModel_products.setRowCount(0);
 		for (ProductDto product : products) {
 			tblModel_products.addRow(new Object[] { product.productId(), product.name(),
-					Money.vnd(product.costPrice()), Money.vnd(product.price()), product.inventory() });
+					Money.vnd(product.costPrice()), Money.vnd(product.price()), product.storeInventory(),
+					product.inventory() });
 		}
 		lbl_pageNumber.setText((result.totalElements() == 0 ? 0 : page + 1) + "/" + result.totalPages());
 		lbl_pageNumber.setToolTipText(result.totalElements() + " sản phẩm");
@@ -313,10 +329,10 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		currentProduct = product;
 		txt_productId.setText(product.productId());
 		txa_productName.setText(product.name());
-		txt_productCostPrice.setText(plain(product.costPrice()));
-		txt_productPrice.setText(Money.vnd(product.price()));
+		txt_productCostPrice.setText(Money.vnd(product.costPrice()));
+		txt_productPrice.setText(plain(product.price()));
 		txt_productVAT.setText(plain(product.vat()));
-		txt_productInventory.setText(Integer.toString(product.inventory()));
+		txt_productInventory.setText(product.storeInventory() + " / " + product.inventory());
 		cmb_productType.setSelectedIndex(product.kind() == ProductKind.BOOK ? 0 : 1);
 		// Server không cho đổi loại sản phẩm (mã sản phẩm phụ thuộc vào loại)
 		cmb_productType.setEnabled(false);
@@ -480,26 +496,16 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		return text == null || text.isBlank() ? null : text.trim();
 	}
 
-	/**
-	 * Đọc và kiểm tra form. Trả về {@code null} (đã báo lỗi và đặt con trỏ vào ô sai) nếu dữ liệu không hợp lệ.
-	 *
-	 * @param expectedInventory số tồn kho lúc mở sản phẩm khi cập nhật, {@code null} khi thêm mới
-	 */
-	private ProductRequest formRequest(Integer expectedInventory) {
+	/** Đọc và kiểm tra form. Trả về {@code null} (đã báo lỗi và đặt con trỏ vào ô sai) nếu dữ liệu không hợp lệ. */
+	private ProductRequest formRequest() {
 		String name = txa_productName.getText().trim();
 		if (name.isEmpty()) {
 			showMessageFocus("Tên sản phẩm không được rỗng", txa_productName);
 			return null;
 		}
-		Double costPrice = parseDecimal(txt_productCostPrice);
-		if (costPrice == null || costPrice <= 0) {
-			showMessageFocus("Giá nhập phải là số lớn hơn 0 (VD: 52000)", txt_productCostPrice);
-			return null;
-		}
-		Integer inventory = parseInteger(txt_productInventory);
-		if (inventory == null || inventory < 0) {
-			showMessageFocus("Số lượng tồn phải là số nguyên lớn hơn hoặc bằng 0 (VD: 1, 20, 500)",
-					txt_productInventory);
+		Double price = parseDecimal(txt_productPrice);
+		if (price == null || price <= 0) {
+			showMessageFocus("Giá bán phải là số lớn hơn 0 (VD: 86000). Sách nhập đúng giá bìa", txt_productPrice);
 			return null;
 		}
 		Double vat = parseDecimal(txt_productVAT);
@@ -511,13 +517,11 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		if (cmb_productType.getSelectedIndex() == 0) {
 			BookDetails book = bookFromForm();
 			return book == null ? null
-					: new ProductRequest(name, ProductKind.BOOK, costPrice, vat, inventory, expectedInventory, book,
-							null);
+					: new ProductRequest(name, ProductKind.BOOK, price, vat, book, null);
 		}
 		StationeryDetails stationery = stationeryFromForm();
 		return stationery == null ? null
-				: new ProductRequest(name, ProductKind.STATIONERY, costPrice, vat, inventory, expectedInventory, null,
-						stationery);
+				: new ProductRequest(name, ProductKind.STATIONERY, price, vat, null, stationery);
 	}
 
 	private BookDetails bookFromForm() {
@@ -1676,8 +1680,7 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 			Toasts.warning("Hãy chọn sản phẩm cần cập nhật trong danh sách");
 			return;
 		}
-		// Gửi kèm số tồn kho lúc mở sản phẩm: server chỉ ghi số mới nếu tồn kho chưa bị đổi ở nơi khác
-		ProductRequest request = formRequest(current.inventory());
+		ProductRequest request = formRequest();
 		if (request == null) {
 			return;
 		}
@@ -1687,33 +1690,30 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		guard.run(() -> save(current.productId(), request, image), result -> {
 			afterSave(result, "cập nhật");
 			loadPage(shownQuery, shownPage, result.product().productId());
-		}, error -> {
-			if (error instanceof ApiException apiError && apiError.is(ApiErrorCode.CONCURRENT_UPDATE)) {
-				refreshInventory(current.productId());
-			} else {
-				Toasts.error("Cập nhật sản phẩm thất bại: ", error);
-			}
-		});
+		}, "Cập nhật sản phẩm thất bại: ");
 	}// GEN-LAST:event_btn_updateActionPerformed
 
-	/**
-	 * Tồn kho đã bị đổi ở nơi khác (thường là vừa bán) trong lúc đang sửa: lấy số mới nhất, giữ nguyên các thông
-	 * tin khác đang nhập để người dùng kiểm tra rồi lưu lại.
-	 */
-	private void refreshInventory(String productId) {
-		guard.run(() -> api.product(productId), fresh -> {
-			if (currentProduct == null || !currentProduct.productId().equals(productId)) {
-				return;
-			}
-			currentProduct = fresh;
-			txt_productInventory.setText(Integer.toString(fresh.inventory()));
-			showMessageFocus("Tồn kho của " + productId + " vừa thay đổi thành " + fresh.inventory()
-					+ ". Hãy kiểm tra lại số lượng tồn rồi bấm \"Cập nhật\".", txt_productInventory);
-		}, "Tồn kho đã thay đổi nhưng không tải lại được sản phẩm: ");
+	/** Tồn bán được, hàng lỗi và tồn tối thiểu của sản phẩm đang chọn ở từng cửa hàng. */
+	private void showStockByStore() {
+		ProductDto current = currentProduct;
+		if (current == null) {
+			Toasts.warning("Hãy chọn sản phẩm trong danh sách");
+			return;
+		}
+		guard.run(() -> api.productStock(current.productId()), stock -> {
+			DefaultTableModel model = Ui.readOnlyModel("Cửa hàng", "Bán được", "Hàng lỗi", "Tồn tối thiểu");
+			stock.forEach(level -> model.addRow(new Object[] { level.storeName(), level.onHand(), level.damaged(),
+					level.minQuantity() }));
+			JTable table = Ui.table(model);
+			JScrollPane scroll = new JScrollPane(table);
+			scroll.setPreferredSize(new java.awt.Dimension(460, 140));
+			JOptionPane.showMessageDialog(this, scroll, "Tồn kho " + current.productId() + " - " + current.name(),
+					JOptionPane.PLAIN_MESSAGE);
+		}, "Không thể tải tồn kho theo cửa hàng: ");
 	}
 
 	private void btn_addActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_addActionPerformed
-		ProductRequest request = formRequest(null);
+		ProductRequest request = formRequest();
 		if (request == null) {
 			return;
 		}
@@ -1847,6 +1847,7 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 	private javax.swing.JButton btn_exportExcel;
 	private javax.swing.JButton btn_filter;
 	private javax.swing.JButton btn_generateBarcode;
+	private final javax.swing.JButton btn_stockByStore = new javax.swing.JButton("Theo cửa hàng");
 	private javax.swing.JButton btn_next;
 	private javax.swing.JButton btn_previous;
 	private javax.swing.JButton btn_reset;

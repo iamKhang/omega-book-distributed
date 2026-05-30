@@ -1,529 +1,254 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
- */
 package ui;
 
-import java.net.MalformedURLException;
-import java.rmi.Naming;
-import java.rmi.NotBoundException;
-import java.rmi.RemoteException;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
-import javax.swing.ButtonGroup;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JTable;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.JButton;
 
-import com.formdev.flatlaf.FlatClientProperties;
-
-import bus.PurchaseOrderManagement_BUS;
-import entity.PurchaseOrder;
-import entity.PurchaseOrderDetail;
-import enums.PurchaseOrderStatus;
-import main.Application;
-import raven.toast.Notifications;
-import utilities.FormatNumber;
-import utilities.RMIService;
-import utilities.SVGIcon;
+import com.omegabook.client.api.DocumentQuery;
+import com.omegabook.client.print.Money;
+import com.omegabook.client.session.ClientContext;
+import com.omegabook.client.swing.DocumentScreen;
+import com.omegabook.client.swing.FormDialog;
+import com.omegabook.client.swing.Toasts;
+import com.omegabook.client.swing.Ui;
+import com.omegabook.common.dto.common.PageResponse;
+import com.omegabook.common.dto.purchasing.GoodsReceiptDto;
+import com.omegabook.common.dto.purchasing.PurchaseOrderDto;
+import com.omegabook.common.dto.purchasing.PurchaseOrderLineDto;
+import com.omegabook.common.enums.EmployeeRole;
+import com.omegabook.common.enums.PurchaseOrderStatus;
 
 /**
- *
- * @author KienTran
+ * Đơn đặt hàng nhà cung cấp: lập nháp → đặt hàng → nhận hàng (một hay nhiều lần) → hoàn tất, hoặc đóng đơn khi
+ * nhà cung cấp không giao tiếp phần còn thiếu. Cửa hàng trưởng lập/đặt/huỷ/đóng đơn; nhân viên bán hàng nhận
+ * hàng; kế toán chỉ xem.
  */
-public final class PurchaseOrderManagement_GUI extends javax.swing.JPanel {
+public final class PurchaseOrderManagement_GUI extends DocumentScreen<PurchaseOrderDto> {
 
-	/**
-	 * 
-	 */
-	private static final long serialVersionUID = 2984434270696315814L;
+	private static final long serialVersionUID = 1L;
 
-	private PurchaseOrderManagement_BUS bus;
+	private final JButton btn_create = Ui.primaryButton("Lập đơn", "add.svg");
+	private final JButton btn_edit = Ui.button("Sửa nháp", "update.svg");
+	private final JButton btn_place = Ui.button("Đặt hàng", "check.svg");
+	private final JButton btn_receive = Ui.button("Nhận hàng", "add.svg");
+	private final JButton btn_close = Ui.button("Đóng đơn", "close.svg");
+	private final JButton btn_cancel = Ui.button("Huỷ đơn", "clear.svg");
 
-	private DefaultTableModel tblModel_purchaseOrder;
-	private DefaultTableModel tblModel_purchaseOrderDetail;
-
-	/**
-	 * Creates new form PurchaseOrderManagement_GUI
-	 */
 	public PurchaseOrderManagement_GUI() {
-		initComponents();
-		try {
-			init();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		alterTable();
+		btn_create.addActionListener(e -> create());
+		btn_edit.addActionListener(e -> edit());
+		btn_place.addActionListener(e -> place());
+		btn_receive.addActionListener(e -> receive());
+		btn_close.addActionListener(e -> close());
+		btn_cancel.addActionListener(e -> cancel());
+		btn_place.setToolTipText("Chốt đơn nháp để gửi nhà cung cấp; sau khi đặt không sửa được nữa");
+		btn_close.setToolTipText("Kết thúc đơn đang nhận dở khi nhà cung cấp không giao phần còn thiếu");
+		build();
 	}
 
-	public final void init() throws RemoteException {
-		try {
-			bus = (PurchaseOrderManagement_BUS) Naming.lookup(RMIService.purchaseOrderBus);
-		} catch (MalformedURLException | RemoteException | NotBoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-
-		ButtonGroup buttonGroup = new ButtonGroup();
-		buttonGroup.add(rad_decline);
-		buttonGroup.add(rad_notReceiver);
-		buttonGroup.add(rad_receiver);
-
-		tblModel_purchaseOrder = new DefaultTableModel(
-				new String[] { "Mã đơn nhập", "Nhân viên", "Nhà cung cấp", "Ngày đặt", "Ngày nhận" }, 0);
-		tbl_purchaseOrder.setModel(tblModel_purchaseOrder);
-		tbl_purchaseOrder.getSelectionModel().addListSelectionListener((ListSelectionEvent event) -> {
-			int rowIndex = tbl_purchaseOrder.getSelectedRow();
-			if (rowIndex != -1) {
-				String id = tblModel_purchaseOrder.getValueAt(rowIndex, 0).toString();
-				PurchaseOrder purchaseOrder;
-				try {
-					purchaseOrder = bus.getPurchaseOrder(id);
-					renderPurchaseOrderDetailTable(bus.getPurchaseOrderDetailList(id));
-					renderInfomationPurchaseOrder(purchaseOrder);
-
-				} catch (Exception ex) {
-
-				}
-
-			}
-			return;
-
-		});
-
-		tblModel_purchaseOrderDetail = new DefaultTableModel(
-				new String[] { "Mã sản phẩm", "Tên sản phẩm", "Số lượng", "Đơn giá", "Tổng tiền" }, 0);
-		tbl_purchaseOrderDetail.setModel(tblModel_purchaseOrderDetail);
-		tbl_purchaseOrderDetail.getSelectionModel().addListSelectionListener((ListSelectionEvent event) -> {
-			int rowIndex = tbl_purchaseOrderDetail.getSelectedRow();
-			if (rowIndex == -1) {
-				return;
-			}
-		});
-		renderPruchaseOrdersTable(bus.getAll());
-
+	@Override
+	protected String listTitle() {
+		return "Danh sách đơn đặt hàng";
 	}
 
-	private void renderPruchaseOrdersTable(ArrayList<PurchaseOrder> purchaseOrderList) {
-		tblModel_purchaseOrder.setRowCount(0);
-		for (PurchaseOrder po : purchaseOrderList) {
-			Object[] newRow = new Object[] { po.getPurchaseOrderID(), po.getEmployee().getName(),
-					po.getSupplier().getSupplierID(), po.getOrderDate(), po.getReceiveDate() };
-			tblModel_purchaseOrder.addRow(newRow);
-		}
+	@Override
+	protected String searchHint() {
+		return "Mã đơn đặt hàng";
 	}
 
-	private void renderPurchaseOrderDetailTable(ArrayList<PurchaseOrderDetail> list) {
-		tblModel_purchaseOrderDetail.setRowCount(0);
-		for (PurchaseOrderDetail pod : list) {
-
-			Object[] newRow = new Object[] { pod.getProduct().getProductID(), pod.getProduct().getName(),
-					pod.getQuantity(), FormatNumber.toVND(pod.getCostPrice()), FormatNumber.toVND(pod.getLineTotal()) };
-
-			tblModel_purchaseOrderDetail.addRow(newRow);
-		}
+	@Override
+	protected Enum<?>[] statuses() {
+		return new Enum<?>[] { PurchaseOrderStatus.DRAFT, PurchaseOrderStatus.ORDERED, PurchaseOrderStatus.RECEIVING,
+				PurchaseOrderStatus.COMPLETED, PurchaseOrderStatus.CLOSED, PurchaseOrderStatus.CANCELLED };
 	}
 
-	public void renderInfomationPurchaseOrder(PurchaseOrder purchaseOrder) {
-		txt_orderDate.setText(purchaseOrder.getOrderDate().toString());
-		txt_supplierName.setText(purchaseOrder.getSupplier().getName());
-		txa_note.setText(purchaseOrder.getNote());
-
-		txt_subTotal.setText(FormatNumber.toVND(purchaseOrder.getTotal()));
-
-		rad_notReceiver.setSelected(purchaseOrder.getStatus() == PurchaseOrderStatus.PENDING);
-		rad_receiver.setSelected(purchaseOrder.getStatus() == PurchaseOrderStatus.SUCCESS);
-		rad_decline.setSelected(purchaseOrder.getStatus() == PurchaseOrderStatus.CANCEL);
-		if (rad_receiver.isSelected()) {
-			rad_notReceiver.setEnabled(false);
-			rad_decline.setEnabled(false);
-			rad_receiver.setEnabled(false);
-
-		}
-		if (rad_decline.isSelected()) {
-			rad_notReceiver.setEnabled(false);
-			rad_receiver.setEnabled(false);
-			rad_decline.setEnabled(false);
-		}
-		if (rad_notReceiver.isSelected()) {
-			rad_notReceiver.setEnabled(false);
-			rad_receiver.setEnabled(true);
-			rad_decline.setEnabled(true);
-		}
-
-	}
-
-	public void alterTable() {
-		DefaultTableCellRenderer rightAlign = new DefaultTableCellRenderer();
-		rightAlign.setHorizontalAlignment(JLabel.RIGHT);
-
-		tbl_purchaseOrder.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
-		tbl_purchaseOrder.getColumnModel().getColumn(0).setPreferredWidth(150);
-		tbl_purchaseOrder.getColumnModel().getColumn(1).setPreferredWidth(200);
-		tbl_purchaseOrder.getColumnModel().getColumn(2).setPreferredWidth(200);
-		tbl_purchaseOrder.getColumnModel().getColumn(3).setPreferredWidth(150);
-		tbl_purchaseOrder.getColumnModel().getColumn(4).setPreferredWidth(150);
-		tbl_purchaseOrder.getColumnModel().getColumn(4).setCellRenderer(rightAlign);
-		tbl_purchaseOrder.setDefaultEditor(Object.class, null);
-
-		tbl_purchaseOrderDetail.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-		tbl_purchaseOrderDetail.getColumnModel().getColumn(0).setPreferredWidth(100);
-		tbl_purchaseOrderDetail.getColumnModel().getColumn(1).setPreferredWidth(200);
-		tbl_purchaseOrderDetail.getColumnModel().getColumn(2).setPreferredWidth(80);
-		tbl_purchaseOrderDetail.getColumnModel().getColumn(2).setCellRenderer(rightAlign);
-		tbl_purchaseOrderDetail.getColumnModel().getColumn(3).setPreferredWidth(100);
-		tbl_purchaseOrderDetail.getColumnModel().getColumn(3).setCellRenderer(rightAlign);
-		tbl_purchaseOrderDetail.getColumnModel().getColumn(4).setPreferredWidth(100);
-		tbl_purchaseOrderDetail.getColumnModel().getColumn(4).setCellRenderer(rightAlign);
-		tbl_purchaseOrderDetail.setDefaultEditor(Object.class, null);
-
-	}
-
-	public boolean validateFields() {
+	@Override
+	protected boolean supplierFilter() {
 		return true;
 	}
 
-	private void rerender() {
-		Application.showForm(new PurchaseOrderManagement_GUI());
+	@Override
+	protected String[] columns() {
+		return new String[] { "Mã đơn", "Ngày lập", "Nhà cung cấp", "Cửa hàng", "Trạng thái", "Tổng tiền",
+				"Đã nhận" };
 	}
 
-	/**
-	 * This method is called from within the constructor to initialize the form.
-	 * WARNING: Do NOT modify this code. The content of this method is always
-	 * regenerated by the Form Editor.
-	 */
-	// <editor-fold defaultstate="collapsed" desc="Generated
-	// Code">//GEN-BEGIN:initComponents
-	private void initComponents() {
+	@Override
+	protected int[] rightAlignedColumns() {
+		return new int[] { 5, 6 };
+	}
 
-		splitPane = new javax.swing.JSplitPane();
-		pnl_right = new javax.swing.JPanel();
-		pnl_purchaseOrderDetail = new javax.swing.JPanel();
-		scr_orderDetail = new javax.swing.JScrollPane();
-		tbl_purchaseOrderDetail = new javax.swing.JTable();
-		pnl_purchaseOrderInfo = new javax.swing.JPanel();
-		pnl_status = new javax.swing.JPanel();
-		lbl_status = new javax.swing.JLabel();
-		rad_notReceiver = new javax.swing.JRadioButton();
-		rad_receiver = new javax.swing.JRadioButton();
-		rad_decline = new javax.swing.JRadioButton();
-		pnl_orderDate = new javax.swing.JPanel();
-		lbl_status1 = new javax.swing.JLabel();
-		txt_orderDate = new javax.swing.JTextField();
-		pnl_supplierName = new javax.swing.JPanel();
-		lbl_supplierName = new javax.swing.JLabel();
-		txt_supplierName = new javax.swing.JTextField();
-		pnl_noteLabel = new javax.swing.JPanel();
-		lbl_note = new javax.swing.JLabel();
-		pnl_note = new javax.swing.JPanel();
-		scr_note = new javax.swing.JScrollPane();
-		txa_note = new javax.swing.JTextArea();
-		pnl_total = new javax.swing.JPanel();
-		lbl_subTotal = new javax.swing.JLabel();
-		txt_subTotal = new javax.swing.JTextField();
-		pnl_control = new javax.swing.JPanel();
-		btn_submit = new javax.swing.JButton();
-		pnl_center = new javax.swing.JPanel();
-		scr_purchaseOrder = new javax.swing.JScrollPane();
-		tbl_purchaseOrder = new javax.swing.JTable();
+	@Override
+	protected int[] columnWidths() {
+		return new int[] { 150, 130, 220, 160, 100, 120, 120 };
+	}
 
-		setLayout(new java.awt.BorderLayout());
+	@Override
+	protected Object[] row(PurchaseOrderDto order) {
+		return new Object[] { order.purchaseOrderId(), Ui.format(order.createdAt()), order.supplierName(),
+				order.storeName(), Ui.label(order.status()), Money.vnd(order.total()), Money.vnd(order.receivedValue()) };
+	}
 
-		pnl_right.setMaximumSize(new java.awt.Dimension(600, 2147483647));
-		pnl_right.setMinimumSize(new java.awt.Dimension(500, 399));
-		pnl_right.setPreferredSize(new java.awt.Dimension(500, 0));
-		pnl_right.setLayout(new java.awt.BorderLayout());
+	@Override
+	protected String idOf(PurchaseOrderDto order) {
+		return order.purchaseOrderId();
+	}
 
-		pnl_purchaseOrderDetail.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Chi tiết đơn nhập hàng:",
-				javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION,
-				new java.awt.Font("Segoe UI", 1, 14), new java.awt.Color(71, 118, 185))); // NOI18N
-		pnl_purchaseOrderDetail.setLayout(new java.awt.BorderLayout());
+	@Override
+	protected PageResponse<PurchaseOrderDto> search(DocumentQuery query, int page, int size) {
+		return api.purchaseOrders(query, page, size);
+	}
 
-		tbl_purchaseOrderDetail.setAutoCreateRowSorter(true);
-		tbl_purchaseOrderDetail.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-		scr_orderDetail.setViewportView(tbl_purchaseOrderDetail);
+	@Override
+	protected PurchaseOrderDto load(String id) {
+		return api.purchaseOrder(id);
+	}
 
-		pnl_purchaseOrderDetail.add(scr_orderDetail, java.awt.BorderLayout.CENTER);
+	@Override
+	protected String[] infoFields() {
+		return new String[] { "Nhà cung cấp", "Cửa hàng", "Trạng thái", "Người lập", "Ngày đặt", "Lần nhận gần nhất",
+				"Tổng tiền", "Giá trị đã nhận", "Phiếu nhập kho", "Ghi chú", "Ngày đóng/huỷ", "Lí do đóng/huỷ" };
+	}
 
-		pnl_right.add(pnl_purchaseOrderDetail, java.awt.BorderLayout.CENTER);
+	@Override
+	protected String[] detailColumns() {
+		return new String[] { "Mã sản phẩm", "Tên sản phẩm", "Loại", "Giá bìa/giá bán", "Chiết khấu", "Giá nhập",
+				"Đặt", "Đã nhận", "Còn lại", "Thành tiền" };
+	}
 
-		pnl_purchaseOrderInfo.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Thông tin:",
-				javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION,
-				new java.awt.Font("Segoe UI", 1, 14), new java.awt.Color(71, 118, 185))); // NOI18N
-		pnl_purchaseOrderInfo.setPreferredSize(new java.awt.Dimension(500, 400));
-		pnl_purchaseOrderInfo.setLayout(new javax.swing.BoxLayout(pnl_purchaseOrderInfo, javax.swing.BoxLayout.Y_AXIS));
+	@Override
+	protected int[] rightAlignedDetailColumns() {
+		return new int[] { 3, 4, 5, 6, 7, 8, 9 };
+	}
 
-		pnl_status.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 5, 5, 10));
-		pnl_status.setMaximumSize(new java.awt.Dimension(1000, 50));
-		pnl_status.setLayout(new javax.swing.BoxLayout(pnl_status, javax.swing.BoxLayout.LINE_AXIS));
+	@Override
+	protected int[] detailColumnWidths() {
+		return new int[] { 110, 260, 110, 110, 80, 100, 60, 60, 60, 120 };
+	}
 
-		lbl_status.setText("Trạng thái:");
-		lbl_status.setMaximumSize(new java.awt.Dimension(110, 100));
-		lbl_status.setPreferredSize(new java.awt.Dimension(110, 0));
-		pnl_status.add(lbl_status);
-
-		rad_notReceiver.setText("Chưa nhận");
-		rad_notReceiver.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 30, 1, 1));
-		rad_notReceiver.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-		rad_notReceiver.setIconTextGap(8);
-		pnl_status.add(rad_notReceiver);
-
-		rad_receiver.setText("Đã nhận");
-		rad_receiver.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 30, 1, 1));
-		rad_receiver.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-		rad_receiver.setIconTextGap(8);
-		rad_receiver.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				rad_receiverActionPerformed(evt);
-			}
-		});
-		pnl_status.add(rad_receiver);
-
-		rad_decline.setText("Đã huỷ");
-		rad_decline.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 30, 1, 1));
-		rad_decline.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-		rad_decline.setIconTextGap(8);
-		pnl_status.add(rad_decline);
-
-		pnl_purchaseOrderInfo.add(pnl_status);
-
-		pnl_orderDate.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 5, 5, 10));
-		pnl_orderDate.setMaximumSize(new java.awt.Dimension(1000, 50));
-		pnl_orderDate.setLayout(new javax.swing.BoxLayout(pnl_orderDate, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_status1.setText("Ngày nhập hàng:");
-		lbl_status1.setMaximumSize(new java.awt.Dimension(110, 100));
-		lbl_status1.setPreferredSize(new java.awt.Dimension(125, 0));
-		pnl_orderDate.add(lbl_status1);
-
-		txt_orderDate.setEditable(false);
-		txt_orderDate.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, new java.awt.Color(0, 0, 0)));
-		txt_orderDate.setPreferredSize(new java.awt.Dimension(64, 30));
-		txt_orderDate.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				txt_orderDateActionPerformed(evt);
-			}
-		});
-		pnl_orderDate.add(txt_orderDate);
-
-		pnl_purchaseOrderInfo.add(pnl_orderDate);
-
-		pnl_supplierName.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 5, 5, 10));
-		pnl_supplierName.setMaximumSize(new java.awt.Dimension(1000, 50));
-		pnl_supplierName.setLayout(new javax.swing.BoxLayout(pnl_supplierName, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_supplierName.setText("Nhà cung cấp:");
-		lbl_supplierName.setMaximumSize(new java.awt.Dimension(110, 100));
-		lbl_supplierName.setPreferredSize(new java.awt.Dimension(125, 0));
-		pnl_supplierName.add(lbl_supplierName);
-
-		txt_supplierName.setEditable(false);
-		txt_supplierName
-				.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, new java.awt.Color(0, 0, 0)));
-		txt_supplierName.setPreferredSize(new java.awt.Dimension(64, 30));
-		txt_supplierName.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				txt_supplierNameActionPerformed(evt);
-			}
-		});
-		pnl_supplierName.add(txt_supplierName);
-
-		pnl_purchaseOrderInfo.add(pnl_supplierName);
-
-		pnl_noteLabel.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_noteLabel.setMaximumSize(new java.awt.Dimension(1000, 30));
-		pnl_noteLabel.setMinimumSize(new java.awt.Dimension(49, 5));
-		pnl_noteLabel.setPreferredSize(new java.awt.Dimension(49, 40));
-		pnl_noteLabel.setLayout(new javax.swing.BoxLayout(pnl_noteLabel, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_note.setText("Ghi chú:");
-		pnl_noteLabel.add(lbl_note);
-
-		pnl_purchaseOrderInfo.add(pnl_noteLabel);
-
-		pnl_note.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_note.setMaximumSize(new java.awt.Dimension(1000, 100));
-		pnl_note.setLayout(new javax.swing.BoxLayout(pnl_note, javax.swing.BoxLayout.LINE_AXIS));
-
-		scr_note.setMinimumSize(new java.awt.Dimension(16, 120));
-		scr_note.setPreferredSize(new java.awt.Dimension(244, 120));
-
-		txa_note.setColumns(20);
-		txa_note.setRows(5);
-		txa_note.setMinimumSize(new java.awt.Dimension(13, 100));
-		txa_note.setPreferredSize(new java.awt.Dimension(232, 120));
-		scr_note.setViewportView(txa_note);
-
-		pnl_note.add(scr_note);
-
-		pnl_purchaseOrderInfo.add(pnl_note);
-
-		pnl_total.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_total.setMaximumSize(new java.awt.Dimension(1000, 100));
-		pnl_total.setPreferredSize(new java.awt.Dimension(199, 50));
-		pnl_total.setLayout(new javax.swing.BoxLayout(pnl_total, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_subTotal.setText("Tổng tiền:");
-		lbl_subTotal.setToolTipText("");
-		lbl_subTotal.setMaximumSize(new java.awt.Dimension(110, 100));
-		lbl_subTotal.setPreferredSize(new java.awt.Dimension(125, 0));
-		pnl_total.add(lbl_subTotal);
-
-		txt_subTotal.setEditable(false);
-		txt_subTotal.setPreferredSize(new java.awt.Dimension(64, 30));
-		txt_subTotal.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				txt_subTotalActionPerformed(evt);
-			}
-		});
-		pnl_total.add(txt_subTotal);
-
-		pnl_purchaseOrderInfo.add(pnl_total);
-
-		pnl_control.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		pnl_control.setMaximumSize(new java.awt.Dimension(1000, 100));
-		pnl_control.setLayout(new java.awt.BorderLayout());
-
-		btn_submit.setText("Xác nhận");
-		btn_submit.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-		btn_submit.putClientProperty(FlatClientProperties.STYLE,
-				"background:$Menu.background;" + "foreground:$Menu.foreground;");
-		btn_submit.setIcon(SVGIcon.getPrimarySVGIcon("resources/imgs/public/check.svg"));
-		btn_submit.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				btn_submitActionPerformed(evt);
-			}
-		});
-		pnl_control.add(btn_submit, java.awt.BorderLayout.CENTER);
-
-		pnl_purchaseOrderInfo.add(pnl_control);
-
-		pnl_right.add(pnl_purchaseOrderInfo, java.awt.BorderLayout.SOUTH);
-
-		splitPane.setRightComponent(pnl_right);
-
-		pnl_center.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Danh sách đơn nhập hàng:",
-				javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION,
-				new java.awt.Font("Segoe UI", 1, 14), new java.awt.Color(71, 118, 185))); // NOI18N
-		pnl_center.setMinimumSize(new java.awt.Dimension(600, 44));
-		pnl_center.setPreferredSize(new java.awt.Dimension(950, 768));
-		pnl_center.setLayout(new java.awt.BorderLayout());
-
-		scr_purchaseOrder.setPreferredSize(new java.awt.Dimension(800, 402));
-
-		tbl_purchaseOrder.setAutoCreateRowSorter(true);
-		tbl_purchaseOrder.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-		scr_purchaseOrder.setViewportView(tbl_purchaseOrder);
-
-		pnl_center.add(scr_purchaseOrder, java.awt.BorderLayout.CENTER);
-
-		splitPane.setLeftComponent(pnl_center);
-
-		add(splitPane, java.awt.BorderLayout.CENTER);
-	}// </editor-fold>//GEN-END:initComponents
-
-	private void txt_orderDateActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_txt_orderDateActionPerformed
-		// TODO add your handling code here:
-	}// GEN-LAST:event_txt_orderDateActionPerformed
-
-	private void txt_supplierNameActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_txt_supplierNameActionPerformed
-		// TODO add your handling code here:
-	}// GEN-LAST:event_txt_supplierNameActionPerformed
-
-	private void txt_subTotalActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_txt_subTotalActionPerformed
-		// TODO add your handling code here:
-	}// GEN-LAST:event_txt_subTotalActionPerformed
-
-	private void rad_receiverActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_rad_receiverActionPerformed
-
-	}// GEN-LAST:event_rad_receiverActionPerformed
-
-	private void btn_submitActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_submitActionPerformed
-		// TODO add your handling code here:
-		if (rad_receiver.isSelected() && rad_receiver.isEnabled()) {
-			if (JOptionPane.showConfirmDialog(this, "Đơn hàng này đã được nhận?", "Xác nhận đã nhận hàng",
-					JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-				int row = tbl_purchaseOrder.getSelectedRow();
-				if (row != -1) {
-					String ID = tbl_purchaseOrder.getValueAt(row, 0).toString();
-					try {
-						bus.updateStatus(ID, PurchaseOrderStatus.SUCCESS);
-					} catch (RemoteException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
-					}
-					rad_notReceiver.setSelected(false);
-					rad_decline.setEnabled(true);
-					rad_receiver.setEnabled(false);
-					Notifications.getInstance().show(Notifications.Type.SUCCESS, "Đã cập nhật trạng thái thành công !");
-					this.invalidate();
-					this.repaint();
-					rerender();
-
-				}
-			} else {
-				rad_notReceiver.setSelected(true);
-			}
+	@Override
+	protected void showDetail(PurchaseOrderDto order) {
+		info("Nhà cung cấp", order.supplierId() + " - " + order.supplierName());
+		info("Cửa hàng", order.storeName());
+		info("Trạng thái", Ui.label(order.status()));
+		info("Người lập", order.createdByName());
+		info("Ngày đặt", Ui.format(order.orderedAt()));
+		info("Lần nhận gần nhất", Ui.format(order.lastReceivedAt()));
+		info("Tổng tiền", Money.vnd(order.total()));
+		info("Giá trị đã nhận", Money.vnd(order.receivedValue()));
+		info("Phiếu nhập kho",
+				order.receipts().stream().map(GoodsReceiptDto::receiptId).collect(Collectors.joining(", ")));
+		info("Ghi chú", order.note());
+		info("Ngày đóng/huỷ", Ui.format(order.closedAt()));
+		info("Lí do đóng/huỷ", order.closeReason());
+		for (PurchaseOrderLineDto line : order.lines()) {
+			detailModel().addRow(new Object[] { line.productId(), line.productName(), Ui.label(line.kind()),
+					Money.vnd(line.price()), line.discountPercent() == null ? "" : line.discountPercent() + "%",
+					Money.vnd(line.unitCost()), line.quantity(), line.receivedQuantity(), line.remainingQuantity(),
+					Money.vnd(line.lineTotal()) });
 		}
-		if (rad_decline.isSelected() && rad_decline.isEnabled()) {
-			if (JOptionPane.showConfirmDialog(this, "Bạn có chắc sẽ huỷ đơn hàng?", "Xác nhận huỷ đơn hàng",
-					JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-				int row = tbl_purchaseOrder.getSelectedRow();
-				if (row != -1) {
-					String ID = tbl_purchaseOrder.getValueAt(row, 0).toString();
-					try {
-						bus.updateStatus(ID, PurchaseOrderStatus.CANCEL);
-					} catch (RemoteException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
-					}
-					rad_notReceiver.setEnabled(false);
-					rad_receiver.setSelected(false);
-					rad_notReceiver.setSelected(false);
-					rad_receiver.setEnabled(false);
-					Notifications.getInstance().show(Notifications.Type.SUCCESS, "Đã cập nhật trạng thái thành công !");
-					this.invalidate();
-					this.repaint();
-					rerender();
-				}
-			}
-		}
-	}// GEN-LAST:event_btn_submitActionPerformed
+	}
 
-	// Variables declaration - do not modify//GEN-BEGIN:variables
-	private javax.swing.JButton btn_submit;
-	private javax.swing.JLabel lbl_note;
-	private javax.swing.JLabel lbl_status;
-	private javax.swing.JLabel lbl_status1;
-	private javax.swing.JLabel lbl_subTotal;
-	private javax.swing.JLabel lbl_supplierName;
-	private javax.swing.JPanel pnl_center;
-	private javax.swing.JPanel pnl_control;
-	private javax.swing.JPanel pnl_note;
-	private javax.swing.JPanel pnl_noteLabel;
-	private javax.swing.JPanel pnl_orderDate;
-	private javax.swing.JPanel pnl_purchaseOrderDetail;
-	private javax.swing.JPanel pnl_purchaseOrderInfo;
-	private javax.swing.JPanel pnl_right;
-	private javax.swing.JPanel pnl_status;
-	private javax.swing.JPanel pnl_supplierName;
-	private javax.swing.JPanel pnl_total;
-	private javax.swing.JRadioButton rad_decline;
-	private javax.swing.JRadioButton rad_notReceiver;
-	private javax.swing.JRadioButton rad_receiver;
-	private javax.swing.JScrollPane scr_note;
-	private javax.swing.JScrollPane scr_orderDetail;
-	private javax.swing.JScrollPane scr_purchaseOrder;
-	private javax.swing.JSplitPane splitPane;
-	private javax.swing.JTable tbl_purchaseOrder;
-	private javax.swing.JTable tbl_purchaseOrderDetail;
-	private javax.swing.JTextArea txa_note;
-	private javax.swing.JTextField txt_orderDate;
-	private javax.swing.JTextField txt_subTotal;
-	private javax.swing.JTextField txt_supplierName;
-	// End of variables declaration//GEN-END:variables
+	@Override
+	protected List<JButton> actions() {
+		EmployeeRole role = ClientContext.employee() == null ? null : ClientContext.employee().role();
+		List<JButton> actions = new ArrayList<>();
+		if (role == EmployeeRole.STORE_MANAGER) {
+			actions.addAll(List.of(btn_create, btn_edit, btn_place, btn_cancel, btn_close));
+		}
+		if (role == EmployeeRole.STORE_MANAGER || role == EmployeeRole.SALES_STAFF) {
+			actions.add(btn_receive);
+		}
+		return actions;
+	}
+
+	@Override
+	protected void updateActions(PurchaseOrderDto order) {
+		boolean mine = order != null && order.storeId().equals(myStoreId());
+		PurchaseOrderStatus status = order == null ? null : order.status();
+		btn_edit.setEnabled(mine && status == PurchaseOrderStatus.DRAFT);
+		btn_place.setEnabled(mine && status == PurchaseOrderStatus.DRAFT);
+		btn_cancel.setEnabled(mine && (status == PurchaseOrderStatus.DRAFT
+				|| status == PurchaseOrderStatus.ORDERED && order.receipts().isEmpty()));
+		btn_close.setEnabled(mine && status == PurchaseOrderStatus.RECEIVING);
+		btn_receive.setEnabled(
+				mine && (status == PurchaseOrderStatus.ORDERED || status == PurchaseOrderStatus.RECEIVING));
+	}
+
+	private void create() {
+		guard.run(() -> api.suppliers(null), suppliers -> {
+			PurchaseOrderDto saved = PurchaseOrderEditor.show(this, suppliers, null);
+			if (saved != null) {
+				Toasts.success("Đã lưu nháp đơn " + saved.purchaseOrderId() + ". Bấm \"Đặt hàng\" để chốt đơn");
+				reloadFirstPage(saved.purchaseOrderId());
+			}
+		}, "Không tải được danh sách nhà cung cấp: ");
+	}
+
+	private void edit() {
+		PurchaseOrderDto order = shown();
+		if (order == null) {
+			return;
+		}
+		guard.run(() -> api.suppliers(null), suppliers -> {
+			PurchaseOrderDto saved = PurchaseOrderEditor.show(this, suppliers, order);
+			if (saved != null) {
+				Toasts.success("Đã cập nhật đơn " + saved.purchaseOrderId());
+				display(saved);
+				reload(saved.purchaseOrderId());
+			}
+		}, "Không tải được danh sách nhà cung cấp: ");
+	}
+
+	private void place() {
+		PurchaseOrderDto order = shown();
+		if (order == null || !FormDialog.confirm(this, "Đặt hàng", "Chốt đơn " + order.purchaseOrderId() + " gửi "
+				+ order.supplierName() + " với tổng tiền " + Money.vnd(order.total()) + "?")) {
+			return;
+		}
+		act(() -> api.placePurchaseOrder(order.purchaseOrderId()), "Đã đặt hàng " + order.purchaseOrderId(),
+				"Không đặt hàng được: ");
+	}
+
+	private void cancel() {
+		PurchaseOrderDto order = shown();
+		if (order == null) {
+			return;
+		}
+		String reason = FormDialog.askReason(this, "Huỷ đơn " + order.purchaseOrderId(), "Lí do huỷ đơn:");
+		if (reason != null) {
+			act(() -> api.cancelPurchaseOrder(order.purchaseOrderId(), reason), "Đã huỷ đơn " + order.purchaseOrderId(),
+					"Không huỷ được đơn: ");
+		}
+	}
+
+	private void close() {
+		PurchaseOrderDto order = shown();
+		if (order == null) {
+			return;
+		}
+		int remaining = order.lines().stream().mapToInt(PurchaseOrderLineDto::remainingQuantity).sum();
+		String reason = FormDialog.askReason(this, "Đóng đơn " + order.purchaseOrderId(), "Còn " + remaining
+				+ " sản phẩm chưa giao sẽ không nhận nữa. Lí do đóng đơn:");
+		if (reason != null) {
+			act(() -> api.closePurchaseOrder(order.purchaseOrderId(), reason), "Đã đóng đơn " + order.purchaseOrderId(),
+					"Không đóng được đơn: ");
+		}
+	}
+
+	private void receive() {
+		PurchaseOrderDto order = shown();
+		if (order == null) {
+			return;
+		}
+		guard.run(() -> api.purchaseOrder(order.purchaseOrderId()), fresh -> {
+			GoodsReceiptDto receipt = ReceiveGoodsDialog.show(this, fresh);
+			if (receipt != null) {
+				Toasts.success("Đã lập phiếu nhập kho " + receipt.receiptId());
+				reload(fresh.purchaseOrderId());
+			}
+		}, "Không tải được đơn đặt hàng: ");
+	}
 }

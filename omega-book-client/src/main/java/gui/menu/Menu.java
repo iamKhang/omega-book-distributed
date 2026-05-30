@@ -36,12 +36,15 @@ public class Menu extends JPanel {
 	private static final long serialVersionUID = -7541352029039386022L;
 
 	public static final int STORE_EMPLOYEE = 0;
+	public static final int STORE_MANAGER = 1;
 
     public static JLabel lbl_currentEmployee;
     private static final String menuItems[][] = {
         {"Bán hàng"},
-        {"Đơn hàng", "Tạo đơn nhập", "Quản lí đơn bán", "Quản lí đơn nhập"},
-        {"Đổi trả", "Tạo đơn đổi trả", "Quản lí đơn đổi trả"},
+        {"Đơn hàng", "Quản lí đơn bán"},
+        {"Nhập hàng", "Đơn đặt hàng", "Phiếu nhập kho", "Trả hàng nhà cung cấp", "Công nợ nhà cung cấp"},
+        {"Kho", "Tồn kho", "Thẻ kho", "Chuyển kho", "Kiểm kê", "Xuất huỷ"},
+        {"Đổi trả", "Tạo đơn đổi trả", "Quản lí đơn đổi trả", "Hoàn tiền"},
         {"Khuyến mãi", "Khuyến mãi trên hóa đơn", "Khuyến mãi trên loại sản phẩm"},
         {"Sản phẩm"},
         {"Nhân viên"},
@@ -52,14 +55,39 @@ public class Menu extends JPanel {
         {"Đăng xuất"}
     };
 
+    /** Biểu tượng của từng nhóm menu trong {@code resources/imgs/menu/} (giữ tên file cũ khi chèn nhóm mới). */
+    private static final String menuIcons[] = {
+        "0", "1", "purchasing", "inventory", "2", "3", "4", "5", "6", "7", "8", "9", "10"
+    };
+
+    static String iconName(int menuIndex) {
+        return menuIndex >= 0 && menuIndex < menuIcons.length ? menuIcons[menuIndex] : Integer.toString(menuIndex);
+    }
+
 //    row col
     private static final int employeeItemsBan[][] = {
-        {1, 1},
-        //{2, 0}, {2, 1}, {2, 2},
-        {2, 2},
-        {3, 0}, {3, 1}, {3, 2},
-        {5, 0},
-        {9, 1}, {9, 2}
+        // Nhân viên bán hàng nhận hàng (phiếu nhập, chuyển kho), đếm kiểm kê, xem tồn; không đặt hàng, trả hàng
+        // nhà cung cấp, xem công nợ (giai đoạn 4)
+        {2, 3}, {2, 4}, {3, 5},
+        // Nhân viên bán hàng được xác nhận/từ chối đơn đổi trả (giai đoạn 3)
+        {4, 3},
+        {5, 0}, {5, 1}, {5, 2},
+        {7, 0},
+        {11, 1}, {11, 2}
+    };
+
+    /** Hoàn tiền (chuyển khoản cho khách) chỉ dành cho kế toán. */
+    private static final int managerItemsBan[][] = {
+        {4, 3}
+    };
+
+    /** Kế toán xem đơn bán, chứng từ nhập hàng và kho; hoàn tiền cho khách và trả nợ nhà cung cấp. */
+    private static final int accountantItemsAllowed[][] = {
+        {1, 0}, {1, 1},
+        {2, 0}, {2, 1}, {2, 2}, {2, 3}, {2, 4},
+        {3, 0}, {3, 1}, {3, 2}, {3, 5},
+        {4, 0}, {4, 2}, {4, 3},
+        {12, 0}
     };
 
     public boolean isMenuFull() {
@@ -90,13 +118,18 @@ public class Menu extends JPanel {
             return true;
         }
 
-//        Xác định xem tài khoản thuộc loại nào để ban
-        int roleIndex = Menu.STORE_EMPLOYEE;
-
-//        Nếu cửa hàng trưởng thì cho phép tất cả (vai trò do server xác thực)
-        if (ClientContext.isStoreManager()) {
-            return false;
+//        Kế toán: chỉ các mục được liệt kê (vai trò do server xác thực, menu chỉ để dễ dùng)
+        if (ClientContext.isAccountant()) {
+            for (int[] item : accountantItemsAllowed) {
+                if (menuItems[item[0]][item[1]].equals(menuItemName)) {
+                    return false;
+                }
+            }
+            return true;
         }
+
+//        Xác định xem tài khoản thuộc loại nào để ban
+        int roleIndex = ClientContext.isStoreManager() ? Menu.STORE_MANAGER : Menu.STORE_EMPLOYEE;
 
         for (String banItem : getBanList(roleIndex)) {
             if (banItem.equals(menuItemName)) {
@@ -112,6 +145,9 @@ public class Menu extends JPanel {
         switch (role) {
             case STORE_EMPLOYEE:
                 itemsBan = employeeItemsBan;
+                break;
+            case STORE_MANAGER:
+                itemsBan = managerItemsBan;
                 break;
             default:
                 itemsBan = employeeItemsBan;

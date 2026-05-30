@@ -29,8 +29,8 @@ public final class ProductExcel {
 			rows.add(Arrays.asList(product.productId(), product.name(), product.costPrice(), product.vat(),
 					product.price(), product.inventory(), product.kind().displayName(), category(product)));
 		}
-		return new ExcelTable("Danh sách sản phẩm", List.of("Mã sản phẩm", "Tên", "Giá nhập", "VAT (%)", "Giá bán",
-				"Số lượng tồn", "Loại", "Danh mục"), rows);
+		return new ExcelTable("Danh sách sản phẩm", List.of("Mã sản phẩm", "Tên", "Giá vốn", "VAT (%)", "Giá bán",
+				"Tồn toàn chuỗi", "Loại", "Danh mục"), rows);
 	}
 
 	/** @param category thể loại đã lọc, {@code null} = tất cả (chỉ dùng cho tiêu đề) */
@@ -47,7 +47,7 @@ public final class ProductExcel {
 					book.pageQuantity(), book.language(), book.origin().displayName(), book.description()));
 		}
 		return new ExcelTable("Danh sách sách" + (category == null ? "" : " - " + category.displayName()),
-				List.of("Mã sản phẩm", "Tên", "Giá nhập", "VAT (%)", "Giá bán", "Số lượng tồn", "Thể loại", "Tác giả",
+				List.of("Mã sản phẩm", "Tên", "Giá vốn", "VAT (%)", "Giá bán", "Tồn toàn chuỗi", "Thể loại", "Tác giả",
 						"Nhà xuất bản", "Dịch giả", "Năm xuất bản", "Loại bìa", "Số trang", "Ngôn ngữ", "Nguồn gốc",
 						"Tóm tắt"),
 				rows);
@@ -67,7 +67,7 @@ public final class ProductExcel {
 					stationery.origin(), stationery.weight(), stationery.material(), stationery.brandName()));
 		}
 		return new ExcelTable("Danh sách văn phòng phẩm" + (type == null ? "" : " - " + type.displayName()),
-				List.of("STT", "Mã sản phẩm", "Tên", "Giá nhập", "VAT (%)", "Giá bán", "Số lượng tồn", "Loại",
+				List.of("STT", "Mã sản phẩm", "Tên", "Giá vốn", "VAT (%)", "Giá bán", "Tồn toàn chuỗi", "Loại",
 						"Màu sắc", "Xuất xứ", "Trọng lượng (g)", "Chất liệu", "Thương hiệu"),
 				rows);
 	}

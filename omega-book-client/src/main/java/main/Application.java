@@ -108,7 +108,12 @@ public class Application extends javax.swing.JFrame {
 		app.setContentPane(app.mainForm);
 		app.mainForm.applyComponentOrientation(app.getComponentOrientation());
 		app.mainForm.hideMenu();
-		setSelectedMenu(0, 0);
+		// Kế toán không bán hàng: vào thẳng danh sách chờ hoàn tiền.
+		if (ClientContext.isAccountant()) {
+			setSelectedMenu(4, 3);
+		} else {
+			setSelectedMenu(0, 0);
+		}
 		SwingUtilities.updateComponentTreeUI(app.mainForm);
 		FlatAnimatedLafChange.hideSnapshotWithAnimation();
 		Notifications.getInstance().show(Notifications.Type.SUCCESS, "Đăng nhập vào hệ thống thành công");

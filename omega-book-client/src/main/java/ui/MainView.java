@@ -104,28 +104,25 @@ public class MainView extends JLayeredPane {
 				Application.showForm(salesForm());
 				break;
 			case 1:
-				switch (subIndex) {
-				case 1:
-					Application.showForm(new CreatePurchaseOrder_GUI());
-					break;
-				case 2:
+				if (subIndex == 1) {
 					Application.showForm(new OrderManagement_GUI());
-					break;
-				case 3:
-					Application.showForm(new PurchaseOrderManagement_GUI());
-					break;
-				default:
+				} else {
 					action.cancel();
-					break;
 				}
 				break;
 			case 2:
 				switch (subIndex) {
 				case 1:
-					Application.showForm(new CreateReturnOrder_GUI());
+					Application.showForm(new PurchaseOrderManagement_GUI());
 					break;
 				case 2:
-					Application.showForm(new ReturnOrderManagemant_GUI());
+					Application.showForm(new GoodsReceipt_GUI());
+					break;
+				case 3:
+					Application.showForm(new SupplierReturn_GUI());
+					break;
+				case 4:
+					Application.showForm(new SupplierPayable_GUI());
 					break;
 				default:
 					action.cancel();
@@ -133,6 +130,44 @@ public class MainView extends JLayeredPane {
 				}
 				break;
 			case 3:
+				switch (subIndex) {
+				case 1:
+					Application.showForm(new StockLevel_GUI());
+					break;
+				case 2:
+					Application.showForm(new StockCard_GUI(null));
+					break;
+				case 3:
+					Application.showForm(new StockTransfer_GUI());
+					break;
+				case 4:
+					Application.showForm(new Stocktake_GUI());
+					break;
+				case 5:
+					Application.showForm(new WriteOff_GUI());
+					break;
+				default:
+					action.cancel();
+					break;
+				}
+				break;
+			case 4:
+				switch (subIndex) {
+				case 1:
+					Application.showForm(new CreateReturnOrder_GUI());
+					break;
+				case 2:
+					Application.showForm(new ReturnOrderManagemant_GUI());
+					break;
+				case 3:
+					Application.showForm(new RefundManagement_GUI());
+					break;
+				default:
+					action.cancel();
+					break;
+				}
+				break;
+			case 5:
 				switch (subIndex) {
 				case 1:
 					Application.showForm(new OrderPromotionManagement_GUI());
@@ -145,16 +180,16 @@ public class MainView extends JLayeredPane {
 					break;
 				}
 				break;
-			case 4:
+			case 6:
 				Application.showForm(new ProductManagement_GUI());
 				break;
-			case 5:
+			case 7:
 				Application.showForm(new EmployeeManagement_GUI());
 				break;
-			case 6:
+			case 8:
 				Application.showForm(new CustomerManagement_GUI());
 				break;
-			case 7:
+			case 9:
 				switch (subIndex) {
 				case 1:
 					try {
@@ -185,7 +220,7 @@ public class MainView extends JLayeredPane {
 					break;
 				}
 				break;
-			case 8:
+			case 10:
 				switch (subIndex) {
 				case 1:
 					try {
@@ -224,7 +259,7 @@ public class MainView extends JLayeredPane {
 					break;
 				}
 				break;
-			case 9:
+			case 11:
 				switch (subIndex) {
 				case 1:
 					try {
@@ -245,7 +280,7 @@ public class MainView extends JLayeredPane {
 					break;
 				}
 				break;
-			case 10:
+			case 12:
 				if (JOptionPane.showConfirmDialog(this, "Bạn có thật sự muốn đăng xuất", "Xác nhận hành động",
 						JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
 					Application.logout();
