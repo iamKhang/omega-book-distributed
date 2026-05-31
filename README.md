@@ -6,13 +6,19 @@ Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sa
 - **Giai đoạn 1:** phần nền (cấu trúc module, CSDL, đăng nhập, phân quyền, xử lí lỗi) và toàn bộ chức năng **Bán hàng**.
 - **Giai đoạn 2:** **Danh mục**: Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu.
 - **Giai đoạn 3:** **Đơn bán, Đổi trả, Hoàn tiền**, thêm vai trò **Kế toán**.
+- **Giai đoạn 4:** **Nhập hàng và Kho**, làm lại theo nghiệp vụ thực tế ([docs/nghiep-vu-nhap-hang-va-kho.md](docs/nghiep-vu-nhap-hang-va-kho.md)):
+  - tồn kho theo từng cửa hàng, có thẻ kho;
+  - đơn đặt hàng, phiếu nhập kho, trả hàng nhà cung cấp;
+  - chuyển kho, kiểm kê, xuất huỷ;
+  - công nợ nhà cung cấp.
 
 ## Kiến trúc
 
 ```
                     ┌──────────── REST/JSON + JWT ───────────┐
                     │  (Đăng nhập, Bán hàng, Danh mục,       ▼
-                    │   Đơn bán, Đổi trả, Hoàn tiền)         │
+                    │   Đơn bán, Đổi trả, Hoàn tiền,         │
+                    │   Nhập hàng, Kho, Công nợ NCC)         │
  omega-book-client ─┤                               omega-book-server ──┐
    (Swing)          │                                 (Spring Boot)     │
                     └──────────── Java RMI ──────────┐                  ├──► SQL Server (OmegaBook2)
@@ -25,7 +31,7 @@ Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sa
 |---|---|
 | `omega-book-common` | Hợp đồng API dùng chung cho client và server: DTO (record), enum, mã lỗi, đường dẫn API. Không phụ thuộc framework. |
 | `omega-book-server` | REST server Spring Boot 4: Spring Data JPA, Spring Security + JWT, Flyway. Mọi quy tắc nghiệp vụ và phân quyền nằm ở đây. |
-| `omega-book-client` | Ứng dụng Swing. Đăng nhập, Bán hàng, Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu, Quản lí đơn bán, Đổi trả, Hoàn tiền gọi REST; các màn hình còn lại tạm thời vẫn gọi RMI. |
+| `omega-book-client` | Ứng dụng Swing. Đăng nhập, Bán hàng, Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu, Quản lí đơn bán, Đổi trả, Hoàn tiền, menu Nhập hàng và Kho gọi REST; các màn hình còn lại tạm thời vẫn gọi RMI. |
 | `omega-book-source` | RMI server cũ, **không** nằm trong Maven build mới. Chỉ cần chạy khi dùng các màn hình chưa chuyển. |
 
 ## Yêu cầu
@@ -47,13 +53,20 @@ Schema do **Flyway** quản lý (`omega-book-server/src/main/resources/db/migrat
   sqlcmd -S localhost -U sa -P '<mật khẩu>' -C -i omega-book-client/resources/script/data.sql
   ```
 
-Mọi thay đổi schema về sau phải là một file migration mới (`V3__mo_ta.sql`, ...). Không sửa file đã chạy.
+Mọi thay đổi schema về sau phải là một file migration mới (`V5__mo_ta.sql`, ...). Không sửa file đã chạy.
 
 | Migration | Nội dung |
 |---|---|
 | `V1__baseline.sql` | Schema của hệ thống cũ |
 | `V2__catalog.sql` | Cột `Product.color` đổi từ `varchar` sang `nvarchar` (giữ được tiếng Việt); thêm chỉ mục `Customer.phoneNumber` |
 | `V3__returns.sql` | Bỏ unique index trên `ReturnOrder.orderID` (một hóa đơn đổi trả nhiều lần); thêm cột giá trị hàng trả/hàng đổi, tiền khách trả thêm, tài khoản ngân hàng, trạng thái hoàn tiền, người xác nhận, điểm thay đổi; thêm `ReturnOrderDetail.restockQuantity` và bảng `ReturnOrderExchangeItem` (hàng đổi) |
+| `V4__purchasing_inventory.sql` | Nhà cung cấp thêm liên hệ, mã số thuế, chiết khấu mặc định, số ngày nợ; bảng tồn theo cửa hàng `StockLevel` và thẻ kho `StockMovement`; đơn đặt hàng thêm trạng thái Nháp/Đang nhận/Đã đóng, cửa hàng nhận, số đã nhận; bảng phiếu nhập kho, trả hàng NCC, chuyển kho, kiểm kê, xuất huỷ, sổ công nợ NCC |
+
+**Dữ liệu cũ sau V4:**
+- Tồn kho cũ (một số chung cho cả chuỗi) trở thành **tồn đầu kỳ của ST001**; các cửa hàng khác bắt đầu từ 0. Ngày đưa vào dùng, mỗi cửa hàng nên mở một phiếu kiểm kê "Toàn bộ" để có số đúng.
+- `Product.inventory` vẫn còn, giờ là tổng tồn bán được của cả chuỗi, do server cập nhật (các màn hình RMI chưa chuyển vẫn đọc cột này).
+- Giá bán hiện tại được giữ làm giá bìa, giá vốn hiện tại làm giá vốn ban đầu.
+- Đơn nhập cũ: Chờ → Đã đặt, Đã nhận → Hoàn tất (số đã nhận = số đặt), Huỷ → Đã huỷ. Cửa hàng nhận = cửa hàng của người lập. Đơn cũ không có phiếu nhập kho và không tạo công nợ.
 
 **Đơn đổi trả của hệ thống cũ sau V3:**
 - Đơn trả hàng đã xác nhận được ghi là **đã hoàn tiền** (bản cũ chi tiền mặt tại quầy), mã giao dịch `Hoàn tiền mặt tại quầy (hệ thống cũ)`. Chúng không vào danh sách chờ của kế toán.
@@ -132,13 +145,24 @@ mvn verify
 - **Server:** unit test (tính giá, sinh mã, mật khẩu, escape chuỗi tìm kiếm) và test tích hợp chạy trên SQL Server thật bằng Testcontainers (image `mcr.microsoft.com/mssql/server:2022-latest`). Có các kịch bản đồng thời:
   - nhiều quầy cùng bán một sản phẩm sắp hết hàng: không được bán vượt tồn kho;
   - nhiều máy cùng thêm khách hàng có cùng số điện thoại: chỉ tạo được một;
-  - sửa sản phẩm trong lúc quầy khác vừa bán: không ghi đè tồn kho;
+  - sửa sản phẩm không bao giờ đụng tới tồn kho và giá vốn;
   - nhiều người cùng xác nhận một đơn đổi trả: chỉ một người thành công, kho và điểm chỉ đổi một lần.
 - **Server, đổi trả:** tiền hoàn khi hóa đơn có khuyến mãi, trả nhiều lần cộng lại đúng số khách đã trả, vượt số lượng còn lại, hạn 7 ngày (ngày cuối vẫn được), đơn tạm không đổi trả được, nhập lại kho chỉ phần nguyên vẹn, đổi sang hàng đắt hơn/rẻ hơn, thiếu hàng đổi lúc xác nhận thì không ghi gì, trừ điểm không âm, đơn bị từ chối trả lại số lượng, chỉ kế toán xem và ghi nhận hoàn tiền, kế toán không bán hàng hay duyệt đơn được, đơn hệ thống cũ chỉ từ chối được.
+- **Server, nhập hàng và kho:**
+  - đơn nháp → đặt → nhận nhiều đợt → hoàn tất; giá vốn bình quân, thẻ kho, công nợ sau mỗi lần nhận;
+  - chỉ cửa hàng trưởng đặt hàng, chỉ cửa hàng nhận được nhận hàng; huỷ/đóng đơn theo trạng thái;
+  - giá nhập theo chiết khấu, theo đơn giá hoặc theo giá vốn hiện tại; gợi ý đặt hàng theo tồn tối thiểu;
+  - trả hàng NCC trừ kho và trừ công nợ;
+  - chuyển kho: xuất ngay, cửa hàng nhận xác nhận số thực nhận, huỷ trả hàng về;
+  - kiểm kê chỉ cộng/trừ phần chênh lệch lúc đếm, không làm tồn âm, huỷ được;
+  - xuất huỷ theo giá vốn từ đúng tồn đã chọn (bán được/hàng lỗi);
+  - tồn theo cửa hàng, thẻ kho, báo cáo nhập – xuất – tồn;
+  - công nợ: thanh toán trừ khoản cũ nhất trước, hạn đúng ngày hôm nay chưa tính quá hạn, không trả vượt số nợ.
 - **Client:**
   - `ApiClient` và API danh mục: đọc JSON, ghép tham số tìm kiếm, tải nhiều trang, ảnh, phân loại lỗi, xử lí hết phiên;
   - xuất Excel (đọc lại file để kiểm tra);
   - API hóa đơn, đổi trả, hoàn tiền (tham số lọc, nội dung gửi đi, mã lỗi);
+  - API nhập hàng, kho, công nợ (tham số lọc, đường dẫn và nội dung các thao tác, lỗi trả vượt công nợ);
   - hóa đơn PDF, phiếu đổi trả PDF và tem mã vạch PDF;
   - kiểm tra định dạng ảnh.
 
@@ -169,15 +193,16 @@ Các API danh sách lớn được phân trang: `page` bắt đầu từ 0, `siz
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/api/products?id=&name=&kind=&bookCategory=&stationeryType=&outOfStock=&page=&size=` | Tìm sản phẩm: mã **bắt đầu bằng**, tên **chứa** (không phân biệt hoa thường), lọc theo loại/danh mục/hết hàng. |
-| POST | `/api/products` | Thêm sản phẩm. Mã và giá bán do server tạo. |
-| PUT | `/api/products/{id}` | Sửa sản phẩm. Bắt buộc gửi `expectedInventory` (số tồn lúc mở sản phẩm), xem phần lưu ý bên dưới. |
+| GET | `/api/products?id=&name=&kind=&bookCategory=&stationeryType=&outOfStock=&page=&size=` | Tìm sản phẩm: mã **bắt đầu bằng**, tên **chứa** (không phân biệt hoa thường), lọc theo loại/danh mục/hết hàng. Từ giai đoạn 4 có `storeInventory` (tồn ở cửa hàng của người xem), "hết hàng" tính theo cửa hàng đó. |
+| POST | `/api/products` | Thêm sản phẩm. Mã do server tạo. Từ giai đoạn 4: gửi giá bán (sách là giá bìa); tồn và giá vốn bắt đầu từ 0. |
+| PUT | `/api/products/{id}` | Sửa sản phẩm. Từ giai đoạn 4: sửa được giá bán, không sửa được tồn kho và giá vốn. |
+| GET | `/api/products/{id}/stock` | (Giai đoạn 4) Tồn bán được, hàng lỗi, tồn tối thiểu ở từng cửa hàng |
 | GET / PUT | `/api/products/{id}/image` | Tải / lưu ảnh. PUT gửi thẳng nội dung file (JPEG, PNG, GIF, tối đa 2 MB). |
 | GET | `/api/customers?search=&gender=&rank=&ageGroup=&page=&size=` | Tìm khách hàng: mã hoặc số điện thoại **bắt đầu bằng**, hoặc tên **chứa** `search` |
 | GET / POST | `/api/customers/{id}`, `/api/customers` | Xem / thêm khách hàng |
 | PUT | `/api/customers/{id}` | Sửa thông tin cá nhân (không sửa được điểm) |
 | GET / POST / PUT | `/api/brands`, `/api/brands/{id}` | Thương hiệu (`?search=` tìm theo mã, tên, quốc gia) |
-| GET / POST / PUT | `/api/suppliers`, `/api/suppliers/{id}` | Nhà cung cấp (`?search=` tìm theo mã, tên, địa chỉ). **Thêm/sửa chỉ dành cho cửa hàng trưởng.** |
+| GET / POST / PUT | `/api/suppliers`, `/api/suppliers/{id}` | Nhà cung cấp (`?search=` tìm theo mã, tên, địa chỉ). **Thêm/sửa chỉ dành cho cửa hàng trưởng.** Từ giai đoạn 4 có thêm `phone`, `email`, `taxCode`, `defaultDiscount` (% chiết khấu sách trên giá bìa), `paymentTermDays` (số ngày nợ, mặc định 30). |
 
 ### Giai đoạn 3: Đơn bán, Đổi trả, Hoàn tiền
 
@@ -196,6 +221,42 @@ Các API danh sách lớn được phân trang: `page` bắt đầu từ 0, `siz
 | POST | `/api/refunds/{id}/complete` | Ghi nhận đã chuyển khoản: `{"reference": "<mã giao dịch>"}` | **Chỉ kế toán** |
 
 Kế toán chỉ được đọc: mọi `POST/PUT/PATCH/DELETE` khác (bán hàng, lưu tạm, đổi trả, danh mục) trả 403. Ngược lại quản lí và nhân viên bán hàng không xem được `/api/refunds`.
+
+### Giai đoạn 4: Nhập hàng, Kho, Công nợ nhà cung cấp
+
+Danh sách chứng từ đều nhận `q` (mã chứng từ), `storeId`, `from`, `to` (`yyyy-MM-dd`), `page`, `size`; mới nhất trước. Nhân viên bán hàng chỉ thấy cửa hàng của mình (tham số `storeId` bị bỏ qua); cửa hàng trưởng và kế toán thấy mọi cửa hàng khi không truyền `storeId`. Các thao tác ghi chỉ làm được trên chứng từ của cửa hàng mình.
+
+| Method | Đường dẫn | Mô tả | Vai trò |
+|---|---|---|---|
+| GET | `/api/stores` | Danh sách cửa hàng | Mọi vai trò |
+| GET | `/api/stock/levels?storeId=&q=&kind=&lowOnly=&page=&size=` | Tồn từng sản phẩm ở một cửa hàng (mặc định cửa hàng mình): bán được, hàng lỗi, tồn tối thiểu, đang về, cờ `low` | Mọi vai trò |
+| PUT | `/api/stock/levels/{productId}/min-quantity` | Đặt tồn tối thiểu ở cửa hàng mình: `{"minQuantity": 5}` | Cửa hàng trưởng |
+| GET | `/api/stock/movements?storeId=&productId=&type=&bucket=&referenceId=&from=&to=` | Thẻ kho: mỗi lần nhập/xuất, chứng từ gốc, tồn sau phát sinh | Mọi vai trò |
+| GET | `/api/stock/summary?storeId=&bucket=&from=&to=` | Nhập – xuất – tồn theo kỳ (bắt buộc `from`, `to`), giá trị tồn cuối theo giá vốn | Mọi vai trò |
+| GET | `/api/purchase-orders?status=&supplierId=&...` | Đơn đặt hàng | Mọi vai trò |
+| GET | `/api/purchase-orders/{id}` | Đơn đầy đủ: dòng hàng (đặt, đã nhận, còn lại) và các phiếu nhập | Mọi vai trò |
+| GET | `/api/purchase-orders/suggestions` | Gợi ý đặt hàng: sản phẩm có tồn + đang về ≤ tồn tối thiểu | Cửa hàng trưởng |
+| POST / PUT | `/api/purchase-orders`, `/api/purchase-orders/{id}` | Lập / sửa đơn nháp. Mỗi dòng gửi `discountPercent` (sách) hoặc `unitCost`; bỏ trống thì lấy chiết khấu mặc định của NCC (sách) hoặc giá vốn hiện tại | Cửa hàng trưởng |
+| POST | `/api/purchase-orders/{id}/place` | Chốt đơn nháp (Đã đặt) | Cửa hàng trưởng |
+| POST | `/api/purchase-orders/{id}/cancel` | Huỷ đơn nháp hoặc đơn đã đặt chưa nhận lần nào: `{"reason": "..."}` | Cửa hàng trưởng |
+| POST | `/api/purchase-orders/{id}/close` | Đóng đơn đang nhận dở (NCC không giao nốt): `{"reason": "..."}` | Cửa hàng trưởng |
+| GET | `/api/goods-receipts?supplierId=&...`, `/api/goods-receipts/{id}` | Phiếu nhập kho | Mọi vai trò |
+| POST | `/api/goods-receipts` | Nhận hàng theo đơn: số nhận đạt (≤ số còn lại), số hỏng/thiếu (bắt buộc ghi chú), số hoá đơn NCC. Cộng kho, tính lại giá vốn, ghi công nợ | Cửa hàng trưởng, nhân viên bán hàng |
+| GET | `/api/supplier-returns?supplierId=&...`, `/api/supplier-returns/{id}` | Phiếu trả hàng NCC | Mọi vai trò |
+| POST | `/api/supplier-returns` | Trả hàng NCC từ tồn bán được hoặc hàng lỗi; giá theo lần nhập gần nhất từ NCC đó; trừ công nợ | Cửa hàng trưởng |
+| GET | `/api/transfers?status=&...`, `/api/transfers/{id}` | Phiếu chuyển kho (của cửa hàng gửi hoặc nhận) | Mọi vai trò |
+| POST | `/api/transfers` | Lập phiếu = xuất đi ngay từ tồn bán được | Cửa hàng trưởng |
+| POST | `/api/transfers/{id}/receive` | Cửa hàng nhận xác nhận số thực nhận (thiếu phải ghi chú) | Cửa hàng trưởng, nhân viên bán hàng |
+| POST | `/api/transfers/{id}/cancel` | Huỷ khi đang chuyển, hàng về lại cửa hàng gửi | Cửa hàng trưởng |
+| GET | `/api/stocktakes?status=&...`, `/api/stocktakes/{id}` | Phiếu kiểm kê | Mọi vai trò |
+| POST | `/api/stocktakes` | Mở phiếu: `{"kind": "BOOK"}`, `{"productIds": [...]}` hoặc `{}` (toàn bộ). Mỗi cửa hàng một phiếu đang mở | Cửa hàng trưởng |
+| PUT | `/api/stocktakes/{id}/counts` | Ghi số đếm và nguyên nhân (lưu nhiều lần; `countedQuantity: null` xoá số đếm) | Cửa hàng trưởng, nhân viên bán hàng |
+| POST | `/api/stocktakes/{id}/balance` | Cân bằng kho theo phần chênh lệch | Cửa hàng trưởng |
+| POST | `/api/stocktakes/{id}/cancel` | Huỷ phiếu đang mở | Cửa hàng trưởng |
+| GET / POST | `/api/write-offs`, `/api/write-offs/{id}` | Phiếu xuất huỷ (giá trị theo giá vốn) | Xem: mọi vai trò. Lập: cửa hàng trưởng |
+| GET | `/api/payables?q=&outstandingOnly=` | Công nợ từng NCC: còn phải trả, quá hạn, hạn gần nhất | Cửa hàng trưởng, kế toán |
+| GET | `/api/payables/{supplierId}`, `/api/payables/{supplierId}/transactions?page=&size=` | Công nợ một NCC; sổ chi tiết (nhập +, trả hàng −, thanh toán −) kèm số dư sau mỗi dòng | Cửa hàng trưởng, kế toán |
+| POST | `/api/payables/{supplierId}/payments` | Ghi nhận thanh toán: `{"amount", "method": "BANK_TRANSFER"\|"CASH", "reference", "note"}`. Vượt số nợ: 422 `PAYMENT_EXCEEDS_BALANCE` | **Chỉ kế toán** |
 
 Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiErrorCode`) và thông báo tiếng Việt trong `detail`.
 
@@ -266,7 +327,7 @@ Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiE
 
 ### Hành vi cần lưu ý
 
-- **Giá bán do server tính** từ giá nhập, VAT và loại sản phẩm, và chỉ tính lại khi giá nhập, VAT hoặc nguồn gốc sách thay đổi. Vì vậy **29 sách ngoại văn trong dữ liệu cũ vẫn giữ giá theo hệ số 1.4** cho tới khi được sửa một trong ba trường đó. Muốn đồng loạt tính lại thì xem lại rồi chạy:
+- *(Thay bằng giai đoạn 4: giá bán nhập tay, sách theo giá bìa.)* **Giá bán do server tính** từ giá nhập, VAT và loại sản phẩm, và chỉ tính lại khi giá nhập, VAT hoặc nguồn gốc sách thay đổi. Vì vậy **29 sách ngoại văn trong dữ liệu cũ vẫn giữ giá theo hệ số 1.4** cho tới khi được sửa một trong ba trường đó. Muốn đồng loạt tính lại thì xem lại rồi chạy:
 
   ```sql
   UPDATE Product SET price = ROUND(costPrice * 1.6 * (1 + VAT / 100.0), 0)
@@ -274,7 +335,7 @@ Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiE
   ```
 
 - **Không đổi được loại sản phẩm** (sách ↔ văn phòng phẩm) của sản phẩm đã có, vì mã sản phẩm phụ thuộc vào loại. Ô "Loại" bị khóa khi đang mở một sản phẩm.
-- **Tồn kho khi sửa sản phẩm:** client gửi kèm số tồn lúc mở sản phẩm. Nếu số tồn trong CSDL đã khác (thường là quầy khác vừa bán), server từ chối, không lưu gì, và màn hình tải lại số tồn mới để kiểm tra rồi lưu lại. Không đổi ô tồn kho thì không bị kiểm tra.
+- *(Bỏ ở giai đoạn 4: màn hình Sản phẩm không sửa tồn nữa.)* **Tồn kho khi sửa sản phẩm:** client gửi kèm số tồn lúc mở sản phẩm. Nếu số tồn trong CSDL đã khác (thường là quầy khác vừa bán), server từ chối, không lưu gì, và màn hình tải lại số tồn mới để kiểm tra rồi lưu lại. Không đổi ô tồn kho thì không bị kiểm tra.
 - **Ảnh sản phẩm** chỉ tải khi mở sản phẩm có ảnh (danh sách không còn kéo theo ảnh của mọi sản phẩm). Ảnh mới chọn được lưu khi bấm "Thêm"/"Cập nhật", hiển thị giữ đúng tỉ lệ.
 - **Sau khi thêm sản phẩm**, danh sách chỉ hiện sản phẩm vừa thêm. Bấm làm mới để xem lại toàn bộ.
 - **Khách hàng mặc định** (khách vãng lai) không sửa được.
@@ -336,6 +397,53 @@ Lỗi số 12 (thống kê số đơn đổi trả luôn ra 0, tổng tiền ho�
 - **Đăng nhập bằng tài khoản kế toán:** vào thẳng màn hình Hoàn tiền. Menu chỉ mở Quản lí đơn bán, Quản lí đơn đổi trả (chỉ xem) và Hoàn tiền.
 - **Nhân viên bán hàng** giờ vào được Quản lí đơn đổi trả để xác nhận đơn. Cửa hàng trưởng không vào được Hoàn tiền.
 
+## Thay đổi so với hệ thống cũ (giai đoạn 4)
+
+Nghiệp vụ đầy đủ, lí do và nguồn tham khảo: [docs/nghiep-vu-nhap-hang-va-kho.md](docs/nghiep-vu-nhap-hang-va-kho.md). Mục 8 của tài liệu ghi những chỗ bản cài đặt khác đề xuất.
+
+### Quy tắc nghiệp vụ
+
+- **Tồn kho theo từng cửa hàng**, tách **hàng bán được** và **hàng lỗi**. Tồn chỉ thay đổi qua chứng từ (bán, đổi trả, nhập, trả NCC, chuyển kho, kiểm kê, xuất huỷ); mỗi lần thay đổi có một dòng thẻ kho.
+- **Giá:**
+  - sách bán theo **giá bìa**, văn phòng phẩm theo giá bán nhập tay;
+  - giá nhập sách theo **chiết khấu % trên giá bìa** (mặc định của từng NCC, sửa được từng dòng);
+  - **giá vốn bình quân gia quyền** chung cả chuỗi, tính lại mỗi lần nhận hàng.
+- **Đơn đặt hàng:** Nháp → Đã đặt → Đang nhận → Hoàn tất, hoặc Đã huỷ / Đã đóng.
+  - Nhận nhiều đợt; mỗi đợt một phiếu nhập kho.
+  - Không nhận quá số đặt. Hàng hỏng/thiếu ghi riêng, không vào kho.
+  - Mỗi phiếu nhập ghi một khoản nợ NCC, hạn = ngày nhận + số ngày nợ.
+- **Hàng khách trả** (giai đoạn 3): phần nguyên vẹn vào tồn bán được, phần còn lại vào **hàng lỗi** (trước đây biến mất). Hàng lỗi được trả NCC hoặc xuất huỷ.
+- **Kiểm kê:** chụp tồn lúc đếm, cân bằng bằng phần chênh lệch, nên vẫn đúng khi cửa hàng còn bán trong lúc kiểm. Lệch phải ghi nguyên nhân.
+- **Phân quyền:**
+  - cửa hàng trưởng: đặt hàng, trả NCC, chuyển kho, mở và cân bằng kiểm kê, xuất huỷ, tồn tối thiểu;
+  - nhân viên bán hàng: nhận hàng, nhận chuyển kho, nhập số đếm, chỉ ở cửa hàng mình;
+  - kế toán: xem mọi thứ, ghi nhận thanh toán công nợ.
+
+### Lỗi đã sửa (cách kiểm tra)
+
+| # | Lỗi cũ | Cách kiểm tra |
+|---|---|---|
+| 1 | Đơn đã nhận vẫn huỷ được, huỷ xong tồn kho vẫn giữ phần đã cộng | Chỉ huỷ được đơn nháp hoặc đã đặt chưa nhận lần nào; nút "Huỷ đơn" tắt theo trạng thái, server cũng chặn |
+| 2 | Bấm nhận hai lần hoặc hai máy cùng bấm: kho cộng hai lần | Đơn bị khoá khi nhận; số nhận không vượt số còn lại (422 `RECEIPT_QUANTITY_EXCEEDED`) |
+| 3 | Cộng kho từng dòng, mỗi dòng một giao dịch, chạy trước khi đổi trạng thái | Phiếu nhập, kho, thẻ kho, giá vốn, trạng thái đơn, công nợ ghi trong một giao dịch |
+| 4 | Lưu đơn và chi tiết là hai giao dịch: có thể có đơn thiếu dòng | Một giao dịch |
+| 5 | Ngày nhận hàng bị gán bằng ngày tạo đơn | Ngày nhận là lúc lập phiếu nhập; V4 xoá ngày nhận sai của đơn chưa nhận |
+| 6 | Mã đơn sinh lúc mở màn hình, hai người cùng tạo dễ trùng | Mã do server sinh khi lưu |
+| 7 | Lỗi từ server bị bỏ qua, màn hình vẫn báo "cập nhật thành công" | Lỗi hiện đúng thông báo của server; hộp thoại giữ nguyên dữ liệu đã nhập |
+| 8 | Nhận hàng xong giá vốn không đổi | Giá vốn bình quân tính lại khi nhận |
+| 9 | Sửa tồn bằng tay ở màn hình Sản phẩm, không biết vì sao tồn thay đổi | Ô tồn kho chỉ đọc; mọi thay đổi có trong Thẻ kho |
+| 10 | Một số tồn chung cho hai cửa hàng | Tồn theo cửa hàng; Sản phẩm hiện "tồn cửa hàng / tồn toàn chuỗi", nút "Theo cửa hàng" |
+| 11 | Sửa nhà cung cấp chỉ gửi tên và địa chỉ | Màn hình Nhà cung cấp có đủ SĐT, email, MST, chiết khấu, số ngày nợ (sửa tên không làm mất các trường này) |
+
+### Hành vi cần lưu ý
+
+- **Bán hàng trừ tồn của cửa hàng nhân viên**, báo hết hàng theo cửa hàng đó. Cửa hàng khác còn hàng thì lập phiếu chuyển kho.
+- **Khoá tồn kho:** bán hàng, xác nhận đổi trả và mọi chứng từ kho khoá dòng sản phẩm rồi dòng tồn của cửa hàng (luôn theo thứ tự đó, tránh deadlock) và đọc lại số mới nhất trước khi trừ. Test bán đồng thời vẫn chạy.
+- **Kiểm kê "mù":** màn hình không hiện tồn hệ thống của dòng chưa lưu số đếm. Ô "Đếm nhanh" cộng 1 cho mỗi lần quét mã. Sản phẩm chưa đếm giữ nguyên tồn khi cân bằng.
+- **Đơn RMI cũ:** màn hình "Tạo đơn nhập" cũ đã bị gỡ; dùng menu Nhập hàng → Đơn đặt hàng.
+- **Kế toán** vào được menu Nhập hàng (chỉ xem đơn, phiếu; ghi nhận thanh toán ở Công nợ nhà cung cấp) và Kho (Tồn kho, Thẻ kho, Xuất huỷ để đối chiếu).
+- **Chưa làm:** in đơn đặt hàng/phiếu nhập kho, hàng ký gửi, giới hạn chỉ cửa hàng trưởng đặt giá văn phòng phẩm (nhân viên bán hàng vẫn sửa được giá như giai đoạn 2).
+
 ## Lộ trình
 
 | Giai đoạn | Nội dung | Trạng thái |
@@ -343,7 +451,7 @@ Lỗi số 12 (thống kê số đơn đổi trả luôn ra 0, tổng tiền ho�
 | 1 | Nền tảng, Đăng nhập, Bán hàng | Xong |
 | 2 | Danh mục: Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu | Xong |
 | 3 | Đơn bán, Đổi trả, Hoàn tiền (vai trò Kế toán) | Xong |
-| 4 | Đơn nhập (tạo, quản lí, nhập kho) | Chưa làm |
+| 4 | Nhập hàng và Kho: tồn theo cửa hàng, thẻ kho, đơn đặt hàng, phiếu nhập, trả hàng NCC, chuyển kho, kiểm kê, xuất huỷ, công nợ NCC | Xong |
 | 5 | Khuyến mãi | Chưa làm |
 | 6 | Nhân viên (cả tạo tài khoản kế toán), Quản lí phiên đăng nhập | Chưa làm |
 | 7 | Báo cáo: kiểm tiền, kết toán | Chưa làm |
@@ -351,4 +459,4 @@ Lỗi số 12 (thống kê số đơn đổi trả luôn ra 0, tổng tiền ho�
 
 Khi màn hình cuối cùng đã chuyển: gỡ `lib.jar` và `hibernate-core` khỏi client, rồi ngừng RMI server.
 
-Các màn hình Tạo đơn nhập, Khuyến mãi... vẫn đọc sản phẩm, nhà cung cấp qua RMI cho tới giai đoạn của chúng. Dữ liệu dùng chung một CSDL nên vẫn thấy ngay thay đổi từ màn hình mới.
+Các màn hình Khuyến mãi, Nhân viên, Báo cáo, Thống kê vẫn đọc dữ liệu qua RMI cho tới giai đoạn của chúng. Dữ liệu dùng chung một CSDL nên vẫn thấy ngay thay đổi từ màn hình mới.
