@@ -1,0 +1,213 @@
+# Phân quyền (giai đoạn 5)
+
+## 1. Vì sao làm lại
+
+Trước giai đoạn 5, mỗi nhân viên có đúng **một** vai trò cố định (Cửa hàng trưởng, Nhân viên bán hàng, Kế toán),
+lưu dạng chuỗi trong cột `Employee.role`. Quyền của từng vai trò được viết cứng ở ba nơi: `SecurityConfig` (theo URL
+và HTTP method), các service (`role == SALES_STAFF`) và client (danh sách menu bị cấm, `if (role == ...)` ở từng
+màn hình). Hệ quả:
+
+- Không giao được quyền lẻ: nhân viên bán hàng kiêm nhận hàng, kế toán kiêm thu ngân, thủ kho riêng.
+- Phạm vi cửa hàng dính vào vai trò: không có "quản lý vùng" phụ trách vài cửa hàng.
+- Đổi một quy tắc phải sửa code cả server lẫn client.
+- Luật chung "mọi POST/PUT/DELETE cho người bán hàng" làm endpoint mới tự động mở nếu quên khai báo.
+- Không có giao diện cấu hình quyền, không có nhật ký ai đổi quyền của ai.
+
+## 2. Mô hình
+
+```
+Quyền         cố định trong code (enum Permission), mỗi quyền là một hành động
+   ▲ n-n
+Vai trò       chủ chuỗi tự tạo trên giao diện = một tập quyền
+   ▲ n-n
+Phân công     (nhân viên, vai trò, cửa hàng | toàn chuỗi)
+Quyền lẻ      (nhân viên, quyền, cửa hàng | toàn chuỗi, Cộng | Trừ)
+```
+
+Mỗi quyền có một **phạm vi**:
+
+| Phạm vi | Ý nghĩa | Ví dụ |
+|---|---|---|
+| **Toàn chuỗi** | Dữ liệu dùng chung cho cả chuỗi. Có quyền ở bất kỳ phân công nào là có. | Sửa sản phẩm, tra cứu hoá đơn, công nợ nhà cung cấp |
+| **Theo cửa hàng** | Xem hoặc duyệt chứng từ của một cửa hàng. Chỉ có hiệu lực tại cửa hàng được phân công (phân công toàn chuỗi = mọi cửa hàng). | Xem tồn kho, duyệt cân bằng kiểm kê, xác nhận đơn đổi trả |
+| **Tại cửa hàng gốc** | Tác nghiệp tại quầy, tại kho. Chỉ làm ở **cửa hàng gốc** trong hồ sơ nhân viên, và phải có quyền tại cửa hàng gốc. | Bán hàng, nhận hàng, đếm kiểm kê, chuyển hàng đi |
+
+Quyền của một người:
+
+- **Tại cửa hàng X** = (quyền của các vai trò được phân công tại X hoặc toàn chuỗi
+  + quyền lẻ Cộng tại X hoặc toàn chuỗi) − quyền lẻ Trừ tại X hoặc toàn chuỗi.
+- **Quyền toàn chuỗi** = (quyền của mọi vai trò được phân công, ở bất kỳ đâu + quyền lẻ Cộng toàn chuỗi)
+  − quyền lẻ Trừ toàn chuỗi. Quyền lẻ của quyền toàn chuỗi chỉ đặt được ở phạm vi toàn chuỗi.
+- **Trừ luôn thắng Cộng**, kể cả khi quyền đến từ vai trò.
+- **Quản trị hệ thống** là vai trò đặc biệt: luôn có mọi quyền ở mọi cửa hàng (quyền "tại cửa hàng gốc" vẫn chỉ
+  làm ở cửa hàng gốc), chỉ phân công được ở phạm vi toàn chuỗi, quyền lẻ không áp dụng, không sửa hay xoá được.
+
+## 3. Danh sách quyền
+
+| Nhóm | Mã | Tên | Phạm vi |
+|---|---|---|---|
+| Bán hàng | `SALE_CREATE` | Bán hàng | Tại cửa hàng gốc |
+| Hoá đơn, đổi trả | `BILL_VIEW` | Tra cứu hoá đơn | Toàn chuỗi |
+| | `RETURN_VIEW` | Xem đơn đổi trả | Toàn chuỗi |
+| | `RETURN_CREATE` | Lập đơn đổi trả | Tại cửa hàng gốc |
+| | `RETURN_APPROVE` | Xác nhận, từ chối đơn đổi trả | Theo cửa hàng (cửa hàng lập đơn) |
+| | `REFUND_PROCESS` | Hoàn tiền chuyển khoản cho khách | Toàn chuỗi |
+| Danh mục | `PRODUCT_EDIT` | Thêm, sửa sản phẩm | Toàn chuỗi |
+| | `CUSTOMER_EDIT` | Thêm, sửa khách hàng | Toàn chuỗi |
+| | `SUPPLIER_EDIT` | Thêm, sửa nhà cung cấp | Toàn chuỗi |
+| | `BRAND_EDIT` | Thêm, sửa thương hiệu | Toàn chuỗi |
+| Nhập hàng | `PURCHASE_ORDER_VIEW` | Xem đơn đặt hàng | Theo cửa hàng |
+| | `PURCHASE_ORDER_MANAGE` | Lập, sửa, đặt, đóng, huỷ đơn đặt hàng | Tại cửa hàng gốc |
+| | `GOODS_RECEIPT_VIEW` | Xem phiếu nhập kho | Theo cửa hàng |
+| | `GOODS_RECEIPT_CREATE` | Nhận hàng (lập phiếu nhập kho) | Tại cửa hàng gốc |
+| | `SUPPLIER_RETURN_VIEW` | Xem phiếu trả hàng nhà cung cấp | Theo cửa hàng |
+| | `SUPPLIER_RETURN_CREATE` | Trả hàng nhà cung cấp | Tại cửa hàng gốc |
+| | `PAYABLE_VIEW` | Xem công nợ nhà cung cấp | Toàn chuỗi |
+| | `PAYABLE_PAY` | Ghi nhận trả nợ nhà cung cấp | Toàn chuỗi |
+| Kho | `STOCK_VIEW` | Xem tồn kho, thẻ kho, báo cáo nhập - xuất - tồn | Theo cửa hàng |
+| | `STOCK_LEVEL_EDIT` | Đặt tồn tối thiểu | Tại cửa hàng gốc |
+| | `TRANSFER_VIEW` | Xem phiếu chuyển kho (gửi đi hoặc gửi đến) | Theo cửa hàng |
+| | `TRANSFER_CREATE` | Chuyển hàng đi | Tại cửa hàng gốc |
+| | `TRANSFER_RECEIVE` | Nhận hàng chuyển đến | Tại cửa hàng gốc |
+| | `TRANSFER_CANCEL` | Huỷ phiếu chuyển đang đi đường | Theo cửa hàng (cửa hàng gửi) |
+| | `STOCKTAKE_VIEW` | Xem phiếu kiểm kê | Theo cửa hàng |
+| | `STOCKTAKE_OPEN` | Mở phiếu kiểm kê | Tại cửa hàng gốc |
+| | `STOCKTAKE_COUNT` | Nhập số đếm kiểm kê | Tại cửa hàng gốc |
+| | `STOCKTAKE_BALANCE` | Cân bằng kho, huỷ phiếu kiểm kê | Theo cửa hàng |
+| | `WRITE_OFF_VIEW` | Xem phiếu xuất huỷ | Theo cửa hàng |
+| | `WRITE_OFF_CREATE` | Xuất huỷ hàng | Tại cửa hàng gốc |
+| Nhân sự, phân quyền | `EMPLOYEE_VIEW` | Xem nhân viên | Theo cửa hàng (cửa hàng gốc của nhân viên) |
+| | `EMPLOYEE_MANAGE` | Thêm, sửa, cho thôi việc, đặt lại mật khẩu nhân viên | Theo cửa hàng |
+| | `ACCESS_ASSIGN` | Phân công vai trò, quyền lẻ | Theo cửa hàng |
+| | `ROLE_MANAGE` | Tạo, sửa, xoá vai trò; xem nhật ký phân quyền | Toàn chuỗi |
+| Màn hình cũ (RMI) | `PROMOTION_MANAGE` | Khuyến mãi | Toàn chuỗi |
+| | `STATISTICS_VIEW` | Thống kê | Toàn chuỗi |
+| | `CASH_REPORT` | Kiểm tiền, kết toán | Toàn chuỗi |
+| | `SHIFT_VIEW` | Xem phiên đăng nhập | Toàn chuỗi |
+
+Xem danh mục (sản phẩm, khách hàng, nhà cung cấp, thương hiệu, danh sách cửa hàng, tồn của một sản phẩm ở các cửa
+hàng) không cần quyền riêng: đó là dữ liệu tra cứu mà màn hình nào cũng dùng.
+
+Nhóm "Màn hình cũ" chỉ chặn ở menu của client: các màn hình đó vẫn gọi RMI server cũ, không qua REST.
+
+## 4. Vai trò mẫu
+
+| Quyền | Quản trị | Cửa hàng trưởng | Nhân viên bán hàng | Kế toán | Thủ kho | Xem toàn chuỗi |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Bán hàng | ✓ | ✓ | ✓ | | | |
+| Tra cứu hoá đơn, xem đơn đổi trả | ✓ | ✓ | ✓ | ✓ | | |
+| Lập, xác nhận đơn đổi trả | ✓ | ✓ | ✓ | | | |
+| Hoàn tiền chuyển khoản | ✓ | | | ✓ | | |
+| Sửa sản phẩm, khách hàng, thương hiệu | ✓ | ✓ | ✓ | | | |
+| Sửa nhà cung cấp | ✓ | ✓ | | | | |
+| Xem đơn đặt hàng, phiếu nhập kho | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Quản lý đơn đặt hàng | ✓ | ✓ | | | | |
+| Nhận hàng (phiếu nhập kho) | ✓ | ✓ | ✓ | | ✓ | |
+| Xem, lập phiếu trả nhà cung cấp | ✓ | ✓ | | xem | ✓ | xem |
+| Xem công nợ | ✓ | ✓ | | ✓ | | |
+| Trả nợ nhà cung cấp | ✓ | | | ✓ | | |
+| Xem tồn kho, thẻ kho | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Đặt tồn tối thiểu | ✓ | ✓ | | | | |
+| Xem chuyển kho, nhận hàng chuyển đến | ✓ | ✓ | ✓ | | ✓ | xem |
+| Chuyển hàng đi | ✓ | ✓ | | | ✓ | |
+| Huỷ phiếu chuyển | ✓ | ✓ | | | | |
+| Xem kiểm kê, đếm kiểm kê | ✓ | ✓ | ✓ | | ✓ | xem |
+| Mở, cân bằng, huỷ kiểm kê | ✓ | ✓ | | | | |
+| Xem, lập xuất huỷ | ✓ | ✓ | | xem | ✓ | xem |
+| Xem, quản lý nhân viên, phân công | ✓ | ✓ | | | | xem nhân viên |
+| Quản lý vai trò, nhật ký | ✓ | | | | | |
+| Khuyến mãi, phiên đăng nhập | ✓ | ✓ | | | | |
+| Thống kê, kiểm tiền / kết toán | ✓ | ✓ | ✓ | | | |
+
+Các vai trò mẫu (trừ Quản trị) sửa và xoá được như vai trò tự tạo.
+
+## 5. Chốt chặn
+
+- **Không tự sửa quyền của mình**, không tự cho mình thôi việc, không tự đổi cửa hàng gốc của mình.
+- **Chỉ giao được quyền mình đang có** ở đúng phạm vi đó: phân công vai trò R tại cửa hàng X cần có mọi quyền của R
+  tại X; phân công toàn chuỗi cần có ở mọi cửa hàng. Thêm quyền vào vai trò cũng vậy (phải có quyền đó ở mọi nơi).
+- **Chỉ quản lý được người không có quyền vượt mình**: sửa hồ sơ, đặt lại mật khẩu, cho thôi việc, sửa phân công
+  của người B cần có mọi quyền B đang có, tại mọi cửa hàng. Nhờ vậy cửa hàng trưởng không đặt lại được mật khẩu của
+  kế toán để đăng nhập thay.
+- Phân công và quyền lẻ tại cửa hàng X cần `ACCESS_ASSIGN` tại X; ở phạm vi toàn chuỗi cần `ACCESS_ASSIGN` ở mọi
+  cửa hàng.
+- Vai trò **Quản trị** chỉ người có Quản trị mới gán hoặc gỡ được, và luôn phải còn ít nhất một người Quản trị đang
+  làm việc.
+- Cho thôi việc thì đóng mọi ca đang mở của người đó: token của họ mất hiệu lực ngay ở request kế tiếp.
+- Đổi vai trò, phân công, quyền lẻ có hiệu lực ngay ở request kế tiếp (quyền không nằm trong JWT mà đọc từ CSDL,
+  có bộ nhớ đệm ngắn được xoá mỗi khi có thay đổi).
+- Mọi thay đổi vai trò, phân công, quyền lẻ, hồ sơ nhân viên, mật khẩu đều được ghi **nhật ký phân quyền**.
+
+## 6. Thực thi
+
+- Server: mỗi endpoint khai báo quyền cần có bằng `@RequiresPermission`, hoặc `@AnyEmployee` (mọi nhân viên đã
+  đăng nhập), hoặc `@PublicEndpoint`. Endpoint không khai báo gì bị từ chối, và một test quét toàn bộ controller để
+  bắt lỗi quên khai báo. Với chứng từ, service kiểm thêm quyền tại cửa hàng của chứng từ.
+- Mỗi nhân viên luôn xem được hồ sơ và quyền thực tế của chính mình (`GET /api/employees/{mã của mình}` và
+  `.../access`), không cần quyền xem nhân viên.
+- Client: đăng nhập và `/api/auth/me` trả về quyền của người dùng (`AccessDto`). Menu và nút bấm dựa vào quyền đó;
+  server mới là nơi chặn thật. Mỗi phút client hỏi lại `/api/auth/me`: quyền đổi thì menu tự cập nhật, phiên bị đóng
+  (thôi việc, đặt lại mật khẩu) thì về màn hình đăng nhập.
+
+### Giao diện
+
+- **Nhân viên › Quản lí nhân viên** (cần "Xem nhân viên" hoặc "Phân công"): tra cứu theo mã, tên, SĐT, cửa hàng,
+  trạng thái; xem hồ sơ và vai trò; thêm, sửa hồ sơ, cho thôi việc, đặt lại mật khẩu (cần "Quản lý nhân viên" tại
+  cửa hàng của nhân viên); xuất Excel. Thêm nhân viên hoặc đặt lại mật khẩu thì server sinh **mật khẩu tạm** 10 kí tự,
+  chỉ hiện một lần cho người thao tác.
+- Nút **Phân quyền** mở hộp thoại ba thẻ: vai trò được phân công (vai trò + phạm vi), quyền lẻ (cộng/trừ + phạm vi)
+  và quyền thực tế (bảng quyền × cửa hàng do server tính). Thay đổi chỉ gửi khi bấm "Lưu"; lỗi chốt chặn (mục 5)
+  hiện ngay trên hộp thoại.
+- **Nhân viên › Vai trò và quyền** (cần "Quản lý vai trò" hoặc "Phân công"): bảng vai trò và ma trận quyền × vai trò.
+  Người có "Quản lý vai trò" tích/bỏ tích rồi lưu, thêm vai trò (có thể sao chép quyền từ vai trò khác), đổi tên,
+  xoá vai trò không còn phân công, và xem **nhật ký phân quyền** (lọc theo nhân viên, hành động, ngày). Người chỉ có
+  "Phân công" được xem ma trận để biết vai trò gồm quyền gì.
+
+Mục menu và quyền cần có (một trong các quyền):
+
+| Menu | Quyền |
+|---|---|
+| Bán hàng | `SALE_CREATE` |
+| Đơn hàng › Quản lí đơn bán | `BILL_VIEW` |
+| Nhập hàng › Đơn đặt hàng / Phiếu nhập kho / Trả hàng NCC / Công nợ NCC | `PURCHASE_ORDER_VIEW` / `GOODS_RECEIPT_VIEW` / `SUPPLIER_RETURN_VIEW` / `PAYABLE_VIEW` |
+| Kho › Tồn kho, Thẻ kho / Chuyển kho / Kiểm kê / Xuất huỷ | `STOCK_VIEW` / `TRANSFER_VIEW` / `STOCKTAKE_VIEW` / `WRITE_OFF_VIEW` |
+| Đổi trả › Tạo đơn / Quản lí đơn / Hoàn tiền | `RETURN_CREATE` / `RETURN_VIEW` / `REFUND_PROCESS` |
+| Khuyến mãi | `PROMOTION_MANAGE` |
+| Nhân viên › Quản lí nhân viên / Vai trò và quyền | `EMPLOYEE_VIEW`, `ACCESS_ASSIGN` / `ROLE_MANAGE`, `ACCESS_ASSIGN` |
+| Thống kê / Báo cáo / Khác › Quản lí phiên đăng nhập | `STATISTICS_VIEW` / `CASH_REPORT` / `SHIFT_VIEW` |
+| Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu | mọi nhân viên (nút thêm, sửa theo quyền sửa tương ứng) |
+
+Sau khi đăng nhập, client mở Bán hàng nếu được bán; không thì mở mục đầu tiên dùng được (kế toán: Quản lí đơn bán).
+Ô lọc cửa hàng ở các màn hình chứng từ, tồn kho chỉ liệt kê những cửa hàng có quyền xem. Nút duyệt (cân bằng kiểm kê,
+huỷ phiếu chuyển) bật theo quyền tại cửa hàng của chứng từ; nút tác nghiệp (đếm, nhận hàng) chỉ bật ở cửa hàng gốc.
+
+## 7. Dữ liệu cũ sau V5
+
+- Vai trò mẫu ở mục 4 được tạo sẵn.
+- Mỗi nhân viên được phân công theo chức danh cũ, để quyền **giống trước khi cập nhật**:
+  - Cửa hàng trưởng: "Cửa hàng trưởng" tại cửa hàng gốc + "Xem toàn chuỗi" ở phạm vi toàn chuỗi.
+  - Nhân viên bán hàng (và mọi chức danh lạ, như trước): "Nhân viên bán hàng" tại cửa hàng gốc.
+  - Kế toán: "Kế toán" ở phạm vi toàn chuỗi.
+- Cột `Employee.role` thành **chức danh** (chỉ để hiển thị, các màn hình RMI cũ vẫn đọc), không còn quyết định quyền.
+- Hệ thống cũ không có vai trò nào cao hơn cửa hàng trưởng, nên V5 **không** tự gán Quản trị cho ai. Lần đầu chạy,
+  đặt biến môi trường `OMEGA_BOOTSTRAP_ADMIN=<mã nhân viên>`: khi chưa có ai giữ Quản trị, server gán Quản trị (toàn
+  chuỗi) cho nhân viên đó và ghi nhật ký. Có Quản trị rồi thì biến này không còn tác dụng.
+
+Một số chỗ được siết lại so với trước:
+
+- Xác nhận, từ chối đơn đổi trả: trước đây nhân viên ở cửa hàng nào cũng xác nhận được đơn của cửa hàng khác; nay cần
+  quyền tại cửa hàng lập đơn.
+- Xem chứng từ qua API: trước đây kế toán xem được mọi chứng từ kho, nhân viên bán hàng xem được phiếu xuất huỷ và
+  phiếu trả nhà cung cấp của cửa hàng mình, dù menu đã ẩn các mục này. Nay API theo đúng quyền của vai trò (giống menu).
+- Lọc danh sách theo một cửa hàng không có quyền xem: trước đây bị lờ đi (trả về cửa hàng mình), nay báo lỗi 403.
+- Sản phẩm, khách hàng, nhà cung cấp, thương hiệu: màn hình mở được cho mọi nhân viên ở chế độ chỉ xem; nút thêm,
+  sửa theo quyền.
+
+## 8. Chưa làm
+
+- Ẩn giá vốn, giá trị tồn theo quyền: giá vốn hiện có mặt trong khoảng 14 DTO (sản phẩm, tồn kho, thẻ kho, chứng từ
+  nhập, kiểm kê, xuất huỷ...). Cơ chế quyền đã sẵn, chỉ cần thêm quyền "Xem giá vốn" và che các trường đó.
+- Giới hạn theo ngưỡng (ví dụ được giảm giá tối đa bao nhiêu %, được duyệt đơn đổi trả dưới bao nhiêu tiền).
+- Phân quyền thật cho các màn hình RMI cũ: chỉ làm được khi chuyển các màn hình đó sang REST.
+- Bắt buộc đổi mật khẩu tạm ở lần đăng nhập đầu: hiện chỉ nhắc người thao tác dặn nhân viên đổi.
+- Xem trước quyền thực tế khi đang sửa phân công (chưa lưu): hiện server tính lại sau khi bấm "Lưu".
