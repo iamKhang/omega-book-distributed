@@ -7,6 +7,8 @@ import java.time.Instant;
  * @param expiresAt   thời điểm token hết hạn
  * @param shiftId     mã ca làm việc vừa được mở
  * @param employee    thông tin nhân viên đăng nhập
+ * @param access      quyền của nhân viên (để client ẩn hiện chức năng; server luôn kiểm tra lại)
  */
-public record LoginResponse(String accessToken, Instant expiresAt, String shiftId, EmployeeDto employee) {
+public record LoginResponse(String accessToken, Instant expiresAt, String shiftId, EmployeeDto employee,
+		AccessDto access) {
 }

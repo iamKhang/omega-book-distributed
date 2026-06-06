@@ -61,7 +61,18 @@ public enum ApiErrorCode {
 	TRANSFER_NOT_FOUND("Không tìm thấy phiếu chuyển kho"),
 	STOCKTAKE_NOT_FOUND("Không tìm thấy phiếu kiểm kê"),
 	WRITE_OFF_NOT_FOUND("Không tìm thấy phiếu xuất huỷ"),
-	PAYMENT_EXCEEDS_BALANCE("Số tiền thanh toán lớn hơn công nợ hiện tại");
+	PAYMENT_EXCEEDS_BALANCE("Số tiền thanh toán lớn hơn công nợ hiện tại"),
+
+	// Nhân sự, phân quyền
+	EMPLOYEE_NOT_FOUND("Không tìm thấy nhân viên"),
+	ROLE_NOT_FOUND("Không tìm thấy vai trò"),
+	ROLE_NAME_TAKEN("Tên vai trò đã được dùng"),
+	ROLE_IN_USE("Vai trò đang được phân công, hãy gỡ các phân công trước khi xoá"),
+	ADMIN_ROLE_LOCKED("Vai trò Quản trị hệ thống không sửa, xoá được"),
+	LAST_ADMIN("Phải còn ít nhất một Quản trị hệ thống đang làm việc"),
+	SELF_ACCESS_CHANGE("Không thể tự đổi quyền, cửa hàng gốc hay trạng thái làm việc của chính mình"),
+	PERMISSION_NOT_HELD("Bạn chỉ giao được những quyền mình đang có"),
+	EMPLOYEE_OUTRANKS("Nhân viên này có quyền vượt quá bạn");
 
 	private final String defaultMessage;
 

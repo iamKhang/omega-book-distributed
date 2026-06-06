@@ -82,6 +82,15 @@ public final class ApiPaths {
 	public static final String TRANSACTIONS = "/transactions";
 	public static final String PAYMENTS = "/payments";
 
+	/** Nhân viên; {@code /api/employees/{id}/access} là phân công và quyền lẻ. */
+	public static final String EMPLOYEES = API + "/employees";
+	public static final String ACCESS = "/access";
+	/** Hậu tố: đặt lại mật khẩu, trả về mật khẩu tạm. */
+	public static final String RESET_PASSWORD = "/reset-password";
+	public static final String ROLES = API + "/roles";
+	/** Nhật ký phân quyền. */
+	public static final String ACCESS_AUDIT = API + "/access-audit";
+
 	private ApiPaths() {
 	}
 }

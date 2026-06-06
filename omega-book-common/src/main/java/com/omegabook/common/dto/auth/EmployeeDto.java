@@ -1,10 +1,10 @@
 package com.omegabook.common.dto.auth;
 
-import com.omegabook.common.enums.EmployeeRole;
-
 /**
- * @param roleName vai trò dạng chuỗi như trong CSDL (để hiển thị, tương thích màn hình cũ)
+ * Nhân viên đang đăng nhập.
+ *
+ * @param title chức danh (chỉ để hiển thị; quyền nằm ở {@link AccessDto})
  */
-public record EmployeeDto(String employeeId, String name, EmployeeRole role, String roleName, String phoneNumber,
-		String storeId, String storeName) {
+public record EmployeeDto(String employeeId, String name, String title, String phoneNumber, String storeId,
+		String storeName) {
 }

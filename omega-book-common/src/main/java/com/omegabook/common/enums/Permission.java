@@ -1,0 +1,91 @@
+package com.omegabook.common.enums;
+
+import static com.omegabook.common.enums.PermissionGroup.CATALOG;
+import static com.omegabook.common.enums.PermissionGroup.INVENTORY;
+import static com.omegabook.common.enums.PermissionGroup.LEGACY;
+import static com.omegabook.common.enums.PermissionGroup.ORDERS;
+import static com.omegabook.common.enums.PermissionGroup.PURCHASING;
+import static com.omegabook.common.enums.PermissionGroup.SALES;
+import static com.omegabook.common.enums.PermissionGroup.STAFF;
+import static com.omegabook.common.enums.PermissionScope.CHAIN;
+import static com.omegabook.common.enums.PermissionScope.HOME;
+import static com.omegabook.common.enums.PermissionScope.STORE;
+
+/**
+ * Quyền trong hệ thống. Danh sách cố định trong code vì mỗi quyền ứng với một chỗ kiểm tra ở server; chủ chuỗi gom
+ * quyền thành vai trò trên giao diện. Tên hằng được lưu trong CSDL (bảng RolePermission, PermissionOverride): chỉ
+ * thêm, không đổi tên.
+ */
+public enum Permission {
+	SALE_CREATE(SALES, HOME, "Bán hàng"),
+
+	BILL_VIEW(ORDERS, CHAIN, "Tra cứu hoá đơn"),
+	RETURN_VIEW(ORDERS, CHAIN, "Xem đơn đổi trả"),
+	RETURN_CREATE(ORDERS, HOME, "Lập đơn đổi trả"),
+	RETURN_APPROVE(ORDERS, STORE, "Xác nhận, từ chối đơn đổi trả"),
+	REFUND_PROCESS(ORDERS, CHAIN, "Hoàn tiền chuyển khoản cho khách"),
+
+	PRODUCT_EDIT(CATALOG, CHAIN, "Thêm, sửa sản phẩm"),
+	CUSTOMER_EDIT(CATALOG, CHAIN, "Thêm, sửa khách hàng"),
+	SUPPLIER_EDIT(CATALOG, CHAIN, "Thêm, sửa nhà cung cấp"),
+	BRAND_EDIT(CATALOG, CHAIN, "Thêm, sửa thương hiệu"),
+
+	PURCHASE_ORDER_VIEW(PURCHASING, STORE, "Xem đơn đặt hàng"),
+	PURCHASE_ORDER_MANAGE(PURCHASING, HOME, "Lập, sửa, đặt, đóng, huỷ đơn đặt hàng"),
+	GOODS_RECEIPT_VIEW(PURCHASING, STORE, "Xem phiếu nhập kho"),
+	GOODS_RECEIPT_CREATE(PURCHASING, HOME, "Nhận hàng (lập phiếu nhập kho)"),
+	SUPPLIER_RETURN_VIEW(PURCHASING, STORE, "Xem phiếu trả hàng nhà cung cấp"),
+	SUPPLIER_RETURN_CREATE(PURCHASING, HOME, "Trả hàng nhà cung cấp"),
+	PAYABLE_VIEW(PURCHASING, CHAIN, "Xem công nợ nhà cung cấp"),
+	PAYABLE_PAY(PURCHASING, CHAIN, "Ghi nhận trả nợ nhà cung cấp"),
+
+	STOCK_VIEW(INVENTORY, STORE, "Xem tồn kho, thẻ kho, báo cáo nhập - xuất - tồn"),
+	STOCK_LEVEL_EDIT(INVENTORY, HOME, "Đặt tồn tối thiểu"),
+	TRANSFER_VIEW(INVENTORY, STORE, "Xem phiếu chuyển kho"),
+	TRANSFER_CREATE(INVENTORY, HOME, "Chuyển hàng đi"),
+	TRANSFER_RECEIVE(INVENTORY, HOME, "Nhận hàng chuyển đến"),
+	TRANSFER_CANCEL(INVENTORY, STORE, "Huỷ phiếu chuyển đang đi đường"),
+	STOCKTAKE_VIEW(INVENTORY, STORE, "Xem phiếu kiểm kê"),
+	STOCKTAKE_OPEN(INVENTORY, HOME, "Mở phiếu kiểm kê"),
+	STOCKTAKE_COUNT(INVENTORY, HOME, "Nhập số đếm kiểm kê"),
+	STOCKTAKE_BALANCE(INVENTORY, STORE, "Cân bằng kho, huỷ phiếu kiểm kê"),
+	WRITE_OFF_VIEW(INVENTORY, STORE, "Xem phiếu xuất huỷ"),
+	WRITE_OFF_CREATE(INVENTORY, HOME, "Xuất huỷ hàng"),
+
+	EMPLOYEE_VIEW(STAFF, STORE, "Xem nhân viên"),
+	EMPLOYEE_MANAGE(STAFF, STORE, "Thêm, sửa, cho thôi việc, đặt lại mật khẩu nhân viên"),
+	ACCESS_ASSIGN(STAFF, STORE, "Phân công vai trò, quyền lẻ"),
+	ROLE_MANAGE(STAFF, CHAIN, "Tạo, sửa, xoá vai trò; xem nhật ký phân quyền"),
+
+	PROMOTION_MANAGE(LEGACY, CHAIN, "Khuyến mãi"),
+	STATISTICS_VIEW(LEGACY, CHAIN, "Thống kê"),
+	CASH_REPORT(LEGACY, CHAIN, "Kiểm tiền, kết toán"),
+	SHIFT_VIEW(LEGACY, CHAIN, "Xem phiên đăng nhập");
+
+	private final PermissionGroup group;
+	private final PermissionScope scope;
+	private final String displayName;
+
+	Permission(PermissionGroup group, PermissionScope scope, String displayName) {
+		this.group = group;
+		this.scope = scope;
+		this.displayName = displayName;
+	}
+
+	public PermissionGroup group() {
+		return group;
+	}
+
+	public PermissionScope scope() {
+		return scope;
+	}
+
+	public String displayName() {
+		return displayName;
+	}
+
+	/** Quyền gắn với cửa hàng (theo cửa hàng hoặc tại cửa hàng gốc). */
+	public boolean storeScoped() {
+		return scope != PermissionScope.CHAIN;
+	}
+}
