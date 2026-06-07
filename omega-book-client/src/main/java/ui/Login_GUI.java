@@ -6,18 +6,21 @@ package ui;
 
 import java.awt.Dimension;
 import java.awt.Toolkit;
-import java.net.MalformedURLException;
-import java.rmi.Naming;
-import java.rmi.NotBoundException;
-import java.rmi.RemoteException;
+
+import javax.swing.JOptionPane;
 
 import com.formdev.flatlaf.FlatClientProperties;
+import com.omegabook.client.api.ApiException;
+import com.omegabook.client.legacy.LegacyEmployees;
+import com.omegabook.client.session.ClientContext;
+import com.omegabook.client.swing.Background;
+import com.omegabook.client.swing.Toasts;
+import com.omegabook.common.dto.auth.LoginResponse;
+import com.omegabook.common.error.ApiErrorCode;
 
-import bus.Login_BUS;
 import entity.Employee;
 import main.Application;
 import raven.toast.Notifications;
-import utilities.RMIService;
 
 /**
  *
@@ -29,27 +32,62 @@ public class Login_GUI extends javax.swing.JPanel {
 	 * 
 	 */
 	private static final long serialVersionUID = -262088147392596571L;
-	private Login_BUS log_BUS;// = new Login_BUSImpl();
+
+	/** Kết quả đăng nhập kèm entity nhân viên cho các màn hình cũ. */
+	private record LoginResult(LoginResponse session, Employee legacyEmployee) {
+	}
 
 	/**
 	 * Creates new form Login
-	 * 
-	 * @throws RemoteException
 	 */
 	public Login_GUI() {
-		try {
-			try {
-				log_BUS = (Login_BUS) Naming.lookup(RMIService.loginBus);
-			} catch (MalformedURLException | NotBoundException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
 		initComponents();
 		pnl_changePasswordForm.setVisible(false);
+		// Nhấn Enter để đăng nhập / đổi mật khẩu
+		txt_account.addActionListener(e -> pwr_password.requestFocusInWindow());
+		pwr_password.addActionListener(e -> btn_login.doClick());
+		pwr_passwordSubmit.addActionListener(e -> btn_submitChange.doClick());
+	}
+
+	/** Đưa form về trạng thái ban đầu (sau khi đăng xuất). */
+	public void reset() {
+		pwr_password.setText("");
+		setLoginEnabled(true);
+		pnl_changePasswordForm.setVisible(false);
+		pnl_loginForm.setVisible(true);
+		txt_account.requestFocusInWindow();
+	}
+
+	private void setLoginEnabled(boolean enabled) {
+		btn_login.setEnabled(enabled);
+		txt_account.setEnabled(enabled);
+		pwr_password.setEnabled(enabled);
+		btn_login.setText(enabled ? "Đăng nhập" : "Đang đăng nhập...");
+	}
+
+	private void login(String id, String password, boolean force) {
+		setLoginEnabled(false);
+		Background.run(() -> {
+			LoginResponse session = ClientContext.api().login(id, password, force);
+			// Các màn hình chưa chuyển sang REST vẫn cần entity nhân viên của hệ thống cũ
+			return new LoginResult(session, LegacyEmployees.load(session.employee()));
+		}, result -> {
+			setLoginEnabled(true);
+			pwr_password.setText("");
+			Application.login(result.session(), result.legacyEmployee());
+		}, error -> {
+			setLoginEnabled(true);
+			if (error instanceof ApiException api && api.is(ApiErrorCode.ALREADY_LOGGED_IN) && !force) {
+				int answer = JOptionPane.showConfirmDialog(this,
+						"Tài khoản đang đăng nhập ở thiết bị khác.\nĐăng nhập tại đây sẽ đăng xuất thiết bị đó. Tiếp tục?",
+						"Tài khoản đang được sử dụng", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+				if (answer == JOptionPane.YES_OPTION) {
+					login(id, password, true);
+				}
+				return;
+			}
+			Toasts.error(null, error);
+		});
 	}
 
 	public Dimension getScreenSize() {
@@ -180,7 +218,6 @@ public class Login_GUI extends javax.swing.JPanel {
 
 		txt_account.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tài khoản");
 		txt_account.setHorizontalAlignment(javax.swing.JTextField.LEFT);
-		txt_account.setText("NV120032023002");
 		txt_account.setToolTipText("");
 		jPanel5.add(txt_account, java.awt.BorderLayout.CENTER);
 
@@ -202,7 +239,6 @@ public class Login_GUI extends javax.swing.JPanel {
 
 		pwr_password.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mật khẩu");
 		pwr_password.putClientProperty(FlatClientProperties.STYLE, "" + "showRevealButton:true;" + "showCapsLock:true");
-		pwr_password.setText("Khang2003");
 		jPanel7.add(pwr_password, java.awt.BorderLayout.CENTER);
 
 		pnl_loginForm.add(jPanel7);
@@ -407,44 +443,55 @@ public class Login_GUI extends javax.swing.JPanel {
 	}// </editor-fold>//GEN-END:initComponents
 
 	private void btn_loginActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_loginActionPerformed
-		// TODO add your handling code here:
-		String id = txt_account.getText();
+		String id = txt_account.getText().trim();
 		String password = String.copyValueOf(pwr_password.getPassword());
-
-		try {
-			Employee emp = log_BUS.login(id, password);
-			if (emp != null && emp.isStatus()) {
-				Application.login(emp);
-			}
-		} catch (Exception ex) {
-			Notifications.getInstance().show(Notifications.Type.ERROR, ex.getMessage());
+		if (id.isEmpty()) {
+			Notifications.getInstance().show(Notifications.Type.WARNING, "Vui lòng nhập mã nhân viên");
+			txt_account.requestFocusInWindow();
+			return;
 		}
+		if (password.isEmpty()) {
+			Notifications.getInstance().show(Notifications.Type.WARNING, "Vui lòng nhập mật khẩu");
+			pwr_password.requestFocusInWindow();
+			return;
+		}
+		login(id, password, false);
 	}// GEN-LAST:event_btn_loginActionPerformed
 
 	private void btn_submitChangeActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_submitChangeActionPerformed
-		// TODO add your handling code here:
-		String id = txt_account.getText();
+		// Sửa lỗi: bản cũ đọc mã nhân viên từ ô đăng nhập (txt_account) thay vì ô của form này
+		String id = txt_accountC.getText().trim();
 		String pass = String.valueOf(pwr_passwordC.getPassword());
 		String passNew = String.valueOf(pwr_passwordNew.getPassword());
 		String passConfirm = String.valueOf(pwr_passwordSubmit.getPassword());
 
 		try {
-			if (checkValueFormChangePassword(id, pass, passNew, passConfirm)) {
-
-//                Account acc = new Account(passNew, new Employee(id));
-				if (log_BUS.changePassword(id, pass, passNew)) {
-					Notifications.getInstance().show(Notifications.Type.SUCCESS, "Đổi mật khẩu thành công!");
-//                  Application.showForm(new Login_GUI());
-					txt_accountC.setText("");
-					pwr_passwordC.setText("");
-					pwr_passwordNew.setText("");
-					pwr_passwordSubmit.setText("");
-
-				}
-			}
+			checkValueFormChangePassword(id, pass, passNew, passConfirm);
 		} catch (Exception ex) {
-			Notifications.getInstance().show(Notifications.Type.ERROR, ex.getMessage());
+			Notifications.getInstance().show(Notifications.Type.WARNING, ex.getMessage());
+			return;
 		}
+
+		btn_submitChange.setEnabled(false);
+		Background.run(() -> {
+			ClientContext.api().changePassword(id, pass, passNew);
+			return null;
+		}, ignored -> {
+			btn_submitChange.setEnabled(true);
+			Notifications.getInstance().show(Notifications.Type.SUCCESS, "Đổi mật khẩu thành công!");
+			txt_accountC.setText("");
+			pwr_passwordC.setText("");
+			pwr_passwordNew.setText("");
+			pwr_passwordSubmit.setText("");
+			// Quay lại form đăng nhập, điền sẵn mã nhân viên vừa đổi
+			txt_account.setText(id);
+			pnl_changePasswordForm.setVisible(false);
+			pnl_loginForm.setVisible(true);
+			pwr_password.requestFocusInWindow();
+		}, error -> {
+			btn_submitChange.setEnabled(true);
+			Toasts.error("Không thể đổi mật khẩu: ", error);
+		});
 	}// GEN-LAST:event_btn_submitChangeActionPerformed
 
 	private void lbl_changeFormMouseClicked(java.awt.event.MouseEvent evt) {// GEN-FIRST:event_lbl_changeFormMouseClicked
