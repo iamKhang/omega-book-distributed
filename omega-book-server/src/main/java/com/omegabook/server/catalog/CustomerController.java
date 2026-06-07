@@ -1,5 +1,7 @@
 package com.omegabook.server.catalog;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +20,8 @@ import com.omegabook.common.enums.AgeGroup;
 import com.omegabook.common.enums.CustomerRank;
 import com.omegabook.common.enums.Gender;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.access.AnyEmployee;
+import com.omegabook.server.access.RequiresPermission;
 
 import jakarta.validation.Valid;
 
@@ -30,6 +34,7 @@ public class CustomerController {
 		this.customerService = customerService;
 	}
 
+	@AnyEmployee
 	@GetMapping(value = ApiPaths.CUSTOMERS, params = "!phone")
 	public PageResponse<CustomerDto> search(@RequestParam(required = false) String search,
 			@RequestParam(required = false) Gender gender, @RequestParam(required = false) CustomerRank rank,
@@ -39,27 +44,32 @@ public class CustomerController {
 	}
 
 	/** Tra cứu chính xác theo số điện thoại (màn hình bán hàng). */
+	@AnyEmployee
 	@GetMapping(value = ApiPaths.CUSTOMERS, params = "phone")
 	public CustomerDto customerByPhone(@RequestParam String phone) {
 		return customerService.findByPhone(phone);
 	}
 
+	@AnyEmployee
 	@GetMapping(ApiPaths.CUSTOMERS_DEFAULT)
 	public CustomerDto defaultCustomer() {
 		return customerService.defaultCustomer();
 	}
 
+	@AnyEmployee
 	@GetMapping(ApiPaths.CUSTOMERS + "/{customerId}")
 	public CustomerDto customer(@PathVariable String customerId) {
 		return customerService.get(customerId);
 	}
 
+	@RequiresPermission(CUSTOMER_EDIT)
 	@PostMapping(ApiPaths.CUSTOMERS)
 	@ResponseStatus(HttpStatus.CREATED)
 	public CustomerDto create(@Valid @RequestBody CustomerRequest request) {
 		return customerService.create(request);
 	}
 
+	@RequiresPermission(CUSTOMER_EDIT)
 	@PutMapping(ApiPaths.CUSTOMERS + "/{customerId}")
 	public CustomerDto update(@PathVariable String customerId, @Valid @RequestBody CustomerRequest request) {
 		return customerService.update(customerId, request);

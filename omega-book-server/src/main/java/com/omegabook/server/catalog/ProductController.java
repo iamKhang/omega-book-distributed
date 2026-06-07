@@ -1,5 +1,7 @@
 package com.omegabook.server.catalog;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import java.io.IOException;
 import java.util.List;
 
@@ -29,6 +31,8 @@ import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.access.AnyEmployee;
+import com.omegabook.server.access.RequiresPermission;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -42,6 +46,7 @@ public class ProductController {
 		this.productService = productService;
 	}
 
+	@AnyEmployee
 	@GetMapping(ApiPaths.PRODUCTS)
 	public PageResponse<ProductDto> search(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String id,
 			@RequestParam(required = false) String name, @RequestParam(required = false) ProductKind kind,
@@ -53,29 +58,34 @@ public class ProductController {
 				new ProductFilter(id, name, kind, bookCategory, stationeryType, outOfStock), page, size);
 	}
 
+	@AnyEmployee
 	@GetMapping(ApiPaths.PRODUCTS + "/{productId}")
 	public ProductDto product(@AuthenticationPrincipal Jwt jwt, @PathVariable String productId) {
 		return productService.get(CurrentEmployee.from(jwt), productId);
 	}
 
 	/** Tồn của sản phẩm ở từng cửa hàng. */
+	@AnyEmployee
 	@GetMapping(ApiPaths.PRODUCTS + "/{productId}" + ApiPaths.STOCK)
 	public List<ProductStockDto> stock(@PathVariable String productId) {
 		return productService.stock(productId);
 	}
 
+	@RequiresPermission(PRODUCT_EDIT)
 	@PostMapping(ApiPaths.PRODUCTS)
 	@ResponseStatus(HttpStatus.CREATED)
 	public ProductDto create(@Valid @RequestBody ProductRequest request) {
 		return productService.create(request);
 	}
 
+	@RequiresPermission(PRODUCT_EDIT)
 	@PutMapping(ApiPaths.PRODUCTS + "/{productId}")
 	public ProductDto update(@AuthenticationPrincipal Jwt jwt, @PathVariable String productId,
 			@Valid @RequestBody ProductRequest request) {
 		return productService.update(CurrentEmployee.from(jwt), productId, request);
 	}
 
+	@AnyEmployee
 	@GetMapping(ApiPaths.PRODUCTS + "/{productId}" + ApiPaths.IMAGE)
 	public ResponseEntity<byte[]> image(@PathVariable String productId) {
 		ProductService.ProductImage image = productService.image(productId);
@@ -87,6 +97,7 @@ public class ProductController {
 	 * Ghi ảnh sản phẩm. Thân request là nội dung file ảnh (JPEG/PNG/GIF, tối đa 2 MB); định dạng được nhận diện
 	 * theo nội dung, không theo Content-Type. Đọc giới hạn số byte để không giữ file quá lớn trong bộ nhớ.
 	 */
+	@RequiresPermission(PRODUCT_EDIT)
 	@PutMapping(ApiPaths.PRODUCTS + "/{productId}" + ApiPaths.IMAGE)
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void saveImage(@PathVariable String productId, HttpServletRequest request) throws IOException {

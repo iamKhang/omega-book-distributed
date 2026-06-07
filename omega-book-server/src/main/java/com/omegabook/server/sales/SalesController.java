@@ -24,10 +24,13 @@ import com.omegabook.common.dto.sales.DraftSummaryDto;
 import com.omegabook.common.dto.sales.QuoteRequest;
 import com.omegabook.common.dto.sales.QuoteResponse;
 import com.omegabook.server.auth.CurrentEmployee;
+import com.omegabook.common.enums.Permission;
+import com.omegabook.server.access.RequiresPermission;
 
 import jakarta.validation.Valid;
 
 @RestController
+@RequiresPermission(Permission.SALE_CREATE)
 public class SalesController {
 
 	private final SalesService salesService;

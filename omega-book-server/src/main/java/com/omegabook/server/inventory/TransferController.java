@@ -1,5 +1,7 @@
 package com.omegabook.server.inventory;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -26,6 +28,7 @@ import com.omegabook.common.dto.inventory.TransferDto;
 import com.omegabook.common.dto.inventory.TransferRequest;
 import com.omegabook.common.dto.purchasing.ReasonRequest;
 import com.omegabook.common.enums.TransferStatus;
+import com.omegabook.server.access.RequiresPermission;
 
 @RestController
 public class TransferController {
@@ -36,6 +39,7 @@ public class TransferController {
 		this.service = service;
 	}
 
+	@RequiresPermission(TRANSFER_VIEW)
 	@GetMapping(ApiPaths.TRANSFERS)
 	public PageResponse<TransferDto> search(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String q,
 			@RequestParam(required = false) TransferStatus status, @RequestParam(required = false) String storeId,
@@ -46,23 +50,27 @@ public class TransferController {
 		return service.search(CurrentEmployee.from(jwt), q, status, storeId, from, to, page, size);
 	}
 
+	@RequiresPermission(TRANSFER_VIEW)
 	@GetMapping(ApiPaths.TRANSFERS + "/{transferId}")
 	public TransferDto get(@AuthenticationPrincipal Jwt jwt, @PathVariable String transferId) {
 		return service.get(CurrentEmployee.from(jwt), transferId);
 	}
 
+	@RequiresPermission(TRANSFER_CREATE)
 	@PostMapping(ApiPaths.TRANSFERS)
 	@ResponseStatus(HttpStatus.CREATED)
 	public TransferDto create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TransferRequest request) {
 		return service.create(CurrentEmployee.from(jwt), request);
 	}
 
+	@RequiresPermission(TRANSFER_RECEIVE)
 	@PostMapping(ApiPaths.TRANSFERS + "/{transferId}" + ApiPaths.RECEIVE)
 	public TransferDto receive(@AuthenticationPrincipal Jwt jwt, @PathVariable String transferId,
 			@Valid @RequestBody ReceiveTransferRequest request) {
 		return service.receive(CurrentEmployee.from(jwt), transferId, request);
 	}
 
+	@RequiresPermission(TRANSFER_CANCEL)
 	@PostMapping(ApiPaths.TRANSFERS + "/{transferId}" + ApiPaths.CANCEL)
 	public TransferDto cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable String transferId,
 			@Valid @RequestBody ReasonRequest request) {

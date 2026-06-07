@@ -1,5 +1,7 @@
 package com.omegabook.server.inventory;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -26,6 +28,7 @@ import com.omegabook.common.dto.inventory.CountRequest;
 import com.omegabook.common.dto.inventory.StocktakeDto;
 import com.omegabook.common.dto.inventory.StocktakeRequest;
 import com.omegabook.common.enums.StocktakeStatus;
+import com.omegabook.server.access.RequiresPermission;
 
 @RestController
 public class StocktakeController {
@@ -36,6 +39,7 @@ public class StocktakeController {
 		this.service = service;
 	}
 
+	@RequiresPermission(STOCKTAKE_VIEW)
 	@GetMapping(ApiPaths.STOCKTAKES)
 	public PageResponse<StocktakeDto> search(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) String q, @RequestParam(required = false) StocktakeStatus status,
@@ -47,28 +51,33 @@ public class StocktakeController {
 		return service.search(CurrentEmployee.from(jwt), q, status, storeId, from, to, page, size);
 	}
 
+	@RequiresPermission(STOCKTAKE_VIEW)
 	@GetMapping(ApiPaths.STOCKTAKES + "/{stocktakeId}")
 	public StocktakeDto get(@AuthenticationPrincipal Jwt jwt, @PathVariable String stocktakeId) {
 		return service.get(CurrentEmployee.from(jwt), stocktakeId);
 	}
 
+	@RequiresPermission(STOCKTAKE_OPEN)
 	@PostMapping(ApiPaths.STOCKTAKES)
 	@ResponseStatus(HttpStatus.CREATED)
 	public StocktakeDto open(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody StocktakeRequest request) {
 		return service.open(CurrentEmployee.from(jwt), request);
 	}
 
+	@RequiresPermission(STOCKTAKE_COUNT)
 	@PutMapping(ApiPaths.STOCKTAKES + "/{stocktakeId}" + ApiPaths.COUNTS)
 	public StocktakeDto count(@AuthenticationPrincipal Jwt jwt, @PathVariable String stocktakeId,
 			@Valid @RequestBody CountRequest request) {
 		return service.count(CurrentEmployee.from(jwt), stocktakeId, request);
 	}
 
+	@RequiresPermission(STOCKTAKE_BALANCE)
 	@PostMapping(ApiPaths.STOCKTAKES + "/{stocktakeId}" + ApiPaths.BALANCE)
 	public StocktakeDto balance(@AuthenticationPrincipal Jwt jwt, @PathVariable String stocktakeId) {
 		return service.balance(CurrentEmployee.from(jwt), stocktakeId);
 	}
 
+	@RequiresPermission(STOCKTAKE_BALANCE)
 	@PostMapping(ApiPaths.STOCKTAKES + "/{stocktakeId}" + ApiPaths.CANCEL)
 	public StocktakeDto cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable String stocktakeId) {
 		return service.cancel(CurrentEmployee.from(jwt), stocktakeId);

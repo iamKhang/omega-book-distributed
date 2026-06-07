@@ -1,5 +1,7 @@
 package com.omegabook.server.returns;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +18,7 @@ import com.omegabook.common.dto.returns.RefundDto;
 import com.omegabook.common.enums.RefundStatus;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.access.RequiresPermission;
 
 import jakarta.validation.Valid;
 
@@ -29,6 +32,7 @@ public class RefundController {
 		this.refundService = refundService;
 	}
 
+	@RequiresPermission(REFUND_PROCESS)
 	@GetMapping(ApiPaths.REFUNDS)
 	public PageResponse<RefundDto> search(@RequestParam(required = false) RefundStatus status,
 			@RequestParam(defaultValue = "0") int page,
@@ -36,6 +40,7 @@ public class RefundController {
 		return refundService.search(status, page, size);
 	}
 
+	@RequiresPermission(REFUND_PROCESS)
 	@PostMapping(ApiPaths.REFUNDS + "/{returnOrderId}" + ApiPaths.COMPLETE)
 	public RefundDto complete(@AuthenticationPrincipal Jwt jwt, @PathVariable String returnOrderId,
 			@Valid @RequestBody CompleteRefundRequest request) {

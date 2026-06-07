@@ -1,5 +1,7 @@
 package com.omegabook.server.orders;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -13,6 +15,7 @@ import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.dto.sales.BillDto;
 import com.omegabook.common.dto.sales.BillSummaryDto;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.access.RequiresPermission;
 
 @RestController
 public class BillController {
@@ -23,6 +26,7 @@ public class BillController {
 		this.billService = billService;
 	}
 
+	@RequiresPermission(BILL_VIEW)
 	@GetMapping(ApiPaths.BILLS)
 	public PageResponse<BillSummaryDto> search(@RequestParam(required = false) String orderId,
 			@RequestParam(required = false) String customer, @RequestParam(required = false) String employeeId,
@@ -35,6 +39,7 @@ public class BillController {
 				size);
 	}
 
+	@RequiresPermission(BILL_VIEW)
 	@GetMapping(ApiPaths.BILLS + "/{orderId}")
 	public BillDto bill(@PathVariable String orderId) {
 		return billService.get(orderId);

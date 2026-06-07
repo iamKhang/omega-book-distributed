@@ -1,5 +1,7 @@
 package com.omegabook.server.purchasing;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -23,6 +25,7 @@ import jakarta.validation.Valid;
 
 import com.omegabook.common.dto.purchasing.GoodsReceiptDto;
 import com.omegabook.common.dto.purchasing.GoodsReceiptRequest;
+import com.omegabook.server.access.RequiresPermission;
 
 @RestController
 public class GoodsReceiptController {
@@ -33,6 +36,7 @@ public class GoodsReceiptController {
 		this.service = service;
 	}
 
+	@RequiresPermission(GOODS_RECEIPT_VIEW)
 	@GetMapping(ApiPaths.GOODS_RECEIPTS)
 	public PageResponse<GoodsReceiptDto> search(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) String q, @RequestParam(required = false) String supplierId,
@@ -44,11 +48,13 @@ public class GoodsReceiptController {
 		return service.search(CurrentEmployee.from(jwt), q, supplierId, storeId, from, to, page, size);
 	}
 
+	@RequiresPermission(GOODS_RECEIPT_VIEW)
 	@GetMapping(ApiPaths.GOODS_RECEIPTS + "/{receiptId}")
 	public GoodsReceiptDto get(@AuthenticationPrincipal Jwt jwt, @PathVariable String receiptId) {
 		return service.get(CurrentEmployee.from(jwt), receiptId);
 	}
 
+	@RequiresPermission(GOODS_RECEIPT_CREATE)
 	@PostMapping(ApiPaths.GOODS_RECEIPTS)
 	@ResponseStatus(HttpStatus.CREATED)
 	public GoodsReceiptDto receive(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody GoodsReceiptRequest request) {

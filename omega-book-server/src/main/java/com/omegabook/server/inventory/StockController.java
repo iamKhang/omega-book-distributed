@@ -1,5 +1,7 @@
 package com.omegabook.server.inventory;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import java.util.List;
 import java.time.LocalDate;
 
@@ -28,6 +30,8 @@ import com.omegabook.common.dto.inventory.StoreDto;
 import com.omegabook.common.enums.MovementType;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.StockBucket;
+import com.omegabook.server.access.AnyEmployee;
+import com.omegabook.server.access.RequiresPermission;
 
 @RestController
 public class StockController {
@@ -38,11 +42,13 @@ public class StockController {
 		this.service = service;
 	}
 
+	@AnyEmployee
 	@GetMapping(ApiPaths.STORES)
 	public List<StoreDto> stores() {
 		return service.stores();
 	}
 
+	@RequiresPermission(STOCK_VIEW)
 	@GetMapping(ApiPaths.STOCK_LEVELS)
 	public PageResponse<StockLevelDto> levels(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) String storeId, @RequestParam(required = false) String q,
@@ -52,12 +58,14 @@ public class StockController {
 		return service.levels(CurrentEmployee.from(jwt), storeId, q, kind, lowOnly, page, size);
 	}
 
+	@RequiresPermission(STOCK_LEVEL_EDIT)
 	@PutMapping(ApiPaths.STOCK_LEVELS + "/{productId}" + ApiPaths.MIN_QUANTITY)
 	public StockLevelDto setMinQuantity(@AuthenticationPrincipal Jwt jwt, @PathVariable String productId,
 			@Valid @RequestBody MinQuantityRequest request) {
 		return service.setMinQuantity(CurrentEmployee.from(jwt), productId, request.minQuantity());
 	}
 
+	@RequiresPermission(STOCK_VIEW)
 	@GetMapping(ApiPaths.STOCK_MOVEMENTS)
 	public PageResponse<StockMovementDto> movements(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) String storeId, @RequestParam(required = false) String productId,
@@ -71,6 +79,7 @@ public class StockController {
 				page, size);
 	}
 
+	@RequiresPermission(STOCK_VIEW)
 	@GetMapping(ApiPaths.STOCK_SUMMARY)
 	public List<StockSummaryDto> summary(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) String storeId, @RequestParam(required = false) StockBucket bucket,

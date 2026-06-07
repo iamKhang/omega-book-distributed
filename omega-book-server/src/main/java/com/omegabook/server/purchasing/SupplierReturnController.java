@@ -1,5 +1,7 @@
 package com.omegabook.server.purchasing;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -23,6 +25,7 @@ import jakarta.validation.Valid;
 
 import com.omegabook.common.dto.purchasing.SupplierReturnDto;
 import com.omegabook.common.dto.purchasing.SupplierReturnRequest;
+import com.omegabook.server.access.RequiresPermission;
 
 @RestController
 public class SupplierReturnController {
@@ -33,6 +36,7 @@ public class SupplierReturnController {
 		this.service = service;
 	}
 
+	@RequiresPermission(SUPPLIER_RETURN_VIEW)
 	@GetMapping(ApiPaths.SUPPLIER_RETURNS)
 	public PageResponse<SupplierReturnDto> search(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) String q, @RequestParam(required = false) String supplierId,
@@ -44,11 +48,13 @@ public class SupplierReturnController {
 		return service.search(CurrentEmployee.from(jwt), q, supplierId, storeId, from, to, page, size);
 	}
 
+	@RequiresPermission(SUPPLIER_RETURN_VIEW)
 	@GetMapping(ApiPaths.SUPPLIER_RETURNS + "/{supplierReturnId}")
 	public SupplierReturnDto get(@AuthenticationPrincipal Jwt jwt, @PathVariable String supplierReturnId) {
 		return service.get(CurrentEmployee.from(jwt), supplierReturnId);
 	}
 
+	@RequiresPermission(SUPPLIER_RETURN_CREATE)
 	@PostMapping(ApiPaths.SUPPLIER_RETURNS)
 	@ResponseStatus(HttpStatus.CREATED)
 	public SupplierReturnDto create(@AuthenticationPrincipal Jwt jwt,

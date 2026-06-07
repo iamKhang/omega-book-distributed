@@ -1,5 +1,7 @@
 package com.omegabook.server.catalog;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -15,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.omegabook.common.api.ApiPaths;
 import com.omegabook.common.dto.catalog.BrandDto;
 import com.omegabook.common.dto.catalog.BrandRequest;
+import com.omegabook.server.access.AnyEmployee;
+import com.omegabook.server.access.RequiresPermission;
 
 import jakarta.validation.Valid;
 
@@ -27,22 +31,26 @@ public class BrandController {
 		this.brandService = brandService;
 	}
 
+	@AnyEmployee
 	@GetMapping(ApiPaths.BRANDS)
 	public List<BrandDto> list(@RequestParam(required = false) String search) {
 		return brandService.list(search);
 	}
 
+	@AnyEmployee
 	@GetMapping(ApiPaths.BRANDS + "/{brandId}")
 	public BrandDto brand(@PathVariable String brandId) {
 		return brandService.get(brandId);
 	}
 
+	@RequiresPermission(BRAND_EDIT)
 	@PostMapping(ApiPaths.BRANDS)
 	@ResponseStatus(HttpStatus.CREATED)
 	public BrandDto create(@Valid @RequestBody BrandRequest request) {
 		return brandService.create(request);
 	}
 
+	@RequiresPermission(BRAND_EDIT)
 	@PutMapping(ApiPaths.BRANDS + "/{brandId}")
 	public BrandDto update(@PathVariable String brandId, @Valid @RequestBody BrandRequest request) {
 		return brandService.update(brandId, request);

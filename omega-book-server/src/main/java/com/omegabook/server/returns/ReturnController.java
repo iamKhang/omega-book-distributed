@@ -1,5 +1,7 @@
 package com.omegabook.server.returns;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -28,6 +30,7 @@ import com.omegabook.common.enums.ReturnStatus;
 import com.omegabook.common.enums.ReturnType;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.access.RequiresPermission;
 
 import jakarta.validation.Valid;
 
@@ -40,11 +43,13 @@ public class ReturnController {
 		this.returnService = returnService;
 	}
 
+	@RequiresPermission(RETURN_CREATE)
 	@GetMapping(ApiPaths.BILLS + "/{orderId}" + ApiPaths.RETURNABLE)
 	public ReturnableBillDto returnable(@PathVariable String orderId) {
 		return returnService.returnable(orderId);
 	}
 
+	@RequiresPermission(RETURN_VIEW)
 	@GetMapping(ApiPaths.RETURNS)
 	public PageResponse<ReturnOrderSummaryDto> search(@RequestParam(required = false) String q,
 			@RequestParam(required = false) ReturnType type, @RequestParam(required = false) ReturnStatus status,
@@ -56,28 +61,33 @@ public class ReturnController {
 		return returnService.search(new ReturnFilter(q, type, status, refundStatus, from, to), page, size);
 	}
 
+	@RequiresPermission(RETURN_VIEW)
 	@GetMapping(ApiPaths.RETURNS + "/{returnOrderId}")
 	public ReturnOrderDto get(@PathVariable String returnOrderId) {
 		return returnService.get(returnOrderId);
 	}
 
+	@RequiresPermission(RETURN_CREATE)
 	@PostMapping(ApiPaths.RETURNS_QUOTE)
 	public ReturnQuoteDto quote(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReturnQuoteRequest request) {
 		return returnService.quote(CurrentEmployee.from(jwt), request);
 	}
 
+	@RequiresPermission(RETURN_CREATE)
 	@PostMapping(ApiPaths.RETURNS)
 	@ResponseStatus(HttpStatus.CREATED)
 	public ReturnOrderDto create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReturnRequest request) {
 		return returnService.create(CurrentEmployee.from(jwt), request);
 	}
 
+	@RequiresPermission(RETURN_APPROVE)
 	@PostMapping(ApiPaths.RETURNS + "/{returnOrderId}" + ApiPaths.APPROVE)
 	public ReturnOrderDto approve(@AuthenticationPrincipal Jwt jwt, @PathVariable String returnOrderId,
 			@RequestBody(required = false) ApproveReturnRequest request) {
 		return returnService.approve(CurrentEmployee.from(jwt), returnOrderId, request);
 	}
 
+	@RequiresPermission(RETURN_APPROVE)
 	@PostMapping(ApiPaths.RETURNS + "/{returnOrderId}" + ApiPaths.REJECT)
 	public ReturnOrderDto reject(@AuthenticationPrincipal Jwt jwt, @PathVariable String returnOrderId) {
 		return returnService.reject(CurrentEmployee.from(jwt), returnOrderId);
