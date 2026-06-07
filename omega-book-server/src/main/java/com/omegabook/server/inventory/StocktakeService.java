@@ -42,6 +42,9 @@ import com.omegabook.server.domain.Store;
 import com.omegabook.server.repository.ProductRepository;
 import com.omegabook.server.repository.StockLevelRepository;
 import com.omegabook.server.repository.StocktakeRepository;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
+import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
@@ -65,11 +68,13 @@ public class StocktakeService {
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final Clock clock;
+	private final AccessService accessService;
 
-	StocktakeService(StocktakeRepository stocktakeRepository, ProductRepository productRepository,
+	public StocktakeService(StocktakeRepository stocktakeRepository, ProductRepository productRepository,
 			StockLevelRepository stockLevelRepository, StockService stockService, StoreContext storeContext,
 			DocumentIds documentIds, InventoryMapper mapper, TransactionRetry transactionRetry,
-			EntityManager entityManager, Clock clock) {
+			EntityManager entityManager, Clock clock, AccessService accessService) {
+		this.accessService = accessService;
 		this.stocktakeRepository = stocktakeRepository;
 		this.productRepository = productRepository;
 		this.stockLevelRepository = stockLevelRepository;
@@ -129,7 +134,7 @@ public class StocktakeService {
 		return transactionRetry.execute(() -> {
 			Employee employee = storeContext.employee(current);
 			Stocktake stocktake = lockOpen(stocktakeId);
-			storeContext.requireSameStore(employee, stocktake.getStore());
+			accessService.requireHome(current, Permission.STOCKTAKE_COUNT, stocktake.getStore());
 			List<CountLine> lines = request.lines();
 			DocumentAccess.requireDistinct(lines, line -> line.productId().trim(), "lines");
 			Map<String, StocktakeLine> byProduct = stocktake.getLines().stream()
@@ -161,7 +166,7 @@ public class StocktakeService {
 		return transactionRetry.execute(() -> {
 			Employee employee = storeContext.employee(current);
 			Stocktake stocktake = lockOpen(stocktakeId);
-			storeContext.requireSameStore(employee, stocktake.getStore());
+			accessService.requireAt(current, Permission.STOCKTAKE_BALANCE, stocktake.getStore().getStoreId());
 			List<StocktakeLine> counted = stocktake.getLines().stream().filter(StocktakeLine::isCounted).toList();
 			if (counted.isEmpty()) {
 				throw FieldErrors.invalid("lines", "Chưa nhập số đếm cho sản phẩm nào");
@@ -194,7 +199,7 @@ public class StocktakeService {
 		return transactionRetry.execute(() -> {
 			Employee employee = storeContext.employee(current);
 			Stocktake stocktake = lockOpen(stocktakeId);
-			storeContext.requireSameStore(employee, stocktake.getStore());
+			accessService.requireAt(current, Permission.STOCKTAKE_BALANCE, stocktake.getStore().getStoreId());
 			stocktake.cancel(employee, LocalDateTime.now(clock));
 			entityManager.flush();
 			return mapper.toDto(stocktake, true);
@@ -204,7 +209,7 @@ public class StocktakeService {
 	@Transactional(readOnly = true)
 	public PageResponse<StocktakeDto> search(CurrentEmployee current, String query, StocktakeStatus status,
 			String storeId, LocalDate from, LocalDate to, int page, int size) {
-		String store = DocumentAccess.listStore(storeContext, current, storeId);
+		StoreScope scope = accessService.listScope(current, Permission.STOCKTAKE_VIEW, storeId);
 		var pageable = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 		Specification<Stocktake> spec = (root, q, cb) -> {
 			if (Long.class != q.getResultType()) {
@@ -212,9 +217,7 @@ public class StocktakeService {
 				root.fetch("createdBy", JoinType.LEFT);
 			}
 			List<Predicate> predicates = new ArrayList<>();
-			if (store != null) {
-				predicates.add(cb.equal(root.get("store").get("storeId"), store));
-			}
+			scope.restrict(predicates, cb, root.get("store").get("storeId"));
 			if (status != null) {
 				predicates.add(cb.equal(root.get("status"), status));
 			}
@@ -233,7 +236,7 @@ public class StocktakeService {
 	public StocktakeDto get(CurrentEmployee current, String stocktakeId) {
 		Stocktake stocktake = stocktakeRepository.findById(normalize(stocktakeId))
 				.orElseThrow(() -> notFound(stocktakeId));
-		storeContext.requireViewable(current, stocktake.getStore());
+		accessService.requireAt(current, Permission.STOCKTAKE_VIEW, stocktake.getStore().getStoreId());
 		return mapper.toDto(stocktake, true);
 	}
 

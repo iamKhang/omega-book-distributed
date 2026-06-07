@@ -38,6 +38,7 @@ import com.omegabook.common.enums.ReturnStatus;
 import com.omegabook.common.enums.ReturnType;
 import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.catalog.CatalogMapper;
 import com.omegabook.server.common.ApiException;
@@ -62,6 +63,7 @@ import com.omegabook.server.repository.EmployeeRepository;
 import com.omegabook.server.repository.ReturnOrderRepository;
 import com.omegabook.server.sales.PricedProduct;
 import com.omegabook.server.sales.PricingService;
+import com.omegabook.server.access.AccessService;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Join;
@@ -103,12 +105,14 @@ public class ReturnService {
 	private final EntityManager entityManager;
 	private final OmegaProperties.Returns settings;
 	private final Clock clock;
+	private final AccessService accessService;
 
-	ReturnService(BillRepository billRepository, ReturnOrderRepository returnOrderRepository,
+	public ReturnService(BillRepository billRepository, ReturnOrderRepository returnOrderRepository,
 			StockService stockService, StoreContext storeContext, CustomerRepository customerRepository,
 			EmployeeRepository employeeRepository, PricingService pricingService, CatalogMapper catalogMapper,
 			ReturnMapper mapper, ReturnOrderIds returnOrderIds, TransactionRetry transactionRetry,
-			EntityManager entityManager, OmegaProperties properties, Clock clock) {
+			EntityManager entityManager, OmegaProperties properties, Clock clock, AccessService accessService) {
+		this.accessService = accessService;
 		this.billRepository = billRepository;
 		this.returnOrderRepository = returnOrderRepository;
 		this.stockService = stockService;
@@ -212,6 +216,7 @@ public class ReturnService {
 	private ReturnOrderDto doApprove(CurrentEmployee current, String returnOrderId, ApproveReturnRequest request) {
 		Employee employee = employee(current);
 		ReturnOrder order = lockPending(returnOrderId);
+		requireApprover(current, order, employee);
 		if (order.isLegacy()) {
 			throw new ApiException(ApiErrorCode.LEGACY_RETURN_ORDER,
 					"Đơn " + order.getReturnOrderId() + " lập từ hệ thống cũ, không đủ thông tin để xác nhận; "
@@ -240,6 +245,7 @@ public class ReturnService {
 		return transactionRetry.execute(() -> {
 			Employee employee = employee(current);
 			ReturnOrder order = lockPending(returnOrderId);
+			requireApprover(current, order, employee);
 			order.reject(employee, LocalDateTime.now(clock));
 			returnOrderRepository.flush();
 			return mapper.toDto(order);
@@ -329,14 +335,24 @@ public class ReturnService {
 				Math.max(0, exchangeValue - returnValue));
 	}
 
+	/** Cửa hàng của đơn đổi trả: cửa hàng của người lập (đơn cũ thiếu thông tin thì là cửa hàng người duyệt). */
+	private String returnStore(ReturnOrder order, Employee approver) {
+		Employee creator = order.getEmployee();
+		return (creator != null && creator.getStore() != null ? creator.getStore() : storeContext.storeOf(approver))
+				.getStoreId();
+	}
+
+	/** Xác nhận, từ chối đơn cần quyền tại cửa hàng lập đơn. */
+	private void requireApprover(CurrentEmployee current, ReturnOrder order, Employee approver) {
+		accessService.requireAt(current, Permission.RETURN_APPROVE, returnStore(order, approver));
+	}
+
 	/**
 	 * Hàng khách trả vào kho của cửa hàng lập đơn: phần nguyên vẹn vào hàng bán được, phần còn lại vào hàng lỗi
 	 * (chờ trả nhà cung cấp hoặc xuất huỷ). Hàng đổi xuất từ hàng bán được; thiếu hàng thì rollback cả đơn.
 	 */
 	private void updateInventory(ReturnOrder order, Employee approver, LocalDateTime now) {
-		Employee creator = order.getEmployee();
-		String storeId = (creator != null && creator.getStore() != null ? creator.getStore()
-				: storeContext.storeOf(approver)).getStoreId();
+		String storeId = returnStore(order, approver);
 		List<StockService.Change> changes = new ArrayList<>();
 		for (ReturnOrderDetail detail : order.getDetails()) {
 			int damaged = detail.getQuantity() - detail.getRestockQuantity();

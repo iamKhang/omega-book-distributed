@@ -22,7 +22,6 @@ import com.omegabook.common.dto.inventory.ReceiveTransferRequest;
 import com.omegabook.common.dto.inventory.StockLineRequest;
 import com.omegabook.common.dto.inventory.TransferDto;
 import com.omegabook.common.dto.inventory.TransferRequest;
-import com.omegabook.common.enums.EmployeeRole;
 import com.omegabook.common.enums.MovementType;
 import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.enums.TransferStatus;
@@ -40,6 +39,9 @@ import com.omegabook.server.domain.StockTransfer;
 import com.omegabook.server.domain.StockTransferDetail;
 import com.omegabook.server.domain.Store;
 import com.omegabook.server.repository.StockTransferRepository;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
+import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
@@ -60,10 +62,12 @@ public class TransferService {
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final Clock clock;
+	private final AccessService accessService;
 
-	TransferService(StockTransferRepository transferRepository, StockService stockService, StoreContext storeContext,
+	public TransferService(StockTransferRepository transferRepository, StockService stockService, StoreContext storeContext,
 			DocumentIds documentIds, InventoryMapper mapper, TransactionRetry transactionRetry,
-			EntityManager entityManager, Clock clock) {
+			EntityManager entityManager, Clock clock, AccessService accessService) {
+		this.accessService = accessService;
 		this.transferRepository = transferRepository;
 		this.stockService = stockService;
 		this.storeContext = storeContext;
@@ -113,7 +117,7 @@ public class TransferService {
 		return transactionRetry.execute(() -> {
 			Employee employee = storeContext.employee(current);
 			StockTransfer transfer = lockInTransit(transferId);
-			storeContext.requireSameStore(employee, transfer.getToStore());
+			accessService.requireHome(current, Permission.TRANSFER_RECEIVE, transfer.getToStore());
 			Map<String, StockTransferDetail> details = new HashMap<>();
 			transfer.getDetails().forEach(detail -> details.put(detail.getProductId(), detail));
 			List<ReceiveLineRequest> lines = request.lines();
@@ -159,7 +163,7 @@ public class TransferService {
 		return transactionRetry.execute(() -> {
 			Employee employee = storeContext.employee(current);
 			StockTransfer transfer = lockInTransit(transferId);
-			storeContext.requireSameStore(employee, transfer.getFromStore());
+			accessService.requireAt(current, Permission.TRANSFER_CANCEL, transfer.getFromStore().getStoreId());
 			LocalDateTime now = LocalDateTime.now(clock);
 			List<StockService.Change> changes = transfer.getDetails().stream()
 					.map(detail -> StockService.Change.sellable(transfer.getFromStore().getStoreId(),
@@ -174,7 +178,7 @@ public class TransferService {
 	@Transactional(readOnly = true)
 	public PageResponse<TransferDto> search(CurrentEmployee current, String query, TransferStatus status,
 			String storeId, LocalDate from, LocalDate to, int page, int size) {
-		String store = DocumentAccess.listStore(storeContext, current, storeId);
+		StoreScope scope = accessService.listScope(current, Permission.TRANSFER_VIEW, storeId);
 		var pageable = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 		Specification<StockTransfer> spec = (root, q, cb) -> {
 			if (Long.class != q.getResultType()) {
@@ -183,10 +187,7 @@ public class TransferService {
 				root.fetch("createdBy", JoinType.LEFT);
 			}
 			List<Predicate> predicates = new ArrayList<>();
-			if (store != null) {
-				predicates.add(cb.or(cb.equal(root.get("fromStore").get("storeId"), store),
-						cb.equal(root.get("toStore").get("storeId"), store)));
-			}
+			scope.restrictEither(predicates, cb, root.get("fromStore").get("storeId"), root.get("toStore").get("storeId"));
 			if (status != null) {
 				predicates.add(cb.equal(root.get("status"), status));
 			}
@@ -205,10 +206,9 @@ public class TransferService {
 	public TransferDto get(CurrentEmployee current, String transferId) {
 		StockTransfer transfer = transferRepository.findById(normalize(transferId))
 				.orElseThrow(() -> notFound(transferId));
-		// Nhân viên bán hàng xem được phiếu gửi đi hoặc gửi tới cửa hàng mình.
-		if (current.role() == EmployeeRole.SALES_STAFF
-				&& !storeContext.storeId(current).equals(transfer.getFromStore().getStoreId())) {
-			storeContext.requireViewable(current, transfer.getToStore());
+		// Xem được nếu có quyền ở cửa hàng gửi hoặc cửa hàng nhận.
+		if (!accessService.canAt(current, Permission.TRANSFER_VIEW, transfer.getFromStore().getStoreId())) {
+			accessService.requireAt(current, Permission.TRANSFER_VIEW, transfer.getToStore().getStoreId());
 		}
 		return mapper.toDto(transfer, true);
 	}

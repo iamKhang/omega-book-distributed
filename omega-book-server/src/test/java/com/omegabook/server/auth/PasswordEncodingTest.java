@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.omegabook.common.enums.CustomerRank;
-import com.omegabook.common.enums.EmployeeRole;
 
 class PasswordEncodingTest {
 
@@ -28,16 +27,6 @@ class PasswordEncodingTest {
 		assertThat(encoded).startsWith("{bcrypt}");
 		assertThat(encoder.matches("MatKhauMoi1", encoded)).isTrue();
 		assertThat(encoder.upgradeEncoding(encoded)).isFalse();
-	}
-
-	@Test
-	void legacyRoleStringsAreNormalised() {
-		assertThat(EmployeeRole.fromLegacy("Cửa Hàng Trưởng")).isEqualTo(EmployeeRole.STORE_MANAGER);
-		assertThat(EmployeeRole.fromLegacy("  cửa hàng trưởng ")).isEqualTo(EmployeeRole.STORE_MANAGER);
-		assertThat(EmployeeRole.fromLegacy("Cua Hang Truong")).isEqualTo(EmployeeRole.STORE_MANAGER);
-		assertThat(EmployeeRole.fromLegacy("Nhân Viên Bán Hàng")).isEqualTo(EmployeeRole.SALES_STAFF);
-		assertThat(EmployeeRole.fromLegacy("Bảo vệ")).isEqualTo(EmployeeRole.SALES_STAFF);
-		assertThat(EmployeeRole.fromLegacy(null)).isEqualTo(EmployeeRole.SALES_STAFF);
 	}
 
 	@Test

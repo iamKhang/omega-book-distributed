@@ -39,6 +39,9 @@ import com.omegabook.server.repository.PurchaseOrderRepository;
 import com.omegabook.server.repository.StockLevelRepository;
 import com.omegabook.server.repository.StockMovementRepository;
 import com.omegabook.server.repository.StoreRepository;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
+import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Join;
@@ -62,11 +65,13 @@ public class StockQueryService {
 	private final InventoryMapper mapper;
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
+	private final AccessService accessService;
 
-	StockQueryService(StockLevelRepository stockLevelRepository, StockMovementRepository movementRepository,
+	public StockQueryService(StockLevelRepository stockLevelRepository, StockMovementRepository movementRepository,
 			ProductRepository productRepository, PurchaseOrderRepository orderRepository,
 			StoreRepository storeRepository, StoreContext storeContext, StockService stockService, InventoryMapper mapper,
-			TransactionRetry transactionRetry, EntityManager entityManager) {
+			TransactionRetry transactionRetry, EntityManager entityManager, AccessService accessService) {
+		this.accessService = accessService;
 		this.stockLevelRepository = stockLevelRepository;
 		this.movementRepository = movementRepository;
 		this.productRepository = productRepository;
@@ -88,7 +93,7 @@ public class StockQueryService {
 	@Transactional(readOnly = true)
 	public PageResponse<StockLevelDto> levels(CurrentEmployee current, String storeId, String query,
 			ProductKind kind, boolean lowOnly, int page, int size) {
-		String store = storeContext.viewableStore(current, storeId);
+		String store = accessService.viewStore(current, Permission.STOCK_VIEW, storeId);
 		var pageable = Paging.of(page, size, Sort.by("key.productId"));
 		Specification<StockLevel> spec = (root, q, cb) -> {
 			Join<StockLevel, Product> productPath = Long.class != q.getResultType()
@@ -121,7 +126,7 @@ public class StockQueryService {
 	/** Đặt tồn tối thiểu của một sản phẩm tại cửa hàng của người gọi. */
 	public StockLevelDto setMinQuantity(CurrentEmployee current, String productId, int minQuantity) {
 		return transactionRetry.execute(() -> {
-			String store = storeContext.storeId(current);
+			String store = accessService.requireHome(current, Permission.STOCK_LEVEL_EDIT);
 			String id = productId.trim();
 			productRepository.findById(id).orElseThrow(() -> new ApiException(ApiErrorCode.PRODUCT_NOT_FOUND, "Không tìm thấy sản phẩm có mã " + id,
 					Map.of("productId", id)));
@@ -138,7 +143,7 @@ public class StockQueryService {
 	public PageResponse<StockMovementDto> movements(CurrentEmployee current, String storeId, String productId,
 			MovementType type, StockBucket bucket, String referenceId, LocalDate from, LocalDate to, int page,
 			int size) {
-		String store = DocumentAccess.listStore(storeContext, current, storeId);
+		StoreScope scope = accessService.listScope(current, Permission.STOCK_VIEW, storeId);
 		var pageable = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
 		Specification<StockMovement> spec = (root, q, cb) -> {
 			if (Long.class != q.getResultType()) {
@@ -146,9 +151,7 @@ public class StockQueryService {
 				root.fetch("employee", JoinType.LEFT);
 			}
 			List<Predicate> predicates = new ArrayList<>();
-			if (store != null) {
-				predicates.add(cb.equal(root.get("storeId"), store));
-			}
+			scope.restrict(predicates, cb, root.get("storeId"));
 			if (productId != null && !productId.isBlank()) {
 				predicates.add(cb.equal(root.get("product").get("productId"), productId.trim()));
 			}
@@ -178,7 +181,7 @@ public class StockQueryService {
 		if (from.isAfter(to)) {
 			throw FieldErrors.invalid("from", "Ngày bắt đầu phải trước ngày kết thúc");
 		}
-		String store = storeContext.viewableStore(current, storeId);
+		String store = accessService.viewStore(current, Permission.STOCK_VIEW, storeId);
 		List<Object[]> rows = movementRepository.summarize(store, bucket == null ? StockBucket.SELLABLE : bucket,
 				from.atStartOfDay(), to.plusDays(1).atStartOfDay());
 		Map<String, Product> products = productRepository

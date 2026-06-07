@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import com.omegabook.common.dto.auth.ChangePasswordRequest;
 import com.omegabook.common.dto.auth.LoginRequest;
 import com.omegabook.common.dto.auth.LoginResponse;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.server.support.IntegrationTest;
 
 class AuthIntegrationTest extends IntegrationTest {
@@ -28,7 +29,12 @@ class AuthIntegrationTest extends IntegrationTest {
 		LoginResponse response = loginRaw(MANAGER, PASSWORD, false, 200);
 
 		assertThat(response.accessToken()).isNotBlank();
-		assertThat(response.employee().role().name()).isEqualTo("STORE_MANAGER");
+		assertThat(response.employee().title()).isEqualTo("Cửa Hàng Trưởng");
+		// Quyền đi kèm khi đăng nhập: cửa hàng trưởng bán hàng ở cửa hàng gốc, xem kho mọi cửa hàng.
+		assertThat(response.access().can(Permission.SALE_CREATE)).isTrue();
+		assertThat(response.access().canAt(Permission.STOCK_VIEW, OTHER_STORE)).isTrue();
+		assertThat(response.access().canAt(Permission.STOCKTAKE_BALANCE, OTHER_STORE)).isFalse();
+		assertThat(response.access().can(Permission.REFUND_PROCESS)).isFalse();
 		assertThat(response.employee().storeId()).isEqualTo("ST001");
 		assertThat(response.shiftId()).matches("PH0[12]\\d{8}\\d{4}");
 		assertThat(row("select endedAt, accountID from Shift where shiftID = ?", response.shiftId()))

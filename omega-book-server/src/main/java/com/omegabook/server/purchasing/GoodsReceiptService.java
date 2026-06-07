@@ -43,6 +43,9 @@ import com.omegabook.server.inventory.StockService;
 import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.GoodsReceiptRepository;
 import com.omegabook.server.repository.PurchaseOrderRepository;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
+import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
@@ -64,11 +67,13 @@ public class GoodsReceiptService {
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final Clock clock;
+	private final AccessService accessService;
 
-	GoodsReceiptService(GoodsReceiptRepository receiptRepository, PurchaseOrderRepository orderRepository,
+	public GoodsReceiptService(GoodsReceiptRepository receiptRepository, PurchaseOrderRepository orderRepository,
 			StockService stockService, StoreContext storeContext,
 			DocumentIds documentIds, PurchasingMapper mapper, TransactionRetry transactionRetry,
-			EntityManager entityManager, Clock clock) {
+			EntityManager entityManager, Clock clock, AccessService accessService) {
+		this.accessService = accessService;
 		this.receiptRepository = receiptRepository;
 		this.orderRepository = orderRepository;
 		this.stockService = stockService;
@@ -85,7 +90,7 @@ public class GoodsReceiptService {
 			Employee employee = storeContext.employee(current);
 			PurchaseOrder order = orderRepository.findForUpdate(PurchaseOrderService.normalize(request.purchaseOrderId()))
 					.orElseThrow(() -> PurchaseOrderService.notFound(request.purchaseOrderId()));
-			storeContext.requireSameStore(employee, order.getStore());
+			accessService.requireHome(current, Permission.GOODS_RECEIPT_CREATE, order.getStore());
 			if (!order.getStatus().awaitingDelivery()) {
 				throw PurchaseOrderService.statusError(order, "Đơn " + order.getPurchaseOrderId()
 						+ " đang ở trạng thái \"" + order.getStatus().displayName() + "\", không nhận hàng được");
@@ -156,7 +161,7 @@ public class GoodsReceiptService {
 	@Transactional(readOnly = true)
 	public PageResponse<GoodsReceiptDto> search(CurrentEmployee current, String query, String supplierId,
 			String storeId, LocalDate from, LocalDate to, int page, int size) {
-		String store = DocumentAccess.listStore(storeContext, current, storeId);
+		StoreScope scope = accessService.listScope(current, Permission.GOODS_RECEIPT_VIEW, storeId);
 		var pageable = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "receivedAt"));
 		Specification<GoodsReceipt> spec = (root, q, cb) -> {
 			if (Long.class != q.getResultType()) {
@@ -166,9 +171,7 @@ public class GoodsReceiptService {
 				root.fetch("purchaseOrder", JoinType.LEFT);
 			}
 			List<Predicate> predicates = new ArrayList<>();
-			if (store != null) {
-				predicates.add(cb.equal(root.get("store").get("storeId"), store));
-			}
+			scope.restrict(predicates, cb, root.get("store").get("storeId"));
 			if (supplierId != null && !supplierId.isBlank()) {
 				predicates.add(cb.equal(root.get("supplier").get("supplierId"), supplierId.trim()));
 			}
@@ -192,7 +195,7 @@ public class GoodsReceiptService {
 		GoodsReceipt receipt = receiptRepository.findById(id)
 				.orElseThrow(() -> new ApiException(ApiErrorCode.GOODS_RECEIPT_NOT_FOUND,
 						"Không tìm thấy phiếu nhập " + id, Map.of("receiptId", id)));
-		storeContext.requireViewable(current, receipt.getStore());
+		accessService.requireAt(current, Permission.GOODS_RECEIPT_VIEW, receipt.getStore().getStoreId());
 		return mapper.toDto(receipt, true);
 	}
 }

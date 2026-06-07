@@ -11,7 +11,11 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone, @DefaultValue Security security,
 		@DefaultValue Sales sales, @DefaultValue Returns returns) {
 
-	public record Security(@DefaultValue Jwt jwt) {
+	/**
+	 * @param bootstrapAdmin mã nhân viên được gán Quản trị hệ thống khi chưa có ai giữ vai trò này (lần đầu chạy
+	 *                       sau V5). Có Quản trị rồi thì không còn tác dụng.
+	 */
+	public record Security(@DefaultValue Jwt jwt, String bootstrapAdmin) {
 	}
 
 	/**

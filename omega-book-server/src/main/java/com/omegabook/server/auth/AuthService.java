@@ -16,6 +16,7 @@ import com.omegabook.common.dto.auth.LoginRequest;
 import com.omegabook.common.dto.auth.LoginResponse;
 import com.omegabook.common.dto.auth.SessionDto;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.server.access.AccessService;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.SequentialIds;
 import com.omegabook.server.common.TransactionRetry;
@@ -47,10 +48,11 @@ public class AuthService {
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final Clock clock;
+	private final AccessService accessService;
 
 	public AuthService(AccountRepository accountRepository, EmployeeRepository employeeRepository,
 			ShiftRepository shiftRepository, PasswordEncoder passwordEncoder, JwtTokenService tokenService,
-			TransactionRetry transactionRetry, EntityManager entityManager, Clock clock) {
+			TransactionRetry transactionRetry, EntityManager entityManager, Clock clock, AccessService accessService) {
 		this.accountRepository = accountRepository;
 		this.employeeRepository = employeeRepository;
 		this.shiftRepository = shiftRepository;
@@ -59,6 +61,7 @@ public class AuthService {
 		this.transactionRetry = transactionRetry;
 		this.entityManager = entityManager;
 		this.clock = clock;
+		this.accessService = accessService;
 	}
 
 	public LoginResponse login(LoginRequest request) {
@@ -94,7 +97,8 @@ public class AuthService {
 		entityManager.flush();
 
 		JwtTokenService.IssuedToken token = tokenService.issue(employee, shift.getShiftId());
-		return new LoginResponse(token.value(), token.expiresAt(), shift.getShiftId(), EmployeeMapper.toDto(employee));
+		return new LoginResponse(token.value(), token.expiresAt(), shift.getShiftId(), EmployeeMapper.toDto(employee),
+				accessService.compute(employee));
 	}
 
 	@Transactional
@@ -106,7 +110,7 @@ public class AuthService {
 	public SessionDto session(CurrentEmployee current) {
 		Employee employee = employeeRepository.findWithStore(current.employeeId())
 				.orElseThrow(() -> new ApiException(ApiErrorCode.UNAUTHENTICATED));
-		return new SessionDto(current.shiftId(), EmployeeMapper.toDto(employee));
+		return new SessionDto(current.shiftId(), EmployeeMapper.toDto(employee), accessService.of(current));
 	}
 
 	@Transactional

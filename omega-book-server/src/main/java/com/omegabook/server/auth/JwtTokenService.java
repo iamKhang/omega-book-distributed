@@ -34,7 +34,6 @@ public class JwtTokenService {
 				.subject(employee.getEmployeeId())
 				.issuedAt(now)
 				.expiresAt(expiresAt)
-				.claim(CurrentEmployee.CLAIM_ROLE, employee.getRole().name())
 				.claim(CurrentEmployee.CLAIM_SHIFT, shiftId)
 				.claim(CurrentEmployee.CLAIM_NAME, employee.getName() == null ? "" : employee.getName())
 				.build();

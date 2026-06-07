@@ -30,6 +30,9 @@ import com.omegabook.server.domain.Product;
 import com.omegabook.server.domain.StockWriteOff;
 import com.omegabook.server.domain.Store;
 import com.omegabook.server.repository.StockWriteOffRepository;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
+import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
@@ -47,10 +50,12 @@ public class WriteOffService {
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final Clock clock;
+	private final AccessService accessService;
 
-	WriteOffService(StockWriteOffRepository writeOffRepository, StockService stockService, StoreContext storeContext,
+	public WriteOffService(StockWriteOffRepository writeOffRepository, StockService stockService, StoreContext storeContext,
 			DocumentIds documentIds, InventoryMapper mapper, TransactionRetry transactionRetry,
-			EntityManager entityManager, Clock clock) {
+			EntityManager entityManager, Clock clock, AccessService accessService) {
+		this.accessService = accessService;
 		this.writeOffRepository = writeOffRepository;
 		this.stockService = stockService;
 		this.storeContext = storeContext;
@@ -89,7 +94,7 @@ public class WriteOffService {
 	@Transactional(readOnly = true)
 	public PageResponse<WriteOffDto> search(CurrentEmployee current, String query, String storeId, LocalDate from,
 			LocalDate to, int page, int size) {
-		String store = DocumentAccess.listStore(storeContext, current, storeId);
+		StoreScope scope = accessService.listScope(current, Permission.WRITE_OFF_VIEW, storeId);
 		var pageable = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 		Specification<StockWriteOff> spec = (root, q, cb) -> {
 			if (Long.class != q.getResultType()) {
@@ -97,9 +102,7 @@ public class WriteOffService {
 				root.fetch("employee", JoinType.LEFT);
 			}
 			List<Predicate> predicates = new ArrayList<>();
-			if (store != null) {
-				predicates.add(cb.equal(root.get("store").get("storeId"), store));
-			}
+			scope.restrict(predicates, cb, root.get("store").get("storeId"));
 			if (query != null && !query.isBlank()) {
 				predicates.add(cb.like(cb.upper(root.get("writeOffId")),
 						Likes.prefix(query.trim().toUpperCase(Locale.ROOT)), Likes.ESCAPE));
@@ -117,7 +120,7 @@ public class WriteOffService {
 		StockWriteOff writeOff = writeOffRepository.findById(id)
 				.orElseThrow(() -> new ApiException(ApiErrorCode.WRITE_OFF_NOT_FOUND,
 						"Không tìm thấy phiếu xuất huỷ " + id, Map.of("writeOffId", id)));
-		storeContext.requireViewable(current, writeOff.getStore());
+		accessService.requireAt(current, Permission.WRITE_OFF_VIEW, writeOff.getStore().getStoreId());
 		return mapper.toDto(writeOff, true);
 	}
 }

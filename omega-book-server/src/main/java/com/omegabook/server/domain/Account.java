@@ -31,6 +31,13 @@ public class Account {
 	protected Account() {
 	}
 
+	public static Account create(String employeeId, String passwordHash) {
+		Account account = new Account();
+		account.employeeId = employeeId;
+		account.passwordHash = passwordHash;
+		return account;
+	}
+
 	public String getEmployeeId() {
 		return employeeId;
 	}

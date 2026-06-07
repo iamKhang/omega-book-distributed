@@ -39,6 +39,9 @@ import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.GoodsReceiptRepository;
 import com.omegabook.server.repository.SupplierRepository;
 import com.omegabook.server.repository.SupplierReturnRepository;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
+import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
@@ -61,11 +64,13 @@ public class SupplierReturnService {
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final Clock clock;
+	private final AccessService accessService;
 
-	SupplierReturnService(SupplierReturnRepository returnRepository, SupplierRepository supplierRepository,
+	public SupplierReturnService(SupplierReturnRepository returnRepository, SupplierRepository supplierRepository,
 			GoodsReceiptRepository receiptRepository, StockService stockService, StoreContext storeContext,
 			DocumentIds documentIds, PurchasingMapper mapper, TransactionRetry transactionRetry,
-			EntityManager entityManager, Clock clock) {
+			EntityManager entityManager, Clock clock, AccessService accessService) {
+		this.accessService = accessService;
 		this.returnRepository = returnRepository;
 		this.supplierRepository = supplierRepository;
 		this.receiptRepository = receiptRepository;
@@ -117,7 +122,7 @@ public class SupplierReturnService {
 	@Transactional(readOnly = true)
 	public PageResponse<SupplierReturnDto> search(CurrentEmployee current, String query, String supplierId,
 			String storeId, LocalDate from, LocalDate to, int page, int size) {
-		String store = DocumentAccess.listStore(storeContext, current, storeId);
+		StoreScope scope = accessService.listScope(current, Permission.SUPPLIER_RETURN_VIEW, storeId);
 		var pageable = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 		Specification<SupplierReturn> spec = (root, q, cb) -> {
 			if (Long.class != q.getResultType()) {
@@ -126,9 +131,7 @@ public class SupplierReturnService {
 				root.fetch("employee", JoinType.LEFT);
 			}
 			List<Predicate> predicates = new ArrayList<>();
-			if (store != null) {
-				predicates.add(cb.equal(root.get("store").get("storeId"), store));
-			}
+			scope.restrict(predicates, cb, root.get("store").get("storeId"));
 			if (supplierId != null && !supplierId.isBlank()) {
 				predicates.add(cb.equal(root.get("supplier").get("supplierId"), supplierId.trim()));
 			}
@@ -149,7 +152,7 @@ public class SupplierReturnService {
 		SupplierReturn supplierReturn = returnRepository.findById(id)
 				.orElseThrow(() -> new ApiException(ApiErrorCode.SUPPLIER_RETURN_NOT_FOUND,
 						"Không tìm thấy phiếu trả hàng " + id, Map.of("supplierReturnId", id)));
-		storeContext.requireViewable(current, supplierReturn.getStore());
+		accessService.requireAt(current, Permission.SUPPLIER_RETURN_VIEW, supplierReturn.getStore().getStoreId());
 		return mapper.toDto(supplierReturn, true);
 	}
 }

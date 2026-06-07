@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.omegabook.common.api.ApiPaths;
+import com.omegabook.server.access.AnyEmployee;
+import com.omegabook.server.access.PublicEndpoint;
 import com.omegabook.common.dto.auth.ChangePasswordRequest;
 import com.omegabook.common.dto.auth.LoginRequest;
 import com.omegabook.common.dto.auth.LoginResponse;
@@ -26,22 +28,26 @@ public class AuthController {
 		this.authService = authService;
 	}
 
+	@PublicEndpoint
 	@PostMapping(ApiPaths.AUTH_LOGIN)
 	public LoginResponse login(@Valid @RequestBody LoginRequest request) {
 		return authService.login(request);
 	}
 
+	@AnyEmployee
 	@PostMapping(ApiPaths.AUTH_LOGOUT)
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void logout(@AuthenticationPrincipal Jwt jwt) {
 		authService.logout(CurrentEmployee.from(jwt));
 	}
 
+	@AnyEmployee
 	@GetMapping(ApiPaths.AUTH_ME)
 	public SessionDto me(@AuthenticationPrincipal Jwt jwt) {
 		return authService.session(CurrentEmployee.from(jwt));
 	}
 
+	@PublicEndpoint
 	@PostMapping(ApiPaths.AUTH_CHANGE_PASSWORD)
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void changePassword(@Valid @RequestBody ChangePasswordRequest request) {

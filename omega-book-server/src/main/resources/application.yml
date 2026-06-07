@@ -64,6 +64,8 @@ omega:
       secret: ${OMEGA_JWT_SECRET:}
       issuer: omega-book-server
       ttl: 12h
+    # Lần đầu chạy sau V5 (phân quyền): mã nhân viên được gán Quản trị hệ thống khi chưa có ai giữ vai trò này.
+    bootstrap-admin: ${OMEGA_BOOTSTRAP_ADMIN:}
   sales:
     default-customer-id: KH000000000
     # Số đơn lưu tạm tối đa của MỖI nhân viên.

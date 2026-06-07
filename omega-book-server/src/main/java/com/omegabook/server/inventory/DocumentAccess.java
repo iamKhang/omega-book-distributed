@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
-import com.omegabook.common.enums.EmployeeRole;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.domain.Employee;
@@ -21,17 +20,6 @@ import jakarta.persistence.criteria.Predicate;
 public final class DocumentAccess {
 
 	private DocumentAccess() {
-	}
-
-	/**
-	 * Cửa hàng dùng để lọc danh sách: nhân viên bán hàng luôn chỉ thấy cửa hàng mình; cửa hàng trưởng và kế toán
-	 * thấy cửa hàng được chọn, hoặc mọi cửa hàng khi không chọn ({@code null}).
-	 */
-	public static String listStore(StoreContext storeContext, CurrentEmployee current, String requested) {
-		if (current.role() == EmployeeRole.SALES_STAFF) {
-			return storeContext.storeId(current);
-		}
-		return requested == null || requested.isBlank() ? null : requested.trim();
 	}
 
 	/** Lọc thời điểm trong khoảng ngày [from, to] (cả hai đầu, có thể bỏ trống). */

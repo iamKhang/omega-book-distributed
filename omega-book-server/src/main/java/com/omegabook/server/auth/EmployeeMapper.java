@@ -11,8 +11,8 @@ public final class EmployeeMapper {
 
 	public static EmployeeDto toDto(Employee employee) {
 		Store store = employee.getStore();
-		return new EmployeeDto(employee.getEmployeeId(), employee.getName(), employee.getRole(),
-				employee.getRoleName(), employee.getPhoneNumber(), store == null ? null : store.getStoreId(),
+		return new EmployeeDto(employee.getEmployeeId(), employee.getName(), employee.getTitle(),
+				employee.getPhoneNumber(), store == null ? null : store.getStoreId(),
 				store == null ? null : store.getName());
 	}
 }

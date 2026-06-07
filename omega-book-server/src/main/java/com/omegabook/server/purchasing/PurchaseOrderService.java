@@ -51,6 +51,9 @@ import com.omegabook.server.repository.ProductRepository;
 import com.omegabook.server.repository.PurchaseOrderRepository;
 import com.omegabook.server.repository.StockLevelRepository;
 import com.omegabook.server.repository.SupplierRepository;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
+import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
@@ -75,11 +78,13 @@ public class PurchaseOrderService {
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final Clock clock;
+	private final AccessService accessService;
 
-	PurchaseOrderService(PurchaseOrderRepository orderRepository, GoodsReceiptRepository receiptRepository,
+	public PurchaseOrderService(PurchaseOrderRepository orderRepository, GoodsReceiptRepository receiptRepository,
 			SupplierRepository supplierRepository, ProductRepository productRepository,
 			StockLevelRepository stockLevelRepository, StoreContext storeContext, DocumentIds documentIds,
-			PurchasingMapper mapper, TransactionRetry transactionRetry, EntityManager entityManager, Clock clock) {
+			PurchasingMapper mapper, TransactionRetry transactionRetry, EntityManager entityManager, Clock clock, AccessService accessService) {
+		this.accessService = accessService;
 		this.orderRepository = orderRepository;
 		this.receiptRepository = receiptRepository;
 		this.supplierRepository = supplierRepository;
@@ -96,7 +101,7 @@ public class PurchaseOrderService {
 	@Transactional(readOnly = true)
 	public PageResponse<PurchaseOrderDto> search(CurrentEmployee current, String query, PurchaseOrderStatus status,
 			String supplierId, String storeId, LocalDate from, LocalDate to, int page, int size) {
-		String store = DocumentAccess.listStore(storeContext, current, storeId);
+		StoreScope scope = accessService.listScope(current, Permission.PURCHASE_ORDER_VIEW, storeId);
 		var pageable = Paging.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 		Specification<PurchaseOrder> spec = (root, q, cb) -> {
 			if (Long.class != q.getResultType()) {
@@ -105,9 +110,7 @@ public class PurchaseOrderService {
 				root.fetch("createdBy", JoinType.LEFT);
 			}
 			List<Predicate> predicates = new ArrayList<>();
-			if (store != null) {
-				predicates.add(cb.equal(root.get("store").get("storeId"), store));
-			}
+			scope.restrict(predicates, cb, root.get("store").get("storeId"));
 			if (status != null) {
 				predicates.add(cb.equal(root.get("status"), status));
 			}
@@ -132,7 +135,7 @@ public class PurchaseOrderService {
 	@Transactional(readOnly = true)
 	public PurchaseOrderDto get(CurrentEmployee current, String purchaseOrderId) {
 		PurchaseOrder order = find(purchaseOrderId);
-		storeContext.requireViewable(current, order.getStore());
+		accessService.requireAt(current, Permission.PURCHASE_ORDER_VIEW, order.getStore().getStoreId());
 		return mapper.toDto(order, true, receiptRepository.findByPurchaseOrder(order.getPurchaseOrderId()));
 	}
 
@@ -280,7 +283,7 @@ public class PurchaseOrderService {
 			Set<PurchaseOrderStatus> allowed) {
 		PurchaseOrder order = orderRepository.findForUpdate(normalize(purchaseOrderId))
 				.orElseThrow(() -> notFound(purchaseOrderId));
-		storeContext.requireSameStore(storeContext.employee(current), order.getStore());
+		accessService.requireHome(current, Permission.PURCHASE_ORDER_MANAGE, order.getStore());
 		if (!allowed.contains(order.getStatus())) {
 			throw statusError(order, "Đơn " + order.getPurchaseOrderId() + " đang ở trạng thái \""
 					+ order.getStatus().displayName() + "\", không thực hiện được thao tác này");

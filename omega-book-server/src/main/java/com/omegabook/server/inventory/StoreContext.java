@@ -4,7 +4,6 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import com.omegabook.common.enums.EmployeeRole;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
@@ -46,33 +45,5 @@ public class StoreContext {
 		String id = storeId.trim();
 		return storeRepository.findById(id).orElseThrow(() -> new ApiException(ApiErrorCode.STORE_NOT_FOUND,
 				"Không tìm thấy cửa hàng " + id, Map.of("storeId", id)));
-	}
-
-	/** Chứng từ phải thuộc cửa hàng của nhân viên. */
-	public void requireSameStore(Employee employee, Store store) {
-		if (!storeOf(employee).getStoreId().equals(store.getStoreId())) {
-			throw new ApiException(ApiErrorCode.OTHER_STORE,
-					"Chứng từ thuộc cửa hàng " + store.getName() + ", bạn chỉ thao tác được ở cửa hàng của mình",
-					Map.of("storeId", store.getStoreId()));
-		}
-	}
-
-	/**
-	 * Cửa hàng được xem số liệu: nhân viên bán hàng chỉ xem cửa hàng mình (bỏ qua tham số), cửa hàng trưởng và
-	 * kế toán xem được mọi cửa hàng (mặc định cửa hàng mình).
-	 */
-	public String viewableStore(CurrentEmployee current, String requested) {
-		Employee employee = employee(current);
-		if (requested == null || requested.isBlank() || current.role() == EmployeeRole.SALES_STAFF) {
-			return storeOf(employee).getStoreId();
-		}
-		return find(requested).getStoreId();
-	}
-
-	/** Nhân viên bán hàng chỉ xem được chứng từ của cửa hàng mình. */
-	public void requireViewable(CurrentEmployee current, Store store) {
-		if (current.role() == EmployeeRole.SALES_STAFF) {
-			requireSameStore(employee(current), store);
-		}
 	}
 }
