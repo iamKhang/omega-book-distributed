@@ -221,17 +221,21 @@ class InventoryIntegrationTest extends IntegrationTest {
 		postJson(manager, "/api/write-offs", new WriteOffRequest("Lại hỏng",
 				List.of(new StockLineRequest(BOOK, 1, StockBucket.DAMAGED)))).andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("INSUFFICIENT_STOCK"));
-		getWith(staff, "/api/write-offs/" + writeOff.writeOffId()).andExpect(status().isOk())
+		getWith(manager, "/api/write-offs/" + writeOff.writeOffId()).andExpect(status().isOk())
 				.andExpect(jsonPath("$.lines.length()").value(2));
-		getWith(login(OTHER_STORE_STAFF), "/api/write-offs/" + writeOff.writeOffId()).andExpect(status().isForbidden());
+		// Vai trò Nhân viên bán hàng không có quyền xem phiếu xuất huỷ (giống menu cũ).
+		getWith(staff, "/api/write-offs/" + writeOff.writeOffId()).andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 	}
 
 	@Test
 	void stockLevelsMovementsAndSummary() throws Exception {
 		getWith(staff, "/api/stores").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
 
-		// Nhân viên chỉ xem được cửa hàng mình, tham số storeId bị bỏ qua.
-		getWith(staff, "/api/stock/levels?storeId=" + OTHER_STORE).andExpect(status().isOk())
+		// Nhân viên chỉ có quyền xem kho ở cửa hàng mình: chọn cửa hàng khác bị từ chối, không chọn thì là cửa hàng mình.
+		getWith(staff, "/api/stock/levels?storeId=" + OTHER_STORE).andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+		getWith(staff, "/api/stock/levels").andExpect(status().isOk())
 				.andExpect(jsonPath("$.totalElements").value(4)).andExpect(jsonPath("$.content[0].storeId").value(STORE));
 		getWith(manager, "/api/stock/levels?storeId=" + OTHER_STORE + "&q=" + PEN).andExpect(status().isOk())
 				.andExpect(jsonPath("$.content[0].storeId").value(OTHER_STORE))

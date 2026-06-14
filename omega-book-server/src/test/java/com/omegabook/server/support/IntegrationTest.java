@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import java.util.Map;
 
+import org.junit.jupiter.api.BeforeEach;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -23,6 +25,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.omegabook.common.dto.auth.LoginRequest;
 import com.omegabook.common.dto.auth.LoginResponse;
+import com.omegabook.server.access.AccessService;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -40,7 +43,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Sql(scripts = "/db/test-data.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
 @TestPropertySource(properties = { "spring.jpa.hibernate.ddl-auto=validate",
 		"omega.security.jwt.secret=integration-test-secret-0123456789abcdef",
-		"omega.sales.draft-cleanup.enabled=false" })
+		"omega.sales.draft-cleanup.enabled=false", "omega.security.bootstrap-admin=" + IntegrationTest.ADMIN })
 public abstract class IntegrationTest {
 
 	public static final String PASSWORD = "OmegaTest2026";
@@ -49,6 +52,8 @@ public abstract class IntegrationTest {
 	public static final String OTHER_STORE_STAFF = "NV020032023002";
 	public static final String INACTIVE = "NV120002018001";
 	public static final String ACCOUNTANT = "NV220032023003";
+	/** Quản trị hệ thống (toàn chuỗi), cửa hàng gốc ST001. */
+	public static final String ADMIN = "NV119902020001";
 
 	public static final String STORE = "ST001";
 	public static final String OTHER_STORE = "ST002";
@@ -64,6 +69,15 @@ public abstract class IntegrationTest {
 
 	@Autowired
 	protected JdbcTemplate jdbc;
+
+	@Autowired
+	protected AccessService accessService;
+
+	/** Dữ liệu được nạp lại trước mỗi test nên quyền trong bộ nhớ đệm phải bỏ. */
+	@BeforeEach
+	void resetAccessCache() {
+		accessService.invalidate();
+	}
 
 	protected String login(String employeeId) throws Exception {
 		MvcResult result = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)

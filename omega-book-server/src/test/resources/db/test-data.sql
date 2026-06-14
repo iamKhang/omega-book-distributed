@@ -2,6 +2,12 @@
 -- Ngày khuyến mãi tính tương đối theo ngày hiện tại của SQL Server (±10 ngày)
 -- để không phụ thuộc lệch múi giờ giữa JVM và container.
 
+-- Giai đoạn 5: phân quyền. Vai trò mẫu của V5 được giữ (test không sửa chúng), vai trò test tự tạo bị xoá.
+DELETE FROM AccessAudit;
+DELETE FROM PermissionOverride;
+DELETE FROM RoleAssignment;
+DELETE FROM Role WHERE roleID NOT IN ('ADMIN', 'STORE_MANAGER', 'SALES_STAFF', 'ACCOUNTANT', 'WAREHOUSE', 'CHAIN_VIEWER');
+
 -- Giai đoạn 4: công nợ, thẻ kho, chứng từ kho (con trước cha).
 DELETE FROM SupplierTransaction;
 DELETE FROM StockMovement;
@@ -47,7 +53,8 @@ INSERT INTO Employee (employeeID, name, role, status, dateOfBirth, gender, phone
   (N'NV020032023001', N'Trần Thị Bán', N'Nhân Viên Bán Hàng', 1, '2003-02-02', 0, N'0331118973', N'079203000002', N'TP HCM', N'ST001'),
   (N'NV020032023002', N'Nguyễn Văn Khác', N'Nhân Viên Bán Hàng', 1, '2003-03-03', 1, N'0331118974', N'079203000003', N'TP HCM', N'ST002'),
   (N'NV120002018001', N'Phạm Đã Nghỉ', N'Nhân Viên Bán Hàng', 0, '2000-04-04', 1, N'0331118975', N'079200000004', N'TP HCM', N'ST001'),
-  (N'NV220032023003', N'Võ Kế Toán', N'Kế Toán', 1, '2003-05-05', 0, N'0331118976', N'079203000005', N'TP HCM', N'ST001');
+  (N'NV220032023003', N'Võ Kế Toán', N'Kế Toán', 1, '2003-05-05', 0, N'0331118976', N'079203000005', N'TP HCM', N'ST001'),
+  (N'NV119902020001', N'Đỗ Chủ Chuỗi', N'Chủ chuỗi', 1, '1990-06-06', 1, N'0331118977', N'079190000006', N'TP HCM', N'ST001');
 
 -- Mật khẩu "OmegaTest2026" băm MD5 kiểu hệ thống cũ.
 INSERT INTO Account (employeeID, password) VALUES
@@ -55,7 +62,18 @@ INSERT INTO Account (employeeID, password) VALUES
   (N'NV020032023001', N'24b0fce8b9e1409e947a49db8ffcdbda'),
   (N'NV020032023002', N'24b0fce8b9e1409e947a49db8ffcdbda'),
   (N'NV120002018001', N'24b0fce8b9e1409e947a49db8ffcdbda'),
-  (N'NV220032023003', N'24b0fce8b9e1409e947a49db8ffcdbda');
+  (N'NV220032023003', N'24b0fce8b9e1409e947a49db8ffcdbda'),
+  (N'NV119902020001', N'24b0fce8b9e1409e947a49db8ffcdbda');
+
+-- Phân công giống dữ liệu V5 sinh ra từ chức danh cũ, cộng một Quản trị hệ thống.
+INSERT INTO RoleAssignment (employeeID, roleID, storeID) VALUES
+  (N'NV120032023002', 'STORE_MANAGER', N'ST001'),
+  (N'NV120032023002', 'CHAIN_VIEWER', NULL),
+  (N'NV020032023001', 'SALES_STAFF', N'ST001'),
+  (N'NV020032023002', 'SALES_STAFF', N'ST002'),
+  (N'NV120002018001', 'SALES_STAFF', N'ST001'),
+  (N'NV220032023003', 'ACCOUNTANT', NULL),
+  (N'NV119902020001', 'ADMIN', NULL);
 
 INSERT INTO Customer (customerID, name, phoneNumber, score, gender, dateOfBirth, address) VALUES
   (N'KH000000000', N'Chưa có tài khoản', N'0987654321', 0, 1, '2000-01-01', N'Không'),

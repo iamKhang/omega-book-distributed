@@ -197,8 +197,10 @@ class PurchasingIntegrationTest extends IntegrationTest {
 				new GoodsReceiptRequest(order.purchaseOrderId(), null, null, List.of(accept(BOOK, 1))))
 				.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("OTHER_STORE"));
 		getWith(otherStore, "/api/purchase-orders/" + order.purchaseOrderId()).andExpect(status().isForbidden());
-		getWith(otherStore, "/api/purchase-orders?storeId=" + STORE).andExpect(status().isOk())
-				.andExpect(jsonPath("$.totalElements").value(0)); // nhân viên chỉ thấy cửa hàng mình
+		// Nhân viên chỉ có quyền xem ở cửa hàng mình: lọc theo cửa hàng khác bị từ chối.
+		getWith(otherStore, "/api/purchase-orders?storeId=" + STORE).andExpect(status().isForbidden());
+		getWith(otherStore, "/api/purchase-orders").andExpect(status().isOk())
+				.andExpect(jsonPath("$.totalElements").value(0));
 		getWith(staff, "/api/purchase-orders?status=ORDERED").andExpect(status().isOk())
 				.andExpect(jsonPath("$.content[0].purchaseOrderId").value(order.purchaseOrderId()));
 		getWith(staff, "/api/purchase-orders/suggestions").andExpect(status().isForbidden());
@@ -307,7 +309,9 @@ class PurchasingIntegrationTest extends IntegrationTest {
 				});
 		assertThat(list.content()).extracting(SupplierReturnDto::supplierReturnId)
 				.containsExactly(returned.supplierReturnId());
-		getWith(staff, "/api/supplier-returns/" + returned.supplierReturnId()).andExpect(status().isOk())
+		getWith(login(ACCOUNTANT), "/api/supplier-returns/" + returned.supplierReturnId()).andExpect(status().isOk())
 				.andExpect(jsonPath("$.lines[0].productId").value(BOOK));
+		// Vai trò Nhân viên bán hàng không xem phiếu trả nhà cung cấp (giống menu cũ).
+		getWith(staff, "/api/supplier-returns/" + returned.supplierReturnId()).andExpect(status().isForbidden());
 	}
 }
