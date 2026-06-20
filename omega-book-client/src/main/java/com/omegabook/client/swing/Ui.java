@@ -20,6 +20,8 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
+import com.omegabook.client.session.ClientContext;
+import com.omegabook.common.enums.Permission;
 import com.toedter.calendar.JDateChooser;
 
 import utilities.SVGIcon;
@@ -32,6 +34,22 @@ public final class Ui {
 	private static final String ICONS = "resources/imgs/public/";
 
 	private Ui() {
+	}
+
+	/**
+	 * Khoá các nút khi nhân viên không có quyền (ở cửa hàng gốc hoặc toàn chuỗi). Chỉ để dễ dùng: server luôn kiểm
+	 * tra lại.
+	 */
+	public static void lockWithout(Permission permission, Component... controls) {
+		if (ClientContext.can(permission)) {
+			return;
+		}
+		for (Component control : controls) {
+			control.setEnabled(false);
+			if (control instanceof javax.swing.JComponent component) {
+				component.setToolTipText("Bạn không có quyền \"" + permission.displayName() + "\"");
+			}
+		}
 	}
 
 	/** Bảng chỉ đọc, chọn một dòng. */

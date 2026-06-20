@@ -27,7 +27,7 @@ import com.omegabook.client.session.ClientContext;
 import com.omegabook.common.dto.catalog.SupplierDto;
 import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.dto.inventory.StoreDto;
-import com.omegabook.common.enums.EmployeeRole;
+import com.omegabook.common.enums.Permission;
 import com.toedter.calendar.JDateChooser;
 
 /**
@@ -72,6 +72,9 @@ public abstract class DocumentScreen<T> extends JPanel {
 
 	/** Tiêu đề danh sách, ví dụ "Danh sách đơn đặt hàng". */
 	protected abstract String listTitle();
+
+	/** Quyền xem loại chứng từ này (gắn cửa hàng): quyết định những cửa hàng được chọn trong ô lọc. */
+	protected abstract Permission viewPermission();
 
 	protected abstract String[] columns();
 
@@ -229,14 +232,19 @@ public abstract class DocumentScreen<T> extends JPanel {
 		load(DocumentQuery.ALL, 0, null);
 	}
 
-	/** Cửa hàng trưởng và kế toán xem chứng từ mọi cửa hàng; nhân viên bán hàng chỉ thấy cửa hàng mình. */
-	protected static boolean canChooseStore() {
-		return ClientContext.employee() != null && ClientContext.employee().role() != EmployeeRole.SALES_STAFF;
+	/** Có quyền xem chứng từ ở hơn một cửa hàng thì được lọc theo cửa hàng. */
+	protected boolean canChooseStore() {
+		return ClientContext.storesWith(viewPermission()).size() > 1;
 	}
 
-	/** Cửa hàng của nhân viên đang đăng nhập. */
+	/** Cửa hàng gốc của nhân viên đang đăng nhập (nơi lập chứng từ). */
 	protected static String myStoreId() {
-		return ClientContext.employee() == null ? null : ClientContext.employee().storeId();
+		return ClientContext.homeStoreId();
+	}
+
+	/** Có quyền tại cửa hàng của chứng từ (để bật nút duyệt, huỷ...). */
+	protected static boolean canAt(Permission permission, String storeId) {
+		return ClientContext.canAt(permission, storeId);
 	}
 
 	/** Danh sách cửa hàng (tải khi mở màn hình; rỗng nếu chưa tải xong). */
@@ -250,7 +258,9 @@ public abstract class DocumentScreen<T> extends JPanel {
 			stores = lookups.stores();
 			if (canChooseStore()) {
 				for (StoreDto store : stores) {
-					cmb_store.addItem(new Choice<>(store.name(), store.storeId()));
+					if (ClientContext.canAt(viewPermission(), store.storeId())) {
+						cmb_store.addItem(new Choice<>(store.name(), store.storeId()));
+					}
 				}
 			}
 			for (SupplierDto supplier : lookups.suppliers()) {

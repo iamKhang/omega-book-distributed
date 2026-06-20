@@ -49,6 +49,7 @@ import com.omegabook.common.dto.catalog.StationeryDetails;
 import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.enums.BookCategory;
 import com.omegabook.common.enums.BookOrigin;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.StationeryType;
 
@@ -98,6 +99,7 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		initComponents();
 		guard = new BusyGuard(this, btn_search, btn_filter, btn_reset, btn_previous, btn_next, btn_add, btn_update,
 				btn_clear, btn_selectImg, btn_exportExcel, btn_export, btn_generateBarcode);
+		Ui.lockWithout(Permission.PRODUCT_EDIT, btn_add, btn_update, btn_selectImg);
 		init();
 		guard.run(() -> new InitialData(api.brands(null), api.searchProducts(ProductQuery.ALL, 0, PAGE_SIZE)),
 				data -> {

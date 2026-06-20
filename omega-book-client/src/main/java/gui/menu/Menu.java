@@ -1,5 +1,7 @@
 package gui.menu;
 
+import static com.omegabook.common.enums.Permission.*;
+
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
@@ -7,7 +9,9 @@ import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -21,6 +25,7 @@ import com.formdev.flatlaf.util.UIScale;
 
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.common.dto.auth.EmployeeDto;
+import com.omegabook.common.enums.Permission;
 
 import raven.toast.Notifications;
 
@@ -35,9 +40,6 @@ public class Menu extends JPanel {
 	 */
 	private static final long serialVersionUID = -7541352029039386022L;
 
-	public static final int STORE_EMPLOYEE = 0;
-	public static final int STORE_MANAGER = 1;
-
     public static JLabel lbl_currentEmployee;
     private static final String menuItems[][] = {
         {"Bán hàng"},
@@ -47,7 +49,7 @@ public class Menu extends JPanel {
         {"Đổi trả", "Tạo đơn đổi trả", "Quản lí đơn đổi trả", "Hoàn tiền"},
         {"Khuyến mãi", "Khuyến mãi trên hóa đơn", "Khuyến mãi trên loại sản phẩm"},
         {"Sản phẩm"},
-        {"Nhân viên"},
+        {"Nhân viên", "Quản lí nhân viên", "Vai trò và quyền"},
         {"Khách hàng"},
         {"Thống kê", "Thống kê doanh thu", "Thống kê sản phẩm", "Thống kê khách hàng"},
         {"Báo cáo", "Kiểm tiền", "Kết toán", "Danh sách phiếu kiểm tiền", "Danh sách phiếu kết toán"},
@@ -64,31 +66,73 @@ public class Menu extends JPanel {
         return menuIndex >= 0 && menuIndex < menuIcons.length ? menuIcons[menuIndex] : Integer.toString(menuIndex);
     }
 
-//    row col
-    private static final int employeeItemsBan[][] = {
-        // Nhân viên bán hàng nhận hàng (phiếu nhập, chuyển kho), đếm kiểm kê, xem tồn; không đặt hàng, trả hàng
-        // nhà cung cấp, xem công nợ (giai đoạn 4)
-        {2, 3}, {2, 4}, {3, 5},
-        // Nhân viên bán hàng được xác nhận/từ chối đơn đổi trả (giai đoạn 3)
-        {4, 3},
-        {5, 0}, {5, 1}, {5, 2},
-        {7, 0},
-        {11, 1}, {11, 2}
-    };
+    /**
+     * Quyền cần để mở từng mục (có một trong các quyền là được), theo "nhóm,mục". Mục không có trong bảng thì ai
+     * cũng mở được: danh mục sản phẩm, khách hàng, nhà cung cấp, thương hiệu xem được, sửa cần quyền riêng.
+     * Menu chỉ để dễ dùng, server luôn kiểm tra lại (docs/phan-quyen.md).
+     */
+    private static final Map<String, Permission[]> requiredPermissions = new HashMap<>();
 
-    /** Hoàn tiền (chuyển khoản cho khách) chỉ dành cho kế toán. */
-    private static final int managerItemsBan[][] = {
-        {4, 3}
-    };
+    static {
+        require(0, 0, SALE_CREATE);
+        require(1, 1, BILL_VIEW);
+        require(2, 1, PURCHASE_ORDER_VIEW);
+        require(2, 2, GOODS_RECEIPT_VIEW);
+        require(2, 3, SUPPLIER_RETURN_VIEW);
+        require(2, 4, PAYABLE_VIEW);
+        require(3, 1, STOCK_VIEW);
+        require(3, 2, STOCK_VIEW);
+        require(3, 3, TRANSFER_VIEW);
+        require(3, 4, STOCKTAKE_VIEW);
+        require(3, 5, WRITE_OFF_VIEW);
+        require(4, 1, RETURN_CREATE);
+        require(4, 2, RETURN_VIEW);
+        require(4, 3, REFUND_PROCESS);
+        require(5, 1, PROMOTION_MANAGE);
+        require(5, 2, PROMOTION_MANAGE);
+        require(7, 1, EMPLOYEE_VIEW, ACCESS_ASSIGN);
+        require(7, 2, ROLE_MANAGE, ACCESS_ASSIGN);
+        for (int i = 1; i <= 3; i++) {
+            require(9, i, STATISTICS_VIEW);
+        }
+        for (int i = 1; i <= 4; i++) {
+            require(10, i, CASH_REPORT);
+        }
+        require(11, 1, SHIFT_VIEW);
+    }
 
-    /** Kế toán xem đơn bán, chứng từ nhập hàng và kho; hoàn tiền cho khách và trả nợ nhà cung cấp. */
-    private static final int accountantItemsAllowed[][] = {
-        {1, 0}, {1, 1},
-        {2, 0}, {2, 1}, {2, 2}, {2, 3}, {2, 4},
-        {3, 0}, {3, 1}, {3, 2}, {3, 5},
-        {4, 0}, {4, 2}, {4, 3},
-        {12, 0}
-    };
+    private static void require(int index, int subIndex, Permission... anyOf) {
+        requiredPermissions.put(index + "," + subIndex, anyOf);
+    }
+
+    /** Mục bị khoá với nhân viên đang đăng nhập. Nhóm có mục con bị khoá khi mọi mục con đều bị khoá. */
+    public static boolean isBan(int index, int subIndex) {
+        if (!ClientContext.isLoggedIn()) {
+            return true;
+        }
+        if (subIndex == 0 && menuItems[index].length > 1) {
+            for (int i = 1; i < menuItems[index].length; i++) {
+                if (!isBan(index, i)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        Permission[] required = requiredPermissions.get(index + "," + subIndex);
+        return required != null && !ClientContext.canAnywhere(required);
+    }
+
+    /** Màn hình mở đầu tiên sau khi đăng nhập: Bán hàng nếu được bán, không thì mục đầu tiên được mở. */
+    public static int[] firstAllowed() {
+        for (int index = 0; index < menuItems.length - 1; index++) {
+            for (int subIndex = menuItems[index].length > 1 ? 1 : 0; subIndex < menuItems[index].length; subIndex++) {
+                if (!isBan(index, subIndex)) {
+                    return new int[] { index, subIndex };
+                }
+            }
+        }
+        return new int[] { 6, 0 };
+    }
 
     public boolean isMenuFull() {
         return menuFull;
@@ -110,56 +154,6 @@ public class Menu extends JPanel {
         }
         lightDarkMode.setMenuFull(menuFull);
         toolBarAccentColor.setMenuFull(menuFull);
-    }
-
-    public static boolean isBan(String menuItemName) {
-//        Nếu chưa đăng nhập thì cấm tất cả
-        if (!ClientContext.isLoggedIn()) {
-            return true;
-        }
-
-//        Kế toán: chỉ các mục được liệt kê (vai trò do server xác thực, menu chỉ để dễ dùng)
-        if (ClientContext.isAccountant()) {
-            for (int[] item : accountantItemsAllowed) {
-                if (menuItems[item[0]][item[1]].equals(menuItemName)) {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-//        Xác định xem tài khoản thuộc loại nào để ban
-        int roleIndex = ClientContext.isStoreManager() ? Menu.STORE_MANAGER : Menu.STORE_EMPLOYEE;
-
-        for (String banItem : getBanList(roleIndex)) {
-            if (banItem.equals(menuItemName)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public static ArrayList<String> getBanList(int role) {
-        ArrayList<String> banList = new ArrayList<>();
-        int[][] itemsBan;
-        switch (role) {
-            case STORE_EMPLOYEE:
-                itemsBan = employeeItemsBan;
-                break;
-            case STORE_MANAGER:
-                itemsBan = managerItemsBan;
-                break;
-            default:
-                itemsBan = employeeItemsBan;
-        }
-
-        for (int[] item : itemsBan) {
-            int row = item[0];
-            int col = item[1];
-            banList.add(menuItems[row][col]);
-        }
-
-        return banList;
     }
 
     private final List<MenuEvent> events = new ArrayList<>();
@@ -226,7 +220,9 @@ public class Menu extends JPanel {
 
     private void createMenu() {
         EmployeeDto employee = ClientContext.employee();
-        String title = employee == null ? " Omega Book " : String.format(" %s. %s ", employee.role().displayName(), employee.name());
+        String title = employee == null ? " Omega Book "
+                : employee.title() == null || employee.title().isBlank() ? " " + employee.name() + " "
+                : String.format(" %s. %s ", employee.title(), employee.name());
         lbl_currentEmployee = createTitle(title);
         pnl_menu.add(lbl_currentEmployee);
 
@@ -273,7 +269,7 @@ public class Menu extends JPanel {
 
     protected void runEvent(int index, int subIndex) {
 //        Chặn tập trung: mọi đường vào chức năng (menu đầy đủ, menu thu gọn, gọi trực tiếp) đều qua đây
-        if (isBan(menuItems[index][subIndex])) {
+        if (isBan(index, subIndex)) {
             Notifications.getInstance().show(Notifications.Type.INFO, "Tài khoản của bạn không thể sử dụng chức năng này");
             return;
         }

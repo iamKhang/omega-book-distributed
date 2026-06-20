@@ -35,7 +35,7 @@ import com.omegabook.common.dto.inventory.CountRequest;
 import com.omegabook.common.dto.inventory.StocktakeDto;
 import com.omegabook.common.dto.inventory.StocktakeLineDto;
 import com.omegabook.common.dto.inventory.StocktakeRequest;
-import com.omegabook.common.enums.EmployeeRole;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.StocktakeStatus;
 
@@ -81,6 +81,11 @@ public final class Stocktake_GUI extends DocumentScreen<StocktakeDto> {
 	@Override
 	protected String listTitle() {
 		return "Danh sách phiếu kiểm kê";
+	}
+
+	@Override
+	protected Permission viewPermission() {
+		return Permission.STOCKTAKE_VIEW;
 	}
 
 	@Override
@@ -205,15 +210,14 @@ public final class Stocktake_GUI extends DocumentScreen<StocktakeDto> {
 
 	@Override
 	protected List<JButton> actions() {
-		EmployeeRole role = ClientContext.employee() == null ? null : ClientContext.employee().role();
 		List<JButton> actions = new ArrayList<>();
-		if (role == EmployeeRole.STORE_MANAGER) {
+		if (ClientContext.can(Permission.STOCKTAKE_OPEN)) {
 			actions.add(btn_open);
 		}
 		if (canCount()) {
 			actions.add(btn_save);
 		}
-		if (role == EmployeeRole.STORE_MANAGER) {
+		if (ClientContext.canAnywhere(Permission.STOCKTAKE_BALANCE)) {
 			actions.add(btn_balance);
 			actions.add(btn_cancel);
 		}
@@ -222,10 +226,12 @@ public final class Stocktake_GUI extends DocumentScreen<StocktakeDto> {
 
 	@Override
 	protected void updateActions(StocktakeDto item) {
-		boolean open = item != null && item.status() == StocktakeStatus.OPEN && item.storeId().equals(myStoreId());
-		btn_save.setEnabled(open);
-		btn_balance.setEnabled(open);
-		btn_cancel.setEnabled(open);
+		boolean open = item != null && item.status() == StocktakeStatus.OPEN;
+		// Đếm chỉ ở cửa hàng gốc; duyệt cân bằng/huỷ ở mọi cửa hàng có quyền.
+		btn_save.setEnabled(open && item.storeId().equals(myStoreId()));
+		boolean approve = open && canAt(Permission.STOCKTAKE_BALANCE, item.storeId());
+		btn_balance.setEnabled(approve);
+		btn_cancel.setEnabled(approve);
 		if (item == null) {
 			editable = false;
 			dirty.clear();
@@ -235,8 +241,7 @@ public final class Stocktake_GUI extends DocumentScreen<StocktakeDto> {
 	}
 
 	private static boolean canCount() {
-		EmployeeRole role = ClientContext.employee() == null ? null : ClientContext.employee().role();
-		return role == EmployeeRole.STORE_MANAGER || role == EmployeeRole.SALES_STAFF;
+		return ClientContext.can(Permission.STOCKTAKE_COUNT);
 	}
 
 	private static Object blank(Integer value) {

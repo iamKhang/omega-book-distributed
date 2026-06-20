@@ -22,6 +22,7 @@ import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.dto.inventory.StockLineRequest;
 import com.omegabook.common.dto.inventory.WriteOffDto;
 import com.omegabook.common.dto.inventory.WriteOffRequest;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.StockBucket;
 
 /**
@@ -42,6 +43,11 @@ public final class WriteOff_GUI extends DocumentScreen<WriteOffDto> {
 	@Override
 	protected String listTitle() {
 		return "Danh sách phiếu xuất huỷ";
+	}
+
+	@Override
+	protected Permission viewPermission() {
+		return Permission.WRITE_OFF_VIEW;
 	}
 
 	@Override
@@ -116,7 +122,7 @@ public final class WriteOff_GUI extends DocumentScreen<WriteOffDto> {
 
 	@Override
 	protected List<JButton> actions() {
-		return ClientContext.isStoreManager() ? List.of(btn_create) : List.of();
+		return ClientContext.can(Permission.WRITE_OFF_CREATE) ? List.of(btn_create) : List.of();
 	}
 
 	private void create() {

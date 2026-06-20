@@ -10,8 +10,10 @@ import com.omegabook.client.api.OmegaBookApi;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.BusyGuard;
 import com.omegabook.client.swing.Toasts;
+import com.omegabook.client.swing.Ui;
 import com.omegabook.common.dto.catalog.BrandDto;
 import com.omegabook.common.dto.catalog.BrandRequest;
+import com.omegabook.common.enums.Permission;
 
 import utilities.SVGIcon;
 
@@ -34,6 +36,7 @@ public class BrandManagement_GUI extends javax.swing.JPanel {
 	public BrandManagement_GUI() {
 		initComponents();
 		guard = new BusyGuard(this, btn_search, btn_create, btn_update, btn_clear);
+		Ui.lockWithout(Permission.BRAND_EDIT, btn_create, btn_update);
 		init();
 		loadBrands(null);
 	}

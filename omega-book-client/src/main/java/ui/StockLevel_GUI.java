@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -39,7 +40,7 @@ import com.omegabook.client.swing.Ui;
 import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.dto.inventory.StockLevelDto;
 import com.omegabook.common.dto.inventory.StoreDto;
-import com.omegabook.common.enums.EmployeeRole;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.ProductKind;
 
 /**
@@ -81,7 +82,7 @@ public final class StockLevel_GUI extends JPanel {
 	public StockLevel_GUI() {
 		setLayout(new BorderLayout(0, 6));
 		setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
-		storeId = myStoreId();
+		storeId = defaultStoreId();
 
 		txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã hoặc tên sản phẩm");
 		txt_search.addActionListener(e -> search());
@@ -94,7 +95,7 @@ public final class StockLevel_GUI extends JPanel {
 		});
 		List<Component> filters = new ArrayList<>();
 		if (canChooseStore()) {
-			cmb_store.addItem(new Choice<>(Ui.text(ClientContext.employee().storeName()), storeId));
+			cmb_store.addItem(new Choice<>(defaultStoreName(), storeId));
 			filters.addAll(List.of(new JLabel("Cửa hàng:"), cmb_store));
 			cmb_store.addActionListener(e -> search());
 		}
@@ -134,7 +135,7 @@ public final class StockLevel_GUI extends JPanel {
 		JPanel paging = new JPanel(new BorderLayout());
 		paging.add(Ui.row(btn_previous, lbl_page, btn_next), BorderLayout.WEST);
 		List<Component> actions = new ArrayList<>();
-		if (ClientContext.isStoreManager()) {
+		if (ClientContext.can(Permission.STOCK_LEVEL_EDIT)) {
 			actions.add(btn_min);
 		}
 		actions.addAll(List.of(btn_card, btn_excel));
@@ -148,12 +149,36 @@ public final class StockLevel_GUI extends JPanel {
 		load(0);
 	}
 
+	/** Xem tồn kho được ở hơn một cửa hàng. */
 	static boolean canChooseStore() {
-		return ClientContext.employee() != null && ClientContext.employee().role() != EmployeeRole.SALES_STAFF;
+		return ClientContext.storesWith(Permission.STOCK_VIEW).size() > 1;
 	}
 
+	static boolean canView(String storeId) {
+		return ClientContext.canAt(Permission.STOCK_VIEW, storeId);
+	}
+
+	/** Cửa hàng xem mặc định: cửa hàng gốc nếu có quyền xem ở đó, không thì cửa hàng đầu tiên có quyền. */
+	static String defaultStoreId() {
+		String home = ClientContext.homeStoreId();
+		Set<String> stores = ClientContext.storesWith(Permission.STOCK_VIEW);
+		return home == null || stores.isEmpty() || stores.contains(home) ? home : stores.iterator().next();
+	}
+
+	static String defaultStoreName() {
+		String store = defaultStoreId();
+		return store != null && store.equals(ClientContext.homeStoreId())
+				? Ui.text(ClientContext.employee().storeName())
+				: Ui.text(store);
+	}
+
+	/** Cửa hàng gốc của nhân viên (nơi được sửa tồn tối thiểu). */
 	static String myStoreId() {
-		return ClientContext.employee() == null ? null : ClientContext.employee().storeId();
+		return ClientContext.homeStoreId();
+	}
+
+	private String storeIdOfFirstChoice() {
+		return cmb_store.getItemCount() == 0 ? null : cmb_store.getItemAt(0).value();
 	}
 
 	private void loadStores() {
@@ -162,7 +187,7 @@ public final class StockLevel_GUI extends JPanel {
 		}
 		Background.run(api::stores, stores -> {
 			for (StoreDto store : stores) {
-				if (!store.storeId().equals(myStoreId())) {
+				if (!store.storeId().equals(storeIdOfFirstChoice()) && canView(store.storeId())) {
 					cmb_store.addItem(new Choice<>(store.name(), store.storeId()));
 				}
 			}
@@ -172,7 +197,7 @@ public final class StockLevel_GUI extends JPanel {
 	private void search() {
 		if (canChooseStore()) {
 			String selected = Choice.selected(cmb_store);
-			storeId = selected == null ? myStoreId() : selected;
+			storeId = selected == null ? defaultStoreId() : selected;
 		}
 		String text = txt_search.getText().trim();
 		search = text.isEmpty() ? null : text;

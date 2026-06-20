@@ -26,6 +26,7 @@ import com.omegabook.common.dto.inventory.StockLineDto;
 import com.omegabook.common.dto.inventory.StockLineRequest;
 import com.omegabook.common.dto.purchasing.SupplierReturnDto;
 import com.omegabook.common.dto.purchasing.SupplierReturnRequest;
+import com.omegabook.common.enums.Permission;
 
 /**
  * Trả hàng cho nhà cung cấp (hàng lỗi, sách hết thời vụ...): xuất kho ngay khi lập phiếu, trừ công nợ theo giá
@@ -45,6 +46,11 @@ public final class SupplierReturn_GUI extends DocumentScreen<SupplierReturnDto> 
 	@Override
 	protected String listTitle() {
 		return "Danh sách phiếu trả hàng nhà cung cấp";
+	}
+
+	@Override
+	protected Permission viewPermission() {
+		return Permission.SUPPLIER_RETURN_VIEW;
 	}
 
 	@Override
@@ -125,7 +131,7 @@ public final class SupplierReturn_GUI extends DocumentScreen<SupplierReturnDto> 
 
 	@Override
 	protected List<JButton> actions() {
-		return ClientContext.isStoreManager() ? List.of(btn_create) : List.of();
+		return ClientContext.can(Permission.SUPPLIER_RETURN_CREATE) ? List.of(btn_create) : List.of();
 	}
 
 	private void create() {

@@ -36,6 +36,7 @@ import com.omegabook.common.dto.returns.ReturnLineDto;
 import com.omegabook.common.dto.returns.ReturnOrderDto;
 import com.omegabook.common.dto.returns.ReturnOrderSummaryDto;
 import com.omegabook.common.enums.PaymentMethod;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.RefundStatus;
 import com.omegabook.common.enums.ReturnStatus;
 import com.omegabook.common.enums.ReturnType;
@@ -64,7 +65,8 @@ public class ReturnOrderManagemant_GUI extends JPanel {
 	private static final RefundStatus[] REFUND_STATUSES = { null, RefundStatus.PENDING, RefundStatus.REFUNDED };
 
 	private final transient OmegaBookApi api = ClientContext.api();
-	private final boolean canDecide = !ClientContext.isAccountant();
+	/** Quyền xác nhận/từ chối; server kiểm tra lại tại cửa hàng lập đơn. */
+	private final boolean canDecide = ClientContext.canAnywhere(Permission.RETURN_APPROVE);
 
 	private final JTextField txt_search = new JTextField(16);
 	private final JComboBox<String> cmb_type = new JComboBox<>(TYPE_FILTER);

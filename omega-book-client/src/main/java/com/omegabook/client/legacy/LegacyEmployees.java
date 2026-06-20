@@ -44,7 +44,7 @@ public final class LegacyEmployees {
 	static Employee fromDto(EmployeeDto dto) {
 		Employee employee = new Employee();
 		employee.setEmployeeID(dto.employeeId());
-		employee.setRole(dto.roleName() != null ? dto.roleName() : dto.role().displayName());
+		employee.setRole(dto.title());
 		employee.setStatus(true);
 		try {
 			employee.setName(dto.name());

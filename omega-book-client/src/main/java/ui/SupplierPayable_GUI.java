@@ -32,6 +32,7 @@ import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.dto.payables.SupplierBalanceDto;
 import com.omegabook.common.dto.payables.SupplierPaymentRequest;
 import com.omegabook.common.dto.payables.SupplierTransactionDto;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.SupplierPaymentMethod;
 
 /**
@@ -110,7 +111,7 @@ public final class SupplierPayable_GUI extends JPanel {
 		});
 		JPanel balanceFooter = new JPanel(new BorderLayout());
 		balanceFooter.add(Ui.row(lbl_total), BorderLayout.WEST);
-		if (ClientContext.isAccountant()) {
+		if (ClientContext.can(Permission.PAYABLE_PAY)) {
 			balanceFooter.add(Ui.row(btn_pay), BorderLayout.EAST);
 		}
 		JPanel balancePanel = new JPanel(new BorderLayout());

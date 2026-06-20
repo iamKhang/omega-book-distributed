@@ -104,7 +104,7 @@ public class MenuItem extends JPanel {
         for (int i = 0; i < menus.length; i++) {
             JButton menuItem = createButtonItem(menus[i]);
 //            Nếu không có quyền sử dụng sẽ disable
-            boolean isBan = Menu.isBan(menus[i]);
+            boolean isBan = Menu.isBan(menuIndex, i);
 
             menuItem.setHorizontalAlignment(menuItem.getComponentOrientation().isLeftToRight() ? JButton.LEADING : JButton.TRAILING);
 

@@ -27,6 +27,7 @@ import com.omegabook.client.swing.Background;
 import com.omegabook.common.dto.auth.LoginResponse;
 
 import entity.Employee;
+import gui.menu.Menu;
 import raven.toast.Notifications;
 import ui.Login_GUI;
 import ui.MainView;
@@ -41,6 +42,7 @@ public class Application extends javax.swing.JFrame {
 
 	private static final long serialVersionUID = -2088519052512921965L;
 	private static final Logger LOGGER = Logger.getLogger(Application.class.getName());
+	private static final int ACCESS_REFRESH_MILLIS = 60_000;
 
 	public static Application app;
 	private final MainView mainForm;
@@ -108,12 +110,10 @@ public class Application extends javax.swing.JFrame {
 		app.setContentPane(app.mainForm);
 		app.mainForm.applyComponentOrientation(app.getComponentOrientation());
 		app.mainForm.hideMenu();
-		// Kế toán không bán hàng: vào thẳng danh sách chờ hoàn tiền.
-		if (ClientContext.isAccountant()) {
-			setSelectedMenu(4, 3);
-		} else {
-			setSelectedMenu(0, 0);
-		}
+		// Người không bán hàng (như kế toán) vào thẳng chức năng đầu tiên mình dùng được.
+		int[] first = Menu.firstAllowed();
+		setSelectedMenu(first[0], first[1]);
+		accessRefresh.restart();
 		SwingUtilities.updateComponentTreeUI(app.mainForm);
 		FlatAnimatedLafChange.hideSnapshotWithAnimation();
 		Notifications.getInstance().show(Notifications.Type.SUCCESS, "Đăng nhập vào hệ thống thành công");
@@ -145,7 +145,30 @@ public class Application extends javax.swing.JFrame {
 				"Hết phiên đăng nhập", JOptionPane.WARNING_MESSAGE);
 	}
 
+	/**
+	 * Quyền có thể được đổi trong lúc đang làm việc: thỉnh thoảng hỏi lại server để menu khớp quyền mới. Phiên bị
+	 * đóng (thôi việc, đặt lại mật khẩu) cũng được phát hiện ở đây.
+	 */
+	private static final Timer accessRefresh = new Timer(ACCESS_REFRESH_MILLIS, e -> refreshAccess());
+
+	private static void refreshAccess() {
+		if (!ClientContext.isLoggedIn()) {
+			accessRefresh.stop();
+			return;
+		}
+		Background.run(() -> ClientContext.api().me(), session -> {
+			if (ClientContext.isLoggedIn() && session.access() != null
+					&& !session.access().equals(ClientContext.access())) {
+				ClientContext.updateAccess(session.access());
+				MainView.rerenderMenuByEmployee();
+				Notifications.getInstance().show(Notifications.Type.INFO,
+						"Quyền của bạn vừa được thay đổi, menu đã được cập nhật");
+			}
+		}, error -> LOGGER.log(Level.FINE, "Không cập nhật được quyền", error));
+	}
+
 	private static void showLoginForm() {
+		accessRefresh.stop();
 		ClientContext.endSession();
 		Application.employee = null;
 		app.mainForm.resetSalesForm();

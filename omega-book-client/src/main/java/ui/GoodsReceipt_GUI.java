@@ -19,7 +19,7 @@ import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.dto.purchasing.GoodsReceiptDto;
 import com.omegabook.common.dto.purchasing.GoodsReceiptLineDto;
 import com.omegabook.common.dto.purchasing.PurchaseOrderDto;
-import com.omegabook.common.enums.EmployeeRole;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.PurchaseOrderStatus;
 
 /** Phiếu nhập kho: mỗi lần nhận hàng theo đơn đặt hàng là một phiếu, ghi nợ nhà cung cấp theo giá trị nhận. */
@@ -37,6 +37,11 @@ public final class GoodsReceipt_GUI extends DocumentScreen<GoodsReceiptDto> {
 	@Override
 	protected String listTitle() {
 		return "Danh sách phiếu nhập kho";
+	}
+
+	@Override
+	protected Permission viewPermission() {
+		return Permission.GOODS_RECEIPT_VIEW;
 	}
 
 	@Override
@@ -127,9 +132,7 @@ public final class GoodsReceipt_GUI extends DocumentScreen<GoodsReceiptDto> {
 
 	@Override
 	protected List<JButton> actions() {
-		EmployeeRole role = ClientContext.employee() == null ? null : ClientContext.employee().role();
-		return role == EmployeeRole.STORE_MANAGER || role == EmployeeRole.SALES_STAFF ? List.of(btn_receive)
-				: List.of();
+		return ClientContext.can(Permission.GOODS_RECEIPT_CREATE) ? List.of(btn_receive) : List.of();
 	}
 
 	/** Chọn một đơn đang chờ giao của cửa hàng mình rồi mở hộp thoại nhận hàng. */

@@ -22,11 +22,13 @@ import com.omegabook.client.export.ExcelTable;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.BusyGuard;
 import com.omegabook.client.swing.Toasts;
+import com.omegabook.client.swing.Ui;
 import com.omegabook.common.dto.catalog.CustomerDto;
 import com.omegabook.common.dto.catalog.CustomerRequest;
 import com.omegabook.common.enums.AgeGroup;
 import com.omegabook.common.enums.CustomerRank;
 import com.omegabook.common.enums.Gender;
+import com.omegabook.common.enums.Permission;
 
 import utilities.SVGIcon;
 
@@ -60,6 +62,7 @@ public class CustomerManagement_GUI extends javax.swing.JPanel {
 		initComponents();
 		guard = new BusyGuard(this, btn_filter, btn_reloadList, btn_create, btn_update, btn_reloadForm,
 				btn_exportExcel);
+		Ui.lockWithout(Permission.CUSTOMER_EDIT, btn_create, btn_update);
 		alterTable();
 		init();
 		reloadForm();

@@ -105,9 +105,9 @@ public final class StockCard_GUI extends JPanel {
 	public StockCard_GUI(String storeId, String productId) {
 		setLayout(new BorderLayout());
 		setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
-		String myStore = StockLevel_GUI.myStoreId();
+		String myStore = StockLevel_GUI.defaultStoreId();
 		String initialStore = storeId == null ? myStore : storeId;
-		storeNames.put(myStore, Ui.text(ClientContext.employee().storeName()));
+		storeNames.put(myStore, StockLevel_GUI.defaultStoreName());
 		boolean chooseStore = StockLevel_GUI.canChooseStore();
 		if (chooseStore) {
 			cmb_cardStore.addItem(Choice.all("Tất cả cửa hàng"));
@@ -127,7 +127,7 @@ public final class StockCard_GUI extends JPanel {
 		Background.run(api::stores, stores -> {
 			for (StoreDto store : stores) {
 				storeNames.put(store.storeId(), store.name());
-				if (chooseStore && !store.storeId().equals(myStore)) {
+				if (chooseStore && !store.storeId().equals(myStore) && StockLevel_GUI.canView(store.storeId())) {
 					cmb_cardStore.addItem(new Choice<>(store.name(), store.storeId()));
 					cmb_reportStore.addItem(new Choice<>(store.name(), store.storeId()));
 				}

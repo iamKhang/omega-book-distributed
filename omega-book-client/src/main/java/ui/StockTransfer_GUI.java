@@ -31,7 +31,7 @@ import com.omegabook.common.dto.inventory.StoreDto;
 import com.omegabook.common.dto.inventory.TransferDto;
 import com.omegabook.common.dto.inventory.TransferLineDto;
 import com.omegabook.common.dto.inventory.TransferRequest;
-import com.omegabook.common.enums.EmployeeRole;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.TransferStatus;
 
 /**
@@ -56,6 +56,11 @@ public final class StockTransfer_GUI extends DocumentScreen<TransferDto> {
 	@Override
 	protected String listTitle() {
 		return "Danh sách phiếu chuyển kho";
+	}
+
+	@Override
+	protected Permission viewPermission() {
+		return Permission.TRANSFER_VIEW;
 	}
 
 	@Override
@@ -144,13 +149,14 @@ public final class StockTransfer_GUI extends DocumentScreen<TransferDto> {
 
 	@Override
 	protected List<JButton> actions() {
-		EmployeeRole role = ClientContext.employee() == null ? null : ClientContext.employee().role();
 		List<JButton> actions = new ArrayList<>();
-		if (role == EmployeeRole.STORE_MANAGER) {
+		if (ClientContext.can(Permission.TRANSFER_CREATE)) {
 			actions.add(btn_create);
+		}
+		if (ClientContext.canAnywhere(Permission.TRANSFER_CANCEL)) {
 			actions.add(btn_cancel);
 		}
-		if (role == EmployeeRole.STORE_MANAGER || role == EmployeeRole.SALES_STAFF) {
+		if (ClientContext.can(Permission.TRANSFER_RECEIVE)) {
 			actions.add(btn_receive);
 		}
 		return actions;
@@ -160,7 +166,8 @@ public final class StockTransfer_GUI extends DocumentScreen<TransferDto> {
 	protected void updateActions(TransferDto item) {
 		boolean inTransit = item != null && item.status() == TransferStatus.IN_TRANSIT;
 		btn_receive.setEnabled(inTransit && item.toStoreId().equals(myStoreId()));
-		btn_cancel.setEnabled(inTransit && item.fromStoreId().equals(myStoreId()));
+		// Huỷ phiếu đang chuyển: cần quyền tại cửa hàng chuyển đi (không nhất thiết là cửa hàng gốc).
+		btn_cancel.setEnabled(inTransit && canAt(Permission.TRANSFER_CANCEL, item.fromStoreId()));
 	}
 
 	private void create() {

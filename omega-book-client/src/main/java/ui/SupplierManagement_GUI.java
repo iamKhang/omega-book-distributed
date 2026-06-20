@@ -12,6 +12,7 @@ import com.omegabook.client.swing.BusyGuard;
 import com.omegabook.client.swing.Toasts;
 import com.omegabook.common.dto.catalog.SupplierDto;
 import com.omegabook.common.dto.catalog.SupplierRequest;
+import com.omegabook.common.enums.Permission;
 
 import utilities.SVGIcon;
 
@@ -63,8 +64,8 @@ public class SupplierManagement_GUI extends javax.swing.JPanel {
 		}
 		pnl_orderInfo.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 520));
 		pnl_orderInfo.setPreferredSize(new java.awt.Dimension(500, 520));
-		if (!ClientContext.isStoreManager()) {
-			String tip = "Chỉ cửa hàng trưởng được thêm hoặc sửa nhà cung cấp";
+		if (!ClientContext.can(Permission.SUPPLIER_EDIT)) {
+			String tip = "Bạn không có quyền thêm hoặc sửa nhà cung cấp";
 			btn_create.setEnabled(false);
 			btn_update.setEnabled(false);
 			btn_create.setToolTipText(tip);

@@ -17,7 +17,7 @@ import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.dto.purchasing.GoodsReceiptDto;
 import com.omegabook.common.dto.purchasing.PurchaseOrderDto;
 import com.omegabook.common.dto.purchasing.PurchaseOrderLineDto;
-import com.omegabook.common.enums.EmployeeRole;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.PurchaseOrderStatus;
 
 /**
@@ -51,6 +51,11 @@ public final class PurchaseOrderManagement_GUI extends DocumentScreen<PurchaseOr
 	@Override
 	protected String listTitle() {
 		return "Danh sách đơn đặt hàng";
+	}
+
+	@Override
+	protected Permission viewPermission() {
+		return Permission.PURCHASE_ORDER_VIEW;
 	}
 
 	@Override
@@ -153,12 +158,11 @@ public final class PurchaseOrderManagement_GUI extends DocumentScreen<PurchaseOr
 
 	@Override
 	protected List<JButton> actions() {
-		EmployeeRole role = ClientContext.employee() == null ? null : ClientContext.employee().role();
 		List<JButton> actions = new ArrayList<>();
-		if (role == EmployeeRole.STORE_MANAGER) {
+		if (ClientContext.can(Permission.PURCHASE_ORDER_MANAGE)) {
 			actions.addAll(List.of(btn_create, btn_edit, btn_place, btn_cancel, btn_close));
 		}
-		if (role == EmployeeRole.STORE_MANAGER || role == EmployeeRole.SALES_STAFF) {
+		if (ClientContext.can(Permission.GOODS_RECEIPT_CREATE)) {
 			actions.add(btn_receive);
 		}
 		return actions;
