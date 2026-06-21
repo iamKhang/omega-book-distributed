@@ -184,7 +184,17 @@ public class MainView extends JLayeredPane {
 				Application.showForm(new ProductManagement_GUI());
 				break;
 			case 7:
-				Application.showForm(new EmployeeManagement_GUI());
+				switch (subIndex) {
+				case 1:
+					Application.showForm(new EmployeeManagement_GUI());
+					break;
+				case 2:
+					Application.showForm(new RoleManagement_GUI());
+					break;
+				default:
+					action.cancel();
+					break;
+				}
 				break;
 			case 8:
 				Application.showForm(new CustomerManagement_GUI());

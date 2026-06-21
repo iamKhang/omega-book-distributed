@@ -62,6 +62,17 @@ import com.omegabook.common.dto.sales.DraftRequest;
 import com.omegabook.common.dto.sales.DraftSummaryDto;
 import com.omegabook.common.dto.sales.QuoteRequest;
 import com.omegabook.common.dto.sales.QuoteResponse;
+import com.omegabook.common.dto.staff.AccessAuditDto;
+import com.omegabook.common.dto.staff.AccessRequest;
+import com.omegabook.common.dto.staff.EmployeeAccessDto;
+import com.omegabook.common.dto.staff.EmployeeCreatedDto;
+import com.omegabook.common.dto.staff.EmployeeDetailDto;
+import com.omegabook.common.dto.staff.EmployeeRequest;
+import com.omegabook.common.dto.staff.EmployeeSummaryDto;
+import com.omegabook.common.dto.staff.PasswordResetDto;
+import com.omegabook.common.dto.staff.RoleDto;
+import com.omegabook.common.dto.staff.RoleRequest;
+import com.omegabook.common.enums.AccessAuditAction;
 import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.RefundStatus;
@@ -580,6 +591,69 @@ public final class OmegaBookApi {
 	public SupplierTransactionDto paySupplier(String supplierId, SupplierPaymentRequest request) {
 		return client.post(ApiPaths.PAYABLES + "/" + encode(supplierId) + ApiPaths.PAYMENTS, request,
 				SupplierTransactionDto.class);
+	}
+
+	// ---------------------------------------------------------------- Nhân viên, vai trò, phân quyền
+
+	/** @param active {@code null}: cả đang làm và đã nghỉ */
+	public PageResponse<EmployeeSummaryDto> employees(String search, String storeId, Boolean active, int page,
+			int size) {
+		return client.get(new QueryString().add("q", search).add("storeId", storeId).add("active", active)
+				.add("page", page).add("size", size).appendTo(ApiPaths.EMPLOYEES),
+				new TypeReference<PageResponse<EmployeeSummaryDto>>() {
+				});
+	}
+
+	public EmployeeDetailDto employee(String employeeId) {
+		return client.get(ApiPaths.EMPLOYEES + "/" + encode(employeeId), EmployeeDetailDto.class);
+	}
+
+	public EmployeeCreatedDto createEmployee(EmployeeRequest request) {
+		return client.post(ApiPaths.EMPLOYEES, request, EmployeeCreatedDto.class);
+	}
+
+	public EmployeeDetailDto updateEmployee(String employeeId, EmployeeRequest request) {
+		return client.put(ApiPaths.EMPLOYEES + "/" + encode(employeeId), request, EmployeeDetailDto.class);
+	}
+
+	public PasswordResetDto resetPassword(String employeeId) {
+		return client.post(ApiPaths.EMPLOYEES + "/" + encode(employeeId) + ApiPaths.RESET_PASSWORD, Map.of(),
+				PasswordResetDto.class);
+	}
+
+	public EmployeeAccessDto employeeAccess(String employeeId) {
+		return client.get(ApiPaths.EMPLOYEES + "/" + encode(employeeId) + ApiPaths.ACCESS, EmployeeAccessDto.class);
+	}
+
+	public EmployeeAccessDto updateEmployeeAccess(String employeeId, AccessRequest request) {
+		return client.put(ApiPaths.EMPLOYEES + "/" + encode(employeeId) + ApiPaths.ACCESS, request,
+				EmployeeAccessDto.class);
+	}
+
+	public List<RoleDto> roles() {
+		return client.get(ApiPaths.ROLES, new TypeReference<List<RoleDto>>() {
+		});
+	}
+
+	public RoleDto createRole(RoleRequest request) {
+		return client.post(ApiPaths.ROLES, request, RoleDto.class);
+	}
+
+	public RoleDto updateRole(String roleId, RoleRequest request) {
+		return client.put(ApiPaths.ROLES + "/" + encode(roleId), request, RoleDto.class);
+	}
+
+	public void deleteRole(String roleId) {
+		client.delete(ApiPaths.ROLES + "/" + encode(roleId), Void.class);
+	}
+
+	/** Nhật ký phân quyền, mới nhất trước; {@code employeeId} lọc theo người thực hiện hoặc người bị thay đổi. */
+	public PageResponse<AccessAuditDto> accessAudit(String employeeId, String roleId, AccessAuditAction action,
+			LocalDate from, LocalDate to, int page, int size) {
+		return client.get(new QueryString().add("employeeId", employeeId).add("roleId", roleId).add("action", action)
+				.add("from", from).add("to", to).add("page", page).add("size", size).appendTo(ApiPaths.ACCESS_AUDIT),
+				new TypeReference<PageResponse<AccessAuditDto>>() {
+				});
 	}
 
 	private static String encode(String value) {

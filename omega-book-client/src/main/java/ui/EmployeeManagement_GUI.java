@@ -1,1139 +1,468 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
- */
 package ui;
 
-import java.awt.Desktop;
-import java.awt.event.KeyEvent;
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.OutputStream;
-import java.net.MalformedURLException;
-import java.rmi.Naming;
-import java.rmi.NotBoundException;
-import java.rmi.RemoteException;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.List;
 import java.util.regex.Pattern;
 
-import javax.swing.DefaultButtonModel;
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.JFileChooser;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
-import org.apache.poi.ss.usermodel.BorderStyle;
-import org.apache.poi.ss.usermodel.BuiltinFormats;
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellStyle;
-import org.apache.poi.ss.usermodel.CellType;
-import org.apache.poi.ss.usermodel.FillPatternType;
-import org.apache.poi.ss.usermodel.Font;
-import org.apache.poi.ss.usermodel.HorizontalAlignment;
-import org.apache.poi.ss.usermodel.IndexedColors;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.VerticalAlignment;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.ss.util.CellRangeAddress;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-
 import com.formdev.flatlaf.FlatClientProperties;
-
-import bus.EmployeeManagement_BUS;
-import entity.Employee;
-import entity.Store;
-import main.Application;
-import raven.toast.Notifications;
-import utilities.RMIService;
-import utilities.SVGIcon;
+import com.omegabook.client.api.OmegaBookApi;
+import com.omegabook.client.export.ExcelFiles;
+import com.omegabook.client.export.ExcelTable;
+import com.omegabook.client.session.ClientContext;
+import com.omegabook.client.swing.Background;
+import com.omegabook.client.swing.BusyGuard;
+import com.omegabook.client.swing.Choice;
+import com.omegabook.client.swing.FormDialog;
+import com.omegabook.client.swing.Toasts;
+import com.omegabook.client.swing.Ui;
+import com.omegabook.common.dto.common.PageResponse;
+import com.omegabook.common.dto.inventory.StoreDto;
+import com.omegabook.common.dto.staff.EmployeeCreatedDto;
+import com.omegabook.common.dto.staff.EmployeeDetailDto;
+import com.omegabook.common.dto.staff.EmployeeRequest;
+import com.omegabook.common.dto.staff.EmployeeSummaryDto;
+import com.omegabook.common.enums.Permission;
+import com.toedter.calendar.JDateChooser;
 
 /**
- *
- * @author Như Tâm
+ * Quản lí nhân viên qua REST: tra cứu, hồ sơ, thêm/sửa, cho thôi việc, đặt lại mật khẩu và phân quyền. Nút nào
+ * hiện ra tuỳ quyền của người dùng; server luôn kiểm tra lại (docs/phan-quyen.md).
  */
-public class EmployeeManagement_GUI extends javax.swing.JPanel {
+public final class EmployeeManagement_GUI extends JPanel {
 
-	/**
-	 * 
-	 */
-	private static final long serialVersionUID = -3599276858477991728L;
-	private EmployeeManagement_BUS bus;
-	private DefaultTableModel tblModel_employee;
-	private Employee currentEmployee;
-	@SuppressWarnings("rawtypes")
-	private DefaultComboBoxModel cmbModel_role;
-	@SuppressWarnings("rawtypes")
-	private DefaultComboBoxModel cmbModel_status;
-	@SuppressWarnings("rawtypes")
-	private DefaultComboBoxModel cmbModel_roleInfo;
-	private DefaultButtonModel btnModel_gender;
-	private DefaultButtonModel btnModel_status;
-	private static CellStyle cellStyleFormatNumber = null;
+	private static final long serialVersionUID = 1L;
+	private static final int PAGE_SIZE = 50;
+	private static final Pattern PHONE = Pattern.compile("^0\\d{9}$");
+	private static final Pattern CITIZEN_ID = Pattern.compile("^\\d{12}$");
 
-	/**
-	 * Creates new form EmployeeManagement_GUI
-	 * 
-	 * @throws RemoteException
-	 */
+	private final transient OmegaBookApi api = ClientContext.api();
+	private final JTextField txt_search = new JTextField(18);
+	private final JComboBox<Choice<String>> cmb_store = new JComboBox<>();
+	private final JComboBox<Choice<Boolean>> cmb_status = new JComboBox<>();
+	private final JButton btn_search = Ui.button("Lọc", "filter.svg");
+	private final JButton btn_refresh = Ui.button("Làm mới", "refresh.svg");
+	private final JButton btn_previous = Ui.button(null, "prev.svg");
+	private final JButton btn_next = Ui.button(null, "next.svg");
+	private final JLabel lbl_page = new JLabel("0/0");
+	private final JButton btn_create = Ui.primaryButton("Thêm nhân viên", "add.svg");
+	private final JButton btn_edit = Ui.button("Sửa hồ sơ", "update.svg");
+	private final JButton btn_access = Ui.button("Phân quyền", "check.svg");
+	private final JButton btn_reset = Ui.button("Đặt lại mật khẩu", "reload.svg");
+	private final JButton btn_excel = Ui.button("Xuất Excel", "excel.svg");
+	private final DefaultTableModel model = Ui.readOnlyModel("Mã NV", "Họ tên", "Chức danh", "SĐT", "Cửa hàng",
+			"Trạng thái", "Vai trò");
+	private final JTable table = Ui.table(model);
+	private final DefaultTableModel detailModel = Ui.readOnlyModel("Thông tin", "Giá trị");
+	private final JTable detailTable = Ui.table(detailModel);
+	private final transient BusyGuard guard = new BusyGuard(this, btn_search, btn_refresh, btn_previous, btn_next,
+			btn_create, btn_edit, btn_access, btn_reset, btn_excel);
+
+	private transient List<EmployeeSummaryDto> employees = List.of();
+	private transient List<StoreDto> stores = List.of();
+	private transient EmployeeDetailDto detail;
+	private String search;
+	private String storeId;
+	private Boolean active = Boolean.TRUE;
+	private int page;
+	private int totalPages;
+
 	public EmployeeManagement_GUI() {
-		initComponents();
-		try {
-			init();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-	}
+		setLayout(new BorderLayout(0, 6));
+		setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 
-	@SuppressWarnings({ "unchecked", "rawtypes" })
-	private void init() throws RemoteException {
-		try {
-			bus = (EmployeeManagement_BUS) Naming.lookup(RMIService.employeeBus);
-		} catch (MalformedURLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (NotBoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
+		txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã, họ tên hoặc SĐT");
+		cmb_status.addItem(new Choice<>("Đang làm việc", Boolean.TRUE));
+		cmb_status.addItem(new Choice<>("Đã nghỉ việc", Boolean.FALSE));
+		cmb_status.addItem(Choice.all("Tất cả"));
+		cmb_store.addItem(Choice.all("Tất cả cửa hàng"));
+		List<Component> filters = new ArrayList<>(List.of(new JLabel("Tìm:"), txt_search));
+		if (ClientContext.storesWith(Permission.EMPLOYEE_VIEW).size() > 1) {
+			filters.addAll(List.of(new JLabel("Cửa hàng:"), cmb_store));
 		}
-		// model
-		tblModel_employee = new DefaultTableModel(
-				new String[] { "Mã nhân viên", "Tên nhân viên", "Ngày sinh", "Trạng thái" }, 0);
-		tbl_employeeInfor.setModel(tblModel_employee);
-		tbl_employeeInfor.getSelectionModel().addListSelectionListener((e) -> {
-			int rowIndex = tbl_employeeInfor.getSelectedRow();
-			if (rowIndex == -1)
-				return;
+		filters.addAll(List.of(new JLabel("Trạng thái:"), cmb_status, btn_search, btn_refresh));
+		add(Ui.titled("Lọc", Ui.row(filters.toArray(Component[]::new))), BorderLayout.NORTH);
 
-			String employeeID = tblModel_employee.getValueAt(rowIndex, 0).toString();
-			try {
-				this.currentEmployee = bus.getEmployee(employeeID);
-			} catch (RemoteException e1) {
-				// TODO Auto-generated catch block
-				e1.printStackTrace();
-			}
-			renderCurrentEmployee();
+		Ui.columnWidths(table, 120, 180, 130, 100, 170, 90, 320);
+		JPanel paging = new JPanel(new BorderLayout());
+		paging.add(Ui.row(btn_previous, lbl_page, btn_next), BorderLayout.WEST);
+		List<Component> actions = new ArrayList<>();
+		boolean manage = ClientContext.canAnywhere(Permission.EMPLOYEE_MANAGE);
+		if (manage) {
+			actions.add(btn_create);
+			actions.add(btn_edit);
+		}
+		actions.add(btn_access);
+		if (manage) {
+			actions.add(btn_reset);
+		}
+		actions.add(btn_excel);
+		paging.add(Ui.row(actions.toArray(Component[]::new)), BorderLayout.EAST);
+		JPanel list = new JPanel(new BorderLayout());
+		list.add(new JScrollPane(table), BorderLayout.CENTER);
+		list.add(paging, BorderLayout.SOUTH);
+
+		Ui.columnWidths(detailTable, 110, 260);
+		JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, Ui.titled("Danh sách nhân viên", list),
+				Ui.titled("Hồ sơ", new JScrollPane(detailTable)));
+		split.setResizeWeight(0.72);
+		add(split, BorderLayout.CENTER);
+
+		txt_search.addActionListener(e -> search());
+		btn_search.addActionListener(e -> search());
+		btn_refresh.addActionListener(e -> {
+			txt_search.setText("");
+			cmb_store.setSelectedIndex(0);
+			cmb_status.setSelectedIndex(0);
+			search();
 		});
-		// combobox
-		cmbModel_role = new DefaultComboBoxModel(new String[] { "Chức vụ", "Nhân viên Bán Hàng", "Cửa hàng trưởng" });
-		cmb_roleEmp.setModel(cmbModel_role);
-		cmbModel_roleInfo = new DefaultComboBoxModel(new String[] { "Nhân viên Bán Hàng", "Cửa hàng trưởng" });
-		cmb_roleInfoEmp.setModel(cmbModel_roleInfo);
-		cmbModel_status = new DefaultComboBoxModel(new String[] { "Trạng thái", "Đang làm việc", "Đã nghỉ" });
-		cmb_statusEmp.setModel(cmbModel_status);
-		// radio button
-		group_gender.add(rdb_male);
-		group_gender.add(rdb_female);
-		group_statusEmp.add(rdb_woking);
-		group_statusEmp.add(rdb_stopWorking);
-		renderEmployeeTable(bus.getAllEmployee());
-
-	}
-
-	private void renderCurrentEmployee() {
-		txt_empID.setText(currentEmployee.getEmployeeID());
-		txt_name.setText(currentEmployee.getName());
-		txt_addressEmp.setText(currentEmployee.getAddress());
-		if (currentEmployee.isGender())
-			rdb_male.setSelected(true);
-		else
-			rdb_female.setSelected(true);
-		txt_phoneNumberEmp.setText(currentEmployee.getPhoneNumber());
-		txt_citizenIDEmp.setText(currentEmployee.getCitizenIdentification());
-		if (currentEmployee.isStatus())
-			rdb_woking.setSelected(true);
-		else
-			rdb_stopWorking.setSelected(true);
-		if (currentEmployee.getRole().equals("Nhân Viên Bán Hàng"))
-			cmbModel_roleInfo.setSelectedItem("Nhân Viên Bán Hàng");
-		else
-			cmbModel_roleInfo.setSelectedItem("Cửa Hàng Trưởng");
-		txt_storeID.setText(currentEmployee.getStore().getStoreID());
-		chooseDateOfBirth.setDate(currentEmployee.getDateOfBirth());
-		// chooseDateStart.setDate();
-	}
-
-	private void renderEmployeeTable(ArrayList<Employee> employeeList) {
-		tblModel_employee.setRowCount(0);
-		String status;
-		for (Employee employee : employeeList) {
-			if (employee.isStatus())
-				status = "Đang làm việc";
-			else
-				status = "Đã nghỉ";
-			String[] newRow = { employee.getEmployeeID(), employee.getName(), employee.getDateOfBirth().toString(),
-					status };
-			tblModel_employee.addRow(newRow);
-		}
-	}
-
-	private void renderEmployeeInfor() {
-		txt_empID.setText("");
-		txt_name.setText("");
-		txt_addressEmp.setText("");
-		group_gender.clearSelection();
-		txt_phoneNumberEmp.setText("");
-		txt_citizenIDEmp.setText("");
-		rdb_female.setSelected(true);
-		cmbModel_roleInfo.setSelectedItem("Nhân Viên Bán Hàng");
-		chooseDateOfBirth.setDate(java.sql.Date.valueOf(LocalDate.now()));
-		chooseDateStart.setDate(java.sql.Date.valueOf(LocalDate.now()));
-		txt_storeID.setText("");
-	}
-
-	@SuppressWarnings("unused")
-	private boolean validEmployee() {
-		if (txt_name.getText().equals("")) {
-			Notifications.getInstance().show(Notifications.Type.INFO, "Vui lòng nhập điền tên nhân viên");
-			txt_name.requestFocus();
-			return false;
-		}
-		if (txt_addressEmp.getText().equals("")) {
-			Notifications.getInstance().show(Notifications.Type.INFO, "Vui lòng nhập địa chỉ nhân viên");
-			txt_addressEmp.requestFocus();
-			return false;
-		}
-		if (txt_phoneNumberEmp.getText().equals("")) {
-			Notifications.getInstance().show(Notifications.Type.INFO, "Vui lòng nhập SDT tên nhân viên");
-			txt_phoneNumberEmp.requestFocus();
-			return false;
-		}
-		if (txt_citizenIDEmp.getText().equals("")) {
-			Notifications.getInstance().show(Notifications.Type.INFO, "Vui lòng nhập mã CCCD của nhân viên");
-			txt_citizenIDEmp.requestFocus();
-			return false;
-		}
-		if (!Pattern.matches("[0-9]{12}", txt_citizenIDEmp.getText())) {
-			Notifications.getInstance().show(Notifications.Type.INFO, "CCCD gồm 12 chữ số");
-			txt_citizenIDEmp.requestFocus();
-			return false;
-		}
-		if (group_gender.isSelected(btnModel_gender)) {
-			Notifications.getInstance().show(Notifications.Type.INFO, "Vui lòng chọn giới tính nhân viên");
-			return false;
-		}
-		if (group_statusEmp.isSelected(btnModel_status)) {
-			Notifications.getInstance().show(Notifications.Type.INFO,
-					"Vui lòng chọn trạng thái làm việc của nhân viên");
-			return false;
-		}
-		return true;
-	}
-
-	private Employee getCurrentValue() throws RemoteException {
-		String name = txt_name.getText();
-		String phoneNumber = txt_phoneNumberEmp.getText();
-		String address = txt_addressEmp.getText();
-		String citizenID = txt_citizenIDEmp.getText();
-		String role = (String) cmb_roleInfoEmp.getSelectedItem();
-		boolean gender = false;
-		if (rdb_male.isSelected())
-			gender = true;
-		boolean status = false;
-		if (rdb_woking.isSelected())
-			status = true;
-		Date dateOfBirth = chooseDateOfBirth.getDate();
-		@SuppressWarnings("unused")
-		Date dateStart = chooseDateStart.getDate();
-		String employeeID = txt_empID.getText();
-		String storeID = txt_storeID.getText();
-
-		Store store = bus.getStore(storeID);
-		Employee employee = new Employee(employeeID, citizenID, role, status, name, phoneNumber, gender, dateOfBirth,
-				address, store);
-		return employee;
-	}
-
-	private Employee getNewValue() throws Exception {
-		String name = txt_name.getText();
-		String phoneNumber = txt_phoneNumberEmp.getText();
-		String address = txt_addressEmp.getText();
-		String citizenID = txt_citizenIDEmp.getText();
-		String role = (String) cmb_roleInfoEmp.getSelectedItem();
-		boolean gender = false;
-		if (rdb_male.isSelected())
-			gender = true;
-		boolean status = false;
-		if (rdb_woking.isSelected())
-			status = true;
-		Date dateOfBirth = chooseDateOfBirth.getDate();
-		Date dateStart = chooseDateStart.getDate();
-		String employeeID = bus.generateID(gender, dateOfBirth, dateStart);
-		String storeID = txt_storeID.getText();
-
-		Store store = new Store(storeID);
-		Employee employee = new Employee(employeeID, citizenID, role, status, name, phoneNumber, gender, dateOfBirth,
-				address, store);
-		// Account account = new Account(employee);
-		return employee;
-	}
-
-	@SuppressWarnings("unused")
-	private void updateEmployee() throws Exception {
-		Employee newEmployee = getCurrentValue();
-		try {
-			if (bus.updateEmployee(newEmployee)) {
-				Notifications.getInstance().show(Notifications.Type.SUCCESS, "Cập nhật thông tin thành công");
-				renderEmployeeTable(bus.getAllEmployee());
-				renderEmployeeInfor();
-			} else
-				Notifications.getInstance().show(Notifications.Type.ERROR, "Cập nhật không thành công");
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-	}
-
-	private void createExcel(ArrayList<Employee> listEmp, String filePath) {
-		try {
-			Workbook workbook = new XSSFWorkbook();
-			Sheet sheet = workbook.createSheet("Danh Sách Nhân Viên");
-			sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 7));
-
-			int rowIndex = 0;
-			writeHeader(sheet, rowIndex);
-			rowIndex = 4;
-			for (Employee employee : listEmp) {
-				Row row = sheet.createRow(rowIndex);
-				writeEmployee(employee, row);
-				rowIndex++;
-			}
-			writeFooter(sheet, rowIndex);
-
-			createOutputFile(workbook, filePath);
-			Notifications.getInstance().show(Notifications.Type.SUCCESS, "Xuất file thành công!");
-
-		} catch (IOException ex) {
-			ex.printStackTrace();
-		}
-	}
-
-	private static void writeHeader(Sheet sheet, int rowIndex) {
-		// sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 8));
-		sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 3));
-		sheet.addMergedRegion(new CellRangeAddress(2, 2, 0, 3));
-
-		String[] title = { "MÃ NHÂN VIÊN", "TÊN NHÂN VIÊN", "GIỚI TÍNH", "NGÀY SINH", "CHỨC VỤ", "TRẠNG THÁI",
-				"SỐ ĐIỆN THOẠI", "CĂN CƯỚC CÔNG DÂN", "ĐỊA CHỈ" };
-
-		CellStyle cellStyle = createStyleForHeader(sheet);
-		CellStyle headerCellStyle = createStyleForTitle(sheet);
-
-		Row headerRow = sheet.createRow(rowIndex++);
-		Cell headerCell = headerRow.createCell(0);
-		headerCell.setCellValue("DANH SÁCH NHÂN VIÊN");
-		headerCell.setCellStyle(headerCellStyle);
-
-		Row dateRow = sheet.createRow(rowIndex++);
-		Cell dateCell = dateRow.createCell(0);
-		dateCell.setCellValue("Ngày in: " + LocalDate.now());
-
-		Row empRow = sheet.createRow(rowIndex++);
-		Cell empCell = empRow.createCell(0);
-		empCell.setCellValue("Nhân viên in: " + Application.employee.getName());
-
-		Row row = sheet.createRow(rowIndex++);
-
-		// Create cells
-		Cell cell = row.createCell(0);
-		cell.setCellStyle(cellStyle);
-		cell.setCellValue("MÃ NHÂN VIÊN");
-		for (int i = 0; i < title.length - 1; i++) {
-			cell = row.createCell(i + 1);
-			cell.setCellStyle(cellStyle);
-			cell.setCellValue(title[i + 1]);
-		}
-	}
-
-	private void writeEmployee(Employee emp, Row row) {
-		if (cellStyleFormatNumber == null) {
-			short format = (short) BuiltinFormats.getBuiltinFormat("#,##0");
-			Workbook workbook = row.getSheet().getWorkbook();
-			cellStyleFormatNumber = workbook.createCellStyle();
-			cellStyleFormatNumber.setDataFormat(format);
-		}
-
-		Cell cell = row.createCell(0);
-		cell.setCellValue(emp.getEmployeeID());
-
-		cell = row.createCell(1);
-		cell.setCellValue(emp.getName());
-
-		cell = row.createCell(2);
-		String gender = "Nam";
-		if (!emp.isGender())
-			gender = "Nữ";
-		cell.setCellValue(gender);
-
-		cell = row.createCell(3);
-		cell.setCellValue(emp.getDateOfBirth().toString());
-
-		cell = row.createCell(4);
-		cell.setCellValue(emp.getRole());
-
-		cell = row.createCell(5);
-		String status = "Đã nghỉ";
-		if (emp.isStatus())
-			status = "Đang làm việc";
-		cell.setCellValue(status);
-
-		cell = row.createCell(6);
-		cell.setCellValue(emp.getPhoneNumber());
-
-		cell = row.createCell(7);
-		cell.setCellValue(emp.getCitizenIdentification());
-
-		cell = row.createCell(8);
-		cell.setCellValue(emp.getAddress());
-	}
-
-	private void writeFooter(Sheet sheet, int rowIndex) {
-		Row row = sheet.createRow(rowIndex);
-		Cell cell = row.createCell(9, CellType.FORMULA);
-		cell.setCellFormula("COUNT(A2:A11)");
-	}
-
-	private static CellStyle createStyleForTitle(Sheet sheet) {
-		Font font = sheet.getWorkbook().createFont();
-		font.setFontName("Times New Roman");
-		font.setBold(true);
-		font.setFontHeightInPoints((short) 20); // font size
-		font.setColor(IndexedColors.GREEN.getIndex()); // text color
-
-		// Create CellStyle
-		CellStyle cellStyle = sheet.getWorkbook().createCellStyle();
-		cellStyle.setFont(font);
-		cellStyle.setAlignment(HorizontalAlignment.CENTER);
-		cellStyle.setVerticalAlignment(VerticalAlignment.CENTER);
-		return cellStyle;
-	}
-
-	private static CellStyle createStyleForHeader(Sheet sheet) {
-		// Create font
-		Font font = sheet.getWorkbook().createFont();
-		font.setFontName("Times New Roman");
-		font.setBold(true);
-		font.setFontHeightInPoints((short) 14); // font size
-		font.setColor(IndexedColors.VIOLET.getIndex()); // text color
-
-		// Create CellStyle
-		CellStyle cellStyle = sheet.getWorkbook().createCellStyle();
-		cellStyle.setFont(font);
-		cellStyle.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
-		cellStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-		cellStyle.setBorderBottom(BorderStyle.THIN);
-		cellStyle.setBorderTop(BorderStyle.THIN);
-		cellStyle.setBorderLeft(BorderStyle.THIN);
-		cellStyle.setBorderRight(BorderStyle.THIN);
-		return cellStyle;
-	}
-
-	private static void createOutputFile(Workbook workbook, String excelFilePath)
-			throws FileNotFoundException, IOException {
-		try (OutputStream os = new FileOutputStream(excelFilePath)) {
-			workbook.write(os);
-		}
-	}
-
-	/**
-	 * This method is called from within the constructor to initialize the form.
-	 * WARNING: Do NOT modify this code. The content of this method is always
-	 * regenerated by the Form Editor.
-	 */
-	@SuppressWarnings({ "unchecked", "serial" })
-	// <editor-fold defaultstate="collapsed" desc="Generated
-	// Code">//GEN-BEGIN:initComponents
-	private void initComponents() {
-
-		group_gender = new javax.swing.ButtonGroup();
-		group_statusEmp = new javax.swing.ButtonGroup();
-		group_roleEmp = new javax.swing.ButtonGroup();
-		pnl_topEmp = new javax.swing.JPanel();
-		pnl_searchEmp = new javax.swing.JPanel();
-		txt_searchEmp = new javax.swing.JTextField();
-		pnl_btnSearchEmp = new javax.swing.JPanel();
-		btn_searchEmp = new javax.swing.JButton();
-		pnl_cmb = new javax.swing.JPanel();
-		cmb_roleEmp = new javax.swing.JComboBox<>();
-		cmb_statusEmp = new javax.swing.JComboBox<>();
-		btn_searchFilterEmp = new javax.swing.JButton();
-		btn_reloadEmp = new javax.swing.JButton();
-		pnl_centerEmp = new javax.swing.JPanel();
-		spl_inforEmp = new javax.swing.JSplitPane();
-		scr_tableInforEmp = new javax.swing.JScrollPane();
-		tbl_employeeInfor = new javax.swing.JTable();
-		pnl_inforDetailEmp = new javax.swing.JPanel();
-		pnl_txtInforEmp = new javax.swing.JPanel();
-		pnl_empID = new javax.swing.JPanel();
-		lbl_empID = new javax.swing.JLabel();
-		txt_empID = new javax.swing.JTextField();
-		pnl_nameEmp = new javax.swing.JPanel();
-		lbl_name = new javax.swing.JLabel();
-		txt_name = new javax.swing.JTextField();
-		pnl_addressEmp = new javax.swing.JPanel();
-		lbl_addressEmp = new javax.swing.JLabel();
-		txt_addressEmp = new javax.swing.JTextField();
-		pnl_genderEmp = new javax.swing.JPanel();
-		lbl_genderEmp = new javax.swing.JLabel();
-		pnl_genderRadioEmp = new javax.swing.JPanel();
-		rdb_female = new javax.swing.JRadioButton();
-		rdb_male = new javax.swing.JRadioButton();
-		pnl_dateOfBirth = new javax.swing.JPanel();
-		lbl_dateOfBirth = new javax.swing.JLabel();
-		pnl_chooseDateOfBirth = new javax.swing.JPanel();
-		chooseDateOfBirth = new com.toedter.calendar.JDateChooser();
-		pnl_roleEmp = new javax.swing.JPanel();
-		lbl_roleEmp = new javax.swing.JLabel();
-		cmb_roleInfoEmp = new javax.swing.JComboBox<>();
-		pnl_phoneNumberEmp = new javax.swing.JPanel();
-		lbl_phoneNumberEmp = new javax.swing.JLabel();
-		txt_phoneNumberEmp = new javax.swing.JTextField();
-		pnl_citizenIDEmp = new javax.swing.JPanel();
-		lbl_citizenID = new javax.swing.JLabel();
-		txt_citizenIDEmp = new javax.swing.JTextField();
-		pnl_dateStart = new javax.swing.JPanel();
-		lbl_dateStart = new javax.swing.JLabel();
-		pnl_chooseDateStart = new javax.swing.JPanel();
-		chooseDateStart = new com.toedter.calendar.JDateChooser();
-		pnl_statusEmp = new javax.swing.JPanel();
-		lbl_statusEmp = new javax.swing.JLabel();
-		pnl_statusRadioEmp = new javax.swing.JPanel();
-		rdb_woking = new javax.swing.JRadioButton();
-		rdb_stopWorking = new javax.swing.JRadioButton();
-		pnl_storeID = new javax.swing.JPanel();
-		lbl_storeID = new javax.swing.JLabel();
-		txt_storeID = new javax.swing.JTextField();
-		pnl_btnEmp = new javax.swing.JPanel();
-		jPanel1 = new javax.swing.JPanel();
-		btn_clearValue = new javax.swing.JButton();
-		btn_updateEmp = new javax.swing.JButton();
-		btn_changePass = new javax.swing.JButton();
-		btn_printFile = new javax.swing.JButton();
-		btn_addEmp = new javax.swing.JButton();
-
-		setToolTipText("");
-		setPreferredSize(new java.awt.Dimension(1366, 768));
-		setLayout(new java.awt.BorderLayout());
-
-		pnl_topEmp.setMinimumSize(new java.awt.Dimension(20, 20));
-		pnl_topEmp.setPreferredSize(new java.awt.Dimension(1368, 50));
-		pnl_topEmp.setLayout(new javax.swing.BoxLayout(pnl_topEmp, javax.swing.BoxLayout.X_AXIS));
-
-		pnl_searchEmp.setLayout(new javax.swing.BoxLayout(pnl_searchEmp, javax.swing.BoxLayout.X_AXIS));
-
-		txt_searchEmp.setPreferredSize(new java.awt.Dimension(500, 30));
-		txt_searchEmp.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Nhập mã nhân viên");
-		txt_searchEmp.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				txt_searchEmpActionPerformed(evt);
+		btn_previous.addActionListener(e -> load(page - 1, null));
+		btn_next.addActionListener(e -> load(page + 1, null));
+		table.getSelectionModel().addListSelectionListener(e -> {
+			if (!e.getValueIsAdjusting()) {
+				showSelected();
 			}
 		});
-		txt_searchEmp.addKeyListener(new java.awt.event.KeyAdapter() {
-			public void keyPressed(java.awt.event.KeyEvent evt) {
-				try {
-					txt_searchEmpKeyPressed(evt);
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
+		btn_create.addActionListener(e -> create());
+		btn_edit.addActionListener(e -> edit());
+		btn_access.addActionListener(e -> openAccess());
+		btn_reset.addActionListener(e -> resetPassword());
+		btn_excel.addActionListener(e -> exportExcel());
+
+		updateActions();
+		loadStores();
+		load(0, null);
+	}
+
+	private void loadStores() {
+		Background.run(api::stores, result -> {
+			stores = result;
+			for (StoreDto store : result) {
+				if (ClientContext.canAt(Permission.EMPLOYEE_VIEW, store.storeId())) {
+					cmb_store.addItem(new Choice<>(store.name(), store.storeId()));
 				}
 			}
-		});
-		pnl_searchEmp.add(txt_searchEmp);
+		}, error -> Toasts.error("Không tải được danh sách cửa hàng: ", error));
+	}
 
-		pnl_btnSearchEmp.setLayout(new java.awt.BorderLayout());
+	private void search() {
+		String text = txt_search.getText().trim();
+		search = text.isEmpty() ? null : text;
+		storeId = Choice.selected(cmb_store);
+		active = Choice.selected(cmb_status);
+		load(0, null);
+	}
 
-		btn_searchEmp.setText("Tìm kiếm");
-		btn_searchEmp.putClientProperty(FlatClientProperties.STYLE,
-				"" + "background:$Menu.background;" + "foreground:$Menu.foreground;");
-		btn_searchEmp.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				try {
-					btn_searchEmpActionPerformed(evt);
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
+	/** @param selectId mã nhân viên cần chọn lại sau khi tải ({@code null}: không chọn) */
+	private void load(int targetPage, String selectId) {
+		String q = search;
+		String store = storeId;
+		Boolean status = active;
+		guard.run(() -> api.employees(q, store, status, Math.max(targetPage, 0), PAGE_SIZE), result -> {
+			show(result);
+			if (selectId != null) {
+				for (int i = 0; i < employees.size(); i++) {
+					if (employees.get(i).employeeId().equals(selectId)) {
+						Ui.select(table, i);
+					}
 				}
 			}
-		});
-		pnl_btnSearchEmp.add(btn_searchEmp, java.awt.BorderLayout.CENTER);
+		}, "Không tải được danh sách nhân viên: ");
+	}
 
-		pnl_searchEmp.add(pnl_btnSearchEmp);
-
-		pnl_topEmp.add(pnl_searchEmp);
-
-		pnl_cmb.setMaximumSize(new java.awt.Dimension(500, 32767));
-		pnl_cmb.setPreferredSize(new java.awt.Dimension(500, 100));
-		pnl_cmb.setLayout(new java.awt.GridLayout(1, 0));
-
-		cmb_roleEmp.setModel(new javax.swing.DefaultComboBoxModel<>(
-				new String[] { "Chức vụ", "NV Bán Hàng", "Cửa Hàng Trưởng", "Kiểm Sát Viên" }));
-		cmb_roleEmp.setPreferredSize(new java.awt.Dimension(128, 32));
-		pnl_cmb.add(cmb_roleEmp);
-
-		cmb_statusEmp.setModel(
-				new javax.swing.DefaultComboBoxModel<>(new String[] { "Trạng thái", "Đang làm việc", "Đã nghỉ" }));
-		cmb_statusEmp.setPreferredSize(new java.awt.Dimension(128, 32));
-		pnl_cmb.add(cmb_statusEmp);
-
-		btn_searchFilterEmp.setText("Lọc");
-		btn_searchFilterEmp.setMaximumSize(new java.awt.Dimension(72, 40));
-		btn_searchFilterEmp.setPreferredSize(new java.awt.Dimension(72, 40));
-		btn_searchFilterEmp.setIcon(SVGIcon.getSVGIcon("resources/imgs/public/filter.svg"));
-		btn_searchFilterEmp.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				try {
-					btn_searchFilterEmpActionPerformed(evt);
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
-			}
-		});
-		pnl_cmb.add(btn_searchFilterEmp);
-
-		btn_reloadEmp.setIcon(SVGIcon.getSVGIcon("resources/imgs/public/refresh.svg"));
-		btn_reloadEmp.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				try {
-					btn_reloadEmpActionPerformed(evt);
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
-			}
-		});
-		pnl_cmb.add(btn_reloadEmp);
-
-		pnl_topEmp.add(pnl_cmb);
-
-		add(pnl_topEmp, java.awt.BorderLayout.PAGE_START);
-
-		pnl_centerEmp.setLayout(new javax.swing.BoxLayout(pnl_centerEmp, javax.swing.BoxLayout.LINE_AXIS));
-
-		spl_inforEmp.setResizeWeight(0.6);
-
-		scr_tableInforEmp.setMinimumSize(new java.awt.Dimension(400, 20));
-		scr_tableInforEmp.setPreferredSize(new java.awt.Dimension(800, 402));
-
-		tbl_employeeInfor.setModel(new javax.swing.table.DefaultTableModel(
-				new Object[][] { { null, null, null, null }, { null, null, null, null }, { null, null, null, null } },
-				new String[] { "Mã NV", "Họ tên", "Ngày sinh", "Chức vụ" }) {
-			@SuppressWarnings("rawtypes")
-			Class[] types = new Class[] { java.lang.String.class, java.lang.String.class, java.lang.String.class,
-					java.lang.String.class };
-			boolean[] canEdit = new boolean[] { false, false, false, false };
-
-			@SuppressWarnings("rawtypes")
-			public Class getColumnClass(int columnIndex) {
-				return types[columnIndex];
-			}
-
-			public boolean isCellEditable(int rowIndex, int columnIndex) {
-				return canEdit[columnIndex];
-			}
-		});
-		tbl_employeeInfor.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-		tbl_employeeInfor.setShowGrid(false);
-		scr_tableInforEmp.setViewportView(tbl_employeeInfor);
-		if (tbl_employeeInfor.getColumnModel().getColumnCount() > 0) {
-			tbl_employeeInfor.getColumnModel().getColumn(3).setPreferredWidth(30);
+	private void show(PageResponse<EmployeeSummaryDto> result) {
+		employees = result.content();
+		page = result.page();
+		totalPages = result.totalPages();
+		model.setRowCount(0);
+		for (EmployeeSummaryDto e : employees) {
+			model.addRow(new Object[] { e.employeeId(), e.name(), Ui.text(e.title()), e.phoneNumber(),
+					Ui.text(e.storeName()), e.active() ? "Đang làm" : "Đã nghỉ",
+					e.roles().isEmpty() ? "(chưa phân công)" : String.join(", ", e.roles()) });
 		}
-
-		spl_inforEmp.setLeftComponent(scr_tableInforEmp);
-
-		pnl_inforDetailEmp.setMinimumSize(new java.awt.Dimension(400, 379));
-		pnl_inforDetailEmp.setPreferredSize(new java.awt.Dimension(250, 100));
-		pnl_inforDetailEmp.setLayout(new java.awt.BorderLayout());
-
-		pnl_txtInforEmp
-				.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-						javax.swing.BorderFactory.createTitledBorder(null, "Thông tin nhân viên",
-								javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION,
-								javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 14),
-								new java.awt.Color(71, 118, 185)),
-						javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 5))); // NOI18N
-		pnl_txtInforEmp.setLayout(new javax.swing.BoxLayout(pnl_txtInforEmp, javax.swing.BoxLayout.Y_AXIS));
-
-		pnl_empID.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		pnl_empID.setMinimumSize(new java.awt.Dimension(118, 6));
-		pnl_empID.setPreferredSize(new java.awt.Dimension(210, 40));
-		pnl_empID.setLayout(new javax.swing.BoxLayout(pnl_empID, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_empID.setText("Mã NV:");
-		lbl_empID.setMaximumSize(new java.awt.Dimension(45, 16));
-		lbl_empID.setMinimumSize(new java.awt.Dimension(45, 16));
-		lbl_empID.setPreferredSize(new java.awt.Dimension(100, 16));
-		pnl_empID.add(lbl_empID);
-
-		txt_empID.setEditable(false);
-		txt_empID.setHorizontalAlignment(javax.swing.JTextField.LEFT);
-		txt_empID.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		txt_empID.setMinimumSize(new java.awt.Dimension(64, 30));
-		txt_empID.setPreferredSize(new java.awt.Dimension(150, 40));
-		pnl_empID.add(txt_empID);
-
-		pnl_txtInforEmp.add(pnl_empID);
-
-		pnl_nameEmp.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		pnl_nameEmp.setPreferredSize(new java.awt.Dimension(230, 40));
-		pnl_nameEmp.setLayout(new javax.swing.BoxLayout(pnl_nameEmp, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_name.setText("Họ tên:");
-		lbl_name.setPreferredSize(lbl_empID.getPreferredSize());
-		pnl_nameEmp.add(lbl_name);
-
-		txt_name.setMaximumSize(new java.awt.Dimension(2147483647, 30));
-		txt_name.setMinimumSize(new java.awt.Dimension(64, 30));
-		txt_name.setPreferredSize(new java.awt.Dimension(64, 30));
-		pnl_nameEmp.add(txt_name);
-
-		pnl_txtInforEmp.add(pnl_nameEmp);
-
-		pnl_addressEmp.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		pnl_addressEmp.setPreferredSize(new java.awt.Dimension(230, 40));
-		pnl_addressEmp.setLayout(new javax.swing.BoxLayout(pnl_addressEmp, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_addressEmp.setText("Địa chỉ:");
-		lbl_addressEmp.setPreferredSize(lbl_empID.getPreferredSize());
-		pnl_addressEmp.add(lbl_addressEmp);
-
-		txt_addressEmp.setMaximumSize(new java.awt.Dimension(2147483647, 30));
-		txt_addressEmp.setMinimumSize(new java.awt.Dimension(64, 30));
-		txt_addressEmp.setPreferredSize(new java.awt.Dimension(64, 30));
-		pnl_addressEmp.add(txt_addressEmp);
-
-		pnl_txtInforEmp.add(pnl_addressEmp);
-
-		pnl_genderEmp.setMaximumSize(new java.awt.Dimension(32815, 40));
-		pnl_genderEmp.setPreferredSize(new java.awt.Dimension(183, 40));
-		pnl_genderEmp.setLayout(new javax.swing.BoxLayout(pnl_genderEmp, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_genderEmp.setText("Giới tính:");
-		lbl_genderEmp.setPreferredSize(lbl_empID.getPreferredSize());
-		pnl_genderEmp.add(lbl_genderEmp);
-
-		pnl_genderRadioEmp.setMaximumSize(new java.awt.Dimension(32767, 30));
-		pnl_genderRadioEmp.setMinimumSize(new java.awt.Dimension(103, 30));
-		pnl_genderRadioEmp.setPreferredSize(new java.awt.Dimension(103, 30));
-		pnl_genderRadioEmp.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 0));
-
-		group_gender.add(rdb_female);
-		rdb_female.setText("Nữ");
-		rdb_female.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				rdb_femaleActionPerformed(evt);
-			}
-		});
-		pnl_genderRadioEmp.add(rdb_female);
-
-		group_gender.add(rdb_male);
-		rdb_male.setText("Nam");
-		pnl_genderRadioEmp.add(rdb_male);
-
-		pnl_genderEmp.add(pnl_genderRadioEmp);
-
-		pnl_txtInforEmp.add(pnl_genderEmp);
-
-		pnl_dateOfBirth.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		pnl_dateOfBirth.setPreferredSize(new java.awt.Dimension(230, 40));
-		pnl_dateOfBirth.setLayout(new javax.swing.BoxLayout(pnl_dateOfBirth, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_dateOfBirth.setText("Ngày sinh:");
-		lbl_dateOfBirth.setPreferredSize(lbl_empID.getPreferredSize());
-		pnl_dateOfBirth.add(lbl_dateOfBirth);
-
-		pnl_chooseDateOfBirth.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 2, 2, 2));
-		pnl_chooseDateOfBirth.setMaximumSize(new java.awt.Dimension(32767, 40));
-		pnl_chooseDateOfBirth.setPreferredSize(new java.awt.Dimension(100, 30));
-		pnl_chooseDateOfBirth.setLayout(new java.awt.GridLayout(1, 0));
-
-		chooseDateOfBirth.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		chooseDateOfBirth.setPreferredSize(new java.awt.Dimension(148, 30));
-		pnl_chooseDateOfBirth.add(chooseDateOfBirth);
-
-		pnl_dateOfBirth.add(pnl_chooseDateOfBirth);
-
-		pnl_txtInforEmp.add(pnl_dateOfBirth);
-
-		pnl_roleEmp.setMaximumSize(new java.awt.Dimension(32815, 40));
-		pnl_roleEmp.setPreferredSize(new java.awt.Dimension(183, 40));
-		pnl_roleEmp.setLayout(new javax.swing.BoxLayout(pnl_roleEmp, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_roleEmp.setText("Chức vụ:");
-		lbl_roleEmp.setPreferredSize(lbl_empID.getPreferredSize());
-		pnl_roleEmp.add(lbl_roleEmp);
-
-		cmb_roleInfoEmp.setModel(new javax.swing.DefaultComboBoxModel<>(
-				new String[] { "Nhân Viên Bán Hàng", "Cửa Hàng Trưởng", "Giám Sát Viên" }));
-		cmb_roleInfoEmp.setMaximumSize(new java.awt.Dimension(32767, 40));
-		cmb_roleInfoEmp.setMinimumSize(new java.awt.Dimension(144, 30));
-		cmb_roleInfoEmp.setPreferredSize(new java.awt.Dimension(144, 30));
-		pnl_roleEmp.add(cmb_roleInfoEmp);
-
-		pnl_txtInforEmp.add(pnl_roleEmp);
-
-		pnl_phoneNumberEmp.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		pnl_phoneNumberEmp.setPreferredSize(new java.awt.Dimension(230, 40));
-		pnl_phoneNumberEmp.setLayout(new javax.swing.BoxLayout(pnl_phoneNumberEmp, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_phoneNumberEmp.setText("SDT:");
-		lbl_phoneNumberEmp.setPreferredSize(lbl_empID.getPreferredSize());
-		pnl_phoneNumberEmp.add(lbl_phoneNumberEmp);
-
-		txt_phoneNumberEmp.setMaximumSize(new java.awt.Dimension(2147483647, 30));
-		txt_phoneNumberEmp.setMinimumSize(new java.awt.Dimension(64, 30));
-		txt_phoneNumberEmp.setPreferredSize(new java.awt.Dimension(64, 30));
-		pnl_phoneNumberEmp.add(txt_phoneNumberEmp);
-
-		pnl_txtInforEmp.add(pnl_phoneNumberEmp);
-
-		pnl_citizenIDEmp.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		pnl_citizenIDEmp.setPreferredSize(new java.awt.Dimension(230, 40));
-		pnl_citizenIDEmp.setLayout(new javax.swing.BoxLayout(pnl_citizenIDEmp, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_citizenID.setText("CCCD:");
-		lbl_citizenID.setPreferredSize(lbl_empID.getPreferredSize());
-		pnl_citizenIDEmp.add(lbl_citizenID);
-
-		txt_citizenIDEmp.setMaximumSize(new java.awt.Dimension(2147483647, 30));
-		txt_citizenIDEmp.setMinimumSize(new java.awt.Dimension(64, 30));
-		txt_citizenIDEmp.setPreferredSize(new java.awt.Dimension(64, 30));
-		pnl_citizenIDEmp.add(txt_citizenIDEmp);
-
-		pnl_txtInforEmp.add(pnl_citizenIDEmp);
-
-		pnl_dateStart.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		pnl_dateStart.setPreferredSize(new java.awt.Dimension(230, 40));
-		pnl_dateStart.setLayout(new javax.swing.BoxLayout(pnl_dateStart, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_dateStart.setText("Ngày vào làm:");
-		lbl_dateStart.setPreferredSize(lbl_empID.getPreferredSize());
-		pnl_dateStart.add(lbl_dateStart);
-
-		pnl_chooseDateStart.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 2, 2, 2));
-		pnl_chooseDateStart.setMaximumSize(new java.awt.Dimension(32767, 40));
-		pnl_chooseDateStart.setPreferredSize(new java.awt.Dimension(100, 30));
-		pnl_chooseDateStart.setLayout(new java.awt.GridLayout(1, 0, 3, 3));
-		pnl_chooseDateStart.add(chooseDateStart);
-
-		pnl_dateStart.add(pnl_chooseDateStart);
-
-		pnl_txtInforEmp.add(pnl_dateStart);
-
-		pnl_statusEmp.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		pnl_statusEmp.setPreferredSize(new java.awt.Dimension(230, 40));
-		pnl_statusEmp.setLayout(new javax.swing.BoxLayout(pnl_statusEmp, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_statusEmp.setText("Trạng thái:");
-		lbl_statusEmp.setPreferredSize(lbl_empID.getPreferredSize());
-		pnl_statusEmp.add(lbl_statusEmp);
-
-		pnl_statusRadioEmp.setMaximumSize(new java.awt.Dimension(32767, 30));
-		pnl_statusRadioEmp.setMinimumSize(new java.awt.Dimension(103, 30));
-		pnl_statusRadioEmp.setPreferredSize(new java.awt.Dimension(103, 30));
-		pnl_statusRadioEmp.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 0));
-
-		group_statusEmp.add(rdb_woking);
-		rdb_woking.setText("Đang làm việc");
-		rdb_woking.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				rdb_wokingActionPerformed(evt);
-			}
-		});
-		pnl_statusRadioEmp.add(rdb_woking);
-
-		group_statusEmp.add(rdb_stopWorking);
-		rdb_stopWorking.setText("Đã nghỉ");
-		pnl_statusRadioEmp.add(rdb_stopWorking);
-
-		pnl_statusEmp.add(pnl_statusRadioEmp);
-
-		pnl_txtInforEmp.add(pnl_statusEmp);
-
-		pnl_storeID.setMaximumSize(new java.awt.Dimension(2147483647, 40));
-		pnl_storeID.setPreferredSize(new java.awt.Dimension(230, 40));
-		pnl_storeID.setLayout(new javax.swing.BoxLayout(pnl_storeID, javax.swing.BoxLayout.LINE_AXIS));
-
-		lbl_storeID.setText("Chi nhánh CH:");
-		lbl_storeID.setPreferredSize(lbl_empID.getPreferredSize());
-		pnl_storeID.add(lbl_storeID);
-
-		txt_storeID.setMaximumSize(new java.awt.Dimension(2147483647, 30));
-		txt_storeID.setMinimumSize(new java.awt.Dimension(64, 30));
-		txt_storeID.setPreferredSize(new java.awt.Dimension(64, 30));
-		pnl_storeID.add(txt_storeID);
-
-		pnl_txtInforEmp.add(pnl_storeID);
-
-		pnl_inforDetailEmp.add(pnl_txtInforEmp, java.awt.BorderLayout.CENTER);
-
-		pnl_btnEmp.setMaximumSize(new java.awt.Dimension(2147483647, 100));
-		pnl_btnEmp.setMinimumSize(new java.awt.Dimension(176, 100));
-		pnl_btnEmp.setPreferredSize(new java.awt.Dimension(100, 150));
-		pnl_btnEmp.setLayout(new java.awt.BorderLayout());
-
-		jPanel1.setLayout(new java.awt.GridLayout(2, 2, 5, 5));
-
-		btn_clearValue.setText("Xóa trắng");
-		btn_clearValue.setIcon(SVGIcon.getSVGIcon("resources/imgs/public/clear.svg"));
-		btn_clearValue.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				try {
-					btn_clearValueActionPerformed(evt);
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
-			}
-		});
-		jPanel1.add(btn_clearValue);
-
-		btn_updateEmp.setText("Cập nhật");
-		btn_updateEmp.setIcon(SVGIcon.getSVGIcon("resources/imgs/public/update.svg"));
-		btn_updateEmp.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				btn_updateEmpActionPerformed(evt);
-			}
-		});
-		jPanel1.add(btn_updateEmp);
-
-		btn_changePass.setText("Đặt lại mật khẩu");
-		btn_changePass.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				try {
-					btn_changePassActionPerformed(evt);
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
-			}
-		});
-		jPanel1.add(btn_changePass);
-
-		btn_printFile.setText("Xuất Excel");
-		btn_printFile.setIcon(SVGIcon.getSVGIcon("resources/imgs//public/excel.svg"));
-		btn_printFile.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				btn_printFileActionPerformed(evt);
-			}
-		});
-		jPanel1.add(btn_printFile);
-
-		pnl_btnEmp.add(jPanel1, java.awt.BorderLayout.CENTER);
-
-		btn_addEmp.setText("Thêm mới nhân viên");
-		btn_addEmp.setPreferredSize(new java.awt.Dimension(72, 50));
-		btn_addEmp.putClientProperty(FlatClientProperties.STYLE,
-				"" + "background:$Menu.background;" + "foreground:$Menu.foreground;");
-		btn_addEmp.setIcon(SVGIcon.getPrimarySVGIcon("resources/imgs//public/add.svg"));
-		btn_addEmp.addActionListener(new java.awt.event.ActionListener() {
-			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				btn_addEmpActionPerformed(evt);
-			}
-		});
-		pnl_btnEmp.add(btn_addEmp, java.awt.BorderLayout.SOUTH);
-
-		pnl_inforDetailEmp.add(pnl_btnEmp, java.awt.BorderLayout.SOUTH);
-
-		spl_inforEmp.setRightComponent(pnl_inforDetailEmp);
-
-		pnl_centerEmp.add(spl_inforEmp);
-
-		add(pnl_centerEmp, java.awt.BorderLayout.CENTER);
-	}// </editor-fold>//GEN-END:initComponents
-
-	private void txt_searchEmpActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_txt_searchEmpActionPerformed
-		// TODO add your handling code here:
-	}// GEN-LAST:event_txt_searchEmpActionPerformed
-
-	private void rdb_femaleActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_rdb_femaleActionPerformed
-		// TODO add your handling code here:
-	}// GEN-LAST:event_rdb_femaleActionPerformed
-
-	private void rdb_wokingActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_rdb_wokingActionPerformed
-		// TODO add your handling code here:
-	}// GEN-LAST:event_rdb_wokingActionPerformed
-
-	private void btn_searchEmpActionPerformed(java.awt.event.ActionEvent evt) throws RemoteException {// GEN-FIRST:event_btn_searchEmpActionPerformed
-		String searchQuery = txt_searchEmp.getText();
-		if (searchQuery.isEmpty()) {
-			Notifications.getInstance().show(Notifications.Type.INFO, "Vui lòng điền mã nhân viên");
+		lbl_page.setText(totalPages == 0 ? "0/0" : (page + 1) + "/" + totalPages);
+		btn_previous.setEnabled(page > 0);
+		btn_next.setEnabled(page + 1 < totalPages);
+		detail = null;
+		showDetail(null);
+		updateActions();
+	}
+
+	private EmployeeSummaryDto selected() {
+		int row = table.getSelectedRow();
+		return row < 0 ? null : employees.get(table.convertRowIndexToModel(row));
+	}
+
+	private void showSelected() {
+		EmployeeSummaryDto summary = selected();
+		detail = null;
+		showDetail(null);
+		updateActions();
+		if (summary == null) {
 			return;
 		}
-		renderEmployeeTable(bus.searchById(searchQuery));
-		// disablePage();
-	}// GEN-LAST:event_btn_searchEmpActionPerformed
+		String id = summary.employeeId();
+		Background.run(() -> api.employee(id), loaded -> {
+			EmployeeSummaryDto current = selected();
+			if (current != null && current.employeeId().equals(loaded.employeeId())) {
+				detail = loaded;
+				showDetail(loaded);
+				updateActions();
+			}
+		}, error -> Toasts.error("Không tải được hồ sơ nhân viên: ", error));
+	}
 
-	private void btn_searchFilterEmpActionPerformed(java.awt.event.ActionEvent evt) throws RemoteException {// GEN-FIRST:event_btn_searchFilterEmpActionPerformed
-		int role = cmb_roleEmp.getSelectedIndex();
-		int status = cmb_statusEmp.getSelectedIndex();
-		renderEmployeeTable(bus.filter(role, status));
-	}// GEN-LAST:event_btn_searchFilterEmpActionPerformed
-
-	private void btn_reloadEmpActionPerformed(java.awt.event.ActionEvent evt) throws RemoteException {// GEN-FIRST:event_btn_reloadEmpActionPerformed
-		renderEmployeeTable(bus.getAllEmployee());
-		renderEmployeeInfor();
-	}// GEN-LAST:event_btn_reloadEmpActionPerformed
-
-	private void btn_updateEmpActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_updateEmpActionPerformed
-
-		if (tbl_employeeInfor.getSelectedRow() == -1) {
-			Notifications.getInstance().show(Notifications.Type.ERROR, "Vui lòng chọn nhân viên để cập nhật");
+	private void showDetail(EmployeeDetailDto e) {
+		detailModel.setRowCount(0);
+		if (e == null) {
 			return;
 		}
-		try {
-			Employee newEmployee = getCurrentValue();
-			if (bus.updateEmployee(newEmployee)) {
-				Notifications.getInstance().show(Notifications.Type.SUCCESS, "Cập nhật thông tin thành công");
-				renderEmployeeTable(bus.getAllEmployee());
-				renderEmployeeInfor();
-			} else
-				Notifications.getInstance().show(Notifications.Type.ERROR, "Cập nhật không thành công");
-		} catch (Exception ex) {
-			Notifications.getInstance().show(Notifications.Type.ERROR, ex.getMessage());
+		EmployeeSummaryDto summary = selected();
+		Object[][] rows = { { "Mã nhân viên", e.employeeId() }, { "Họ tên", e.name() },
+				{ "Chức danh", Ui.text(e.title()) }, { "Giới tính", e.male() ? "Nam" : "Nữ" },
+				{ "Ngày sinh", Ui.format(e.dateOfBirth()) }, { "Số điện thoại", e.phoneNumber() },
+				{ "Số CCCD", Ui.text(e.citizenId()) }, { "Địa chỉ", Ui.text(e.address()) },
+				{ "Cửa hàng gốc", Ui.text(e.storeName()) }, { "Trạng thái", e.active() ? "Đang làm việc" : "Đã nghỉ việc" } };
+		for (Object[] row : rows) {
+			detailModel.addRow(row);
 		}
-	}// GEN-LAST:event_btn_updateEmpActionPerformed
-
-	private void btn_addEmpActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_addEmpActionPerformed
-		try {
-			Employee newEmployee = getNewValue();
-			if (newEmployee == null) {
-				Notifications.getInstance().show(Notifications.Type.ERROR, "Vui lòng nhập đầy đủ thông tin");
-				return;
+		if (summary != null) {
+			if (summary.roles().isEmpty()) {
+				detailModel.addRow(new Object[] { "Vai trò", "(chưa phân công)" });
 			}
-			bus.addNewEmployee(newEmployee);
-			renderEmployeeInfor();
-			renderEmployeeTable(bus.getAllEmployee());
-			Notifications.getInstance().show(Notifications.Type.SUCCESS, "Thêm nhân viên thành công");
-		} catch (Exception ex) {
-			Notifications.getInstance().show(Notifications.Type.ERROR, ex.getMessage());
-		}
-	}// GEN-LAST:event_btn_addEmpActionPerformed
-
-	private void txt_searchEmpKeyPressed(java.awt.event.KeyEvent evt) throws RemoteException {// GEN-FIRST:event_txt_searchEmpKeyPressed
-		if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
-			String searchQuery = txt_searchEmp.getText();
-			if (searchQuery.isEmpty()) {
-				Notifications.getInstance().show(Notifications.Type.INFO, "Vui lòng điền mã nhân viên");
-				return;
+			for (int i = 0; i < summary.roles().size(); i++) {
+				detailModel.addRow(new Object[] { i == 0 ? "Vai trò" : "", summary.roles().get(i) });
 			}
-			renderEmployeeTable(bus.searchById(searchQuery));
 		}
-	}// GEN-LAST:event_txt_searchEmpKeyPressed
+	}
 
-	private void btn_changePassActionPerformed(java.awt.event.ActionEvent evt) throws RemoteException {// GEN-FIRST:event_btn_changePassActionPerformed
-		if (currentEmployee == null) {
-			Notifications.getInstance().show(Notifications.Type.WARNING,
-					"Vui lòng chọn nhân viên cần đặt lại mật khẩu");
+	private void updateActions() {
+		EmployeeSummaryDto summary = selected();
+		boolean self = summary != null && ClientContext.employee() != null
+				&& summary.employeeId().equals(ClientContext.employee().employeeId());
+		boolean manageHere = summary != null && ClientContext.canAt(Permission.EMPLOYEE_MANAGE, summary.storeId());
+		btn_edit.setEnabled(manageHere && detail != null);
+		btn_reset.setEnabled(manageHere && !self);
+		btn_access.setEnabled(summary != null);
+	}
+
+	// ---------------------------------------------------------------- Thêm, sửa
+
+	private void create() {
+		EmployeeDetailDto created = openForm(null);
+		if (created != null) {
+			load(0, created.employeeId());
+		}
+	}
+
+	private void edit() {
+		if (detail == null) {
 			return;
 		}
-		String id = currentEmployee.getEmployeeID();
-		if (bus.updatePassword(id))
-			Notifications.getInstance().show(Notifications.Type.SUCCESS, "Đặt lại mật khẩu thành công");
-		else
-			Notifications.getInstance().show(Notifications.Type.ERROR, "Đặt lại mật khẩu không thành công");
-	}// GEN-LAST:event_btn_changePassActionPerformed
+		EmployeeDetailDto saved = openForm(detail);
+		if (saved != null) {
+			Toasts.success("Đã lưu hồ sơ " + saved.name());
+			load(page, saved.employeeId());
+		}
+	}
 
-	private void btn_clearValueActionPerformed(java.awt.event.ActionEvent evt) throws RemoteException {// GEN-FIRST:event_btn_clearValueActionPerformed
-		renderEmployeeTable(bus.getAllEmployee());
-		renderEmployeeInfor();
-	}// GEN-LAST:event_btn_clearValueActionPerformed
-
-	private void btn_printFileActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_printFileActionPerformed
-		JFileChooser fileChooser = new JFileChooser();
-		fileChooser.setDialogTitle("Chọn đường dẫn và tên file");
-		fileChooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-
-		// Hiển thị hộp thoại và kiểm tra nếu người dùng chọn OK
-		int userSelection = fileChooser.showSaveDialog(null);
-		if (userSelection == JFileChooser.APPROVE_OPTION) {
-			try {
-				// Lấy đường dẫn và tên file được chọn
-				File fileToSave = fileChooser.getSelectedFile();
-				String filePath = fileToSave.getAbsolutePath();
-				// Gọi phương thức để tạo file Excel với đường dẫn và tên file đã chọn
-				createExcel(bus.getAllEmployee(), filePath + ".xlsx");
-				Desktop.getDesktop().open(new File(filePath + ".xlsx"));
-			} catch (IOException ex) {
-				ex.printStackTrace();
+	/** Form hồ sơ; {@code existing == null} là thêm mới. Trả về hồ sơ đã lưu, {@code null} nếu đóng. */
+	private EmployeeDetailDto openForm(EmployeeDetailDto existing) {
+		boolean self = existing != null && ClientContext.employee() != null
+				&& existing.employeeId().equals(ClientContext.employee().employeeId());
+		JTextField txt_name = new JTextField(28);
+		JTextField txt_title = new JTextField(28);
+		JComboBox<Choice<Boolean>> cmb_gender = new JComboBox<>();
+		cmb_gender.addItem(new Choice<>("Nam", Boolean.TRUE));
+		cmb_gender.addItem(new Choice<>("Nữ", Boolean.FALSE));
+		JDateChooser date_birth = Ui.dateChooser();
+		JTextField txt_phone = new JTextField(14);
+		JTextField txt_citizenId = new JTextField(14);
+		JTextField txt_address = new JTextField(28);
+		JComboBox<Choice<String>> cmb_homeStore = new JComboBox<>();
+		for (StoreDto store : stores) {
+			boolean current = existing != null && store.storeId().equals(existing.storeId());
+			if (current || ClientContext.canAt(Permission.EMPLOYEE_MANAGE, store.storeId())) {
+				cmb_homeStore.addItem(new Choice<>(store.name(), store.storeId()));
 			}
 		}
+		JCheckBox chk_active = new JCheckBox("Đang làm việc", true);
+		txt_title.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Chỉ để hiển thị, quyền theo vai trò");
 
-	}// GEN-LAST:event_btn_printFileActionPerformed
+		if (existing != null) {
+			txt_name.setText(existing.name());
+			txt_title.setText(Ui.text(existing.title()));
+			Choice.select(cmb_gender, existing.male());
+			date_birth.setDate(existing.dateOfBirth() == null ? null
+					: Date.from(existing.dateOfBirth().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+			txt_phone.setText(existing.phoneNumber());
+			txt_citizenId.setText(Ui.text(existing.citizenId()));
+			txt_address.setText(Ui.text(existing.address()));
+			Choice.select(cmb_homeStore, existing.storeId());
+			chk_active.setSelected(existing.active());
+		} else {
+			Choice.select(cmb_homeStore, ClientContext.homeStoreId());
+		}
+		if (self) {
+			// Không tự đổi cửa hàng, không tự cho mình thôi việc (server cũng chặn).
+			cmb_homeStore.setEnabled(false);
+			chk_active.setEnabled(false);
+		}
+		if (cmb_homeStore.getItemCount() == 0) {
+			Toasts.warning("Chưa tải xong danh sách cửa hàng, thử lại sau giây lát");
+			return null;
+		}
 
-	// Variables declaration - do not modify//GEN-BEGIN:variables
-	private javax.swing.JButton btn_addEmp;
-	private javax.swing.JButton btn_changePass;
-	private javax.swing.JButton btn_clearValue;
-	private javax.swing.JButton btn_printFile;
-	private javax.swing.JButton btn_reloadEmp;
-	private javax.swing.JButton btn_searchEmp;
-	private javax.swing.JButton btn_searchFilterEmp;
-	private javax.swing.JButton btn_updateEmp;
-	private com.toedter.calendar.JDateChooser chooseDateOfBirth;
-	private com.toedter.calendar.JDateChooser chooseDateStart;
-	private javax.swing.JComboBox<String> cmb_roleEmp;
-	private javax.swing.JComboBox<String> cmb_roleInfoEmp;
-	private javax.swing.JComboBox<String> cmb_statusEmp;
-	private javax.swing.ButtonGroup group_gender;
-	@SuppressWarnings("unused")
-	private javax.swing.ButtonGroup group_roleEmp;
-	private javax.swing.ButtonGroup group_statusEmp;
-	private javax.swing.JPanel jPanel1;
-	private javax.swing.JLabel lbl_addressEmp;
-	private javax.swing.JLabel lbl_citizenID;
-	private javax.swing.JLabel lbl_dateOfBirth;
-	private javax.swing.JLabel lbl_dateStart;
-	private javax.swing.JLabel lbl_empID;
-	private javax.swing.JLabel lbl_genderEmp;
-	private javax.swing.JLabel lbl_name;
-	private javax.swing.JLabel lbl_phoneNumberEmp;
-	private javax.swing.JLabel lbl_roleEmp;
-	private javax.swing.JLabel lbl_statusEmp;
-	private javax.swing.JLabel lbl_storeID;
-	private javax.swing.JPanel pnl_addressEmp;
-	private javax.swing.JPanel pnl_btnEmp;
-	private javax.swing.JPanel pnl_btnSearchEmp;
-	private javax.swing.JPanel pnl_centerEmp;
-	private javax.swing.JPanel pnl_chooseDateOfBirth;
-	private javax.swing.JPanel pnl_chooseDateStart;
-	private javax.swing.JPanel pnl_citizenIDEmp;
-	private javax.swing.JPanel pnl_cmb;
-	private javax.swing.JPanel pnl_dateOfBirth;
-	private javax.swing.JPanel pnl_dateStart;
-	private javax.swing.JPanel pnl_empID;
-	private javax.swing.JPanel pnl_genderEmp;
-	private javax.swing.JPanel pnl_genderRadioEmp;
-	private javax.swing.JPanel pnl_inforDetailEmp;
-	private javax.swing.JPanel pnl_nameEmp;
-	private javax.swing.JPanel pnl_phoneNumberEmp;
-	private javax.swing.JPanel pnl_roleEmp;
-	private javax.swing.JPanel pnl_searchEmp;
-	private javax.swing.JPanel pnl_statusEmp;
-	private javax.swing.JPanel pnl_statusRadioEmp;
-	private javax.swing.JPanel pnl_storeID;
-	private javax.swing.JPanel pnl_topEmp;
-	private javax.swing.JPanel pnl_txtInforEmp;
-	private javax.swing.JRadioButton rdb_female;
-	private javax.swing.JRadioButton rdb_male;
-	private javax.swing.JRadioButton rdb_stopWorking;
-	private javax.swing.JRadioButton rdb_woking;
-	private javax.swing.JScrollPane scr_tableInforEmp;
-	private javax.swing.JSplitPane spl_inforEmp;
-	private javax.swing.JTable tbl_employeeInfor;
-	private javax.swing.JTextField txt_addressEmp;
-	private javax.swing.JTextField txt_citizenIDEmp;
-	private javax.swing.JTextField txt_empID;
-	private javax.swing.JTextField txt_name;
-	private javax.swing.JTextField txt_phoneNumberEmp;
-	private javax.swing.JTextField txt_searchEmp;
-	private javax.swing.JTextField txt_storeID;
-	// End of variables declaration//GEN-END:variables
+		List<Object[]> fields = new ArrayList<>(Arrays.asList(new Object[][] { { "Họ tên:", txt_name },
+				{ "Chức danh:", txt_title }, { "Giới tính:", cmb_gender }, { "Ngày sinh:", date_birth },
+				{ "Số điện thoại:", txt_phone }, { "Số CCCD:", txt_citizenId }, { "Địa chỉ:", txt_address },
+				{ "Cửa hàng gốc:", cmb_homeStore } }));
+		if (existing != null) {
+			fields.add(new Object[] { "Trạng thái:", chk_active });
+		}
+		JPanel form = EmployeeAccessDialog.form(fields.toArray(Object[][]::new));
+		form.setPreferredSize(new Dimension(520, form.getPreferredSize().height));
 
+		String title = existing == null ? "Thêm nhân viên" : "Sửa hồ sơ " + existing.employeeId();
+		if (existing == null) {
+			EmployeeCreatedDto created = FormDialog.show(this, title, form, "Thêm", () -> {
+				EmployeeRequest request = request(txt_name, txt_title, cmb_gender, date_birth, txt_phone,
+						txt_citizenId, txt_address, cmb_homeStore, true);
+				return request == null ? null : () -> api.createEmployee(request);
+			});
+			if (created == null) {
+				return null;
+			}
+			showPassword(created.employee().employeeId(), created.employee().name(), created.temporaryPassword(),
+					"Đã thêm nhân viên. Nhân viên chưa có vai trò nào: bấm \"Phân quyền\" để phân công.");
+			return created.employee();
+		}
+		return FormDialog.show(this, title, form, "Lưu", () -> {
+			if (existing.active() && !chk_active.isSelected() && !FormDialog.confirm(chk_active, "Cho thôi việc",
+					"Cho " + existing.name() + " thôi việc? Phiên đăng nhập đang mở của nhân viên sẽ bị đóng.")) {
+				return null;
+			}
+			EmployeeRequest request = request(txt_name, txt_title, cmb_gender, date_birth, txt_phone, txt_citizenId,
+					txt_address, cmb_homeStore, chk_active.isSelected());
+			return request == null ? null : () -> api.updateEmployee(existing.employeeId(), request);
+		});
+	}
+
+	/** Đọc và kiểm tra form; {@code null} nếu sai (đã báo cho người dùng). */
+	private static EmployeeRequest request(JTextField txt_name, JTextField txt_title, JComboBox<Choice<Boolean>> cmb_gender,
+			JDateChooser date_birth, JTextField txt_phone, JTextField txt_citizenId, JTextField txt_address,
+			JComboBox<Choice<String>> cmb_homeStore, boolean active) {
+		String name = txt_name.getText().trim();
+		if (name.isEmpty()) {
+			return FormDialog.invalid(txt_name, "Họ tên không được để trống");
+		}
+		LocalDate dateOfBirth = Ui.localDate(date_birth);
+		if (dateOfBirth == null) {
+			return FormDialog.invalid(date_birth, "Vui lòng chọn ngày sinh");
+		}
+		if (dateOfBirth.isAfter(LocalDate.now().minusYears(15))) {
+			return FormDialog.invalid(date_birth, "Nhân viên phải đủ 15 tuổi");
+		}
+		String phone = txt_phone.getText().trim();
+		if (!PHONE.matcher(phone).matches()) {
+			return FormDialog.invalid(txt_phone, "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0");
+		}
+		String citizenId = txt_citizenId.getText().trim();
+		if (!CITIZEN_ID.matcher(citizenId).matches()) {
+			return FormDialog.invalid(txt_citizenId, "Số CCCD gồm 12 chữ số");
+		}
+		String title = txt_title.getText().trim();
+		String address = txt_address.getText().trim();
+		return new EmployeeRequest(name, title.isEmpty() ? null : title, Choice.selected(cmb_gender), dateOfBirth,
+				phone, citizenId, address.isEmpty() ? null : address, Choice.selected(cmb_homeStore), active);
+	}
+
+	/** Mật khẩu tạm chỉ hiện một lần: cho phép chọn, sao chép. */
+	private void showPassword(String employeeId, String name, String password, String message) {
+		JTextField txt_password = new JTextField(password, 16);
+		txt_password.setEditable(false);
+		txt_password.putClientProperty(FlatClientProperties.STYLE, "font: bold +4");
+		JPanel content = new JPanel(new BorderLayout(0, 8));
+		content.add(new JLabel("<html>" + message + "<br>Mật khẩu tạm của <b>" + name + " (" + employeeId
+				+ ")</b> chỉ hiện một lần. Hãy giao cho nhân viên và nhắc đổi mật khẩu sau khi đăng nhập.</html>"),
+				BorderLayout.NORTH);
+		content.add(Ui.row(new JLabel("Mật khẩu tạm:"), txt_password), BorderLayout.CENTER);
+		content.setPreferredSize(new Dimension(460, 120));
+		txt_password.selectAll();
+		JOptionPane.showMessageDialog(this, content, "Mật khẩu tạm", JOptionPane.INFORMATION_MESSAGE);
+	}
+
+	private void resetPassword() {
+		EmployeeSummaryDto summary = selected();
+		if (summary == null || !FormDialog.confirm(this, "Đặt lại mật khẩu", "Đặt lại mật khẩu của " + summary.name()
+				+ "? Mật khẩu cũ hết dùng được và phiên đăng nhập đang mở của nhân viên sẽ bị đóng.")) {
+			return;
+		}
+		guard.run(() -> api.resetPassword(summary.employeeId()),
+				reset -> showPassword(summary.employeeId(), summary.name(), reset.temporaryPassword(),
+						"Đã đặt lại mật khẩu."),
+				"Không đặt lại được mật khẩu: ");
+	}
+
+	// ---------------------------------------------------------------- Phân quyền, Excel
+
+	private void openAccess() {
+		EmployeeSummaryDto summary = selected();
+		if (summary == null) {
+			return;
+		}
+		guard.run(() -> EmployeeAccessDialog.Data.load(api, summary.employeeId()), data -> {
+			EmployeeAccessDialog.show(this, data);
+			load(page, summary.employeeId());
+		}, "Không tải được phân quyền: ");
+	}
+
+	private void exportExcel() {
+		Path file = ExcelFiles.chooseSaveFile(this, "NhanVien.xlsx");
+		if (file == null) {
+			return;
+		}
+		String q = search;
+		String store = storeId;
+		Boolean status = active;
+		guard.run(() -> {
+			List<List<Object>> rows = new ArrayList<>();
+			for (int p = 0; p < 1000; p++) {
+				PageResponse<EmployeeSummaryDto> result = api.employees(q, store, status, p, 200);
+				for (EmployeeSummaryDto e : result.content()) {
+					rows.add(Arrays.asList(e.employeeId(), e.name(), Ui.text(e.title()), e.phoneNumber(),
+							Ui.text(e.storeName()), e.active() ? "Đang làm" : "Đã nghỉ", String.join(", ", e.roles())));
+				}
+				if (!result.hasNext() || result.content().isEmpty()) {
+					break;
+				}
+			}
+			new ExcelTable("Danh sách nhân viên",
+					List.of("Mã NV", "Họ tên", "Chức danh", "SĐT", "Cửa hàng", "Trạng thái", "Vai trò"), rows)
+					.writeTo(file, LocalDateTime.now());
+			return rows.size();
+		}, count -> Toasts.success("Đã xuất " + count + " nhân viên ra " + file.getFileName()),
+				"Không thể xuất file Excel: ");
+	}
 }
