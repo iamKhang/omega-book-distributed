@@ -11,6 +11,10 @@ Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sa
   - đơn đặt hàng, phiếu nhập kho, trả hàng nhà cung cấp;
   - chuyển kho, kiểm kê, xuất huỷ;
   - công nợ nhà cung cấp.
+- **Giai đoạn 5:** **Phân quyền và Nhân viên** ([docs/phan-quyen.md](docs/phan-quyen.md)):
+  - mỗi nhân viên có nhiều vai trò, mỗi vai trò gán tại một cửa hàng hoặc toàn chuỗi;
+  - cộng/trừ quyền lẻ cho từng người; vai trò tự tạo trên giao diện;
+  - màn hình Quản lí nhân viên chuyển sang REST, thêm màn hình Vai trò và quyền, nhật ký phân quyền.
 
 ## Kiến trúc
 
@@ -18,7 +22,8 @@ Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sa
                     ┌──────────── REST/JSON + JWT ───────────┐
                     │  (Đăng nhập, Bán hàng, Danh mục,       ▼
                     │   Đơn bán, Đổi trả, Hoàn tiền,         │
-                    │   Nhập hàng, Kho, Công nợ NCC)         │
+                    │   Nhập hàng, Kho, Công nợ NCC,         │
+                    │   Nhân viên, Phân quyền)               │
  omega-book-client ─┤                               omega-book-server ──┐
    (Swing)          │                                 (Spring Boot)     │
                     └──────────── Java RMI ──────────┐                  ├──► SQL Server (OmegaBook2)
@@ -31,7 +36,7 @@ Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sa
 |---|---|
 | `omega-book-common` | Hợp đồng API dùng chung cho client và server: DTO (record), enum, mã lỗi, đường dẫn API. Không phụ thuộc framework. |
 | `omega-book-server` | REST server Spring Boot 4: Spring Data JPA, Spring Security + JWT, Flyway. Mọi quy tắc nghiệp vụ và phân quyền nằm ở đây. |
-| `omega-book-client` | Ứng dụng Swing. Đăng nhập, Bán hàng, Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu, Quản lí đơn bán, Đổi trả, Hoàn tiền, menu Nhập hàng và Kho gọi REST; các màn hình còn lại tạm thời vẫn gọi RMI. |
+| `omega-book-client` | Ứng dụng Swing. Đăng nhập, Bán hàng, Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu, Quản lí đơn bán, Đổi trả, Hoàn tiền, menu Nhập hàng, Kho và Nhân viên gọi REST; các màn hình còn lại tạm thời vẫn gọi RMI. |
 | `omega-book-source` | RMI server cũ, **không** nằm trong Maven build mới. Chỉ cần chạy khi dùng các màn hình chưa chuyển. |
 
 ## Yêu cầu
@@ -53,7 +58,7 @@ Schema do **Flyway** quản lý (`omega-book-server/src/main/resources/db/migrat
   sqlcmd -S localhost -U sa -P '<mật khẩu>' -C -i omega-book-client/resources/script/data.sql
   ```
 
-Mọi thay đổi schema về sau phải là một file migration mới (`V5__mo_ta.sql`, ...). Không sửa file đã chạy.
+Mọi thay đổi schema về sau phải là một file migration mới (`V6__mo_ta.sql`, ...). Không sửa file đã chạy.
 
 | Migration | Nội dung |
 |---|---|
@@ -61,6 +66,7 @@ Mọi thay đổi schema về sau phải là một file migration mới (`V5__mo
 | `V2__catalog.sql` | Cột `Product.color` đổi từ `varchar` sang `nvarchar` (giữ được tiếng Việt); thêm chỉ mục `Customer.phoneNumber` |
 | `V3__returns.sql` | Bỏ unique index trên `ReturnOrder.orderID` (một hóa đơn đổi trả nhiều lần); thêm cột giá trị hàng trả/hàng đổi, tiền khách trả thêm, tài khoản ngân hàng, trạng thái hoàn tiền, người xác nhận, điểm thay đổi; thêm `ReturnOrderDetail.restockQuantity` và bảng `ReturnOrderExchangeItem` (hàng đổi) |
 | `V4__purchasing_inventory.sql` | Nhà cung cấp thêm liên hệ, mã số thuế, chiết khấu mặc định, số ngày nợ; bảng tồn theo cửa hàng `StockLevel` và thẻ kho `StockMovement`; đơn đặt hàng thêm trạng thái Nháp/Đang nhận/Đã đóng, cửa hàng nhận, số đã nhận; bảng phiếu nhập kho, trả hàng NCC, chuyển kho, kiểm kê, xuất huỷ, sổ công nợ NCC |
+| `V5__access_control.sql` | Bảng vai trò `Role`, quyền của vai trò, phân công (nhân viên, vai trò, cửa hàng hoặc toàn chuỗi), quyền lẻ, nhật ký phân quyền; tạo sẵn vai trò mẫu và phân công nhân viên hiện có theo chức danh cũ |
 
 **Dữ liệu cũ sau V4:**
 - Tồn kho cũ (một số chung cho cả chuỗi) trở thành **tồn đầu kỳ của ST001**; các cửa hàng khác bắt đầu từ 0. Ngày đưa vào dùng, mỗi cửa hàng nên mở một phiếu kiểm kê "Toàn bộ" để có số đúng.
@@ -72,14 +78,10 @@ Mọi thay đổi schema về sau phải là một file migration mới (`V5__mo
 - Đơn trả hàng đã xác nhận được ghi là **đã hoàn tiền** (bản cũ chi tiền mặt tại quầy), mã giao dịch `Hoàn tiền mặt tại quầy (hệ thống cũ)`. Chúng không vào danh sách chờ của kế toán.
 - Đơn đang chờ của hệ thống cũ không có đủ thông tin (giá trị từng dòng, tài khoản ngân hàng), nên **chỉ từ chối được**. Cần lập lại đơn mới nếu khách vẫn muốn đổi trả.
 
-**Tạo tài khoản kế toán.** Màn hình Nhân viên chưa chuyển sang REST, nên tạm thời tạo bằng SQL. Mật khẩu ban đầu dùng chữ không dấu, đăng nhập lần đầu xong thì đổi ở màn hình đăng nhập:
-
-```sql
-INSERT INTO Employee (employeeID, name, role, status, dateOfBirth, gender, phoneNumber, citizenIdentification, address, storeID)
-VALUES (N'NV220002024001', N'Tên kế toán', N'Kế Toán', 1, '2000-01-01', 0, N'09xxxxxxxx', N'0xxxxxxxxxxx', N'TP HCM', N'ST001');
-INSERT INTO Account (employeeID, password)
-VALUES (N'NV220002024001', LOWER(CONVERT(varchar(32), HASHBYTES('MD5', 'MatKhauTam2026'), 2)));
-```
+**Phân quyền sau V5** (chi tiết: [docs/phan-quyen.md](docs/phan-quyen.md) mục 7):
+- Mỗi nhân viên được phân công vai trò mẫu theo chức danh cũ, nên quyền **giống trước khi cập nhật**. Cột `Employee.role` chỉ còn là chức danh để hiển thị.
+- V5 **không** tự gán Quản trị cho ai. Lần đầu chạy, đặt `OMEGA_BOOTSTRAP_ADMIN=<mã nhân viên>` (xem mục Cấu hình); người đó tạo vai trò, phân công cho người khác trên màn hình **Nhân viên › Vai trò và quyền** và **Quản lí nhân viên**.
+- Tài khoản mới (kể cả kế toán) tạo ở **Nhân viên › Quản lí nhân viên**, không cần chèn SQL như giai đoạn 3, 4. Server sinh mật khẩu tạm, nhân viên đổi ở màn hình đăng nhập.
 
 **Dữ liệu màu sắc đã hỏng từ trước.** Cột `color` cũ là `varchar`, nên chữ có dấu đã bị mất trước khi chạy V2 (ví dụ `Nhi?u màu`). Trong CSDL mẫu có 10/13 văn phòng phẩm như vậy. V2 không tự đoán lại chữ. Script gợi ý bên dưới cần **xem lại trước khi chạy**:
 
@@ -103,6 +105,7 @@ SELECT productID, color FROM Product WHERE color LIKE N'%?%';             -- cò
 | `OMEGA_DB_PASSWORD` | (trống) | Bắt buộc |
 | `OMEGA_JWT_SECRET` | (trống) | Tối thiểu 32 kí tự. Bỏ trống thì mỗi lần khởi động sinh khóa ngẫu nhiên, nên mọi phiên đăng nhập mất hiệu lực khi restart. |
 | `OMEGA_SERVER_PORT` | `8080` | |
+| `OMEGA_BOOTSTRAP_ADMIN` | (trống) | Mã nhân viên được gán vai trò **Quản trị hệ thống** (toàn chuỗi) khi khởi động, **chỉ khi chưa ai giữ vai trò này**. Cần cho lần chạy đầu sau V5; có Quản trị rồi thì không còn tác dụng, có thể bỏ. |
 
 Các tham số nghiệp vụ nằm trong `application.yml` (`omega.*`): múi giờ, thời hạn token, mã khách hàng mặc định, số đơn tạm tối đa, lịch tự xóa đơn tạm, hạn đổi trả và hạn hoàn tiền (`omega.returns.window-days`, `omega.returns.refund-days`, mặc định 7 ngày).
 
@@ -132,7 +135,7 @@ java -jar target/omega-book-client.jar
 
 Hoặc chạy bằng Maven: `mvn -pl omega-book-client -am install -DskipTests`, sau đó `mvn -pl omega-book-client exec:exec`.
 
-Các màn hình chưa chuyển (Tạo đơn nhập, Quản lí đơn nhập, Khuyến mãi, Nhân viên, Thống kê, Báo cáo, Quản lí phiên đăng nhập) vẫn cần RMI server cũ (`omega-book-source`) chạy như trước.
+Các màn hình chưa chuyển (Khuyến mãi, Thống kê, Báo cáo, Quản lí phiên đăng nhập) vẫn cần RMI server cũ (`omega-book-source`) chạy như trước.
 
 Các jar không có trên Maven Central (`lib.jar`, `swing-toast-notifications`, `custom-chart`) được lưu trong `omega-book-client/local-repo/`, Maven tự đọc từ đó.
 
@@ -158,15 +161,28 @@ mvn verify
   - xuất huỷ theo giá vốn từ đúng tồn đã chọn (bán được/hàng lỗi);
   - tồn theo cửa hàng, thẻ kho, báo cáo nhập – xuất – tồn;
   - công nợ: thanh toán trừ khoản cũ nhất trước, hạn đúng ngày hôm nay chưa tính quá hạn, không trả vượt số nợ.
+- **Server, phân quyền:**
+  - tính quyền: vai trò theo cửa hàng và toàn chuỗi, quyền tại cửa hàng gốc, cộng/trừ quyền lẻ (trừ thắng), Quản trị (unit test);
+  - mọi endpoint đều khai báo quyền (test quét toàn bộ controller);
+  - V5 phân công đúng theo chức danh cũ, kể cả chức danh viết hoa/thường, có/không dấu, thừa khoảng trắng;
+  - vai trò: thêm, sửa, trùng tên, không sửa được Quản trị, không thêm quyền mình không có, không xoá vai trò đang dùng;
+  - nhân viên: mã tự sinh, mật khẩu tạm đăng nhập được, dưới 15 tuổi, cho thôi việc và đặt lại mật khẩu làm mất phiên ngay;
+  - chốt chặn: không tự sửa quyền mình, không quản lý người có quyền vượt mình, chỉ Quản trị gán Quản trị, phải còn một Quản trị;
+  - đổi phân công có hiệu lực ngay ở request kế tiếp; nhật ký ghi đúng người, đúng nội dung;
+  - quản lý được phân công ở cửa hàng khác: cân bằng kiểm kê ở đó được, đếm thì không (chỉ ở cửa hàng gốc);
+  - nhân viên không xem được chứng từ, tồn kho của cửa hàng không có quyền (403).
 - **Client:**
   - `ApiClient` và API danh mục: đọc JSON, ghép tham số tìm kiếm, tải nhiều trang, ảnh, phân loại lỗi, xử lí hết phiên;
   - xuất Excel (đọc lại file để kiểm tra);
   - API hóa đơn, đổi trả, hoàn tiền (tham số lọc, nội dung gửi đi, mã lỗi);
   - API nhập hàng, kho, công nợ (tham số lọc, đường dẫn và nội dung các thao tác, lỗi trả vượt công nợ);
+  - API nhân viên, vai trò, phân quyền (tham số lọc, nội dung gửi đi, đọc quyền thực tế, lỗi xoá vai trò đang dùng);
   - hóa đơn PDF, phiếu đổi trả PDF và tem mã vạch PDF;
   - kiểm tra định dạng ảnh.
 
 ## API
+
+Từ giai đoạn 5, cột **Vai trò** trong các bảng dưới là quyền của **vai trò mẫu** (Cửa hàng trưởng, Nhân viên bán hàng, Kế toán) sau V5. Server không kiểm tra theo tên vai trò mà theo **quyền** (`Permission`) của người gọi, tại cửa hàng của chứng từ; vai trò tự tạo có thể khác. Danh sách quyền và quyền của từng vai trò mẫu: [docs/phan-quyen.md](docs/phan-quyen.md) mục 3, 4. Không đủ quyền: 403 `ACCESS_DENIED`.
 
 ### Giai đoạn 1
 
@@ -176,7 +192,7 @@ Mọi API (trừ đăng nhập và đổi mật khẩu) cần header `Authorizat
 |---|---|---|
 | POST | `/api/auth/login` | Đăng nhập, mở ca làm việc. `force: true` sẽ đăng xuất phiên ở máy khác. |
 | POST | `/api/auth/logout` | Đóng ca làm việc |
-| GET | `/api/auth/me` | Phiên hiện tại |
+| GET | `/api/auth/me` | Phiên hiện tại. Từ giai đoạn 5 kèm `access`: quyền thực tế của người dùng (cũng có trong kết quả đăng nhập) |
 | POST | `/api/auth/change-password` | Đổi mật khẩu (từ màn hình đăng nhập, không cần token) |
 | GET | `/api/products/{id}` | Thông tin sản phẩm |
 | GET | `/api/customers?phone=` | Tìm khách hàng theo số điện thoại |
@@ -202,7 +218,7 @@ Các API danh sách lớn được phân trang: `page` bắt đầu từ 0, `siz
 | GET / POST | `/api/customers/{id}`, `/api/customers` | Xem / thêm khách hàng |
 | PUT | `/api/customers/{id}` | Sửa thông tin cá nhân (không sửa được điểm) |
 | GET / POST / PUT | `/api/brands`, `/api/brands/{id}` | Thương hiệu (`?search=` tìm theo mã, tên, quốc gia) |
-| GET / POST / PUT | `/api/suppliers`, `/api/suppliers/{id}` | Nhà cung cấp (`?search=` tìm theo mã, tên, địa chỉ). **Thêm/sửa chỉ dành cho cửa hàng trưởng.** Từ giai đoạn 4 có thêm `phone`, `email`, `taxCode`, `defaultDiscount` (% chiết khấu sách trên giá bìa), `paymentTermDays` (số ngày nợ, mặc định 30). |
+| GET / POST / PUT | `/api/suppliers`, `/api/suppliers/{id}` | Nhà cung cấp (`?search=` tìm theo mã, tên, địa chỉ). Thêm/sửa cần quyền `SUPPLIER_EDIT` (vai trò mẫu: cửa hàng trưởng). Từ giai đoạn 4 có thêm `phone`, `email`, `taxCode`, `defaultDiscount` (% chiết khấu sách trên giá bìa), `paymentTermDays` (số ngày nợ, mặc định 30). |
 
 ### Giai đoạn 3: Đơn bán, Đổi trả, Hoàn tiền
 
@@ -224,7 +240,7 @@ Kế toán chỉ được đọc: mọi `POST/PUT/PATCH/DELETE` khác (bán hàn
 
 ### Giai đoạn 4: Nhập hàng, Kho, Công nợ nhà cung cấp
 
-Danh sách chứng từ đều nhận `q` (mã chứng từ), `storeId`, `from`, `to` (`yyyy-MM-dd`), `page`, `size`; mới nhất trước. Nhân viên bán hàng chỉ thấy cửa hàng của mình (tham số `storeId` bị bỏ qua); cửa hàng trưởng và kế toán thấy mọi cửa hàng khi không truyền `storeId`. Các thao tác ghi chỉ làm được trên chứng từ của cửa hàng mình.
+Danh sách chứng từ đều nhận `q` (mã chứng từ), `storeId`, `from`, `to` (`yyyy-MM-dd`), `page`, `size`; mới nhất trước. Không truyền `storeId` thì trả về mọi cửa hàng người gọi có quyền xem loại chứng từ đó; truyền `storeId` của cửa hàng không có quyền xem thì 403 (trước giai đoạn 5: bị lờ đi). Thao tác tác nghiệp (lập, nhận, đếm) chỉ làm ở cửa hàng gốc của người gọi; thao tác duyệt (cân bằng kiểm kê, huỷ phiếu chuyển) làm được ở mọi cửa hàng có quyền.
 
 | Method | Đường dẫn | Mô tả | Vai trò |
 |---|---|---|---|
@@ -242,21 +258,41 @@ Danh sách chứng từ đều nhận `q` (mã chứng từ), `storeId`, `from`,
 | POST | `/api/purchase-orders/{id}/close` | Đóng đơn đang nhận dở (NCC không giao nốt): `{"reason": "..."}` | Cửa hàng trưởng |
 | GET | `/api/goods-receipts?supplierId=&...`, `/api/goods-receipts/{id}` | Phiếu nhập kho | Mọi vai trò |
 | POST | `/api/goods-receipts` | Nhận hàng theo đơn: số nhận đạt (≤ số còn lại), số hỏng/thiếu (bắt buộc ghi chú), số hoá đơn NCC. Cộng kho, tính lại giá vốn, ghi công nợ | Cửa hàng trưởng, nhân viên bán hàng |
-| GET | `/api/supplier-returns?supplierId=&...`, `/api/supplier-returns/{id}` | Phiếu trả hàng NCC | Mọi vai trò |
+| GET | `/api/supplier-returns?supplierId=&...`, `/api/supplier-returns/{id}` | Phiếu trả hàng NCC | Cửa hàng trưởng, kế toán |
 | POST | `/api/supplier-returns` | Trả hàng NCC từ tồn bán được hoặc hàng lỗi; giá theo lần nhập gần nhất từ NCC đó; trừ công nợ | Cửa hàng trưởng |
-| GET | `/api/transfers?status=&...`, `/api/transfers/{id}` | Phiếu chuyển kho (của cửa hàng gửi hoặc nhận) | Mọi vai trò |
+| GET | `/api/transfers?status=&...`, `/api/transfers/{id}` | Phiếu chuyển kho (của cửa hàng gửi hoặc nhận) | Cửa hàng trưởng, nhân viên bán hàng |
 | POST | `/api/transfers` | Lập phiếu = xuất đi ngay từ tồn bán được | Cửa hàng trưởng |
 | POST | `/api/transfers/{id}/receive` | Cửa hàng nhận xác nhận số thực nhận (thiếu phải ghi chú) | Cửa hàng trưởng, nhân viên bán hàng |
 | POST | `/api/transfers/{id}/cancel` | Huỷ khi đang chuyển, hàng về lại cửa hàng gửi | Cửa hàng trưởng |
-| GET | `/api/stocktakes?status=&...`, `/api/stocktakes/{id}` | Phiếu kiểm kê | Mọi vai trò |
+| GET | `/api/stocktakes?status=&...`, `/api/stocktakes/{id}` | Phiếu kiểm kê | Cửa hàng trưởng, nhân viên bán hàng |
 | POST | `/api/stocktakes` | Mở phiếu: `{"kind": "BOOK"}`, `{"productIds": [...]}` hoặc `{}` (toàn bộ). Mỗi cửa hàng một phiếu đang mở | Cửa hàng trưởng |
 | PUT | `/api/stocktakes/{id}/counts` | Ghi số đếm và nguyên nhân (lưu nhiều lần; `countedQuantity: null` xoá số đếm) | Cửa hàng trưởng, nhân viên bán hàng |
 | POST | `/api/stocktakes/{id}/balance` | Cân bằng kho theo phần chênh lệch | Cửa hàng trưởng |
 | POST | `/api/stocktakes/{id}/cancel` | Huỷ phiếu đang mở | Cửa hàng trưởng |
-| GET / POST | `/api/write-offs`, `/api/write-offs/{id}` | Phiếu xuất huỷ (giá trị theo giá vốn) | Xem: mọi vai trò. Lập: cửa hàng trưởng |
+| GET / POST | `/api/write-offs`, `/api/write-offs/{id}` | Phiếu xuất huỷ (giá trị theo giá vốn) | Xem: cửa hàng trưởng, kế toán. Lập: cửa hàng trưởng |
 | GET | `/api/payables?q=&outstandingOnly=` | Công nợ từng NCC: còn phải trả, quá hạn, hạn gần nhất | Cửa hàng trưởng, kế toán |
 | GET | `/api/payables/{supplierId}`, `/api/payables/{supplierId}/transactions?page=&size=` | Công nợ một NCC; sổ chi tiết (nhập +, trả hàng −, thanh toán −) kèm số dư sau mỗi dòng | Cửa hàng trưởng, kế toán |
 | POST | `/api/payables/{supplierId}/payments` | Ghi nhận thanh toán: `{"amount", "method": "BANK_TRANSFER"\|"CASH", "reference", "note"}`. Vượt số nợ: 422 `PAYMENT_EXCEEDS_BALANCE` | **Chỉ kế toán** |
+
+### Giai đoạn 5: Nhân viên, Vai trò, Phân quyền
+
+Mô hình, danh sách quyền và chốt chặn: [docs/phan-quyen.md](docs/phan-quyen.md).
+
+| Method | Đường dẫn | Mô tả | Quyền |
+|---|---|---|---|
+| GET | `/api/employees?q=&storeId=&active=&page=&size=` | Tra cứu nhân viên: `q` là mã, tên, SĐT; kèm vai trò được phân công. Chỉ trả về nhân viên của cửa hàng có quyền xem | `EMPLOYEE_VIEW` |
+| GET | `/api/employees/{id}` | Hồ sơ một nhân viên | `EMPLOYEE_VIEW` tại cửa hàng của nhân viên; ai cũng xem được hồ sơ của mình |
+| POST | `/api/employees` | Thêm nhân viên: `{"name", "title", "male", "dateOfBirth", "phoneNumber", "citizenId", "address", "storeId"}`. Mã do server sinh; trả về **mật khẩu tạm** (chỉ một lần). Chưa có vai trò nào | `EMPLOYEE_MANAGE` tại cửa hàng đó |
+| PUT | `/api/employees/{id}` | Sửa hồ sơ, đổi cửa hàng gốc, `"active": false` cho thôi việc (đóng mọi phiên của người đó) | `EMPLOYEE_MANAGE` |
+| POST | `/api/employees/{id}/reset-password` | Đặt lại mật khẩu tạm, đóng mọi phiên của người đó | `EMPLOYEE_MANAGE` |
+| GET | `/api/employees/{id}/access` | Phân công, quyền lẻ và quyền thực tế (theo từng cửa hàng) | `ACCESS_ASSIGN`; ai cũng xem được của mình |
+| PUT | `/api/employees/{id}/access` | Thay toàn bộ phân công và quyền lẻ: `{"assignments": [{"roleId", "storeId"}], "overrides": [{"permission", "storeId", "grant"}]}`. `storeId: null` = toàn chuỗi | `ACCESS_ASSIGN` tại các cửa hàng bị đổi |
+| GET | `/api/roles`, `/api/roles/{id}` | Vai trò, quyền của vai trò, số người đang được phân công | `ROLE_MANAGE` hoặc `ACCESS_ASSIGN` |
+| POST / PUT | `/api/roles`, `/api/roles/{id}` | Thêm / sửa vai trò: `{"name", "description", "permissions": [...]}` | `ROLE_MANAGE` |
+| DELETE | `/api/roles/{id}` | Xoá vai trò không còn ai được phân công | `ROLE_MANAGE` |
+| GET | `/api/access-audit?employeeId=&roleId=&action=&from=&to=&page=&size=` | Nhật ký phân quyền: ai đổi gì của ai, lúc nào, nội dung thay đổi | `ROLE_MANAGE` |
+
+Thao tác trên nhân viên B (sửa, đặt lại mật khẩu, phân quyền) còn cần người gọi **có mọi quyền B đang có**. Mã lỗi riêng: `SELF_ACCESS_CHANGE` (tự đổi quyền, cửa hàng gốc, trạng thái của mình), `EMPLOYEE_OUTRANKS` (B có quyền vượt người gọi), `PERMISSION_NOT_HELD` (giao quyền mình không có), `LAST_ADMIN`, `ADMIN_ROLE_LOCKED`, `ROLE_NAME_TAKEN`, `ROLE_IN_USE`.
 
 Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiErrorCode`) và thông báo tiếng Việt trong `detail`.
 
@@ -265,7 +301,7 @@ Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiE
 ### Kiến trúc
 
 - Client không còn tự tính tiền hay ghi trực tiếp đối tượng Hibernate qua RMI. Server tính lại mọi con số khi thanh toán, nên số tiền thu không thể bị sửa từ phía client.
-- Phân quyền được kiểm tra trên server (JWT có vai trò). Menu ở client chỉ để hiển thị.
+- Phân quyền được kiểm tra trên server (JWT có vai trò; từ giai đoạn 5 quyền đọc từ CSDL, xem phần giai đoạn 5). Menu ở client chỉ để hiển thị.
 - Mỗi request là một giao dịch. Trừ kho dùng câu lệnh có điều kiện (`inventory >= số lượng`). Gặp trùng mã hoặc deadlock thì tự thử lại.
 - Mật khẩu: tài khoản cũ (MD5) vẫn đăng nhập được và được tự nâng lên **bcrypt** ở lần đăng nhập đầu tiên.
 - Bỏ thư viện `jnativehook`. Phím tắt và máy quét mã vạch giờ chỉ được bắt khi màn hình Bán hàng đang mở và cửa sổ ứng dụng đang được chọn.
@@ -444,6 +480,40 @@ Nghiệp vụ đầy đủ, lí do và nguồn tham khảo: [docs/nghiep-vu-nhap
 - **Kế toán** vào được menu Nhập hàng (chỉ xem đơn, phiếu; ghi nhận thanh toán ở Công nợ nhà cung cấp) và Kho (Tồn kho, Thẻ kho, Xuất huỷ để đối chiếu).
 - **Chưa làm:** in đơn đặt hàng/phiếu nhập kho, hàng ký gửi, giới hạn chỉ cửa hàng trưởng đặt giá văn phòng phẩm (nhân viên bán hàng vẫn sửa được giá như giai đoạn 2).
 
+## Thay đổi so với hệ thống cũ (giai đoạn 5)
+
+Lý do làm lại và mô hình mới: [docs/phan-quyen.md](docs/phan-quyen.md).
+
+### Phân quyền
+
+| Trước | Sau |
+|---|---|
+| Mỗi nhân viên đúng một vai trò cố định, lưu dạng chuỗi trong `Employee.role` | Nhiều vai trò, mỗi vai trò gán tại một cửa hàng hoặc toàn chuỗi; cộng/trừ quyền lẻ cho từng người |
+| Quyền viết cứng ở `SecurityConfig`, trong service và trong client | Một danh sách quyền (`Permission`) dùng chung; vai trò tự tạo, sửa trên giao diện |
+| Endpoint mới quên khai báo vẫn mở cho người bán hàng (luật chung theo HTTP method) | Mặc định từ chối; test quét mọi controller để bắt endpoint quên khai báo |
+| Vai trò nằm trong JWT: đổi vai trò phải đăng nhập lại | Quyền đọc từ CSDL: đổi phân công có hiệu lực ở request kế tiếp; client tự cập nhật menu sau tối đa 1 phút |
+| Không ghi lại ai đổi quyền của ai | Nhật ký phân quyền |
+
+### Lỗi đã sửa (cách kiểm tra)
+
+| # | Trước | Bây giờ |
+|---|---|---|
+| 1 | Thêm nhân viên chỉ ghi hồ sơ, không tạo tài khoản: nhân viên mới không đăng nhập được, phải chèn SQL | Tạo hồ sơ và tài khoản trong một giao dịch; server sinh **mật khẩu tạm** ngẫu nhiên, chỉ hiện một lần |
+| 2 | "Đặt lại mật khẩu" đưa mọi người về **cùng một mật khẩu** viết cứng trong code; ai mở được màn hình là đặt lại được cho bất kỳ ai, kể cả kế toán, rồi đăng nhập thay | Mật khẩu tạm riêng cho mỗi lần; chỉ đặt lại được cho người không có quyền vượt mình (thử với tài khoản kế toán: 403 `EMPLOYEE_OUTRANKS`) |
+| 3 | Cho thôi việc hoặc đặt lại mật khẩu không ảnh hưởng phiên đang mở: người đó vẫn dùng tiếp tới khi đăng xuất | Đóng mọi phiên của người đó; request kế tiếp trả 401, client về màn hình đăng nhập |
+| 4 | Nhân viên ở cửa hàng nào cũng xác nhận được đơn đổi trả của cửa hàng khác | Cần quyền "Xác nhận đơn đổi trả" tại cửa hàng lập đơn |
+| 5 | Menu ẩn chứng từ kho với kế toán, nhân viên bán hàng nhưng API vẫn trả về | API theo đúng quyền, giống menu |
+| 6 | Lọc tồn kho, chứng từ theo cửa hàng không được xem thì bị lờ đi, trả về cửa hàng mình | Trả 403 |
+
+### Hành vi cần lưu ý
+
+- **Lần chạy đầu sau V5** phải đặt `OMEGA_BOOTSTRAP_ADMIN`, nếu không sẽ không ai tạo được vai trò hay giao vai trò Quản trị.
+- **Thao tác tại quầy, tại kho** (bán hàng, lập đơn đổi trả, nhận hàng, đếm kiểm kê, chuyển hàng đi, xuất huỷ) luôn làm ở **cửa hàng gốc**, dù được phân công ở nhiều cửa hàng. Phân công ở cửa hàng khác dùng để xem và duyệt (cân bằng kiểm kê, huỷ phiếu chuyển, xác nhận đổi trả).
+- **Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu**: mọi nhân viên mở được ở chế độ xem; nút thêm, sửa bị khoá nếu thiếu quyền (di chuột vào để xem lí do).
+- **Kế toán** đăng nhập vào thẳng Quản lí đơn bán (không có quyền bán hàng).
+- **Màn hình RMI cũ** (Khuyến mãi, Thống kê, Báo cáo, Phiên đăng nhập) chỉ được chặn ở menu theo quyền; RMI server cũ không kiểm tra quyền.
+- **Chưa làm:** ẩn giá vốn theo quyền, giới hạn theo ngưỡng (giảm giá tối đa, duyệt đổi trả dưới bao nhiêu tiền), bắt buộc đổi mật khẩu tạm ở lần đăng nhập đầu (xem [docs/phan-quyen.md](docs/phan-quyen.md) mục 8).
+
 ## Lộ trình
 
 | Giai đoạn | Nội dung | Trạng thái |
@@ -452,11 +522,12 @@ Nghiệp vụ đầy đủ, lí do và nguồn tham khảo: [docs/nghiep-vu-nhap
 | 2 | Danh mục: Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu | Xong |
 | 3 | Đơn bán, Đổi trả, Hoàn tiền (vai trò Kế toán) | Xong |
 | 4 | Nhập hàng và Kho: tồn theo cửa hàng, thẻ kho, đơn đặt hàng, phiếu nhập, trả hàng NCC, chuyển kho, kiểm kê, xuất huỷ, công nợ NCC | Xong |
-| 5 | Khuyến mãi | Chưa làm |
-| 6 | Nhân viên (cả tạo tài khoản kế toán), Quản lí phiên đăng nhập | Chưa làm |
-| 7 | Báo cáo: kiểm tiền, kết toán | Chưa làm |
-| 8 | Thống kê | Chưa làm |
+| 5 | Phân quyền theo vai trò và cửa hàng, quyền lẻ, Nhân viên (cả tạo tài khoản kế toán), Vai trò và quyền, nhật ký phân quyền | Xong |
+| 6 | Khuyến mãi | Chưa làm |
+| 7 | Quản lí phiên đăng nhập | Chưa làm |
+| 8 | Báo cáo: kiểm tiền, kết toán | Chưa làm |
+| 9 | Thống kê | Chưa làm |
 
 Khi màn hình cuối cùng đã chuyển: gỡ `lib.jar` và `hibernate-core` khỏi client, rồi ngừng RMI server.
 
-Các màn hình Khuyến mãi, Nhân viên, Báo cáo, Thống kê vẫn đọc dữ liệu qua RMI cho tới giai đoạn của chúng. Dữ liệu dùng chung một CSDL nên vẫn thấy ngay thay đổi từ màn hình mới.
+Các màn hình Khuyến mãi, Báo cáo, Thống kê, Phiên đăng nhập vẫn đọc dữ liệu qua RMI cho tới giai đoạn của chúng. Dữ liệu dùng chung một CSDL nên vẫn thấy ngay thay đổi từ màn hình mới.
