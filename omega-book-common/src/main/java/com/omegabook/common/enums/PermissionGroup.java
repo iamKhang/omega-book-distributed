@@ -5,6 +5,7 @@ public enum PermissionGroup {
 	SALES("Bán hàng"),
 	ORDERS("Hoá đơn, đổi trả"),
 	CATALOG("Danh mục"),
+	PROMOTION("Khuyến mãi"),
 	PURCHASING("Nhập hàng"),
 	INVENTORY("Kho"),
 	STAFF("Nhân sự, phân quyền"),

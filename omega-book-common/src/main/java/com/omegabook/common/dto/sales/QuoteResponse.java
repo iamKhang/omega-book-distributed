@@ -12,8 +12,9 @@ import com.omegabook.common.dto.catalog.CustomerDto;
  * @param orderDiscount        số tiền giảm của khuyến mãi hóa đơn
  * @param totalDue             số tiền khách phải trả
  * @param availablePromotions  các khuyến mãi hóa đơn khách hàng được dùng (để chọn tay)
+ * @param promotionHints       khuyến mãi hóa đơn khách gần đạt (còn thiếu giá trị đơn tối thiểu)
  */
 public record QuoteResponse(CustomerDto customer, List<QuoteLine> lines, double subTotal,
 		PromotionOption appliedPromotion, double orderDiscount, double totalDue,
-		List<PromotionOption> availablePromotions) {
+		List<PromotionOption> availablePromotions, List<PromotionHint> promotionHints) {
 }

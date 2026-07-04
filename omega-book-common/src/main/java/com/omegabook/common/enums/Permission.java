@@ -4,6 +4,7 @@ import static com.omegabook.common.enums.PermissionGroup.CATALOG;
 import static com.omegabook.common.enums.PermissionGroup.INVENTORY;
 import static com.omegabook.common.enums.PermissionGroup.LEGACY;
 import static com.omegabook.common.enums.PermissionGroup.ORDERS;
+import static com.omegabook.common.enums.PermissionGroup.PROMOTION;
 import static com.omegabook.common.enums.PermissionGroup.PURCHASING;
 import static com.omegabook.common.enums.PermissionGroup.SALES;
 import static com.omegabook.common.enums.PermissionGroup.STAFF;
@@ -29,6 +30,9 @@ public enum Permission {
 	CUSTOMER_EDIT(CATALOG, CHAIN, "Thêm, sửa khách hàng"),
 	SUPPLIER_EDIT(CATALOG, CHAIN, "Thêm, sửa nhà cung cấp"),
 	BRAND_EDIT(CATALOG, CHAIN, "Thêm, sửa thương hiệu"),
+
+	// Khuyến mãi: chương trình cho cửa hàng nào thì cần quyền tại cửa hàng đó (toàn chuỗi: mọi cửa hàng)
+	PROMOTION_MANAGE(PROMOTION, STORE, "Tạo, sửa, dừng chương trình khuyến mãi"),
 
 	PURCHASE_ORDER_VIEW(PURCHASING, STORE, "Xem đơn đặt hàng"),
 	PURCHASE_ORDER_MANAGE(PURCHASING, HOME, "Lập, sửa, đặt, đóng, huỷ đơn đặt hàng"),
@@ -57,7 +61,6 @@ public enum Permission {
 	ACCESS_ASSIGN(STAFF, STORE, "Phân công vai trò, quyền lẻ"),
 	ROLE_MANAGE(STAFF, CHAIN, "Tạo, sửa, xoá vai trò; xem nhật ký phân quyền"),
 
-	PROMOTION_MANAGE(LEGACY, CHAIN, "Khuyến mãi"),
 	STATISTICS_VIEW(LEGACY, CHAIN, "Thống kê"),
 	CASH_REPORT(LEGACY, CHAIN, "Kiểm tiền, kết toán"),
 	SHIFT_VIEW(LEGACY, CHAIN, "Xem phiên đăng nhập");

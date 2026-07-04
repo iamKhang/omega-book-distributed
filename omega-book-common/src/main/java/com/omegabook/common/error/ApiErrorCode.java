@@ -26,6 +26,8 @@ public enum ApiErrorCode {
 	PRODUCT_NOT_FOUND("Không tìm thấy sản phẩm"),
 	CUSTOMER_NOT_FOUND("Không tìm thấy khách hàng"),
 	PROMOTION_NOT_APPLICABLE("Khuyến mãi không thể áp dụng cho hóa đơn này"),
+	PROMOTION_NOT_FOUND("Không tìm thấy chương trình khuyến mãi"),
+	PROMOTION_NOT_EDITABLE("Chương trình khuyến mãi không ở trạng thái cho phép thao tác này"),
 	BRAND_NOT_FOUND("Không tìm thấy thương hiệu"),
 	SUPPLIER_NOT_FOUND("Không tìm thấy nhà cung cấp"),
 	PRODUCT_IMAGE_NOT_FOUND("Sản phẩm chưa có hình ảnh"),
@@ -48,6 +50,7 @@ public enum ApiErrorCode {
 	RETURN_ORDER_NOT_PENDING("Đơn đổi trả đã được xử lí trước đó"),
 	LEGACY_RETURN_ORDER("Đơn đổi trả lập từ hệ thống cũ chỉ có thể từ chối, vui lòng lập đơn mới"),
 	REFUND_NOT_PENDING("Đơn này không ở trạng thái chờ hoàn tiền"),
+	PROMOTION_ITEM_NOT_RETURNABLE("Hàng mua theo khuyến mãi không được đổi trả, chỉ đổi được hàng lỗi cùng sản phẩm"),
 
 	// Nhập hàng & kho
 	STORE_NOT_FOUND("Không tìm thấy cửa hàng"),

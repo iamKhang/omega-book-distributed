@@ -10,7 +10,11 @@ package com.omegabook.common.dto.sales;
  * @param discountAmount {@code unitDiscount * quantity}
  * @param lineTotal      {@code grossAmount - discountAmount}
  * @param inventory      tồn kho hiện tại
+ * @param promotionId    khuyến mãi sản phẩm đang áp dụng cho dòng này, {@code null} nếu không có
+ * @param promotionName  tên chương trình đó
+ * @param returnable     {@code false}: hàng khuyến mãi không đổi trả (báo khách trước khi thanh toán)
  */
 public record QuoteLine(String productId, String productName, int quantity, double unitPrice, double vat,
-		double unitDiscount, double grossAmount, double discountAmount, double lineTotal, int inventory) {
+		double unitDiscount, double grossAmount, double discountAmount, double lineTotal, int inventory,
+		String promotionId, String promotionName, boolean returnable) {
 }

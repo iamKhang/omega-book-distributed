@@ -91,6 +91,12 @@ public final class ApiPaths {
 	/** Nhật ký phân quyền. */
 	public static final String ACCESS_AUDIT = API + "/access-audit";
 
+	public static final String PROMOTIONS = API + "/promotions";
+	/** POST {@value #PROMOTIONS}/{id}{@value #ACTIVATE}: kích hoạt chương trình nháp. */
+	public static final String ACTIVATE = "/activate";
+	/** POST {@value #PROMOTIONS}/{id}{@value #STOP}: dừng chương trình ngay lập tức. */
+	public static final String STOP = "/stop";
+
 	private ApiPaths() {
 	}
 }
