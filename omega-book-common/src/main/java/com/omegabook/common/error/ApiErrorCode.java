@@ -26,6 +26,12 @@ public enum ApiErrorCode {
 	PRODUCT_NOT_FOUND("Không tìm thấy sản phẩm"),
 	CUSTOMER_NOT_FOUND("Không tìm thấy khách hàng"),
 	PROMOTION_NOT_APPLICABLE("Khuyến mãi không thể áp dụng cho hóa đơn này"),
+	BRAND_NOT_FOUND("Không tìm thấy thương hiệu"),
+	SUPPLIER_NOT_FOUND("Không tìm thấy nhà cung cấp"),
+	PRODUCT_IMAGE_NOT_FOUND("Sản phẩm chưa có hình ảnh"),
+	INVALID_IMAGE("Hình ảnh phải là file JPEG, PNG hoặc GIF và không quá 2 MB"),
+	PHONE_NUMBER_IN_USE("Số điện thoại đã được dùng cho khách hàng khác"),
+	DEFAULT_CUSTOMER_LOCKED("Không thể sửa thông tin khách hàng mặc định"),
 
 	// Bán hàng
 	EMPTY_CART("Bạn chưa thêm sản phẩm vào danh sách"),

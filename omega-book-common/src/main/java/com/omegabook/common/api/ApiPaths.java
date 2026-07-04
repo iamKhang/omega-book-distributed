@@ -10,8 +10,12 @@ public final class ApiPaths {
 	public static final String AUTH_CHANGE_PASSWORD = API + "/auth/change-password";
 
 	public static final String PRODUCTS = API + "/products";
+	/** Hậu tố đường dẫn ảnh của một sản phẩm: {@code /api/products/{id}/image}. */
+	public static final String IMAGE = "/image";
 	public static final String CUSTOMERS = API + "/customers";
 	public static final String CUSTOMERS_DEFAULT = CUSTOMERS + "/default";
+	public static final String BRANDS = API + "/brands";
+	public static final String SUPPLIERS = API + "/suppliers";
 
 	public static final String SALES = API + "/sales";
 	public static final String SALES_QUOTE = SALES + "/quote";
