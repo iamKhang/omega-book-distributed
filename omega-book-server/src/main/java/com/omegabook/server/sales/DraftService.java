@@ -150,7 +150,7 @@ public class DraftService {
 		for (PricedCart.Item item : cart.items()) {
 			PricingCalculator.Line line = item.line();
 			draft.addDetail(item.product(), line.quantity(), line.unitPrice(), item.product().getVat(), 0,
-					line.grossAmount());
+					line.grossAmount(), null);
 		}
 		draft.recalculateDraftTotals();
 	}

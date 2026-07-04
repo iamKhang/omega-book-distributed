@@ -116,7 +116,7 @@ public class SalesService {
 		for (PricedCart.Item item : cart.items()) {
 			PricingCalculator.Line line = item.line();
 			bill.addDetail(item.product(), line.quantity(), line.unitPrice(), item.product().getVat(),
-					line.discountAmount(), line.lineTotal());
+					line.discountAmount(), line.lineTotal(), item.promotion());
 		}
 		entityManager.persist(bill);
 		billRepository.flush();

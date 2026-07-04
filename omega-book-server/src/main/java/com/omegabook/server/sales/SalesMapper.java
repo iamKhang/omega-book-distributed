@@ -9,6 +9,7 @@ import com.omegabook.common.dto.sales.BillLineDto;
 import com.omegabook.common.dto.sales.DraftDto;
 import com.omegabook.common.dto.sales.DraftLineDto;
 import com.omegabook.common.dto.sales.DraftSummaryDto;
+import com.omegabook.common.dto.sales.PromotionHint;
 import com.omegabook.common.dto.sales.PromotionOption;
 import com.omegabook.common.dto.sales.QuoteLine;
 import com.omegabook.common.dto.sales.QuoteResponse;
@@ -17,6 +18,7 @@ import com.omegabook.server.domain.Bill;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Promotion;
 import com.omegabook.server.domain.Store;
+import com.omegabook.server.orders.BillMapper;
 
 @Component
 class SalesMapper {
@@ -30,22 +32,24 @@ class SalesMapper {
 	QuoteResponse toQuote(PricedCart cart) {
 		List<QuoteLine> lines = cart.items().stream().map(item -> {
 			PricingCalculator.Line line = item.line();
+			Promotion promotion = item.promotion();
 			return new QuoteLine(item.product().getProductId(), item.product().getName(), line.quantity(),
 					line.unitPrice(), item.product().getVat(), line.unitDiscount(), line.grossAmount(),
-					line.discountAmount(), line.lineTotal(), item.available());
+					line.discountAmount(), line.lineTotal(), item.available(),
+					promotion == null ? null : promotion.getPromotionId(),
+					promotion == null ? null : promotion.getName(), item.returnable());
 		}).toList();
+		List<PromotionHint> hints = cart.hints().stream().map(hint -> new PromotionHint(
+				catalogMapper.toDto(hint.promotion()), hint.missingAmount(), hint.discountAmount())).toList();
 		return new QuoteResponse(catalogMapper.toDto(cart.customer()), lines, cart.subTotal(),
 				toOption(cart.appliedPromotion()), cart.orderDiscount(), cart.totalDue(),
-				cart.availablePromotions().stream().map(this::toOption).toList());
+				cart.availablePromotions().stream().map(this::toOption).toList(), hints);
 	}
 
 	BillDto toBill(Bill bill, PricedCart cart, int pointsEarned) {
 		Employee employee = bill.getEmployee();
 		Store store = employee.getStore();
-		List<BillLineDto> lines = bill.getDetails().stream()
-				.map(d -> new BillLineDto(d.getProductId(), d.getProduct().getName(), d.getQuantity(), d.getPrice(),
-						d.getVat(), d.getSeasonalDiscount(), d.getLineTotal()))
-				.toList();
+		List<BillLineDto> lines = bill.getDetails().stream().map(BillMapper::toLine).toList();
 		double change = bill.getPaymentMethod() == com.omegabook.common.enums.PaymentMethod.CASH
 				? Math.max(0, bill.getMoneyGiven() - bill.getTotalDue())
 				: 0;

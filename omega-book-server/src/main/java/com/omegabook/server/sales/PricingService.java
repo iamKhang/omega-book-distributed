@@ -3,17 +3,18 @@ package com.omegabook.server.sales;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
 import com.omegabook.common.dto.sales.CartItem;
-import com.omegabook.common.enums.CustomerRank;
+import com.omegabook.common.enums.PromotionKind;
 import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.catalog.CatalogMapper;
@@ -32,7 +33,8 @@ import com.omegabook.server.repository.StockLevelRepository;
 
 /**
  * Tính tiền giỏ hàng ở server: giá, tồn kho (của cửa hàng bán), khuyến mãi sản phẩm và khuyến mãi
- * hóa đơn đều lấy từ CSDL tại thời điểm gọi, client không tự tính.
+ * hóa đơn đều lấy từ CSDL tại thời điểm gọi, client không tự tính. Chỉ xét chương trình đang diễn ra tại cửa hàng
+ * bán (chương trình đã dừng hết hiệu lực ngay).
  * Phải được gọi bên trong một transaction.
  */
 @Service
@@ -75,20 +77,37 @@ public class PricingService {
 		double subTotal = items.stream().mapToDouble(item -> item.line().lineTotal()).sum();
 
 		List<PricingCalculator.Choice<Promotion>> available = List.of();
+		List<PricingCalculator.Hint<Promotion>> hints = List.of();
 		PricingCalculator.Choice<Promotion> applied = null;
 		if (applyPromotions) {
-			if (defaultCustomer) {
-				if (requestedPromotionId != null) {
-					throw new ApiException(ApiErrorCode.PROMOTION_NOT_APPLICABLE,
-							"Khách hàng mặc định không thể sử dụng khuyến mãi trên hóa đơn");
-				}
-			} else {
-				available = orderPromotionChoices(customer.getRank(), today, subTotal);
-				applied = selectPromotion(available, requestedPromotionId);
-			}
+			List<PricingCalculator.OrderOffer<Promotion>> offers = promotionRepository
+					.findRunning(PromotionKind.ORDER, today, storeId).stream()
+					.filter(promotion -> serves(promotion, customer, defaultCustomer))
+					.map(PricingService::orderOffer).toList();
+			PricingCalculator.OrderEvaluation<Promotion> evaluation = PricingCalculator
+					.evaluateOrder(items.stream().map(PricedCart.Item::line).toList(), offers);
+			available = evaluation.eligible();
+			hints = evaluation.hints();
+			applied = selectPromotion(available, requestedPromotionId);
 		}
 		double totalDue = subTotal - (applied == null ? 0 : applied.amount());
-		return new PricedCart(customer, defaultCustomer, items, subTotal, applied, totalDue, available);
+		return new PricedCart(customer, defaultCustomer, items, subTotal, applied, totalDue, available, hints);
+	}
+
+	/**
+	 * Khách có thuộc đối tượng của khuyến mãi hoá đơn không: chương trình "mọi khách" áp dụng cả khách lẻ; chương
+	 * trình "chỉ thành viên" cần khách có tài khoản thành viên, đạt hạng tối thiểu (nếu có).
+	 */
+	static boolean serves(Promotion promotion, Customer customer, boolean defaultCustomer) {
+		if (!promotion.isMembersOnly()) {
+			return true;
+		}
+		return !defaultCustomer && customer.getRank() != null && customer.getRank().satisfies(promotion.getMinimumRank());
+	}
+
+	private static PricingCalculator.OrderOffer<Promotion> orderOffer(Promotion promotion) {
+		return new PricingCalculator.OrderOffer<>(promotion, promotion.getDiscountType(), promotion.getDiscount(),
+				promotion.getMaxDiscount(), promotion.getMinSubtotal(), promotion.isExcludeDiscountedItems());
 	}
 
 	/**
@@ -98,7 +117,7 @@ public class PricingService {
 	public List<PricedProduct> priceProducts(String storeId, List<CartItem> cartItems) {
 		LocalDate today = LocalDate.now(clock);
 		return priceItems(storeId, mergeQuantities(cartItems), true, today).stream()
-				.map(item -> new PricedProduct(item.product(), item.line())).toList();
+				.map(item -> new PricedProduct(item.product(), item.line(), item.promotion())).toList();
 	}
 
 	private List<PricedCart.Item> priceItems(String storeId, Map<String, Integer> quantities,
@@ -108,8 +127,8 @@ public class PricingService {
 		Map<String, Integer> available = quantities.isEmpty() ? Map.of()
 				: stockLevelRepository.findByStore(storeId, quantities.keySet()).stream()
 						.collect(Collectors.toMap(StockLevel::getProductId, StockLevel::getOnHand));
-		Map<String, List<PricingCalculator.Discount>> productDiscounts = applyPromotions && !quantities.isEmpty()
-				? productDiscounts(quantities.keySet(), today)
+		Map<String, List<PricingCalculator.Offer<Promotion>>> productOffers = applyPromotions && !quantities.isEmpty()
+				? productOffers(quantities.keySet(), today, storeId)
 				: Map.of();
 
 		List<PricedCart.Item> items = new ArrayList<>();
@@ -129,10 +148,12 @@ public class PricingService {
 			if (quantity > inStore) {
 				throw StockService.insufficient(storeId, product, StockBucket.SELLABLE, inStore);
 			}
-			double unitDiscount = PricingCalculator.bestUnitDiscount(product.getPrice(),
-					productDiscounts.getOrDefault(productId, List.of()));
-			PricingCalculator.Line line = PricingCalculator.priceLine(product.getPrice(), quantity, unitDiscount);
-			items.add(new PricedCart.Item(product, line, inStore));
+			PricingCalculator.Choice<Promotion> best = PricingCalculator
+					.bestUnitDiscount(product.getPrice(), productOffers.getOrDefault(productId, List.of()))
+					.orElse(null);
+			PricingCalculator.Line line = PricingCalculator.priceLine(product.getPrice(), quantity,
+					best == null ? 0 : best.amount());
+			items.add(new PricedCart.Item(product, line, inStore, best == null ? null : best.promotion()));
 		}
 		return items;
 	}
@@ -148,24 +169,18 @@ public class PricingService {
 		return quantities;
 	}
 
-	private Map<String, List<PricingCalculator.Discount>> productDiscounts(java.util.Set<String> productIds,
-			LocalDate today) {
-		Map<String, List<PricingCalculator.Discount>> result = new LinkedHashMap<>();
-		for (ProductPromotionDetail detail : productPromotionRepository.findActiveForProducts(productIds, today)) {
+	private Map<String, List<PricingCalculator.Offer<Promotion>>> productOffers(Set<String> productIds,
+			LocalDate today, String storeId) {
+		Map<String, List<PricingCalculator.Offer<Promotion>>> result = new LinkedHashMap<>();
+		List<ProductPromotionDetail> details = new ArrayList<>(
+				productPromotionRepository.findRunningForProducts(productIds, today, storeId));
+		details.sort(Comparator.comparing(detail -> detail.getPromotion().getPromotionId()));
+		for (ProductPromotionDetail detail : details) {
 			Promotion promotion = detail.getPromotion();
-			result.computeIfAbsent(detail.getProductId(), id -> new ArrayList<>())
-					.add(new PricingCalculator.Discount(promotion.getDiscountType(), promotion.getDiscount()));
+			result.computeIfAbsent(detail.getProductId(), id -> new ArrayList<>()).add(
+					new PricingCalculator.Offer<>(promotion, promotion.getDiscountType(), promotion.getDiscount()));
 		}
 		return result;
-	}
-
-	private List<PricingCalculator.Choice<Promotion>> orderPromotionChoices(CustomerRank rank, LocalDate today,
-			double subTotal) {
-		List<CustomerRank> eligibleRanks = Arrays.stream(CustomerRank.values()).filter(rank::satisfies).toList();
-		return promotionRepository.findActiveOrderPromotions(today, eligibleRanks).stream()
-				.map(p -> new PricingCalculator.Choice<>(p,
-						PricingCalculator.discountAmount(p.getDiscountType(), p.getDiscount(), subTotal)))
-				.toList();
 	}
 
 	private static PricingCalculator.Choice<Promotion> selectPromotion(
@@ -176,6 +191,7 @@ public class PricingService {
 		String id = requestedPromotionId.trim();
 		return available.stream().filter(choice -> choice.promotion().getPromotionId().equals(id)).findFirst()
 				.orElseThrow(() -> new ApiException(ApiErrorCode.PROMOTION_NOT_APPLICABLE,
-						"Khuyến mãi " + id + " không áp dụng được cho khách hàng/hóa đơn này"));
+						"Khuyến mãi " + id + " không áp dụng được cho khách hàng, hoá đơn này",
+						Map.of("promotionId", id)));
 	}
 }

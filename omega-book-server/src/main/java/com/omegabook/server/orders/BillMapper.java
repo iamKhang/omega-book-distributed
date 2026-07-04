@@ -13,6 +13,8 @@ import com.omegabook.server.catalog.CatalogMapper;
 import com.omegabook.server.domain.Bill;
 import com.omegabook.server.domain.Customer;
 import com.omegabook.server.domain.Employee;
+import com.omegabook.server.domain.OrderDetail;
+import com.omegabook.server.domain.Promotion;
 import com.omegabook.server.domain.Store;
 
 @Component
@@ -32,14 +34,19 @@ public class BillMapper {
 				bill.getTotalDue(), bill.getPaymentMethod(), returnCount);
 	}
 
+	/** Một dòng hoá đơn, kèm khuyến mãi sản phẩm dòng đó hưởng và có được đổi trả không. */
+	public static BillLineDto toLine(OrderDetail detail) {
+		Promotion promotion = detail.getPromotion();
+		return new BillLineDto(detail.getProductId(), detail.getProduct().getName(), detail.getQuantity(),
+				detail.getPrice(), detail.getVat(), detail.getSeasonalDiscount(), detail.getLineTotal(),
+				promotion == null ? null : promotion.getName(), detail.isReturnable());
+	}
+
 	/** Hóa đơn đã lưu (xem lại, in lại). Điểm tích lũy tính lại theo đúng quy tắc lúc bán. */
 	public BillDto toDto(Bill bill) {
 		Employee employee = bill.getEmployee();
 		Store store = employee.getStore();
-		List<BillLineDto> lines = bill.getDetails().stream()
-				.map(d -> new BillLineDto(d.getProductId(), d.getProduct().getName(), d.getQuantity(), d.getPrice(),
-						d.getVat(), d.getSeasonalDiscount(), d.getLineTotal()))
-				.toList();
+		List<BillLineDto> lines = bill.getDetails().stream().map(BillMapper::toLine).toList();
 		double orderDiscount = Math.max(0, bill.getSubTotal() - bill.getTotalDue());
 		PromotionOption promotion = bill.getPromotion() == null ? null
 				: new PromotionOption(catalogMapper.toDto(bill.getPromotion()), orderDiscount);

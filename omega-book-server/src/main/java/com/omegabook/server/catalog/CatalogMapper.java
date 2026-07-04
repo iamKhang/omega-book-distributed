@@ -64,7 +64,10 @@ public class CatalogMapper {
 	}
 
 	public PromotionDto toDto(Promotion promotion) {
-		return new PromotionDto(promotion.getPromotionId(), promotion.getDiscountType(), promotion.getDiscount(),
-				promotion.getStartedDate(), promotion.getEndedDate(), promotion.getMinimumRank());
+		return new PromotionDto(promotion.getPromotionId(), promotion.getName(), promotion.getKind(),
+				promotion.getDiscountType(), promotion.getDiscount(), promotion.getMaxDiscount(),
+				promotion.getMinSubtotal(), promotion.isMembersOnly(), promotion.getMinimumRank(),
+				promotion.isExcludeDiscountedItems(), promotion.isAllowReturns(), promotion.getStartedDate(),
+				promotion.getEndedDate());
 	}
 }

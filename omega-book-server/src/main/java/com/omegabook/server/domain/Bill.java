@@ -96,9 +96,10 @@ public class Bill {
 		return bill;
 	}
 
+	/** @param promotion khuyến mãi sản phẩm đã áp dụng cho dòng, {@code null} nếu không có */
 	public void addDetail(Product product, int quantity, double unitPrice, double vat, double discountAmount,
-			double lineTotal) {
-		details.add(new OrderDetail(this, product, quantity, unitPrice, vat, discountAmount, lineTotal));
+			double lineTotal, Promotion promotion) {
+		details.add(new OrderDetail(this, product, quantity, unitPrice, vat, discountAmount, lineTotal, promotion));
 	}
 
 	/** Thay toàn bộ nội dung của đơn lưu tạm. */

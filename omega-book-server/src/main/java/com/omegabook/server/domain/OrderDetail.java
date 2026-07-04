@@ -17,6 +17,9 @@ import jakarta.persistence.Table;
  * Chi tiết hóa đơn. Giữ ý nghĩa cột như hệ thống cũ:
  * {@code seasonalDiscount} = tổng tiền giảm của cả dòng,
  * {@code lineTotal = price * quantity - seasonalDiscount}.
+ * <p>
+ * Từ V6 dòng ghi thêm khuyến mãi sản phẩm đã áp dụng và dòng đó có được đổi trả không (hoá đơn cũ: không có
+ * khuyến mãi, được đổi trả).
  */
 @Entity
 @Table(name = "OrderDetail")
@@ -51,11 +54,18 @@ public class OrderDetail {
 	@Column(name = "lineTotal", nullable = false)
 	private double lineTotal;
 
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "promotionID")
+	private Promotion promotion;
+
+	@Column(name = "returnable", nullable = false)
+	private boolean returnable = true;
+
 	protected OrderDetail() {
 	}
 
 	OrderDetail(Bill bill, Product product, int quantity, double price, double vat, double seasonalDiscount,
-			double lineTotal) {
+			double lineTotal, Promotion promotion) {
 		this.id = new Id(bill.getOrderId(), product.getProductId());
 		this.bill = bill;
 		this.product = product;
@@ -64,6 +74,8 @@ public class OrderDetail {
 		this.vat = vat;
 		this.seasonalDiscount = seasonalDiscount;
 		this.lineTotal = lineTotal;
+		this.promotion = promotion;
+		this.returnable = promotion == null || promotion.isAllowReturns();
 	}
 
 	public String getProductId() {
@@ -92,6 +104,16 @@ public class OrderDetail {
 
 	public double getLineTotal() {
 		return lineTotal;
+	}
+
+	/** Khuyến mãi sản phẩm đã áp dụng cho dòng này, {@code null} nếu không có (hoặc hoá đơn trước V6). */
+	public Promotion getPromotion() {
+		return promotion;
+	}
+
+	/** {@code false}: hàng khuyến mãi không đổi trả, chỉ đổi được hàng lỗi cùng sản phẩm. */
+	public boolean isReturnable() {
+		return returnable;
 	}
 
 	@Embeddable

@@ -25,7 +25,9 @@ public class DocumentIds {
 		TRANSFER("PCK", "StockTransfer", "transferID"),
 		STOCKTAKE("PKK", "Stocktake", "stocktakeID"),
 		WRITE_OFF("PXH", "StockWriteOff", "writeOffID"),
-		SUPPLIER_PAYMENT("PCN", "SupplierTransaction", "referenceID");
+		SUPPLIER_PAYMENT("PCN", "SupplierTransaction", "referenceID"),
+		/** Mã cũ dạng KM + 2 chữ số + ngày + 4 số nên không trùng tiền tố với mã mới. */
+		PROMOTION("KM", "Promotion", "promotionID");
 
 		private final String prefix;
 		private final String table;

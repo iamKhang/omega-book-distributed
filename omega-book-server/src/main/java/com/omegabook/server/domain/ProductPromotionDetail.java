@@ -33,6 +33,12 @@ public class ProductPromotionDetail {
 	protected ProductPromotionDetail() {
 	}
 
+	ProductPromotionDetail(Promotion promotion, Product product) {
+		this.id = new Id(product.getProductId(), promotion.getPromotionId());
+		this.promotion = promotion;
+		this.product = product;
+	}
+
 	public String getProductId() {
 		return id.productId;
 	}
@@ -56,6 +62,11 @@ public class ProductPromotionDetail {
 		private String promotionId;
 
 		protected Id() {
+		}
+
+		Id(String productId, String promotionId) {
+			this.productId = productId;
+			this.promotionId = promotionId;
 		}
 
 		@Override
