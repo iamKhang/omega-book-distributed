@@ -258,6 +258,13 @@ public class ProductService {
 			if (filter.stationeryType() != null) {
 				predicates.add(cb.equal(root.get("stationeryType"), filter.stationeryType()));
 			}
+			if (hasText(filter.publisher())) {
+				predicates.add(cb.like(cb.lower(root.get("publisher")),
+						Likes.contains(filter.publisher().trim().toLowerCase(Locale.ROOT)), Likes.ESCAPE));
+			}
+			if (hasText(filter.brandId())) {
+				predicates.add(cb.equal(root.get("brandId"), filter.brandId().trim()));
+			}
 			if (filter.outOfStock()) {
 				// Hết hàng tại cửa hàng của người xem.
 				Subquery<Integer> inStock = query.subquery(Integer.class);

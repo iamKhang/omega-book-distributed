@@ -52,10 +52,12 @@ public class ProductController {
 			@RequestParam(required = false) String name, @RequestParam(required = false) ProductKind kind,
 			@RequestParam(required = false) BookCategory bookCategory,
 			@RequestParam(required = false) StationeryType stationeryType,
-			@RequestParam(defaultValue = "false") boolean outOfStock, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "false") boolean outOfStock, @RequestParam(required = false) String publisher,
+			@RequestParam(required = false) String brandId, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "" + Paging.DEFAULT_SIZE) int size) {
 		return productService.search(CurrentEmployee.from(jwt),
-				new ProductFilter(id, name, kind, bookCategory, stationeryType, outOfStock), page, size);
+				new ProductFilter(id, name, kind, bookCategory, stationeryType, outOfStock, publisher, brandId), page,
+				size);
 	}
 
 	@AnyEmployee
