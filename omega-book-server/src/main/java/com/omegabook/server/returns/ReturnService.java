@@ -52,6 +52,7 @@ import com.omegabook.server.domain.Customer;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.OrderDetail;
 import com.omegabook.server.domain.Product;
+import com.omegabook.server.domain.Promotion;
 import com.omegabook.server.domain.ReturnExchangeItem;
 import com.omegabook.server.domain.ReturnOrder;
 import com.omegabook.server.domain.ReturnOrderDetail;
@@ -62,6 +63,7 @@ import com.omegabook.server.repository.CustomerRepository;
 import com.omegabook.server.repository.EmployeeRepository;
 import com.omegabook.server.repository.ReturnOrderRepository;
 import com.omegabook.server.sales.PricedProduct;
+import com.omegabook.server.sales.PricingCalculator;
 import com.omegabook.server.sales.PricingService;
 import com.omegabook.server.access.AccessService;
 
@@ -135,16 +137,17 @@ public class ReturnService {
 		Bill bill = billRepository.findPaid(normalize(orderId)).orElseThrow(() -> billNotFound(orderId));
 		LocalDate deadline = deadline(bill);
 		Map<String, Integer> returned = returnedQuantities(bill.getOrderId());
-		double ratio = payRatio(bill);
+		Proration proration = Proration.of(bill);
 
 		List<ReturnableLineDto> lines = new ArrayList<>();
 		for (OrderDetail detail : bill.getDetails()) {
 			int purchased = detail.getQuantity();
 			int alreadyReturned = returned.getOrDefault(detail.getProductId(), 0);
-			double net = ReturnPricing.netLineTotal(detail.getLineTotal(), ratio);
+			Promotion promotion = detail.getPromotion();
 			lines.add(new ReturnableLineDto(detail.getProductId(), detail.getProduct().getName(), purchased,
 					alreadyReturned, Math.max(0, purchased - alreadyReturned), detail.getPrice(),
-					ReturnPricing.unitRefund(net, purchased)));
+					ReturnPricing.unitRefund(proration.net(detail), purchased),
+					promotion == null ? null : promotion.getName(), !detail.isReturnable()));
 		}
 
 		String reason = null;
@@ -291,9 +294,13 @@ public class ReturnService {
 		Map<String, OrderDetail> purchased = new LinkedHashMap<>();
 		bill.getDetails().forEach(detail -> purchased.put(detail.getProductId(), detail));
 		Map<String, Integer> returned = returnedQuantities(bill.getOrderId());
-		double ratio = payRatio(bill);
+		Proration proration = Proration.of(bill);
+		Map<String, Integer> exchangeQuantities = new HashMap<>();
+		exchangeItems.forEach(item -> exchangeQuantities.merge(normalize(item.productId()), item.quantity(),
+				Integer::sum));
 
 		List<Line> lines = new ArrayList<>();
+		Map<String, Line> defectSwaps = new LinkedHashMap<>();
 		Set<String> seen = new HashSet<>();
 		for (int i = 0; i < request.lines().size(); i++) {
 			ReturnLineRequest line = request.lines().get(i);
@@ -321,18 +328,60 @@ public class ReturnService {
 						"Sản phẩm " + productId + " chỉ còn " + remaining + " sản phẩm được đổi trả",
 						Map.of("productId", productId, "remaining", remaining));
 			}
-			double amount = ReturnPricing.refundAmount(ReturnPricing.netLineTotal(detail.getLineTotal(), ratio),
-					detail.getQuantity(), alreadyReturned, line.quantity());
-			lines.add(new Line(detail.getProduct(), line.quantity(), line.restockQuantity(), amount));
+			if (!detail.isReturnable()) {
+				requireDefectSwap(detail, line, field, request.type(), exchangeQuantities);
+			}
+			double amount = ReturnPricing.refundAmount(proration.net(detail), detail.getQuantity(), alreadyReturned,
+					line.quantity());
+			Line evaluated = new Line(detail.getProduct(), line.quantity(), line.restockQuantity(), amount);
+			lines.add(evaluated);
+			if (!detail.isReturnable()) {
+				defectSwaps.put(productId, evaluated);
+			}
 		}
 
 		List<PricedProduct> exchange = exchangeItems.isEmpty() ? List.of()
-				: pricingService.priceProducts(storeId, exchangeItems);
+				: pricingService.priceProducts(storeId, exchangeItems).stream()
+						.map(item -> defectSwaps.containsKey(item.product().getProductId())
+								? swapItem(item, defectSwaps.get(item.product().getProductId()))
+								: item)
+						.toList();
 		double returnValue = lines.stream().mapToDouble(Line::amount).sum();
 		double exchangeValue = ReturnPricing
 				.money(exchange.stream().mapToDouble(item -> item.line().lineTotal()).sum());
 		return new Evaluation(lines, exchange, returnValue, exchangeValue, Math.max(0, returnValue - exchangeValue),
 				Math.max(0, exchangeValue - returnValue));
+	}
+
+	/**
+	 * Hàng mua theo khuyến mãi sản phẩm không cho đổi trả: chỉ được đổi hàng lỗi lấy đúng sản phẩm đó, cùng số
+	 * lượng; toàn bộ hàng khách trả là hàng lỗi.
+	 */
+	private static void requireDefectSwap(OrderDetail detail, ReturnLineRequest line, String field, ReturnType type,
+			Map<String, Integer> exchangeQuantities) {
+		String productId = detail.getProductId();
+		String promotion = detail.getPromotion() == null ? "khuyến mãi"
+				: "chương trình \"" + detail.getPromotion().getName() + "\"";
+		String rule = "Sản phẩm " + productId + " mua theo " + promotion
+				+ ", không đổi trả; hàng lỗi chỉ được đổi đúng sản phẩm này, cùng số lượng";
+		Map<String, Object> details = Map.of("productId", productId, "field", field);
+		if (type != ReturnType.EXCHANGE || exchangeQuantities.getOrDefault(productId, 0) != line.quantity()) {
+			throw new ApiException(ApiErrorCode.PROMOTION_ITEM_NOT_RETURNABLE, rule, details);
+		}
+		if (line.restockQuantity() != 0) {
+			throw FieldErrors.invalid(field + ".restockQuantity",
+					"Sản phẩm " + productId + " chỉ được đổi khi lỗi nên không nhập lại kho bán được");
+		}
+	}
+
+	/** Hàng đổi lấy hàng lỗi 1-1: tính đúng bằng giá trị hàng trả để không hoàn tiền, không thu thêm. */
+	private static PricedProduct swapItem(PricedProduct priced, Line returned) {
+		int quantity = returned.quantity();
+		double unitPrice = priced.line().unitPrice();
+		double gross = unitPrice * quantity;
+		double discount = Math.max(0, gross - returned.amount());
+		return new PricedProduct(priced.product(), new PricingCalculator.Line(unitPrice, quantity,
+				discount / quantity, gross, discount, returned.amount()), null);
 	}
 
 	/** Cửa hàng của đơn đổi trả: cửa hàng của người lập (đơn cũ thiếu thông tin thì là cửa hàng người duyệt). */
@@ -416,9 +465,30 @@ public class ReturnService {
 		return bill.getOrderAt().toLocalDate().plusDays(settings.windowDays());
 	}
 
-	private static double payRatio(Bill bill) {
-		double sumOfLineTotals = bill.getDetails().stream().mapToDouble(OrderDetail::getLineTotal).sum();
-		return ReturnPricing.payRatio(sumOfLineTotals, bill.getTotalDue());
+	/**
+	 * Chia khuyến mãi hoá đơn cho các dòng theo giá trị dòng. Khuyến mãi hoá đơn "không áp dụng cho hàng đang giảm
+	 * giá" chỉ chia cho các dòng không được giảm giá sản phẩm; các dòng đó giữ nguyên thành tiền.
+	 */
+	private record Proration(double ratio, boolean excludeDiscounted) {
+
+		static Proration of(Bill bill) {
+			boolean exclude = bill.getPromotion() != null && bill.getPromotion().isExcludeDiscountedItems();
+			double all = bill.getDetails().stream().mapToDouble(OrderDetail::getLineTotal).sum();
+			double base = bill.getDetails().stream().filter(detail -> !exclude || !discounted(detail))
+					.mapToDouble(OrderDetail::getLineTotal).sum();
+			double orderDiscount = Math.max(0, all - bill.getTotalDue());
+			return new Proration(ReturnPricing.payRatio(base, base - orderDiscount), exclude);
+		}
+
+		/** Tiền khách thực trả cho một dòng. */
+		double net(OrderDetail detail) {
+			return excludeDiscounted && discounted(detail) ? detail.getLineTotal()
+					: ReturnPricing.netLineTotal(detail.getLineTotal(), ratio);
+		}
+
+		private static boolean discounted(OrderDetail detail) {
+			return detail.getSeasonalDiscount() > 0;
+		}
 	}
 
 	private Employee employee(CurrentEmployee current) {
