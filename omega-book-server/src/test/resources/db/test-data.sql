@@ -28,6 +28,8 @@ DELETE FROM ReturnOrderDetail;
 DELETE FROM ReturnOrder;
 DELETE FROM Bill;
 DELETE FROM ProductPromotionDetail;
+DELETE FROM PromotionLog;
+DELETE FROM PromotionStore;
 DELETE FROM Promotion;
 DELETE FROM PurchaseOrderDetail;
 DELETE FROM PurchaseOrder;
@@ -97,15 +99,17 @@ INSERT INTO Product (productID, productType, type, name, costPrice, price, VAT, 
 UPDATE Product SET color = N'Xanh dương', weight = 10, material = N'Nhựa', origin = N'Việt Nam',
   stationeryType = 0, brandID = N'TH0001' WHERE productID = N'SP21010001';
 
--- typeDiscount: 0 = PERCENT, 1 = PRICE. condition: 0 = NOTHING, 1 = SILVER, 2 = GOLD, 3 = DIAMOND.
-INSERT INTO Promotion (promotionID, promotionType, typeDiscount, discount, condition, startedDate, endedDate) VALUES
-  (N'KM-SP-10PCT', 'PromotionForProduct', 0, 10, NULL, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
-  (N'KM-SP-15K', 'PromotionForProduct', 1, 15000, NULL, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
-  (N'KM-SP-EXPIRED', 'PromotionForProduct', 0, 50, NULL, DATEADD(day, -20, CAST(SYSDATETIME() AS date)), DATEADD(day, -10, CAST(SYSDATETIME() AS date))),
-  (N'KM-HD-BAC-5PCT', 'PromotionForOrder', 0, 5, 1, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
-  (N'KM-HD-ALL-20K', 'PromotionForOrder', 1, 20000, 0, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
-  (N'KM-HD-VANG-50PCT', 'PromotionForOrder', 0, 50, 2, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
-  (N'KM-HD-FUTURE', 'PromotionForOrder', 0, 90, 0, DATEADD(day, 10, CAST(SYSDATETIME() AS date)), DATEADD(day, 20, CAST(SYSDATETIME() AS date)));
+-- Chương trình như dữ liệu cũ sau V6: đã kích hoạt, toàn chuỗi; khuyến mãi hoá đơn cũ chỉ dành cho thành viên.
+-- Hai khuyến mãi sản phẩm đang chạy bật "cho đổi trả" để test đổi trả giai đoạn 3 giữ nguyên ý nghĩa; hàng khuyến mãi
+-- không đổi trả được test riêng với chương trình tạo qua API. typeDiscount (cột cũ): 0 = %, 1 = tiền. condition: 0 = NOTHING, 1 = SILVER, 2 = GOLD, 3 = DIAMOND.
+INSERT INTO Promotion (promotionID, name, promotionType, status, discountMethod, typeDiscount, discount, membersOnly, allowReturns, condition, startedDate, endedDate) VALUES
+  (N'KM-SP-10PCT', N'Giảm 10% sách', 'PromotionForProduct', 'ACTIVE', 'PERCENT', 0, 10, 0, 1, NULL, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
+  (N'KM-SP-15K', N'Giảm 15.000đ sách', 'PromotionForProduct', 'ACTIVE', 'PRICE', 1, 15000, 0, 1, NULL, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
+  (N'KM-SP-EXPIRED', N'Xả hàng đã hết hạn', 'PromotionForProduct', 'ACTIVE', 'PERCENT', 0, 50, 0, 0, NULL, DATEADD(day, -20, CAST(SYSDATETIME() AS date)), DATEADD(day, -10, CAST(SYSDATETIME() AS date))),
+  (N'KM-HD-BAC-5PCT', N'Thành viên Bạc giảm 5%', 'PromotionForOrder', 'ACTIVE', 'PERCENT', 0, 5, 1, 0, 1, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
+  (N'KM-HD-ALL-20K', N'Thành viên giảm 20.000đ', 'PromotionForOrder', 'ACTIVE', 'PRICE', 1, 20000, 1, 0, 0, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
+  (N'KM-HD-VANG-50PCT', N'Thành viên Vàng giảm 50%', 'PromotionForOrder', 'ACTIVE', 'PERCENT', 0, 50, 1, 0, 2, DATEADD(day, -10, CAST(SYSDATETIME() AS date)), DATEADD(day, 10, CAST(SYSDATETIME() AS date))),
+  (N'KM-HD-FUTURE', N'Sắp diễn ra', 'PromotionForOrder', 'ACTIVE', 'PERCENT', 0, 90, 1, 0, 0, DATEADD(day, 10, CAST(SYSDATETIME() AS date)), DATEADD(day, 20, CAST(SYSDATETIME() AS date)));
 
 INSERT INTO ProductPromotionDetail (productID, promotionID) VALUES
   (N'SP11020001', N'KM-SP-10PCT'),
