@@ -168,17 +168,7 @@ public class MainView extends JLayeredPane {
 				}
 				break;
 			case 5:
-				switch (subIndex) {
-				case 1:
-					Application.showForm(new OrderPromotionManagement_GUI());
-					break;
-				case 2:
-					Application.showForm(new ProductPromotionManagament_GUI());
-					break;
-				default:
-					action.cancel();
-					break;
-				}
+				Application.showForm(new Promotion_GUI());
 				break;
 			case 6:
 				Application.showForm(new ProductManagement_GUI());

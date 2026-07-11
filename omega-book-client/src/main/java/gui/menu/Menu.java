@@ -47,7 +47,7 @@ public class Menu extends JPanel {
         {"Nhập hàng", "Đơn đặt hàng", "Phiếu nhập kho", "Trả hàng nhà cung cấp", "Công nợ nhà cung cấp"},
         {"Kho", "Tồn kho", "Thẻ kho", "Chuyển kho", "Kiểm kê", "Xuất huỷ"},
         {"Đổi trả", "Tạo đơn đổi trả", "Quản lí đơn đổi trả", "Hoàn tiền"},
-        {"Khuyến mãi", "Khuyến mãi trên hóa đơn", "Khuyến mãi trên loại sản phẩm"},
+        {"Khuyến mãi"},
         {"Sản phẩm"},
         {"Nhân viên", "Quản lí nhân viên", "Vai trò và quyền"},
         {"Khách hàng"},
@@ -68,7 +68,8 @@ public class Menu extends JPanel {
 
     /**
      * Quyền cần để mở từng mục (có một trong các quyền là được), theo "nhóm,mục". Mục không có trong bảng thì ai
-     * cũng mở được: danh mục sản phẩm, khách hàng, nhà cung cấp, thương hiệu xem được, sửa cần quyền riêng.
+     * cũng mở được: danh mục sản phẩm, khách hàng, nhà cung cấp, thương hiệu, khuyến mãi xem được, sửa cần quyền
+     * riêng.
      * Menu chỉ để dễ dùng, server luôn kiểm tra lại (docs/phan-quyen.md).
      */
     private static final Map<String, Permission[]> requiredPermissions = new HashMap<>();
@@ -88,8 +89,6 @@ public class Menu extends JPanel {
         require(4, 1, RETURN_CREATE);
         require(4, 2, RETURN_VIEW);
         require(4, 3, REFUND_PROCESS);
-        require(5, 1, PROMOTION_MANAGE);
-        require(5, 2, PROMOTION_MANAGE);
         require(7, 1, EMPLOYEE_VIEW, ACCESS_ASSIGN);
         require(7, 2, ROLE_MANAGE, ACCESS_ASSIGN);
         for (int i = 1; i <= 3; i++) {

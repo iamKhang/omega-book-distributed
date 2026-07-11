@@ -49,6 +49,9 @@ import com.omegabook.common.dto.returns.ApproveReturnRequest;
 import com.omegabook.common.dto.returns.CompleteRefundRequest;
 import com.omegabook.common.dto.returns.RefundDto;
 import com.omegabook.common.dto.returns.ReturnOrderDto;
+import com.omegabook.common.dto.promotion.PromotionDetailDto;
+import com.omegabook.common.dto.promotion.PromotionRequest;
+import com.omegabook.common.dto.promotion.PromotionSummaryDto;
 import com.omegabook.common.dto.returns.ReturnOrderSummaryDto;
 import com.omegabook.common.dto.returns.ReturnQuoteDto;
 import com.omegabook.common.dto.returns.ReturnQuoteRequest;
@@ -75,6 +78,8 @@ import com.omegabook.common.dto.staff.RoleRequest;
 import com.omegabook.common.enums.AccessAuditAction;
 import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.common.enums.ProductKind;
+import com.omegabook.common.enums.PromotionKind;
+import com.omegabook.common.enums.PromotionStatus;
 import com.omegabook.common.enums.RefundStatus;
 import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.error.ApiErrorCode;
@@ -150,7 +155,7 @@ public final class OmegaBookApi {
 		});
 	}
 
-	/** Mọi sản phẩm khớp bộ lọc (tải lần lượt từng trang), dùng cho xuất Excel. */
+	/** Mọi sản phẩm khớp bộ lọc (tải lần lượt từng trang): xuất Excel, thêm hàng loạt vào khuyến mãi. */
 	public List<ProductDto> allProducts(ProductQuery query) {
 		return collectPages(page -> searchProducts(query, page, MAX_PAGE_SIZE));
 	}
@@ -654,6 +659,42 @@ public final class OmegaBookApi {
 				.add("from", from).add("to", to).add("page", page).add("size", size).appendTo(ApiPaths.ACCESS_AUDIT),
 				new TypeReference<PageResponse<AccessAuditDto>>() {
 				});
+	}
+
+	// ---------------------------------------------------------------- khuyến mãi
+
+	public PageResponse<PromotionSummaryDto> promotions(String search, PromotionKind kind, PromotionStatus status,
+			String storeId, int page, int size) {
+		return client.get(new QueryString().add("q", search).add("kind", kind).add("status", status)
+				.add("storeId", storeId).add("page", page).add("size", size).appendTo(ApiPaths.PROMOTIONS),
+				new TypeReference<PageResponse<PromotionSummaryDto>>() {
+				});
+	}
+
+	public PromotionDetailDto promotion(String promotionId) {
+		return client.get(ApiPaths.PROMOTIONS + "/" + encode(promotionId), PromotionDetailDto.class);
+	}
+
+	public PromotionDetailDto createPromotion(PromotionRequest request) {
+		return client.post(ApiPaths.PROMOTIONS, request, PromotionDetailDto.class);
+	}
+
+	public PromotionDetailDto updatePromotion(String promotionId, PromotionRequest request) {
+		return client.put(ApiPaths.PROMOTIONS + "/" + encode(promotionId), request, PromotionDetailDto.class);
+	}
+
+	public PromotionDetailDto activatePromotion(String promotionId) {
+		return client.post(ApiPaths.PROMOTIONS + "/" + encode(promotionId) + ApiPaths.ACTIVATE, Map.of(),
+				PromotionDetailDto.class);
+	}
+
+	public PromotionDetailDto stopPromotion(String promotionId, String reason) {
+		return client.post(ApiPaths.PROMOTIONS + "/" + encode(promotionId) + ApiPaths.STOP, new ReasonRequest(reason),
+				PromotionDetailDto.class);
+	}
+
+	public void deletePromotion(String promotionId) {
+		client.delete(ApiPaths.PROMOTIONS + "/" + encode(promotionId), Void.class);
 	}
 
 	private static String encode(String value) {
