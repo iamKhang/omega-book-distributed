@@ -76,7 +76,7 @@ public final class OrderManagement_GUI extends JPanel {
 			"Khách hàng", "Số điện thoại", "Thanh toán", "Tổng tiền", "Đơn đổi trả");
 	private final JTable tbl_order = Ui.table(tblModel_order);
 	private final DefaultTableModel tblModel_detail = Ui.readOnlyModel("Mã sản phẩm", "Tên sản phẩm", "Số lượng",
-			"Đơn giá", "Giảm giá", "Thành tiền");
+			"Đơn giá", "Giảm giá", "Thành tiền", "Khuyến mãi");
 	private final JTable tbl_detail = Ui.table(tblModel_detail);
 
 	private final JLabel lbl_customer = new JLabel();
@@ -173,7 +173,7 @@ public final class OrderManagement_GUI extends JPanel {
 		info.add(lbl_points);
 
 		Ui.alignRight(tbl_detail, 2, 3, 4, 5);
-		Ui.columnWidths(tbl_detail, 110, 260, 70, 100, 100, 110);
+		Ui.columnWidths(tbl_detail, 110, 260, 70, 100, 100, 110, 220);
 		JPanel detail = new JPanel(new BorderLayout(0, 6));
 		detail.add(info, BorderLayout.NORTH);
 		detail.add(new JScrollPane(tbl_detail), BorderLayout.CENTER);
@@ -253,7 +253,7 @@ public final class OrderManagement_GUI extends JPanel {
 		lbl_employee.setText(bill.employeeName());
 		lbl_store.setText(Ui.text(bill.storeName()));
 		lbl_promotion.setText(bill.promotion() == null ? "Không"
-				: bill.promotion().promotion().promotionId() + " (-" + Money.vnd(bill.orderDiscount()) + ")");
+				: bill.promotion().promotion().name() + " (-" + Money.vnd(bill.orderDiscount()) + ")");
 		lbl_subTotal.setText(Money.vnd(bill.subTotal()));
 		lbl_totalDue.setText(Money.vnd(bill.totalDue()));
 		lbl_payment.setText(bill.paymentMethod().displayName());
@@ -261,7 +261,9 @@ public final class OrderManagement_GUI extends JPanel {
 		tblModel_detail.setRowCount(0);
 		for (BillLineDto line : bill.lines()) {
 			tblModel_detail.addRow(new Object[] { line.productId(), line.productName(), line.quantity(),
-					Money.vnd(line.unitPrice()), Money.vnd(line.discountAmount()), Money.vnd(line.lineTotal()) });
+					Money.vnd(line.unitPrice()), Money.vnd(line.discountAmount()), Money.vnd(line.lineTotal()),
+					line.promotionName() == null ? ""
+							: line.promotionName() + (line.returnable() ? "" : " - không đổi trả") });
 		}
 		btn_print.setEnabled(true);
 	}

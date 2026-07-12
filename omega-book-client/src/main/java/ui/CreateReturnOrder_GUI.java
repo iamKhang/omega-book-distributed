@@ -58,6 +58,8 @@ import com.omegabook.common.enums.ReturnType;
  * xác nhận, rẻ hơn thì được hoàn phần chênh lệch.</li>
  * <li>Tiền hoàn do server tính theo số khách thực trả và chỉ chuyển khoản (kế toán), nên phải nhập tài
  * khoản ngân hàng của khách. Nhân viên không chi tiền mặt từ két.</li>
+ * <li>Hàng mua theo khuyến mãi không đổi trả: chỉ được đổi hàng lỗi lấy đúng sản phẩm đó, cùng số lượng. Màn hình
+ * tự thêm hàng đổi tương ứng, chuyển sang "Đổi hàng" và không nhập lại kho bán được.</li>
  * </ul>
  *
  * @author Như Tâm
@@ -111,6 +113,8 @@ public class CreateReturnOrder_GUI extends JPanel {
 	private transient ReturnableBillDto bill;
 	/** Hàng khách nhận khi đổi: mã sản phẩm → số lượng. */
 	private final transient Map<String, Integer> exchange = new LinkedHashMap<>();
+	/** Hàng đổi 1-1 cho dòng hàng khuyến mãi bị lỗi: mã sản phẩm → số lượng (theo số lượng trả). */
+	private transient Map<String, Integer> defectSwaps = Map.of();
 	private transient ReturnQuoteDto quote;
 	private int quoteRequest;
 	private boolean updatingTable;
@@ -148,11 +152,12 @@ public class CreateReturnOrder_GUI extends JPanel {
 		add(Ui.titled("Hóa đơn cần đổi trả", north), BorderLayout.NORTH);
 
 		Ui.alignRight(tbl_lines, 2, 3, 4, 5, 6);
-		Ui.columnWidths(tbl_lines, 100, 240, 60, 80, 60, 100, 100, 70, 100);
+		Ui.columnWidths(tbl_lines, 100, 240, 60, 80, 60, 100, 100, 70, 100, 240);
 		tbl_lines.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
 		tblModel_lines.addTableModelListener(this::onLineEdited);
-		JLabel linesHint = new JLabel("Nhập \"SL trả\" cho sản phẩm khách mang lại; \"Nhập lại kho\" là số "
-				+ "còn nguyên vẹn (hàng lỗi/hỏng để 0).");
+		JLabel linesHint = new JLabel("<html>Nhập \"SL trả\" cho sản phẩm khách mang lại; \"Nhập lại kho\" là số "
+				+ "còn nguyên vẹn (hàng lỗi/hỏng để 0).<br>Dòng \"chỉ đổi hàng lỗi\" là hàng khuyến mãi không đổi "
+				+ "trả: chỉ đổi đúng sản phẩm đó, cùng số lượng (tự thêm vào hàng đổi), không hoàn tiền.</html>");
 		JPanel lines = new JPanel(new BorderLayout(0, 4));
 		lines.add(new JScrollPane(tbl_lines), BorderLayout.CENTER);
 		lines.add(linesHint, BorderLayout.SOUTH);
@@ -268,6 +273,7 @@ public class CreateReturnOrder_GUI extends JPanel {
 	private void showBill(ReturnableBillDto loaded) {
 		bill = loaded;
 		exchange.clear();
+		defectSwaps = Map.of();
 		quote = null;
 		quoteRequest++;
 		txt_reason.setText("");
@@ -313,7 +319,12 @@ public class CreateReturnOrder_GUI extends JPanel {
 		} finally {
 			updatingTable = false;
 		}
-		requestQuote();
+		defectSwaps = tblModel_lines.defectSwaps();
+		if (!defectSwaps.isEmpty() && !rdb_exchange.isSelected()) {
+			rdb_exchange.setSelected(true);
+			Toasts.info("Hàng khuyến mãi không đổi trả: chỉ được đổi hàng lỗi lấy đúng sản phẩm đó");
+		}
+		onTypeChanged();
 	}
 
 	private void onTypeChanged() {
@@ -323,7 +334,7 @@ public class CreateReturnOrder_GUI extends JPanel {
 				btn_removeExchange, tbl_exchange }) {
 			component.setEnabled(exchanging && editable);
 		}
-		rdb_refund.setEnabled(editable);
+		rdb_refund.setEnabled(editable && defectSwaps.isEmpty());
 		rdb_exchange.setEnabled(editable);
 		tbl_lines.setEnabled(editable);
 		btn_create.setEnabled(editable);
@@ -344,11 +355,15 @@ public class CreateReturnOrder_GUI extends JPanel {
 			Toasts.warning("Hãy chọn sản phẩm khách trả trước");
 			return;
 		}
+		if (defectSwaps.containsKey(productId)) {
+			Toasts.warning("Sản phẩm " + productId + " đang được đổi 1-1 cho hàng lỗi, số lượng theo \"SL trả\"");
+			return;
+		}
 		int quantity = (Integer) spn_exchangeQuantity.getValue();
 		Map<String, Integer> candidate = new LinkedHashMap<>(exchange);
 		candidate.merge(productId, quantity, Integer::sum);
 		ReturnQuoteRequest request = new ReturnQuoteRequest(bill.orderId(), ReturnType.EXCHANGE, lines,
-				cartItems(candidate));
+				cartItems(withSwaps(candidate)));
 		int request_ = ++quoteRequest;
 		// Thêm hàng đổi chỉ khi server tính được giá (sản phẩm tồn tại, đủ tồn kho).
 		guard.run(() -> api.quoteReturn(request), result -> {
@@ -369,8 +384,20 @@ public class CreateReturnOrder_GUI extends JPanel {
 			Toasts.info("Chọn dòng hàng đổi cần bỏ");
 			return;
 		}
-		exchange.remove(quote.exchangeItems().get(tbl_exchange.convertRowIndexToModel(row)).productId());
+		String productId = quote.exchangeItems().get(tbl_exchange.convertRowIndexToModel(row)).productId();
+		if (!exchange.containsKey(productId)) {
+			Toasts.info("Hàng đổi 1-1 cho sản phẩm lỗi: đặt \"SL trả\" về 0 để bỏ");
+			return;
+		}
+		exchange.remove(productId);
 		requestQuote();
+	}
+
+	/** Hàng khách nhận: hàng đổi 1-1 cho hàng khuyến mãi lỗi, rồi hàng chọn thêm. */
+	private Map<String, Integer> withSwaps(Map<String, Integer> chosen) {
+		Map<String, Integer> all = new LinkedHashMap<>(defectSwaps);
+		chosen.forEach((productId, quantity) -> all.merge(productId, quantity, Integer::sum));
+		return all;
 	}
 
 	private static List<CartItem> cartItems(Map<String, Integer> items) {
@@ -391,14 +418,15 @@ public class CreateReturnOrder_GUI extends JPanel {
 	private void requestQuote() {
 		int request = ++quoteRequest;
 		List<ReturnLineRequest> lines = tblModel_lines.selectedLines();
+		Map<String, Integer> received = withSwaps(exchange);
 		if (bill == null || !bill.returnable() || lines.isEmpty()
-				|| (type() == ReturnType.EXCHANGE && exchange.isEmpty())) {
+				|| (type() == ReturnType.EXCHANGE && received.isEmpty())) {
 			quote = null;
 			renderQuote();
 			return;
 		}
 		ReturnQuoteRequest quoteRequest_ = new ReturnQuoteRequest(bill.orderId(), type(), lines,
-				type() == ReturnType.EXCHANGE ? cartItems(exchange) : List.of());
+				type() == ReturnType.EXCHANGE ? cartItems(received) : List.of());
 		Background.run(() -> api.quoteReturn(quoteRequest_), result -> {
 			if (request == quoteRequest) {
 				quote = result;
@@ -443,7 +471,8 @@ public class CreateReturnOrder_GUI extends JPanel {
 			Toasts.warning("Chưa nhập số lượng sản phẩm khách trả");
 			return;
 		}
-		if (type() == ReturnType.EXCHANGE && exchange.isEmpty()) {
+		Map<String, Integer> received = withSwaps(exchange);
+		if (type() == ReturnType.EXCHANGE && received.isEmpty()) {
 			Toasts.warning("Vui lòng chọn sản phẩm khách nhận khi đổi hàng");
 			return;
 		}
@@ -463,7 +492,7 @@ public class CreateReturnOrder_GUI extends JPanel {
 			}
 		}
 		ReturnRequest request = new ReturnRequest(bill.orderId(), type(), reason, lines,
-				type() == ReturnType.EXCHANGE ? cartItems(exchange) : List.of(), bank);
+				type() == ReturnType.EXCHANGE ? cartItems(received) : List.of(), bank);
 		String orderId = bill.orderId();
 		guard.run(() -> api.createReturn(request), created -> {
 			showCreated(created);
@@ -502,7 +531,7 @@ public class CreateReturnOrder_GUI extends JPanel {
 
 		ReturnLinesModel() {
 			super(new String[] { "Mã sản phẩm", "Tên sản phẩm", "Đã mua", "Đã đổi trả", "Còn lại", "Đơn giá",
-					"Hoàn/1 SP", "SL trả", "Nhập lại kho" }, 0);
+					"Hoàn/1 SP", "SL trả", "Nhập lại kho", "Khuyến mãi" }, 0);
 		}
 
 		void setBill(ReturnableBillDto bill) {
@@ -513,7 +542,7 @@ public class CreateReturnOrder_GUI extends JPanel {
 			for (ReturnableLineDto line : lines) {
 				addRow(new Object[] { line.productId(), line.productName(), line.purchasedQuantity(),
 						line.returnedQuantity(), line.remainingQuantity(), Money.vnd(line.unitPrice()),
-						Money.vnd(line.unitRefund()), 0, 0 });
+						Money.vnd(line.unitRefund()), 0, 0, promotionNote(line) });
 			}
 		}
 
@@ -524,8 +553,28 @@ public class CreateReturnOrder_GUI extends JPanel {
 
 		@Override
 		public boolean isCellEditable(int row, int column) {
-			return editable && (column == COL_QUANTITY || column == COL_RESTOCK)
-					&& lines.get(row).remainingQuantity() > 0;
+			ReturnableLineDto line = lines.get(row);
+			return editable && line.remainingQuantity() > 0
+					&& (column == COL_QUANTITY || column == COL_RESTOCK && !line.defectExchangeOnly());
+		}
+
+		private static String promotionNote(ReturnableLineDto line) {
+			if (line.promotionName() == null) {
+				return "";
+			}
+			return line.defectExchangeOnly() ? line.promotionName() + " - chỉ đổi hàng lỗi 1-1" : line.promotionName();
+		}
+
+		/** Dòng hàng khuyến mãi không đổi trả có số lượng trả: đổi đúng sản phẩm đó, cùng số lượng. */
+		Map<String, Integer> defectSwaps() {
+			Map<String, Integer> swaps = new LinkedHashMap<>();
+			for (int row = 0; row < lines.size(); row++) {
+				int quantity = valueAt(row, COL_QUANTITY);
+				if (lines.get(row).defectExchangeOnly() && quantity > 0) {
+					swaps.put(lines.get(row).productId(), quantity);
+				}
+			}
+			return swaps;
 		}
 
 		/** Giữ số lượng trong giới hạn; khi tăng số lượng trả thì mặc định hàng còn nguyên vẹn. */
@@ -536,6 +585,9 @@ public class CreateReturnOrder_GUI extends JPanel {
 			if (column == COL_QUANTITY && restock == Math.min(previousQuantities[row], quantity)
 					&& quantity > previousQuantities[row]) {
 				restock = quantity;
+			}
+			if (lines.get(row).defectExchangeOnly()) {
+				restock = 0; // chỉ đổi khi lỗi: hàng trả vào kho hàng lỗi
 			}
 			previousQuantities[row] = quantity;
 			setValueAt(quantity, row, COL_QUANTITY);

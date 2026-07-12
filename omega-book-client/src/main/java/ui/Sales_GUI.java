@@ -54,11 +54,11 @@ import com.omegabook.common.dto.sales.DraftDto;
 import com.omegabook.common.dto.sales.DraftLineDto;
 import com.omegabook.common.dto.sales.DraftRequest;
 import com.omegabook.common.dto.sales.DraftSummaryDto;
+import com.omegabook.common.dto.sales.PromotionHint;
 import com.omegabook.common.dto.sales.PromotionOption;
 import com.omegabook.common.dto.sales.QuoteLine;
 import com.omegabook.common.dto.sales.QuoteRequest;
 import com.omegabook.common.dto.sales.QuoteResponse;
-import com.omegabook.common.enums.DiscountType;
 import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.common.error.ApiError;
 import com.omegabook.common.error.ApiErrorCode;
@@ -82,7 +82,7 @@ public class Sales_GUI extends javax.swing.JPanel {
 
 	private static final int[] CASH_ROUND_VALUES = { 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000 };
 	private static final String[] CART_COLUMNS = { "Mã sản phẩm", "Tên sản phẩm", "Số lượng", "Giá bán", "VAT",
-			"Tổng tiền", "Tiền giảm", "Thành tiền" };
+			"Tổng tiền", "Tiền giảm", "Thành tiền", "Khuyến mãi" };
 	private static final int QUANTITY_COLUMN = 2;
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -575,7 +575,7 @@ public class Sales_GUI extends javax.swing.JPanel {
 					tblModel_cart.addRow(new Object[] { line.productId(), line.productName(), line.quantity(),
 							Money.vnd(line.unitPrice()), String.format("%.2f%%", line.vat()),
 							Money.vnd(line.grossAmount()), Money.vnd(line.discountAmount()),
-							Money.vnd(line.lineTotal()) });
+							Money.vnd(line.lineTotal()), promotionNote(line) });
 				}
 			}
 		} finally {
@@ -590,22 +590,46 @@ public class Sales_GUI extends javax.swing.JPanel {
 		updateCustomerReturn();
 	}
 
+	/** Tên khuyến mãi sản phẩm của dòng; hàng khuyến mãi không đổi trả thì ghi rõ để thu ngân báo khách. */
+	private static String promotionNote(QuoteLine line) {
+		if (line.promotionName() == null) {
+			return "";
+		}
+		return line.returnable() ? line.promotionName() : line.promotionName() + " - không đổi trả";
+	}
+
+	/**
+	 * Dòng thông báo dưới giỏ hàng: khuyến mãi hoá đơn đang áp dụng, khuyến mãi khách gần đạt (mua thêm bao nhiêu)
+	 * và số dòng hàng khuyến mãi không đổi trả.
+	 */
 	private void renderPromotionNotice() {
-		PromotionOption applied = quote == null ? null : quote.appliedPromotion();
-		if (applied == null || customer == null) {
+		if (quote == null || customer == null) {
 			lbl_notification.setText("");
+			lbl_notification.setToolTipText(null);
 			return;
 		}
-		lbl_notification.setText("Khuyến mãi hạng thành viên " + customer.rank().displayName() + " được giảm: "
-				+ discountValue(applied.promotion()) + " trên tổng hóa đơn");
+		List<String> parts = new ArrayList<>();
+		PromotionOption applied = quote.appliedPromotion();
+		if (applied != null) {
+			parts.add("Đang áp dụng \"" + applied.promotion().name() + "\": giảm "
+					+ Money.vnd(applied.discountAmount()));
+		}
+		if (quote.promotionHints() != null && !quote.promotionHints().isEmpty()) {
+			PromotionHint hint = quote.promotionHints().get(0);
+			parts.add("Mua thêm " + Money.vnd(hint.missingAmount()) + " để được giảm "
+					+ Money.vnd(hint.discountAmount()) + " (" + hint.promotion().name() + ")");
+		}
+		long locked = quote.lines().stream().filter(line -> !line.returnable()).count();
+		if (locked > 0) {
+			parts.add(locked + " sản phẩm khuyến mãi không đổi trả, hãy báo khách");
+		}
+		String text = String.join(" | ", parts);
+		lbl_notification.setText(text);
+		lbl_notification.setToolTipText(text.isEmpty() ? null : text);
 	}
 
 	private static String discountValue(PromotionDto promotion) {
-		if (promotion.discountType() == DiscountType.PERCENT) {
-			double value = promotion.discount();
-			return value == Math.rint(value) ? String.format("%.0f%%", value) : String.format("%.2f%%", value);
-		}
-		return Money.vnd(promotion.discount());
+		return Promotion_GUI.describe(promotion);
 	}
 
 	// ======================================================================
@@ -811,7 +835,7 @@ public class Sales_GUI extends javax.swing.JPanel {
 
 	private void renderPromotionOrderTable() {
 		DefaultTableModel model = new DefaultTableModel(
-				new String[] { "Mã khuyến mãi", "Loại khuyến mãi", "Giá trị khuyến mãi", "Số tiền giảm" }, 0) {
+				new String[] { "Mã khuyến mãi", "Tên chương trình", "Mức giảm, điều kiện", "Số tiền giảm" }, 0) {
 			private static final long serialVersionUID = -3854913882503520360L;
 
 			@Override
@@ -827,9 +851,8 @@ public class Sales_GUI extends javax.swing.JPanel {
 			if (promotion.promotionId().equals(applied)) {
 				appliedRow = model.getRowCount();
 			}
-			model.addRow(new Object[] { promotion.promotionId(),
-					promotion.discountType() == DiscountType.PERCENT ? "Theo phần trăm (%)" : "Theo chiết khấu (đ)",
-					discountValue(promotion), Money.vnd(option.discountAmount()) });
+			model.addRow(new Object[] { promotion.promotionId(), promotion.name(), discountValue(promotion),
+					Money.vnd(option.discountAmount()) });
 		}
 		tbl_promotionList.setModel(model);
 		alignRight(tbl_promotionList, 2, 3);

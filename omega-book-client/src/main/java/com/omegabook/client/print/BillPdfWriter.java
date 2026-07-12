@@ -121,7 +121,15 @@ public final class BillPdfWriter {
 
 			int index = 0;
 			for (BillLineDto line : bill.lines()) {
-				PdfPCell nameCell = new PdfPCell(new Phrase(String.format("%d. %s", ++index, line.productName()), font));
+				String name = String.format("%d. %s", ++index, line.productName());
+				PdfPCell nameCell;
+				if (line.promotionName() == null) {
+					nameCell = new PdfPCell(new Phrase(name, font));
+				} else {
+					nameCell = new PdfPCell();
+					nameCell.addElement(new Phrase(name, font));
+					nameCell.addElement(new Phrase(promotionNote(line), italic));
+				}
 				nameCell.setColspan(4);
 				table.addCell(nameCell);
 				table.addCell(new PdfPCell(new Phrase(formatPercent(line.vat()), font)));
@@ -142,7 +150,8 @@ public final class BillPdfWriter {
 			document.add(table);
 
 			document.add(new Paragraph("Tổng tiền: " + Money.vnd(bill.subTotal()), font));
-			document.add(new Paragraph("Chiết khấu đơn: " + Money.vnd(bill.orderDiscount()), font));
+			String orderPromotion = bill.promotion() == null ? "" : " (" + bill.promotion().promotion().name() + ")";
+			document.add(new Paragraph("Chiết khấu đơn: " + Money.vnd(bill.orderDiscount()) + orderPromotion, font));
 			document.add(new Paragraph("Thanh toán: " + Money.vnd(bill.totalDue()), subHeadingFont));
 			document.add(separator);
 
@@ -159,7 +168,10 @@ public final class BillPdfWriter {
 			document.add(separator);
 			document.add(centered(new Paragraph("Tổng đài góp ý/khiếu nại: 1800 0000", bold)));
 			Paragraph note = centered(new Paragraph(
-					"Lưu ý: OmegaBook chỉ xuất hóa đơn trong ngày, Quý khách vui lòng liên hệ thu ngân để được hỗ trợ nếu cần in lại hóa đơn.",
+					"Lưu ý: OmegaBook chỉ xuất hóa đơn trong ngày, Quý khách vui lòng liên hệ thu ngân để được hỗ trợ nếu cần in lại hóa đơn."
+							+ (bill.lines().stream().anyMatch(line -> !line.returnable())
+									? " Hàng khuyến mãi ghi \"không đổi trả\" chỉ được đổi khi lỗi, đổi đúng sản phẩm đó."
+									: ""),
 					italic));
 			note.setIndentationLeft(50);
 			note.setIndentationRight(50);
@@ -203,5 +215,10 @@ public final class BillPdfWriter {
 			ImageIO.write(resized, "PNG", bytes);
 			return bytes.toByteArray();
 		}
+	}
+
+	/** Ghi chú dưới tên sản phẩm: chương trình khuyến mãi và (nếu có) "không đổi trả". */
+	static String promotionNote(BillLineDto line) {
+		return "KM: " + line.promotionName() + (line.returnable() ? "" : " - Hàng khuyến mãi, không đổi trả");
 	}
 }
