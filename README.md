@@ -15,6 +15,10 @@ Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sa
   - mỗi nhân viên có nhiều vai trò, mỗi vai trò gán tại một cửa hàng hoặc toàn chuỗi;
   - cộng/trừ quyền lẻ cho từng người; vai trò tự tạo trên giao diện;
   - màn hình Quản lí nhân viên chuyển sang REST, thêm màn hình Vai trò và quyền, nhật ký phân quyền.
+- **Giai đoạn 6:** **Khuyến mãi**, làm lại theo thực tế ([docs/nghiep-vu-khuyen-mai.md](docs/nghiep-vu-khuyen-mai.md)):
+  - chương trình có tên, vòng đời Nháp → Sắp diễn ra / Đang diễn ra → Đã kết thúc / Đã dừng, lịch sử thao tác;
+  - giảm %, giảm tiền, đồng giá; áp dụng toàn chuỗi hoặc một số cửa hàng; đơn tối thiểu, giảm tối đa, khách lẻ;
+  - hàng khuyến mãi không đổi trả (tuỳ chương trình), hàng lỗi đổi 1-1; mỗi dòng hoá đơn ghi chương trình đã hưởng.
 
 ## Kiến trúc
 
@@ -23,7 +27,7 @@ Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sa
                     │  (Đăng nhập, Bán hàng, Danh mục,       ▼
                     │   Đơn bán, Đổi trả, Hoàn tiền,         │
                     │   Nhập hàng, Kho, Công nợ NCC,         │
-                    │   Nhân viên, Phân quyền)               │
+                    │   Nhân viên, Phân quyền, Khuyến mãi)   │
  omega-book-client ─┤                               omega-book-server ──┐
    (Swing)          │                                 (Spring Boot)     │
                     └──────────── Java RMI ──────────┐                  ├──► SQL Server (OmegaBook2)
@@ -36,7 +40,7 @@ Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sa
 |---|---|
 | `omega-book-common` | Hợp đồng API dùng chung cho client và server: DTO (record), enum, mã lỗi, đường dẫn API. Không phụ thuộc framework. |
 | `omega-book-server` | REST server Spring Boot 4: Spring Data JPA, Spring Security + JWT, Flyway. Mọi quy tắc nghiệp vụ và phân quyền nằm ở đây. |
-| `omega-book-client` | Ứng dụng Swing. Đăng nhập, Bán hàng, Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu, Quản lí đơn bán, Đổi trả, Hoàn tiền, menu Nhập hàng, Kho và Nhân viên gọi REST; các màn hình còn lại tạm thời vẫn gọi RMI. |
+| `omega-book-client` | Ứng dụng Swing. Đăng nhập, Bán hàng, Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu, Quản lí đơn bán, Đổi trả, Hoàn tiền, menu Nhập hàng, Kho, Nhân viên và Khuyến mãi gọi REST; các màn hình còn lại tạm thời vẫn gọi RMI. |
 | `omega-book-source` | RMI server cũ, **không** nằm trong Maven build mới. Chỉ cần chạy khi dùng các màn hình chưa chuyển. |
 
 ## Yêu cầu
@@ -58,7 +62,7 @@ Schema do **Flyway** quản lý (`omega-book-server/src/main/resources/db/migrat
   sqlcmd -S localhost -U sa -P '<mật khẩu>' -C -i omega-book-client/resources/script/data.sql
   ```
 
-Mọi thay đổi schema về sau phải là một file migration mới (`V6__mo_ta.sql`, ...). Không sửa file đã chạy.
+Mọi thay đổi schema về sau phải là một file migration mới (`V7__mo_ta.sql`, ...). Không sửa file đã chạy.
 
 | Migration | Nội dung |
 |---|---|
@@ -67,12 +71,19 @@ Mọi thay đổi schema về sau phải là một file migration mới (`V6__mo
 | `V3__returns.sql` | Bỏ unique index trên `ReturnOrder.orderID` (một hóa đơn đổi trả nhiều lần); thêm cột giá trị hàng trả/hàng đổi, tiền khách trả thêm, tài khoản ngân hàng, trạng thái hoàn tiền, người xác nhận, điểm thay đổi; thêm `ReturnOrderDetail.restockQuantity` và bảng `ReturnOrderExchangeItem` (hàng đổi) |
 | `V4__purchasing_inventory.sql` | Nhà cung cấp thêm liên hệ, mã số thuế, chiết khấu mặc định, số ngày nợ; bảng tồn theo cửa hàng `StockLevel` và thẻ kho `StockMovement`; đơn đặt hàng thêm trạng thái Nháp/Đang nhận/Đã đóng, cửa hàng nhận, số đã nhận; bảng phiếu nhập kho, trả hàng NCC, chuyển kho, kiểm kê, xuất huỷ, sổ công nợ NCC |
 | `V5__access_control.sql` | Bảng vai trò `Role`, quyền của vai trò, phân công (nhân viên, vai trò, cửa hàng hoặc toàn chuỗi), quyền lẻ, nhật ký phân quyền; tạo sẵn vai trò mẫu và phân công nhân viên hiện có theo chức danh cũ |
+| `V6__promotions.sql` | Chương trình khuyến mãi thêm tên, mô tả, trạng thái (nháp/đã kích hoạt/đã dừng), cách giảm (%, tiền, đồng giá), giảm tối đa, đơn tối thiểu, đối tượng khách, cộng dồn, cho đổi trả, người và lí do dừng; bảng cửa hàng áp dụng `PromotionStore`, lịch sử `PromotionLog`; `OrderDetail` ghi khuyến mãi sản phẩm của dòng và dòng đó có được đổi trả không |
 
 **Dữ liệu cũ sau V4:**
 - Tồn kho cũ (một số chung cho cả chuỗi) trở thành **tồn đầu kỳ của ST001**; các cửa hàng khác bắt đầu từ 0. Ngày đưa vào dùng, mỗi cửa hàng nên mở một phiếu kiểm kê "Toàn bộ" để có số đúng.
 - `Product.inventory` vẫn còn, giờ là tổng tồn bán được của cả chuỗi, do server cập nhật (các màn hình RMI chưa chuyển vẫn đọc cột này).
 - Giá bán hiện tại được giữ làm giá bìa, giá vốn hiện tại làm giá vốn ban đầu.
 - Đơn nhập cũ: Chờ → Đã đặt, Đã nhận → Hoàn tất (số đã nhận = số đặt), Huỷ → Đã huỷ. Cửa hàng nhận = cửa hàng của người lập. Đơn cũ không có phiếu nhập kho và không tạo công nợ.
+
+**Khuyến mãi cũ sau V6:**
+- Tên = mã cũ, áp dụng toàn chuỗi, trạng thái suy ra từ ngày, "Cho đổi trả" = không (chỉ ảnh hưởng hoá đơn bán sau khi cập nhật; hoá đơn cũ vẫn đổi trả như trước).
+- Khuyến mãi hoá đơn cũ: đơn tối thiểu 0, không giảm tối đa, cộng dồn với giảm giá sản phẩm, "chỉ thành viên" từ hạng cũ, nên khách lẻ vẫn không được hưởng như trước.
+- Chương trình đã bị "gỡ" bằng hệ thống cũ (sửa ngày) trông như chương trình kết thúc bình thường.
+- RMI server cũ **không thêm được** khuyến mãi nữa (thiếu các cột bắt buộc mới). Màn hình RMI khuyến mãi đã bị gỡ khỏi client nên không ảnh hưởng.
 
 **Đơn đổi trả của hệ thống cũ sau V3:**
 - Đơn trả hàng đã xác nhận được ghi là **đã hoàn tiền** (bản cũ chi tiền mặt tại quầy), mã giao dịch `Hoàn tiền mặt tại quầy (hệ thống cũ)`. Chúng không vào danh sách chờ của kế toán.
@@ -135,7 +146,7 @@ java -jar target/omega-book-client.jar
 
 Hoặc chạy bằng Maven: `mvn -pl omega-book-client -am install -DskipTests`, sau đó `mvn -pl omega-book-client exec:exec`.
 
-Các màn hình chưa chuyển (Khuyến mãi, Thống kê, Báo cáo, Quản lí phiên đăng nhập) vẫn cần RMI server cũ (`omega-book-source`) chạy như trước.
+Các màn hình chưa chuyển (Thống kê, Báo cáo, Quản lí phiên đăng nhập) vẫn cần RMI server cũ (`omega-book-source`) chạy như trước.
 
 Các jar không có trên Maven Central (`lib.jar`, `swing-toast-notifications`, `custom-chart`) được lưu trong `omega-book-client/local-repo/`, Maven tự đọc từ đó.
 
@@ -171,12 +182,24 @@ mvn verify
   - đổi phân công có hiệu lực ngay ở request kế tiếp; nhật ký ghi đúng người, đúng nội dung;
   - quản lý được phân công ở cửa hàng khác: cân bằng kiểm kê ở đó được, đếm thì không (chỉ ở cửa hàng gốc);
   - nhân viên không xem được chứng từ, tồn kho của cửa hàng không có quyền (403).
+- **Server, khuyến mãi:**
+  - tính giá: giảm %, giảm tiền, đồng giá (giá đồng giá cao hơn giá bán thì không giảm), chọn chương trình tốt nhất, đơn tối thiểu, giảm tối đa, gợi ý "mua thêm" (unit test);
+  - vòng đời: nháp → kích hoạt (mã `KM` + ngày + số thứ tự) → dừng có hiệu lực ngay, giữ người dừng và lí do; chỉ xoá được nháp;
+  - chương trình đang chạy chỉ đổi được tên, mô tả, ngày kết thúc, "Cho đổi trả"; sắp diễn ra thì sửa được mọi thứ; đã kết thúc, đã dừng thì không sửa được;
+  - kiểm tra dữ liệu: % trên 100, đồng giá cho hoá đơn, giảm tối đa với giảm tiền, ngày kết thúc trước ngày bắt đầu hoặc trước hôm nay;
+  - cửa hàng trưởng chỉ tạo, sửa được chương trình của cửa hàng mình, không tạo được chương trình toàn chuỗi;
+  - chương trình theo cửa hàng chỉ giảm giá ở cửa hàng đó; lọc danh sách theo cửa hàng, theo trạng thái;
+  - khuyến mãi hoá đơn cho mọi khách (cả khách lẻ), đơn tối thiểu, giảm tối đa; "không áp dụng cho hàng đang giảm giá" và tiền hoàn khi đổi trả hoá đơn đó;
+  - mỗi dòng hoá đơn ghi chương trình đã hưởng; dòng không cho đổi trả thì không trả được, chỉ đổi hàng lỗi 1-1 (không tiền, không nhập kho bán được);
+  - cảnh báo trùng chương trình, giá sau giảm thấp hơn giá vốn.
 - **Client:**
   - `ApiClient` và API danh mục: đọc JSON, ghép tham số tìm kiếm, tải nhiều trang, ảnh, phân loại lỗi, xử lí hết phiên;
   - xuất Excel (đọc lại file để kiểm tra);
   - API hóa đơn, đổi trả, hoàn tiền (tham số lọc, nội dung gửi đi, mã lỗi);
   - API nhập hàng, kho, công nợ (tham số lọc, đường dẫn và nội dung các thao tác, lỗi trả vượt công nợ);
   - API nhân viên, vai trò, phân quyền (tham số lọc, nội dung gửi đi, đọc quyền thực tế, lỗi xoá vai trò đang dùng);
+  - API khuyến mãi (tham số lọc, đường dẫn và nội dung các thao tác, lỗi sửa chương trình không sửa được);
+  - ghi chú khuyến mãi, hàng không đổi trả trên hóa đơn PDF;
   - hóa đơn PDF, phiếu đổi trả PDF và tem mã vạch PDF;
   - kiểm tra định dạng ảnh.
 
@@ -293,6 +316,26 @@ Mô hình, danh sách quyền và chốt chặn: [docs/phan-quyen.md](docs/phan-
 | GET | `/api/access-audit?employeeId=&roleId=&action=&from=&to=&page=&size=` | Nhật ký phân quyền: ai đổi gì của ai, lúc nào, nội dung thay đổi | `ROLE_MANAGE` |
 
 Thao tác trên nhân viên B (sửa, đặt lại mật khẩu, phân quyền) còn cần người gọi **có mọi quyền B đang có**. Mã lỗi riêng: `SELF_ACCESS_CHANGE` (tự đổi quyền, cửa hàng gốc, trạng thái của mình), `EMPLOYEE_OUTRANKS` (B có quyền vượt người gọi), `PERMISSION_NOT_HELD` (giao quyền mình không có), `LAST_ADMIN`, `ADMIN_ROLE_LOCKED`, `ROLE_NAME_TAKEN`, `ROLE_IN_USE`.
+
+### Giai đoạn 6: Khuyến mãi
+
+Nghiệp vụ: [docs/nghiep-vu-khuyen-mai.md](docs/nghiep-vu-khuyen-mai.md).
+
+| Method | Đường dẫn | Mô tả | Quyền |
+|---|---|---|---|
+| GET | `/api/promotions?q=&kind=PRODUCT\|ORDER&status=&storeId=&page=&size=` | Danh sách chương trình, mới nhất trước. `q`: mã **bắt đầu bằng** hoặc tên **chứa**. `status`: `DRAFT`, `SCHEDULED`, `RUNNING`, `ENDED`, `STOPPED` (sắp diễn ra, đang diễn ra, đã kết thúc suy ra từ ngày). `storeId`: chương trình áp dụng tại cửa hàng đó (gồm toàn chuỗi). Kèm cửa hàng áp dụng, số sản phẩm | Mọi nhân viên |
+| GET | `/api/promotions/{id}` | Chi tiết: sản phẩm (giá bán, giá sau giảm, giá vốn), cửa hàng, cảnh báo (`OVERLAP` trùng chương trình khác, `BELOW_COST` thấp hơn giá vốn), lịch sử thao tác, người và lí do dừng | Mọi nhân viên |
+| POST | `/api/promotions` | Tạo chương trình **nháp**: `{"name", "description", "kind", "discountType": "PERCENT"\|"PRICE"\|"FIXED_PRICE", "discount", "maxDiscount", "minSubtotal", "membersOnly", "minimumRank", "excludeDiscountedItems", "allowReturns", "startedDate", "endedDate", "storeIds": [], "productIds": []}`. `storeIds` rỗng = toàn chuỗi. Đồng giá chỉ cho khuyến mãi sản phẩm; `maxDiscount` chỉ với giảm %. Mã do server sinh | `PROMOTION_MANAGE` tại mọi cửa hàng áp dụng |
+| PUT | `/api/promotions/{id}` | Sửa (cùng nội dung). Nháp, sắp diễn ra: sửa mọi thứ trừ loại. Đang diễn ra: chỉ tên, mô tả, ngày kết thúc (≥ hôm nay), "Cho đổi trả"; đổi trường khác: 409 `PROMOTION_NOT_EDITABLE` kèm `fields`. Đã kết thúc, đã dừng: 409 | `PROMOTION_MANAGE` tại cửa hàng cũ và mới |
+| POST | `/api/promotions/{id}/activate` | Kích hoạt nháp (khuyến mãi sản phẩm phải có sản phẩm) | `PROMOTION_MANAGE` |
+| POST | `/api/promotions/{id}/stop` | Dừng ngay chương trình sắp diễn ra, đang diễn ra: `{"reason"}`. Hoá đơn tính tiền sau đó không còn được giảm | `PROMOTION_MANAGE` |
+| DELETE | `/api/promotions/{id}` | Xoá chương trình **nháp** | `PROMOTION_MANAGE` |
+| GET | `/api/products?...&publisher=&brandId=` | Tìm sản phẩm thêm `publisher` (nhà xuất bản **chứa**) và `brandId`, để thêm sản phẩm theo nhóm vào chương trình | Mọi nhân viên |
+
+Thay đổi ở API đã có:
+- `/api/sales/quote`, `/api/sales/checkout`: chỉ tính chương trình đang chạy **tại cửa hàng của người bán**. Mỗi dòng có `promotionId`, `promotionName`, `returnable`; kết quả có `promotionHints` (khuyến mãi hoá đơn sắp đạt: còn thiếu bao nhiêu, sẽ được giảm bao nhiêu). Chỉ định khuyến mãi hoá đơn không áp dụng được: 422 `PROMOTION_NOT_APPLICABLE`.
+- `/api/bills/{id}`: dòng có `promotionName`, `returnable`. `/api/bills/{id}/returnable`: dòng có `promotionName`, `defectExchangeOnly`.
+- `/api/returns`, `/api/returns/quote`: trả dòng không cho đổi trả: 422 `PROMOTION_ITEM_NOT_RETURNABLE`, trừ khi là đổi hàng lỗi 1-1 (loại `EXCHANGE`, hàng đổi đúng sản phẩm đó, đúng số lượng, `restockQuantity` = 0).
 
 Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiErrorCode`) và thông báo tiếng Việt trong `detail`.
 
@@ -511,8 +554,44 @@ Lý do làm lại và mô hình mới: [docs/phan-quyen.md](docs/phan-quyen.md).
 - **Thao tác tại quầy, tại kho** (bán hàng, lập đơn đổi trả, nhận hàng, đếm kiểm kê, chuyển hàng đi, xuất huỷ) luôn làm ở **cửa hàng gốc**, dù được phân công ở nhiều cửa hàng. Phân công ở cửa hàng khác dùng để xem và duyệt (cân bằng kiểm kê, huỷ phiếu chuyển, xác nhận đổi trả).
 - **Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu**: mọi nhân viên mở được ở chế độ xem; nút thêm, sửa bị khoá nếu thiếu quyền (di chuột vào để xem lí do).
 - **Kế toán** đăng nhập vào thẳng Quản lí đơn bán (không có quyền bán hàng).
-- **Màn hình RMI cũ** (Khuyến mãi, Thống kê, Báo cáo, Phiên đăng nhập) chỉ được chặn ở menu theo quyền; RMI server cũ không kiểm tra quyền.
+- **Màn hình RMI cũ** (Thống kê, Báo cáo, Phiên đăng nhập; Khuyến mãi tới giai đoạn 6) chỉ được chặn ở menu theo quyền; RMI server cũ không kiểm tra quyền.
 - **Chưa làm:** ẩn giá vốn theo quyền, giới hạn theo ngưỡng (giảm giá tối đa, duyệt đổi trả dưới bao nhiêu tiền), bắt buộc đổi mật khẩu tạm ở lần đăng nhập đầu (xem [docs/phan-quyen.md](docs/phan-quyen.md) mục 8).
+
+## Thay đổi so với hệ thống cũ (giai đoạn 6)
+
+Lý do làm lại và các quyết định: [docs/nghiep-vu-khuyen-mai.md](docs/nghiep-vu-khuyen-mai.md). Hai màn hình RMI (Khuyến mãi sản phẩm, Khuyến mãi hoá đơn) được thay bằng một màn hình **Khuyến mãi** hai thẻ.
+
+### Quy tắc nghiệp vụ
+
+- **Vòng đời:** tạo là nháp, kích hoạt mới có hiệu lực; "Sắp diễn ra", "Đang diễn ra", "Đã kết thúc" suy ra từ ngày (ngày kết thúc tính cả ngày đó). **Dừng** có hiệu lực ngay, ghi người dừng và lí do. Mọi lần tạo, sửa, kích hoạt, dừng đều ghi lịch sử.
+- **Khuyến mãi sản phẩm:** giảm %, giảm tiền hoặc **đồng giá** trên mỗi sản phẩm; nhiều chương trình cùng chạy thì lấy cái giảm nhiều nhất. Thêm sản phẩm theo mã hoặc theo bộ lọc (loại, tên, danh mục, nhà xuất bản, loại văn phòng phẩm, thương hiệu).
+- **Khuyến mãi hoá đơn:** đơn tối thiểu, giảm tối đa (với giảm %), đối tượng "Mọi khách" (cả khách lẻ) hoặc "Thành viên từ hạng …", tuỳ chọn "Không áp dụng cho hàng đang giảm giá". Màn hình Bán hàng gợi ý "Mua thêm X để được giảm Y".
+- **Cửa hàng:** toàn chuỗi hoặc một số cửa hàng; chỉ giảm ở cửa hàng áp dụng. Cửa hàng trưởng chỉ quản lý chương trình của cửa hàng mình ([docs/phan-quyen.md](docs/phan-quyen.md) mục 9).
+- **Đổi trả:** dòng hưởng khuyến mãi sản phẩm **không đổi trả**, trừ khi chương trình bật "Cho đổi trả" (mặc định tắt). Hàng đó bị lỗi thì **đổi 1-1** đúng sản phẩm, đúng số lượng, không hoàn hay thu thêm tiền, hàng trả vào kho hàng lỗi. Khuyến mãi hoá đơn không làm mất quyền đổi trả.
+- **Tiền hoàn** khi hoá đơn có khuyến mãi hoá đơn "Không áp dụng cho hàng đang giảm giá": tiền giảm chỉ chia cho các dòng không được giảm giá sản phẩm, đúng như lúc bán.
+
+### Lỗi đã sửa (cách kiểm tra)
+
+| # | Trước | Bây giờ |
+|---|---|---|
+| 1 | Mã `KM` + loại + kiểu giảm + ngày kết thúc + số thứ tự; từ chương trình thứ ba cùng tiền tố thì không lưu được ("Thêm không thành công") | Mã `KM` + ngày tạo + số thứ tự, sinh trong giao dịch: tạo nhiều chương trình cùng ngày đều lưu được |
+| 2 | Lưu chương trình rồi lưu từng sản phẩm, mỗi dòng một giao dịch; lỗi giữa chừng để lại chương trình thiếu sản phẩm; được tạo chương trình không có sản phẩm | Lưu một giao dịch; không kích hoạt được khuyến mãi sản phẩm chưa có sản phẩm |
+| 3 | "Gỡ" chương trình chưa tới ngày đặt bắt đầu = kết thúc = hôm nay: chương trình **chạy ngay hôm nay** | Dừng có trạng thái riêng, hết hiệu lực ngay |
+| 4 | "Gỡ" chương trình đang chạy đặt ngày kết thúc = hôm nay: vẫn giảm giá tới hết ngày | Dừng xong, lần tính tiền kế tiếp không còn giảm |
+| 5 | "Gỡ" chương trình đã hết hạn làm nó **sống lại** tới hết ngày | Chỉ dừng được chương trình sắp diễn ra, đang diễn ra |
+| 6 | Không kiểm tra % trên 100, mức giảm 0, ngày kết thúc trước ngày bắt đầu; nhập sai số hiện thông báo lỗi Java | Server kiểm tra, báo lỗi theo từng ô |
+| 7 | Lọc "Đang diễn ra" chỉ xét ngày kết thúc: chương trình sắp diễn ra hiện như đang chạy | Lọc theo trạng thái suy ra từ cả hai ngày |
+| 8 | Không sửa được gì | Nháp, sắp diễn ra sửa được mọi thứ; đang diễn ra sửa được tên, mô tả, ngày kết thúc, "Cho đổi trả" |
+| 9 | RMI server không kiểm tra quyền; ai mở được màn hình là tạo, gỡ được cho cả chuỗi | Server kiểm tra `PROMOTION_MANAGE` tại từng cửa hàng áp dụng |
+
+### Hành vi cần lưu ý
+
+- **Xem khuyến mãi:** mọi nhân viên mở được màn hình Khuyến mãi; nút thêm, sửa, kích hoạt, dừng chỉ hiện và bật theo quyền.
+- **Hoá đơn, màn hình bán hàng, Quản lí đơn bán** hiện tên chương trình trên từng dòng và ghi chú "không đổi trả"; hoá đơn PDF có câu nhắc hàng khuyến mãi không đổi trả.
+- **Tạo đơn đổi trả:** dòng "chỉ đổi hàng lỗi" nhập "SL trả" thì màn hình tự chuyển sang "Đổi hàng", tự thêm đúng sản phẩm đó với cùng số lượng, khoá "Nhập lại kho" ở 0 và khoá "Trả hàng".
+- **Kích hoạt** hiện cảnh báo trước khi xác nhận: sản phẩm đang trong chương trình khác cùng thời gian, giá sau giảm thấp hơn giá vốn. Đây chỉ là cảnh báo, vẫn kích hoạt được.
+- **Hoá đơn bán trước khi cập nhật** vẫn đổi trả như cũ (không ghi được dòng nào hưởng chương trình nào).
+- **Chưa làm:** giới hạn số suất hoặc ngân sách, khuyến mãi theo giờ, theo phương thức thanh toán, báo cáo hiệu quả chương trình (giai đoạn Thống kê).
 
 ## Lộ trình
 
@@ -523,11 +602,11 @@ Lý do làm lại và mô hình mới: [docs/phan-quyen.md](docs/phan-quyen.md).
 | 3 | Đơn bán, Đổi trả, Hoàn tiền (vai trò Kế toán) | Xong |
 | 4 | Nhập hàng và Kho: tồn theo cửa hàng, thẻ kho, đơn đặt hàng, phiếu nhập, trả hàng NCC, chuyển kho, kiểm kê, xuất huỷ, công nợ NCC | Xong |
 | 5 | Phân quyền theo vai trò và cửa hàng, quyền lẻ, Nhân viên (cả tạo tài khoản kế toán), Vai trò và quyền, nhật ký phân quyền | Xong |
-| 6 | Khuyến mãi | Chưa làm |
+| 6 | Khuyến mãi: tên, vòng đời, đồng giá, theo cửa hàng, đơn tối thiểu, giảm tối đa, hàng khuyến mãi không đổi trả, lịch sử | Xong |
 | 7 | Quản lí phiên đăng nhập | Chưa làm |
 | 8 | Báo cáo: kiểm tiền, kết toán | Chưa làm |
 | 9 | Thống kê | Chưa làm |
 
 Khi màn hình cuối cùng đã chuyển: gỡ `lib.jar` và `hibernate-core` khỏi client, rồi ngừng RMI server.
 
-Các màn hình Khuyến mãi, Báo cáo, Thống kê, Phiên đăng nhập vẫn đọc dữ liệu qua RMI cho tới giai đoạn của chúng. Dữ liệu dùng chung một CSDL nên vẫn thấy ngay thay đổi từ màn hình mới.
+Các màn hình Báo cáo, Thống kê, Phiên đăng nhập vẫn đọc dữ liệu qua RMI cho tới giai đoạn của chúng. Dữ liệu dùng chung một CSDL nên vẫn thấy ngay thay đổi từ màn hình mới.

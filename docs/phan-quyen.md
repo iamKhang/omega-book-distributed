@@ -80,13 +80,14 @@ Quyền của một người:
 | | `EMPLOYEE_MANAGE` | Thêm, sửa, cho thôi việc, đặt lại mật khẩu nhân viên | Theo cửa hàng |
 | | `ACCESS_ASSIGN` | Phân công vai trò, quyền lẻ | Theo cửa hàng |
 | | `ROLE_MANAGE` | Tạo, sửa, xoá vai trò; xem nhật ký phân quyền | Toàn chuỗi |
-| Màn hình cũ (RMI) | `PROMOTION_MANAGE` | Khuyến mãi | Toàn chuỗi |
-| | `STATISTICS_VIEW` | Thống kê | Toàn chuỗi |
+| Khuyến mãi | `PROMOTION_MANAGE` | Tạo, sửa, kích hoạt, dừng chương trình khuyến mãi (giai đoạn 6) | Theo cửa hàng (các cửa hàng áp dụng; chương trình toàn chuỗi cần quyền ở mọi cửa hàng) |
+| Màn hình cũ (RMI) | `STATISTICS_VIEW` | Thống kê | Toàn chuỗi |
 | | `CASH_REPORT` | Kiểm tiền, kết toán | Toàn chuỗi |
 | | `SHIFT_VIEW` | Xem phiên đăng nhập | Toàn chuỗi |
 
 Xem danh mục (sản phẩm, khách hàng, nhà cung cấp, thương hiệu, danh sách cửa hàng, tồn của một sản phẩm ở các cửa
-hàng) không cần quyền riêng: đó là dữ liệu tra cứu mà màn hình nào cũng dùng.
+hàng) không cần quyền riêng: đó là dữ liệu tra cứu mà màn hình nào cũng dùng. Từ giai đoạn 6, xem danh sách và chi
+tiết chương trình khuyến mãi cũng vậy (thu ngân cần biết chương trình nào đang chạy).
 
 Nhóm "Màn hình cũ" chỉ chặn ở menu của client: các màn hình đó vẫn gọi RMI server cũ, không qua REST.
 
@@ -116,7 +117,8 @@ Nhóm "Màn hình cũ" chỉ chặn ở menu của client: các màn hình đó 
 | Xem, lập xuất huỷ | ✓ | ✓ | | xem | ✓ | xem |
 | Xem, quản lý nhân viên, phân công | ✓ | ✓ | | | | xem nhân viên |
 | Quản lý vai trò, nhật ký | ✓ | | | | | |
-| Khuyến mãi, phiên đăng nhập | ✓ | ✓ | | | | |
+| Tạo, sửa, dừng khuyến mãi | ✓ | ✓ (cửa hàng mình) | | | | |
+| Phiên đăng nhập | ✓ | ✓ | | | | |
 | Thống kê, kiểm tiền / kết toán | ✓ | ✓ | ✓ | | | |
 
 Các vai trò mẫu (trừ Quản trị) sửa và xoá được như vai trò tự tạo.
@@ -172,7 +174,7 @@ Mục menu và quyền cần có (một trong các quyền):
 | Nhập hàng › Đơn đặt hàng / Phiếu nhập kho / Trả hàng NCC / Công nợ NCC | `PURCHASE_ORDER_VIEW` / `GOODS_RECEIPT_VIEW` / `SUPPLIER_RETURN_VIEW` / `PAYABLE_VIEW` |
 | Kho › Tồn kho, Thẻ kho / Chuyển kho / Kiểm kê / Xuất huỷ | `STOCK_VIEW` / `TRANSFER_VIEW` / `STOCKTAKE_VIEW` / `WRITE_OFF_VIEW` |
 | Đổi trả › Tạo đơn / Quản lí đơn / Hoàn tiền | `RETURN_CREATE` / `RETURN_VIEW` / `REFUND_PROCESS` |
-| Khuyến mãi | `PROMOTION_MANAGE` |
+| Khuyến mãi | mọi nhân viên (nút thêm, sửa, kích hoạt, dừng theo `PROMOTION_MANAGE` tại cửa hàng áp dụng) |
 | Nhân viên › Quản lí nhân viên / Vai trò và quyền | `EMPLOYEE_VIEW`, `ACCESS_ASSIGN` / `ROLE_MANAGE`, `ACCESS_ASSIGN` |
 | Thống kê / Báo cáo / Khác › Quản lí phiên đăng nhập | `STATISTICS_VIEW` / `CASH_REPORT` / `SHIFT_VIEW` |
 | Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu | mọi nhân viên (nút thêm, sửa theo quyền sửa tương ứng) |
@@ -208,6 +210,21 @@ Một số chỗ được siết lại so với trước:
 - Ẩn giá vốn, giá trị tồn theo quyền: giá vốn hiện có mặt trong khoảng 14 DTO (sản phẩm, tồn kho, thẻ kho, chứng từ
   nhập, kiểm kê, xuất huỷ...). Cơ chế quyền đã sẵn, chỉ cần thêm quyền "Xem giá vốn" và che các trường đó.
 - Giới hạn theo ngưỡng (ví dụ được giảm giá tối đa bao nhiêu %, được duyệt đơn đổi trả dưới bao nhiêu tiền).
-- Phân quyền thật cho các màn hình RMI cũ: chỉ làm được khi chuyển các màn hình đó sang REST.
+- Phân quyền thật cho các màn hình RMI cũ (Thống kê, Báo cáo, Phiên đăng nhập): chỉ làm được khi chuyển các màn hình
+  đó sang REST. Khuyến mãi đã chuyển ở giai đoạn 6.
 - Bắt buộc đổi mật khẩu tạm ở lần đăng nhập đầu: hiện chỉ nhắc người thao tác dặn nhân viên đổi.
 - Xem trước quyền thực tế khi đang sửa phân công (chưa lưu): hiện server tính lại sau khi bấm "Lưu".
+
+## 9. Giai đoạn 6: quyền khuyến mãi
+
+`PROMOTION_MANAGE` chuyển từ nhóm "Màn hình cũ (RMI)", quyền toàn chuỗi, sang nhóm **Khuyến mãi**, quyền **theo cửa
+hàng**. Chi tiết nghiệp vụ: [nghiep-vu-khuyen-mai.md](nghiep-vu-khuyen-mai.md) mục 4.
+
+- Chương trình áp dụng cho một số cửa hàng: cần quyền tại **từng** cửa hàng đó, cả khi tạo và khi sửa (cửa hàng cũ và
+  cửa hàng mới).
+- Chương trình toàn chuỗi: cần quyền ở **mọi** cửa hàng (Quản trị, hoặc vai trò tự tạo được phân công toàn chuỗi). Thiếu
+  ở cửa hàng nào thì 403 `ACCESS_DENIED`, kèm danh sách cửa hàng còn thiếu (`storeIds`).
+- Cửa hàng trưởng (vai trò mẫu, phân công tại cửa hàng gốc) chỉ tạo, sửa, dừng được chương trình của cửa hàng mình. Trên
+  màn hình, ô chọn cửa hàng không có quyền bị khoá; nút sửa, dừng bị khoá với chương trình của cửa hàng khác.
+- Trước giai đoạn 6, ai có quyền (cửa hàng trưởng) mở màn hình RMI là tạo, gỡ được chương trình cho cả chuỗi, và RMI server
+  không kiểm tra gì. Nay server kiểm tra mọi thao tác và ghi lịch sử (người làm, lúc nào, nội dung) của từng chương trình.
