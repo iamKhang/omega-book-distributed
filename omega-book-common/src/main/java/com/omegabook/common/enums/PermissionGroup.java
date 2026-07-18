@@ -8,6 +8,7 @@ public enum PermissionGroup {
 	PROMOTION("Khuyến mãi"),
 	PURCHASING("Nhập hàng"),
 	INVENTORY("Kho"),
+	CASH("Quỹ tiền mặt"),
 	STAFF("Nhân sự, phân quyền"),
 	LEGACY("Màn hình cũ (chỉ chặn ở menu)");
 

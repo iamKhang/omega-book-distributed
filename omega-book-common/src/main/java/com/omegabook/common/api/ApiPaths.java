@@ -96,6 +96,27 @@ public final class ApiPaths {
 	public static final String ACTIVATE = "/activate";
 	/** POST {@value #PROMOTIONS}/{id}{@value #STOP}: dừng chương trình ngay lập tức. */
 	public static final String STOP = "/stop";
+	/** Quầy thu ngân; GET {@value #REGISTERS}/{id}{@value #SESSION} là ca đang mở của quầy. */
+	public static final String REGISTERS = API + "/registers";
+	public static final String SESSION = "/session";
+	/** Cài đặt quỹ của cửa hàng: {@code /api/cash-settings/{storeId}}. */
+	public static final String CASH_SETTINGS = API + "/cash-settings";
+	/** Ca thu ngân: mở (POST), {@code /{id}/drops} nộp tiền, {@code /{id}/close} kết ca. */
+	public static final String CASH_SESSIONS = API + "/cash-sessions";
+	public static final String DROPS = "/drops";
+	/** Hậu tố: ghi lí do chênh lệch của ca. */
+	public static final String EXPLANATION = "/explanation";
+	/** Hậu tố: quản lý xác nhận ca có chênh lệch vượt ngưỡng. */
+	public static final String REVIEW = "/review";
+	/** Kết toán ngày; GET {@value #DAY_CLOSES}{@value #PREVIEW}?storeId=&amp;date= xem trước khi chốt. */
+	public static final String DAY_CLOSES = API + "/day-closes";
+	public static final String PREVIEW = "/preview";
+	/** Phiếu kiểm tiền, phiếu kết toán của hệ thống cũ (chỉ xem). */
+	public static final String LEGACY_CASH_COUNTS = API + "/legacy/cash-counts";
+	public static final String LEGACY_ACCOUNTING_VOUCHERS = API + "/legacy/accounting-vouchers";
+	/** Phiên đăng nhập; POST {@value #LOGIN_SESSIONS}/{id}{@value #END} đăng xuất từ xa. */
+	public static final String LOGIN_SESSIONS = API + "/sessions";
+	public static final String END = "/end";
 
 	private ApiPaths() {
 	}

@@ -15,7 +15,15 @@ import jakarta.validation.constraints.PositiveOrZero;
  * @param promotionId khuyến mãi hóa đơn muốn áp dụng; {@code null} để server tự chọn khuyến mãi tốt nhất
  * @param moneyGiven  tiền khách đưa (bắt buộc khi thanh toán tiền mặt; bỏ qua khi ATM)
  * @param draftId     mã đơn lưu tạm đang được xử lí (nếu có) - đơn tạm sẽ được xóa khi thanh toán thành công
+ * @param registerId  quầy của máy bán hàng (hoá đơn vào ca đang mở của quầy); {@code null}: quầy duy nhất đang mở ca
+ *                    ở cửa hàng
  */
 public record CheckoutRequest(@NotBlank(message = "Chưa chọn khách hàng") String customerId, @NotNull(message = "Thiếu danh sách sản phẩm") List<@Valid CartItem> items, String promotionId,
-		@NotNull(message = "Chưa chọn phương thức thanh toán") PaymentMethod paymentMethod, @PositiveOrZero(message = "Tiền khách đưa không được âm") Double moneyGiven, String draftId) {
+		@NotNull(message = "Chưa chọn phương thức thanh toán") PaymentMethod paymentMethod, @PositiveOrZero(message = "Tiền khách đưa không được âm") Double moneyGiven, String draftId,
+		String registerId) {
+
+	public CheckoutRequest(String customerId, List<CartItem> items, String promotionId, PaymentMethod paymentMethod,
+			Double moneyGiven, String draftId) {
+		this(customerId, items, promotionId, paymentMethod, moneyGiven, draftId, null);
+	}
 }

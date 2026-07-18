@@ -1,5 +1,6 @@
 package com.omegabook.common.enums;
 
+import static com.omegabook.common.enums.PermissionGroup.CASH;
 import static com.omegabook.common.enums.PermissionGroup.CATALOG;
 import static com.omegabook.common.enums.PermissionGroup.INVENTORY;
 import static com.omegabook.common.enums.PermissionGroup.LEGACY;
@@ -14,11 +15,12 @@ import static com.omegabook.common.enums.PermissionScope.STORE;
 
 /**
  * Quyền trong hệ thống. Danh sách cố định trong code vì mỗi quyền ứng với một chỗ kiểm tra ở server; chủ chuỗi gom
- * quyền thành vai trò trên giao diện. Tên hằng được lưu trong CSDL (bảng RolePermission, PermissionOverride): chỉ
- * thêm, không đổi tên.
+ * quyền thành vai trò trên giao diện. Tên hằng được lưu trong CSDL (bảng RolePermission, PermissionOverride): đổi
+ * tên hay bỏ một quyền phải kèm migration chuyển dữ liệu (V7 đổi {@code CASH_REPORT} thành {@link #CASH_VIEW}).
  */
 public enum Permission {
-	SALE_CREATE(SALES, HOME, "Bán hàng"),
+	/** Bán hàng; cũng là quyền mở, kết ca thu ngân và lập phiếu nộp tiền tại quầy của cửa hàng gốc. */
+	SALE_CREATE(SALES, HOME, "Bán hàng, mở và kết ca thu ngân"),
 
 	BILL_VIEW(ORDERS, CHAIN, "Tra cứu hoá đơn"),
 	RETURN_VIEW(ORDERS, CHAIN, "Xem đơn đổi trả"),
@@ -56,14 +58,16 @@ public enum Permission {
 	WRITE_OFF_VIEW(INVENTORY, STORE, "Xem phiếu xuất huỷ"),
 	WRITE_OFF_CREATE(INVENTORY, HOME, "Xuất huỷ hàng"),
 
+	CASH_VIEW(CASH, STORE, "Xem ca thu ngân, kết toán ngày"),
+	CASH_MANAGE(CASH, STORE, "Duyệt nộp tiền và chênh lệch quỹ, kết ca hộ, kết toán ngày, cấu hình quầy"),
+
 	EMPLOYEE_VIEW(STAFF, STORE, "Xem nhân viên"),
 	EMPLOYEE_MANAGE(STAFF, STORE, "Thêm, sửa, cho thôi việc, đặt lại mật khẩu nhân viên"),
 	ACCESS_ASSIGN(STAFF, STORE, "Phân công vai trò, quyền lẻ"),
 	ROLE_MANAGE(STAFF, CHAIN, "Tạo, sửa, xoá vai trò; xem nhật ký phân quyền"),
+	SHIFT_VIEW(STAFF, STORE, "Xem phiên đăng nhập"),
 
-	STATISTICS_VIEW(LEGACY, CHAIN, "Thống kê"),
-	CASH_REPORT(LEGACY, CHAIN, "Kiểm tiền, kết toán"),
-	SHIFT_VIEW(LEGACY, CHAIN, "Xem phiên đăng nhập");
+	STATISTICS_VIEW(LEGACY, CHAIN, "Thống kê");
 
 	private final PermissionGroup group;
 	private final PermissionScope scope;

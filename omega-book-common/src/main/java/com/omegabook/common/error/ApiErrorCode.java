@@ -75,7 +75,23 @@ public enum ApiErrorCode {
 	LAST_ADMIN("Phải còn ít nhất một Quản trị hệ thống đang làm việc"),
 	SELF_ACCESS_CHANGE("Không thể tự đổi quyền, cửa hàng gốc hay trạng thái làm việc của chính mình"),
 	PERMISSION_NOT_HELD("Bạn chỉ giao được những quyền mình đang có"),
-	EMPLOYEE_OUTRANKS("Nhân viên này có quyền vượt quá bạn");
+	EMPLOYEE_OUTRANKS("Nhân viên này có quyền vượt quá bạn"),
+	LOGIN_SESSION_NOT_FOUND("Không tìm thấy phiên đăng nhập"),
+
+	// Quỹ tiền mặt
+	REGISTER_NOT_FOUND("Không tìm thấy quầy thu ngân"),
+	REGISTER_INACTIVE("Quầy thu ngân đã ngưng sử dụng"),
+	REGISTER_REQUIRED("Cửa hàng có nhiều quầy đang mở ca, vui lòng chọn quầy cho máy này"),
+	CASH_SESSION_REQUIRED("Quầy chưa mở ca, vui lòng mở ca trước khi thu tiền"),
+	CASH_SESSION_NOT_FOUND("Không tìm thấy ca thu ngân"),
+	CASH_SESSION_ALREADY_OPEN("Quầy đang có ca chưa kết"),
+	CASH_SESSION_NOT_OPEN("Ca thu ngân đã kết"),
+	CONFIRMATION_FAILED("Mã nhân viên hoặc mật khẩu của người xác nhận không đúng"),
+	CONFIRMER_NOT_ALLOWED("Người xác nhận không hợp lệ"),
+	DAY_ALREADY_CLOSED("Ngày này đã kết toán"),
+	DAY_CLOSE_BLOCKED("Chưa kết toán được ngày này"),
+	DAY_CLOSE_NOT_FOUND("Không tìm thấy phiếu kết toán"),
+	LEGACY_CASH_DOCUMENT_NOT_FOUND("Không tìm thấy phiếu của hệ thống cũ");
 
 	private final String defaultMessage;
 
