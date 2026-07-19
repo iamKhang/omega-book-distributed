@@ -27,7 +27,10 @@ public class DocumentIds {
 		WRITE_OFF("PXH", "StockWriteOff", "writeOffID"),
 		SUPPLIER_PAYMENT("PCN", "SupplierTransaction", "referenceID"),
 		/** Mã cũ dạng KM + 2 chữ số + ngày + 4 số nên không trùng tiền tố với mã mới. */
-		PROMOTION("KM", "Promotion", "promotionID");
+		PROMOTION("KM", "Promotion", "promotionID"),
+		CASH_SESSION("CA", "CashSession", "sessionID"),
+		CASH_DROP("NT", "CashDrop", "dropID"),
+		DAY_CLOSE("KTN", "DayClose", "dayCloseID");
 
 		private final String prefix;
 		private final String table;

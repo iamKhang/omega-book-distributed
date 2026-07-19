@@ -19,6 +19,14 @@ public class Store {
 	@Column(name = "address", columnDefinition = "nvarchar(max)")
 	private String address;
 
+	/** Tiền lẻ để lại trong két cho ca sau. */
+	@Column(name = "openingFloat", nullable = false)
+	private double openingFloat;
+
+	/** Chênh lệch quỹ vượt số này thì cần quản lý xác nhận. */
+	@Column(name = "varianceTolerance", nullable = false)
+	private double varianceTolerance;
+
 	protected Store() {
 	}
 
@@ -32,5 +40,18 @@ public class Store {
 
 	public String getAddress() {
 		return address;
+	}
+
+	public double getOpeningFloat() {
+		return openingFloat;
+	}
+
+	public double getVarianceTolerance() {
+		return varianceTolerance;
+	}
+
+	public void updateCashSettings(double openingFloat, double varianceTolerance) {
+		this.openingFloat = openingFloat;
+		this.varianceTolerance = varianceTolerance;
 	}
 }
