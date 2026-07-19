@@ -45,7 +45,7 @@ public class BillMapper {
 	/** Hóa đơn đã lưu (xem lại, in lại). Điểm tích lũy tính lại theo đúng quy tắc lúc bán. */
 	public BillDto toDto(Bill bill) {
 		Employee employee = bill.getEmployee();
-		Store store = employee.getStore();
+		Store store = bill.getStore();
 		List<BillLineDto> lines = bill.getDetails().stream().map(BillMapper::toLine).toList();
 		double orderDiscount = Math.max(0, bill.getSubTotal() - bill.getTotalDue());
 		PromotionOption promotion = bill.getPromotion() == null ? null

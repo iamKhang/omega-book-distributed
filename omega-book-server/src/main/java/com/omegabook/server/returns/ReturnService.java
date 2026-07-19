@@ -40,6 +40,7 @@ import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.common.enums.Permission;
 import com.omegabook.server.auth.CurrentEmployee;
+import com.omegabook.server.cash.CashSessionService;
 import com.omegabook.server.catalog.CatalogMapper;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.FieldErrors;
@@ -48,6 +49,7 @@ import com.omegabook.server.common.Paging;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.domain.Bill;
+import com.omegabook.server.domain.CashSession;
 import com.omegabook.server.domain.Customer;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.OrderDetail;
@@ -56,6 +58,7 @@ import com.omegabook.server.domain.Promotion;
 import com.omegabook.server.domain.ReturnExchangeItem;
 import com.omegabook.server.domain.ReturnOrder;
 import com.omegabook.server.domain.ReturnOrderDetail;
+import com.omegabook.server.domain.Store;
 import com.omegabook.server.inventory.StockService;
 import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.BillRepository;
@@ -108,13 +111,16 @@ public class ReturnService {
 	private final OmegaProperties.Returns settings;
 	private final Clock clock;
 	private final AccessService accessService;
+	private final CashSessionService cashSessionService;
 
 	public ReturnService(BillRepository billRepository, ReturnOrderRepository returnOrderRepository,
 			StockService stockService, StoreContext storeContext, CustomerRepository customerRepository,
 			EmployeeRepository employeeRepository, PricingService pricingService, CatalogMapper catalogMapper,
 			ReturnMapper mapper, ReturnOrderIds returnOrderIds, TransactionRetry transactionRetry,
-			EntityManager entityManager, OmegaProperties properties, Clock clock, AccessService accessService) {
+			EntityManager entityManager, OmegaProperties properties, Clock clock, AccessService accessService,
+			CashSessionService cashSessionService) {
 		this.accessService = accessService;
+		this.cashSessionService = cashSessionService;
 		this.billRepository = billRepository;
 		this.returnOrderRepository = returnOrderRepository;
 		this.stockService = stockService;
@@ -178,7 +184,8 @@ public class ReturnService {
 
 	private ReturnOrderDto doCreate(CurrentEmployee current, ReturnRequest request) {
 		Employee employee = storeContext.employee(current);
-		String storeId = storeContext.storeOf(employee).getStoreId();
+		Store store = storeContext.storeOf(employee);
+		String storeId = store.getStoreId();
 		Bill bill = billRepository.findPaidForUpdate(normalize(request.orderId()))
 				.orElseThrow(() -> billNotFound(request.orderId()));
 		LocalDateTime now = LocalDateTime.now(clock);
@@ -190,7 +197,7 @@ public class ReturnService {
 					"Vui lòng nhập tài khoản ngân hàng của khách để kế toán chuyển khoản hoàn tiền");
 		}
 
-		ReturnOrder order = ReturnOrder.pending(returnOrderIds.next(now), bill, employee, now, request.type(),
+		ReturnOrder order = ReturnOrder.pending(returnOrderIds.next(now), bill, employee, store, now, request.type(),
 				request.reason().trim(), evaluation.returnValue(), evaluation.exchangeValue(), evaluation.refund(),
 				evaluation.amountDue());
 		if (evaluation.refund() > 0) {
@@ -227,11 +234,15 @@ public class ReturnService {
 					Map.of("returnOrderId", order.getReturnOrderId()));
 		}
 		PaymentMethod paymentMethod = null;
+		CashSession cashSession = null;
 		if (order.getAmountDue() > 0) {
 			paymentMethod = request == null ? null : request.paymentMethod();
 			if (paymentMethod == null) {
 				throw FieldErrors.invalid("paymentMethod", "Vui lòng chọn hình thức khách trả phần chênh lệch");
 			}
+			// Khách trả thêm (tiền mặt hay ATM) thì thu vào ca đang mở của cửa hàng lập đơn.
+			cashSession = cashSessionService.sessionForPayment(returnStore(order, employee),
+					request.registerId());
 		}
 
 		LocalDateTime now = LocalDateTime.now(clock);
@@ -239,7 +250,7 @@ public class ReturnService {
 		int pointsChange = updatePoints(order);
 
 		LocalDateTime refundDueAt = order.getRefund() > 0 ? now.plusDays(settings.refundDays()) : null;
-		order.approve(employee, now, paymentMethod, pointsChange, refundDueAt);
+		order.approve(employee, now, paymentMethod, cashSession, pointsChange, refundDueAt);
 		returnOrderRepository.flush();
 		return mapper.toDto(order);
 	}
@@ -384,16 +395,14 @@ public class ReturnService {
 				discount / quantity, gross, discount, returned.amount()), null);
 	}
 
-	/** Cửa hàng của đơn đổi trả: cửa hàng của người lập (đơn cũ thiếu thông tin thì là cửa hàng người duyệt). */
-	private String returnStore(ReturnOrder order, Employee approver) {
-		Employee creator = order.getEmployee();
-		return (creator != null && creator.getStore() != null ? creator.getStore() : storeContext.storeOf(approver))
-				.getStoreId();
+	/** Cửa hàng lập đơn đổi trả (đơn cũ thiếu thông tin thì là cửa hàng người duyệt). */
+	private Store returnStore(ReturnOrder order, Employee approver) {
+		return order.getStore() != null ? order.getStore() : storeContext.storeOf(approver);
 	}
 
 	/** Xác nhận, từ chối đơn cần quyền tại cửa hàng lập đơn. */
 	private void requireApprover(CurrentEmployee current, ReturnOrder order, Employee approver) {
-		accessService.requireAt(current, Permission.RETURN_APPROVE, returnStore(order, approver));
+		accessService.requireAt(current, Permission.RETURN_APPROVE, returnStore(order, approver).getStoreId());
 	}
 
 	/**
@@ -401,7 +410,7 @@ public class ReturnService {
 	 * (chờ trả nhà cung cấp hoặc xuất huỷ). Hàng đổi xuất từ hàng bán được; thiếu hàng thì rollback cả đơn.
 	 */
 	private void updateInventory(ReturnOrder order, Employee approver, LocalDateTime now) {
-		String storeId = returnStore(order, approver);
+		String storeId = returnStore(order, approver).getStoreId();
 		List<StockService.Change> changes = new ArrayList<>();
 		for (ReturnOrderDetail detail : order.getDetails()) {
 			int damaged = detail.getQuantity() - detail.getRestockQuantity();

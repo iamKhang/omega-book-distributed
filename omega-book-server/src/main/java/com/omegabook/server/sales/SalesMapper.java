@@ -48,7 +48,7 @@ class SalesMapper {
 
 	BillDto toBill(Bill bill, PricedCart cart, int pointsEarned) {
 		Employee employee = bill.getEmployee();
-		Store store = employee.getStore();
+		Store store = bill.getStore();
 		List<BillLineDto> lines = bill.getDetails().stream().map(BillMapper::toLine).toList();
 		double change = bill.getPaymentMethod() == com.omegabook.common.enums.PaymentMethod.CASH
 				? Math.max(0, bill.getMoneyGiven() - bill.getTotalDue())

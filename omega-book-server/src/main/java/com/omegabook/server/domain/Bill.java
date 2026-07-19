@@ -63,6 +63,16 @@ public class Bill {
 	@JoinColumn(name = "customerID")
 	private Customer customer;
 
+	/** Cửa hàng lúc bán (hoá đơn trước giai đoạn 7: cửa hàng của nhân viên bán lúc cập nhật). */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "storeID")
+	private Store store;
+
+	/** Ca thu ngân nhận tiền hoá đơn ({@code null}: đơn tạm, hoá đơn trước giai đoạn 7). */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "cashSessionID")
+	private CashSession cashSession;
+
 	@OneToMany(mappedBy = "bill", cascade = CascadeType.ALL, orphanRemoval = true)
 	@OrderBy("id.productId")
 	private List<OrderDetail> details = new ArrayList<>();
@@ -70,10 +80,13 @@ public class Bill {
 	protected Bill() {
 	}
 
-	public static Bill paid(String orderId, LocalDateTime orderAt, Employee employee, Customer customer,
-			Promotion promotion, double subTotal, double totalDue, PaymentMethod paymentMethod, double moneyGiven) {
+	public static Bill paid(String orderId, LocalDateTime orderAt, Employee employee, CashSession cashSession,
+			Customer customer, Promotion promotion, double subTotal, double totalDue, PaymentMethod paymentMethod,
+			double moneyGiven) {
 		Bill bill = new Bill();
 		bill.orderId = orderId;
+		bill.cashSession = cashSession;
+		bill.store = cashSession.getStore();
 		bill.orderAt = orderAt;
 		bill.paid = true;
 		bill.employee = employee;
@@ -89,6 +102,7 @@ public class Bill {
 	public static Bill draft(String orderId, LocalDateTime createdAt, Employee employee, Customer customer) {
 		Bill bill = new Bill();
 		bill.orderId = orderId;
+		bill.store = employee.getStore();
 		bill.orderAt = createdAt;
 		bill.paid = false;
 		bill.employee = employee;
@@ -154,6 +168,15 @@ public class Bill {
 
 	public Promotion getPromotion() {
 		return promotion;
+	}
+
+	/** Cửa hàng của hoá đơn; hoá đơn thiếu thông tin thì là cửa hàng hiện tại của nhân viên bán. */
+	public Store getStore() {
+		return store != null ? store : employee == null ? null : employee.getStore();
+	}
+
+	public CashSession getCashSession() {
+		return cashSession;
 	}
 
 	public Employee getEmployee() {

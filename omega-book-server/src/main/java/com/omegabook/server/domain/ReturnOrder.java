@@ -46,6 +46,16 @@ public class ReturnOrder {
 	@JoinColumn(name = "employeeID")
 	private Employee employee;
 
+	/** Cửa hàng lập đơn (đơn trước giai đoạn 7: cửa hàng của người lập lúc cập nhật). */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "storeID")
+	private Store store;
+
+	/** Ca thu ngân thu tiền khách trả thêm ({@code null} khi không có tiền thu). */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "cashSessionID")
+	private CashSession cashSession;
+
 	@Column(name = "orderDate")
 	private LocalDateTime createdAt;
 
@@ -126,13 +136,14 @@ public class ReturnOrder {
 	protected ReturnOrder() {
 	}
 
-	public static ReturnOrder pending(String returnOrderId, Bill bill, Employee employee, LocalDateTime createdAt,
-			ReturnType type, String reason, double returnValue, double exchangeValue, double refund,
-			double amountDue) {
+	public static ReturnOrder pending(String returnOrderId, Bill bill, Employee employee, Store store,
+			LocalDateTime createdAt, ReturnType type, String reason, double returnValue, double exchangeValue,
+			double refund, double amountDue) {
 		ReturnOrder order = new ReturnOrder();
 		order.returnOrderId = returnOrderId;
 		order.bill = bill;
 		order.employee = employee;
+		order.store = store;
 		order.createdAt = createdAt;
 		order.status = ReturnStatus.PENDING;
 		order.refundType = type.legacyBit();
@@ -166,9 +177,10 @@ public class ReturnOrder {
 	 * @param paymentMethod cách khách trả phần chênh lệch ({@code null} nếu không có)
 	 * @param refundDueAt   hạn chót chuyển khoản hoàn tiền ({@code null} nếu không phải hoàn)
 	 */
-	public void approve(Employee decidedBy, LocalDateTime decidedAt, PaymentMethod paymentMethod, int pointsChange,
-			LocalDateTime refundDueAt) {
+	public void approve(Employee decidedBy, LocalDateTime decidedAt, PaymentMethod paymentMethod,
+			CashSession cashSession, int pointsChange, LocalDateTime refundDueAt) {
 		this.status = ReturnStatus.APPROVED;
+		this.cashSession = cashSession;
 		this.decidedBy = decidedBy;
 		this.decidedAt = decidedAt;
 		this.amountDueAtm = paymentMethod == null ? null : paymentMethod == PaymentMethod.ATM;
@@ -203,6 +215,15 @@ public class ReturnOrder {
 
 	public Bill getBill() {
 		return bill;
+	}
+
+	/** Cửa hàng lập đơn; đơn thiếu thông tin thì là cửa hàng hiện tại của người lập ({@code null} nếu không có). */
+	public Store getStore() {
+		return store != null ? store : employee == null ? null : employee.getStore();
+	}
+
+	public CashSession getCashSession() {
+		return cashSession;
 	}
 
 	public Employee getEmployee() {

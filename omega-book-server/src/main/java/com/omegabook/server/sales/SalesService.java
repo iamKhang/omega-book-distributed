@@ -15,11 +15,14 @@ import com.omegabook.common.enums.MovementType;
 import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.auth.CurrentEmployee;
+import com.omegabook.server.cash.CashSessionService;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Bill;
+import com.omegabook.server.domain.CashSession;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Promotion;
+import com.omegabook.server.domain.Store;
 import com.omegabook.server.inventory.StockService;
 import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.BillRepository;
@@ -43,10 +46,12 @@ public class SalesService {
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final Clock clock;
+	private final CashSessionService cashSessionService;
 
 	SalesService(PricingService pricingService, SalesMapper mapper, BillIds billIds, BillRepository billRepository,
 			StockService stockService, StoreContext storeContext, CustomerRepository customerRepository,
-			TransactionRetry transactionRetry, EntityManager entityManager, Clock clock) {
+			TransactionRetry transactionRetry, EntityManager entityManager, Clock clock,
+			CashSessionService cashSessionService) {
 		this.pricingService = pricingService;
 		this.mapper = mapper;
 		this.billIds = billIds;
@@ -57,6 +62,7 @@ public class SalesService {
 		this.transactionRetry = transactionRetry;
 		this.entityManager = entityManager;
 		this.clock = clock;
+		this.cashSessionService = cashSessionService;
 	}
 
 	@Transactional(readOnly = true)
@@ -68,7 +74,7 @@ public class SalesService {
 	/**
 	 * Thanh toán trong MỘT transaction: lưu hóa đơn + chi tiết, trừ tồn kho của cửa
 	 * hàng (ghi thẻ kho), cộng điểm, xóa đơn tạm (nếu có). Bất kỳ bước nào lỗi thì không có gì
-	 * được ghi xuống CSDL.
+	 * được ghi xuống CSDL. Hoá đơn (tiền mặt hay ATM) phải vào một ca thu ngân đang mở của cửa hàng.
 	 */
 	public BillDto checkout(CurrentEmployee current, CheckoutRequest request) {
 		return transactionRetry.execute(() -> doCheckout(current, request));
@@ -76,7 +82,10 @@ public class SalesService {
 
 	private BillDto doCheckout(CurrentEmployee current, CheckoutRequest request) {
 		Employee employee = storeContext.employee(current);
-		String storeId = storeContext.storeOf(employee).getStoreId();
+		Store store = storeContext.storeOf(employee);
+		String storeId = store.getStoreId();
+		// Chưa mở ca thì báo ngay (màn hình bán hàng mở hộp thoại mở ca); ca bị khoá tới hết transaction.
+		CashSession cashSession = cashSessionService.sessionForPayment(store, request.registerId());
 
 		Bill draft = null;
 		if (request.draftId() != null && !request.draftId().isBlank()) {
@@ -111,8 +120,8 @@ public class SalesService {
 
 		LocalDateTime now = LocalDateTime.now(clock);
 		Promotion promotion = cart.appliedPromotion() == null ? null : cart.appliedPromotion().promotion();
-		Bill bill = Bill.paid(billIds.next(now), now, employee, cart.customer(), promotion, cart.subTotal(),
-				cart.totalDue(), request.paymentMethod(), moneyGiven);
+		Bill bill = Bill.paid(billIds.next(now), now, employee, cashSession, cart.customer(), promotion,
+				cart.subTotal(), cart.totalDue(), request.paymentMethod(), moneyGiven);
 		for (PricedCart.Item item : cart.items()) {
 			PricingCalculator.Line line = item.line();
 			bill.addDetail(item.product(), line.quantity(), line.unitPrice(), item.product().getVat(),
