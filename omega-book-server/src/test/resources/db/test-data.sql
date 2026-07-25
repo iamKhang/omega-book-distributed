@@ -34,6 +34,11 @@ DELETE FROM Promotion;
 DELETE FROM PurchaseOrderDetail;
 DELETE FROM PurchaseOrder;
 DELETE FROM Shift;
+-- Giai đoạn 7: ca thu ngân, quầy (sau Bill, ReturnOrder vì hai bảng này trỏ tới ca).
+DELETE FROM DayClose;
+DELETE FROM CashDrop;
+DELETE FROM CashSession;
+DELETE FROM Register;
 DELETE FROM Account;
 DELETE FROM CashCountSheetDetail;
 DELETE FROM AcountingVoucher;
@@ -76,6 +81,22 @@ INSERT INTO RoleAssignment (employeeID, roleID, storeID) VALUES
   (N'NV120002018001', 'SALES_STAFF', N'ST001'),
   (N'NV220032023003', 'ACCOUNTANT', NULL),
   (N'NV119902020001', 'ADMIN', NULL);
+
+-- Quầy, ca thu ngân đang mở sẵn ở "Quầy 1" mỗi cửa hàng (để test bán hàng các giai đoạn trước giữ nguyên).
+-- ST001 có thêm "Quầy 2" chưa mở ca. Tiền lẻ đầu ca, ngưỡng chênh lệch lấy mặc định của V7.
+-- Ngày làm việc theo giờ Việt Nam như server (omega.time-zone), không theo giờ UTC của container.
+INSERT INTO Register (registerID, storeID, name, active) VALUES
+  (N'ST001-Q1', N'ST001', N'Quầy 1', 1),
+  (N'ST001-Q2', N'ST001', N'Quầy 2', 1),
+  (N'ST002-Q1', N'ST002', N'Quầy 1', 1);
+INSERT INTO CashSession (sessionID, storeID, registerID, businessDate, status, openedAt, openedBy, openingCounted, openingExpected) VALUES
+  (N'CATEST0001', N'ST001', N'ST001-Q1', CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS date), 'OPEN',
+   DATEADD(MINUTE, -30, CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS datetime2)), N'NV020032023001', 1000000, 1765000),
+  (N'CATEST0002', N'ST002', N'ST002-Q1', CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS date), 'OPEN',
+   DATEADD(MINUTE, -30, CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS datetime2)), N'NV020032023002', 1000000, 1765000);
+INSERT INTO CashSessionCount (sessionID, phase, denomination, quantity) VALUES
+  (N'CATEST0001', 'OPENING', 500000, 2),
+  (N'CATEST0002', 'OPENING', 500000, 2);
 
 INSERT INTO Customer (customerID, name, phoneNumber, score, gender, dateOfBirth, address) VALUES
   (N'KH000000000', N'Chưa có tài khoản', N'0987654321', 0, 1, '2000-01-01', N'Không'),

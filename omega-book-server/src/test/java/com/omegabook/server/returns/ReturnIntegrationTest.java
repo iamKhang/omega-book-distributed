@@ -282,6 +282,9 @@ class ReturnIntegrationTest extends IntegrationTest {
 		ReturnOrderDto approved = approve(staff, pending.returnOrderId(), PaymentMethod.CASH);
 
 		assertThat(approved.amountDuePaymentMethod()).isEqualTo(PaymentMethod.CASH);
+		// Tiền khách trả thêm vào ca đang mở của cửa hàng lập đơn.
+		assertThat(row("select storeID, cashSessionID from ReturnOrder where returnOrderID = ?",
+				approved.returnOrderId())).containsEntry("storeID", STORE).containsEntry("cashSessionID", "CATEST0001");
 		assertThat(approved.refundStatus()).isEqualTo(RefundStatus.NONE);
 		assertThat(approved.pointsChange()).isZero(); // khách lẻ không tích điểm
 		assertThat(inventoryOf(PEN)).isEqualTo(99);

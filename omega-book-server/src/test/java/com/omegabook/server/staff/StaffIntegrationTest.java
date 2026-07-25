@@ -368,7 +368,8 @@ class StaffIntegrationTest extends IntegrationTest {
 		getWith(login(ADMIN), "/api/access-audit?employeeId=" + STAFF + "&action=ACCESS_CHANGED")
 				.andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(3))
 				.andExpect(jsonPath("$.content[0].detail").value(
-						"− Vai trò Thủ kho tại cửa hàng ST001; − Trừ quyền Bán hàng tại cửa hàng ST001"));
+						"− Vai trò Thủ kho tại cửa hàng ST001; − Trừ quyền " + Permission.SALE_CREATE.displayName()
+								+ " tại cửa hàng ST001"));
 	}
 
 	@Test
