@@ -17,6 +17,7 @@ import com.omegabook.common.dto.auth.LoginRequest;
 import com.omegabook.common.dto.auth.LoginResponse;
 import com.omegabook.common.dto.auth.SessionDto;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @RestController
@@ -30,8 +31,8 @@ public class AuthController {
 
 	@PublicEndpoint
 	@PostMapping(ApiPaths.AUTH_LOGIN)
-	public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-		return authService.login(request);
+	public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+		return authService.login(request, http.getRemoteAddr());
 	}
 
 	@AnyEmployee

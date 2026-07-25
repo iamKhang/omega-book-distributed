@@ -28,6 +28,7 @@ import com.omegabook.common.dto.staff.EmployeeSummaryDto;
 import com.omegabook.common.dto.staff.PasswordResetDto;
 import com.omegabook.common.enums.AccessAuditAction;
 import com.omegabook.common.enums.Permission;
+import com.omegabook.common.enums.SessionEndReason;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.access.AccessService;
 import com.omegabook.server.access.StoreScope;
@@ -230,7 +231,8 @@ public class EmployeeService {
 
 	private void closeShifts(String employeeId) {
 		LocalDateTime now = LocalDateTime.now(clock);
-		shiftRepository.findByAccountIdAndEndedAtIsNull(employeeId).forEach(shift -> shift.close(now));
+		shiftRepository.findByAccountIdAndEndedAtIsNull(employeeId)
+				.forEach(shift -> shift.close(now, SessionEndReason.ACCOUNT_CHANGED));
 	}
 
 	private Employee.Profile profile(EmployeeRequest request) {

@@ -1,6 +1,7 @@
 package com.omegabook.server.auth;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -15,11 +16,13 @@ import com.omegabook.common.dto.auth.ChangePasswordRequest;
 import com.omegabook.common.dto.auth.LoginRequest;
 import com.omegabook.common.dto.auth.LoginResponse;
 import com.omegabook.common.dto.auth.SessionDto;
+import com.omegabook.common.enums.SessionEndReason;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.access.AccessService;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.SequentialIds;
 import com.omegabook.server.common.TransactionRetry;
+import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.domain.Account;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Shift;
@@ -30,8 +33,8 @@ import com.omegabook.server.repository.ShiftRepository;
 import jakarta.persistence.EntityManager;
 
 /**
- * Đăng nhập/đăng xuất. Mỗi lần đăng nhập mở một ca làm việc (Shift); đăng xuất
- * đóng ca. Một tài khoản chỉ có một ca mở tại một thời điểm.
+ * Đăng nhập/đăng xuất. Mỗi lần đăng nhập mở một phiên đăng nhập (bảng {@code Shift}); đăng xuất đóng phiên. Một tài
+ * khoản chỉ có một phiên mở tại một thời điểm. Phiên đăng nhập khác với ca thu ngân (quỹ tiền mặt của quầy).
  */
 @Service
 public class AuthService {
@@ -49,10 +52,12 @@ public class AuthService {
 	private final EntityManager entityManager;
 	private final Clock clock;
 	private final AccessService accessService;
+	private final Duration tokenTtl;
 
 	public AuthService(AccountRepository accountRepository, EmployeeRepository employeeRepository,
 			ShiftRepository shiftRepository, PasswordEncoder passwordEncoder, JwtTokenService tokenService,
-			TransactionRetry transactionRetry, EntityManager entityManager, Clock clock, AccessService accessService) {
+			TransactionRetry transactionRetry, EntityManager entityManager, Clock clock, AccessService accessService,
+			OmegaProperties properties) {
 		this.accountRepository = accountRepository;
 		this.employeeRepository = employeeRepository;
 		this.shiftRepository = shiftRepository;
@@ -62,13 +67,17 @@ public class AuthService {
 		this.entityManager = entityManager;
 		this.clock = clock;
 		this.accessService = accessService;
+		this.tokenTtl = properties.security().jwt().ttl();
 	}
 
-	public LoginResponse login(LoginRequest request) {
-		return transactionRetry.execute(() -> doLogin(request));
+	/**
+	 * @param clientAddress địa chỉ máy đăng nhập (lưu vào phiên để quản lí xem phiên đang mở ở đâu)
+	 */
+	public LoginResponse login(LoginRequest request, String clientAddress) {
+		return transactionRetry.execute(() -> doLogin(request, clientAddress));
 	}
 
-	private LoginResponse doLogin(LoginRequest request) {
+	private LoginResponse doLogin(LoginRequest request, String clientAddress) {
 		String employeeId = request.employeeId().trim();
 		Account account = authenticate(employeeId, request.password());
 		Employee employee = employeeRepository.findWithStore(employeeId)
@@ -79,12 +88,18 @@ public class AuthService {
 
 		LocalDateTime now = LocalDateTime.now(clock);
 		List<Shift> openShifts = shiftRepository.findByAccountIdAndEndedAtIsNull(employeeId);
-		if (!openShifts.isEmpty()) {
+		// Phiên mà token đã hết hạn (ứng dụng bị tắt đột ngột, quên đăng xuất) không còn dùng được: tự đóng, không
+		// bắt người dùng phải chọn "đăng nhập lại".
+		LocalDateTime expiredBefore = now.minus(tokenTtl);
+		openShifts.stream().filter(shift -> !shift.getStartedAt().isAfter(expiredBefore))
+				.forEach(shift -> shift.close(now, SessionEndReason.EXPIRED));
+		List<Shift> liveShifts = openShifts.stream().filter(Shift::isOpen).toList();
+		if (!liveShifts.isEmpty()) {
 			if (!request.forceLogin()) {
 				throw new ApiException(ApiErrorCode.ALREADY_LOGGED_IN);
 			}
-			// Phiên cũ (máy khác hoặc ứng dụng bị tắt đột ngột) bị đóng, token cũ mất hiệu lực.
-			openShifts.forEach(shift -> shift.close(now));
+			// Phiên cũ (máy khác) bị đóng, token cũ mất hiệu lực.
+			liveShifts.forEach(shift -> shift.close(now, SessionEndReason.REPLACED));
 		}
 
 		// Nâng cấp mật khẩu MD5 cũ lên BCrypt ngay khi biết mật khẩu gốc.
@@ -92,7 +107,7 @@ public class AuthService {
 			account.changePasswordHash(passwordEncoder.encode(request.password()));
 		}
 
-		Shift shift = Shift.open(nextShiftId(now), employeeId, now);
+		Shift shift = Shift.open(nextShiftId(now), employeeId, employee.getStore(), clientAddress(clientAddress), now);
 		entityManager.persist(shift);
 		entityManager.flush();
 
@@ -103,7 +118,8 @@ public class AuthService {
 
 	@Transactional
 	public void logout(CurrentEmployee current) {
-		shiftRepository.findById(current.shiftId()).ifPresent(shift -> shift.close(LocalDateTime.now(clock)));
+		shiftRepository.findById(current.shiftId())
+				.ifPresent(shift -> shift.close(LocalDateTime.now(clock), SessionEndReason.LOGOUT));
 	}
 
 	@Transactional(readOnly = true)
@@ -138,6 +154,14 @@ public class AuthService {
 			throw new ApiException(ApiErrorCode.INVALID_CREDENTIALS);
 		}
 		return account;
+	}
+
+	private static String clientAddress(String address) {
+		if (address == null || address.isBlank()) {
+			return null;
+		}
+		String trimmed = address.trim();
+		return trimmed.length() > 64 ? trimmed.substring(0, 64) : trimmed;
 	}
 
 	/** PH + 01 (ca sáng, trước 14h) / 02 (ca chiều) + ddMMyyyy + 4 chữ số. */
