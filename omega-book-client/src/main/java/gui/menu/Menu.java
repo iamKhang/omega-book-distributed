@@ -49,11 +49,11 @@ public class Menu extends JPanel {
         {"Đổi trả", "Tạo đơn đổi trả", "Quản lí đơn đổi trả", "Hoàn tiền"},
         {"Khuyến mãi"},
         {"Sản phẩm"},
-        {"Nhân viên", "Quản lí nhân viên", "Vai trò và quyền"},
+        {"Nhân viên", "Quản lí nhân viên", "Vai trò và quyền", "Phiên đăng nhập"},
         {"Khách hàng"},
         {"Thống kê", "Thống kê doanh thu", "Thống kê sản phẩm", "Thống kê khách hàng"},
-        {"Báo cáo", "Kiểm tiền", "Kết toán", "Danh sách phiếu kiểm tiền", "Danh sách phiếu kết toán"},
-        {"Khác", "Quản lí phiên đăng nhập", "Quản lí nhà cung cấp", "Quản lí thương hiệu"},
+        {"Quỹ tiền mặt", "Ca thu ngân", "Kết toán ngày", "Phiếu hệ thống cũ", "Quầy thu ngân"},
+        {"Khác", "Quản lí nhà cung cấp", "Quản lí thương hiệu"},
         {"Đăng xuất"}
     };
 
@@ -91,13 +91,14 @@ public class Menu extends JPanel {
         require(4, 3, REFUND_PROCESS);
         require(7, 1, EMPLOYEE_VIEW, ACCESS_ASSIGN);
         require(7, 2, ROLE_MANAGE, ACCESS_ASSIGN);
+        require(7, 3, SHIFT_VIEW);
         for (int i = 1; i <= 3; i++) {
             require(9, i, STATISTICS_VIEW);
         }
-        for (int i = 1; i <= 4; i++) {
-            require(10, i, CASH_REPORT);
-        }
-        require(11, 1, SHIFT_VIEW);
+        require(10, 1, CASH_VIEW);
+        require(10, 2, CASH_VIEW);
+        require(10, 3, CASH_VIEW);
+        require(10, 4, CASH_VIEW, CASH_MANAGE);
     }
 
     private static void require(int index, int subIndex, Permission... anyOf) {

@@ -78,6 +78,16 @@ public class MainView extends JLayeredPane {
 		return salesForm;
 	}
 
+	/** Hỏi trước khi đăng xuất; nhắc nếu quầy của máy này còn ca đang mở (đăng xuất không kết ca). */
+	private String logoutQuestion() {
+		String openRegister = salesForm == null ? null : salesForm.openCashRegisterName();
+		if (openRegister == null) {
+			return "Bạn có thật sự muốn đăng xuất";
+		}
+		return openRegister + " còn ca đang mở.\nĐăng xuất không kết ca: hãy kết ca trước nếu bạn hết ca làm việc."
+				+ "\nBạn vẫn muốn đăng xuất?";
+	}
+
 	/** Bỏ màn hình Bán hàng của phiên trước (giỏ hàng, khách hàng...) khi đăng xuất. */
 	public void resetSalesForm() {
 		salesForm = null;
@@ -181,6 +191,9 @@ public class MainView extends JLayeredPane {
 				case 2:
 					Application.showForm(new RoleManagement_GUI());
 					break;
+				case 3:
+					Application.showForm(new LoginSession_GUI());
+					break;
 				default:
 					action.cancel();
 					break;
@@ -223,36 +236,16 @@ public class MainView extends JLayeredPane {
 			case 10:
 				switch (subIndex) {
 				case 1:
-					try {
-						Application.showForm(new StatementCashCount_GUI());
-					} catch (RemoteException e2) {
-						// TODO Auto-generated catch block
-						e2.printStackTrace();
-					}
+					Application.showForm(new CashSession_GUI());
 					break;
 				case 2:
-					try {
-						Application.showForm(new StatementAcounting_GUI());
-					} catch (RemoteException e2) {
-						// TODO Auto-generated catch block
-						e2.printStackTrace();
-					}
+					Application.showForm(new DayClose_GUI());
 					break;
 				case 3:
-					try {
-						Application.showForm(new ViewCashCountSheetList_GUI());
-					} catch (RemoteException e2) {
-						// TODO Auto-generated catch block
-						e2.printStackTrace();
-					}
+					Application.showForm(new LegacyCash_GUI());
 					break;
 				case 4:
-					try {
-						Application.showForm(new ViewAcountingVoucherList_GUI());
-					} catch (RemoteException e1) {
-						// TODO Auto-generated catch block
-						e1.printStackTrace();
-					}
+					Application.showForm(new Register_GUI());
 					break;
 				default:
 					action.cancel();
@@ -262,17 +255,9 @@ public class MainView extends JLayeredPane {
 			case 11:
 				switch (subIndex) {
 				case 1:
-					try {
-						Application.showForm(new ManagemantShifts_GUI());
-					} catch (RemoteException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
-					}
-					break;
-				case 2:
 					Application.showForm(new SupplierManagement_GUI());
 					break;
-				case 3:
+				case 2:
 					Application.showForm(new BrandManagement_GUI());
 					break;
 				default:
@@ -281,7 +266,7 @@ public class MainView extends JLayeredPane {
 				}
 				break;
 			case 12:
-				if (JOptionPane.showConfirmDialog(this, "Bạn có thật sự muốn đăng xuất", "Xác nhận hành động",
+				if (JOptionPane.showConfirmDialog(this, logoutQuestion(), "Xác nhận hành động",
 						JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
 					Application.logout();
 				}
