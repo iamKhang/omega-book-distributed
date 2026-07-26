@@ -46,7 +46,7 @@ Quyền của một người:
 
 | Nhóm | Mã | Tên | Phạm vi |
 |---|---|---|---|
-| Bán hàng | `SALE_CREATE` | Bán hàng | Tại cửa hàng gốc |
+| Bán hàng | `SALE_CREATE` | Bán hàng, mở và kết ca thu ngân (từ giai đoạn 7), nộp tiền giữa ca | Tại cửa hàng gốc |
 | Hoá đơn, đổi trả | `BILL_VIEW` | Tra cứu hoá đơn | Toàn chuỗi |
 | | `RETURN_VIEW` | Xem đơn đổi trả | Toàn chuỗi |
 | | `RETURN_CREATE` | Lập đơn đổi trả | Tại cửa hàng gốc |
@@ -80,10 +80,11 @@ Quyền của một người:
 | | `EMPLOYEE_MANAGE` | Thêm, sửa, cho thôi việc, đặt lại mật khẩu nhân viên | Theo cửa hàng |
 | | `ACCESS_ASSIGN` | Phân công vai trò, quyền lẻ | Theo cửa hàng |
 | | `ROLE_MANAGE` | Tạo, sửa, xoá vai trò; xem nhật ký phân quyền | Toàn chuỗi |
+| | `SHIFT_VIEW` | Xem phiên đăng nhập (giai đoạn 7; trước là nhóm màn hình cũ, toàn chuỗi) | Theo cửa hàng (cửa hàng gốc lúc đăng nhập) |
 | Khuyến mãi | `PROMOTION_MANAGE` | Tạo, sửa, kích hoạt, dừng chương trình khuyến mãi (giai đoạn 6) | Theo cửa hàng (các cửa hàng áp dụng; chương trình toàn chuỗi cần quyền ở mọi cửa hàng) |
+| Quỹ tiền mặt | `CASH_VIEW` | Xem ca thu ngân (tiền phải có, chênh lệch), nộp tiền giữa ca, kết toán ngày, phiếu hệ thống cũ (giai đoạn 7) | Theo cửa hàng |
+| | `CASH_MANAGE` | Xác nhận nộp tiền giữa ca và chênh lệch vượt ngưỡng, kết ca hộ, kết toán ngày, quầy và cài đặt quỹ (giai đoạn 7) | Theo cửa hàng |
 | Màn hình cũ (RMI) | `STATISTICS_VIEW` | Thống kê | Toàn chuỗi |
-| | `CASH_REPORT` | Kiểm tiền, kết toán | Toàn chuỗi |
-| | `SHIFT_VIEW` | Xem phiên đăng nhập | Toàn chuỗi |
 
 Xem danh mục (sản phẩm, khách hàng, nhà cung cấp, thương hiệu, danh sách cửa hàng, tồn của một sản phẩm ở các cửa
 hàng) không cần quyền riêng: đó là dữ liệu tra cứu mà màn hình nào cũng dùng. Từ giai đoạn 6, xem danh sách và chi
@@ -95,7 +96,7 @@ Nhóm "Màn hình cũ" chỉ chặn ở menu của client: các màn hình đó 
 
 | Quyền | Quản trị | Cửa hàng trưởng | Nhân viên bán hàng | Kế toán | Thủ kho | Xem toàn chuỗi |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Bán hàng | ✓ | ✓ | ✓ | | | |
+| Bán hàng, mở ca, nộp tiền giữa ca, kết ca quầy mình | ✓ | ✓ | ✓ | | | |
 | Tra cứu hoá đơn, xem đơn đổi trả | ✓ | ✓ | ✓ | ✓ | | |
 | Lập, xác nhận đơn đổi trả | ✓ | ✓ | ✓ | | | |
 | Hoàn tiền chuyển khoản | ✓ | | | ✓ | | |
@@ -118,8 +119,10 @@ Nhóm "Màn hình cũ" chỉ chặn ở menu của client: các màn hình đó 
 | Xem, quản lý nhân viên, phân công | ✓ | ✓ | | | | xem nhân viên |
 | Quản lý vai trò, nhật ký | ✓ | | | | | |
 | Tạo, sửa, dừng khuyến mãi | ✓ | ✓ (cửa hàng mình) | | | | |
-| Phiên đăng nhập | ✓ | ✓ | | | | |
-| Thống kê, kiểm tiền / kết toán | ✓ | ✓ | ✓ | | | |
+| Phiên đăng nhập (xem; đăng xuất từ xa cần quản lý nhân viên) | ✓ | ✓ | | | | |
+| Xem ca thu ngân, kết toán ngày, phiếu cũ | ✓ | ✓ | | ✓ | | ✓ |
+| Xác nhận nộp tiền, chênh lệch; kết ca hộ; kết toán ngày; quầy | ✓ | ✓ | | | | |
+| Thống kê | ✓ | ✓ | ✓ | | | |
 
 Các vai trò mẫu (trừ Quản trị) sửa và xoá được như vai trò tự tạo.
 
@@ -175,8 +178,9 @@ Mục menu và quyền cần có (một trong các quyền):
 | Kho › Tồn kho, Thẻ kho / Chuyển kho / Kiểm kê / Xuất huỷ | `STOCK_VIEW` / `TRANSFER_VIEW` / `STOCKTAKE_VIEW` / `WRITE_OFF_VIEW` |
 | Đổi trả › Tạo đơn / Quản lí đơn / Hoàn tiền | `RETURN_CREATE` / `RETURN_VIEW` / `REFUND_PROCESS` |
 | Khuyến mãi | mọi nhân viên (nút thêm, sửa, kích hoạt, dừng theo `PROMOTION_MANAGE` tại cửa hàng áp dụng) |
-| Nhân viên › Quản lí nhân viên / Vai trò và quyền | `EMPLOYEE_VIEW`, `ACCESS_ASSIGN` / `ROLE_MANAGE`, `ACCESS_ASSIGN` |
-| Thống kê / Báo cáo / Khác › Quản lí phiên đăng nhập | `STATISTICS_VIEW` / `CASH_REPORT` / `SHIFT_VIEW` |
+| Nhân viên › Quản lí nhân viên / Vai trò và quyền / Phiên đăng nhập | `EMPLOYEE_VIEW`, `ACCESS_ASSIGN` / `ROLE_MANAGE`, `ACCESS_ASSIGN` / `SHIFT_VIEW` |
+| Thống kê | `STATISTICS_VIEW` |
+| Quỹ tiền mặt › Ca thu ngân / Kết toán ngày / Phiếu hệ thống cũ / Quầy thu ngân | `CASH_VIEW` / `CASH_VIEW` / `CASH_VIEW` / `CASH_VIEW`, `CASH_MANAGE` |
 | Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu | mọi nhân viên (nút thêm, sửa theo quyền sửa tương ứng) |
 
 Sau khi đăng nhập, client mở Bán hàng nếu được bán; không thì mở mục đầu tiên dùng được (kế toán: Quản lí đơn bán).
@@ -210,8 +214,8 @@ Một số chỗ được siết lại so với trước:
 - Ẩn giá vốn, giá trị tồn theo quyền: giá vốn hiện có mặt trong khoảng 14 DTO (sản phẩm, tồn kho, thẻ kho, chứng từ
   nhập, kiểm kê, xuất huỷ...). Cơ chế quyền đã sẵn, chỉ cần thêm quyền "Xem giá vốn" và che các trường đó.
 - Giới hạn theo ngưỡng (ví dụ được giảm giá tối đa bao nhiêu %, được duyệt đơn đổi trả dưới bao nhiêu tiền).
-- Phân quyền thật cho các màn hình RMI cũ (Thống kê, Báo cáo, Phiên đăng nhập): chỉ làm được khi chuyển các màn hình
-  đó sang REST. Khuyến mãi đã chuyển ở giai đoạn 6.
+- Phân quyền thật cho màn hình RMI cũ còn lại (Thống kê): chỉ làm được khi chuyển màn hình đó sang REST. Khuyến mãi
+  đã chuyển ở giai đoạn 6; Báo cáo (kiểm tiền, kết toán) và Phiên đăng nhập ở giai đoạn 7.
 - Bắt buộc đổi mật khẩu tạm ở lần đăng nhập đầu: hiện chỉ nhắc người thao tác dặn nhân viên đổi.
 - Xem trước quyền thực tế khi đang sửa phân công (chưa lưu): hiện server tính lại sau khi bấm "Lưu".
 
@@ -228,3 +232,20 @@ hàng**. Chi tiết nghiệp vụ: [nghiep-vu-khuyen-mai.md](nghiep-vu-khuyen-ma
   màn hình, ô chọn cửa hàng không có quyền bị khoá; nút sửa, dừng bị khoá với chương trình của cửa hàng khác.
 - Trước giai đoạn 6, ai có quyền (cửa hàng trưởng) mở màn hình RMI là tạo, gỡ được chương trình cho cả chuỗi, và RMI server
   không kiểm tra gì. Nay server kiểm tra mọi thao tác và ghi lịch sử (người làm, lúc nào, nội dung) của từng chương trình.
+
+## 10. Giai đoạn 7: quỹ tiền mặt và phiên đăng nhập
+
+Chi tiết nghiệp vụ: [nghiep-vu-ca-va-quy-tien-mat.md](nghiep-vu-ca-va-quy-tien-mat.md) mục 5.
+
+- `CASH_REPORT` (màn hình cũ, toàn chuỗi) bỏ đi. V7 đổi thành `CASH_VIEW` ở mọi vai trò và quyền lẻ; vai trò mẫu Cửa
+  hàng trưởng thêm `CASH_MANAGE`, Kế toán và Xem toàn chuỗi thêm `CASH_VIEW`. Vai trò mẫu Nhân viên bán hàng bỏ quyền
+  này: thu ngân mở ca, nộp tiền, kết ca bằng `SALE_CREATE` và **đếm mù** (không xem được tiền phải có, chênh lệch của ca
+  đang giữ; xem lại được ca mình đã tham gia sau khi kết).
+- **Người xác nhận tại quầy** (đồng kiểm khi kết ca, quản lý duyệt nộp tiền giữa ca) nhập mã nhân viên và **mật khẩu
+  của chính họ**: phải là người khác, đang làm việc, cùng cửa hàng với ca. Duyệt nộp tiền cần `CASH_MANAGE` tại cửa hàng
+  đó; người đồng kiểm không cần quyền riêng, nhưng nếu có `CASH_MANAGE` thì chênh lệch vượt ngưỡng coi như đã được duyệt.
+  Sai mật khẩu: 422 `CONFIRMATION_FAILED`; không đủ điều kiện: 422 `CONFIRMER_NOT_ALLOWED`.
+- Kết ca người khác mở (**kết hộ**) cần `CASH_MANAGE`; quản lý không tự xác nhận chênh lệch của ca mình mở.
+- `SHIFT_VIEW` chuyển sang nhóm Nhân sự, quyền **theo cửa hàng** (cửa hàng gốc lúc đăng nhập). Đăng xuất từ xa cần
+  `EMPLOYEE_MANAGE` tại cửa hàng của người đó và có mọi quyền người đó có (như các thao tác quản lý nhân viên khác, mục
+  5); không đăng xuất từ xa phiên của chính mình.

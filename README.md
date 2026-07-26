@@ -19,6 +19,10 @@ Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sa
   - chương trình có tên, vòng đời Nháp → Sắp diễn ra / Đang diễn ra → Đã kết thúc / Đã dừng, lịch sử thao tác;
   - giảm %, giảm tiền, đồng giá; áp dụng toàn chuỗi hoặc một số cửa hàng; đơn tối thiểu, giảm tối đa, khách lẻ;
   - hàng khuyến mãi không đổi trả (tuỳ chương trình), hàng lỗi đổi 1-1; mỗi dòng hoá đơn ghi chương trình đã hưởng.
+- **Giai đoạn 7:** **Ca thu ngân, quỹ tiền mặt, phiên đăng nhập**, làm lại theo thực tế ([docs/nghiep-vu-ca-va-quy-tien-mat.md](docs/nghiep-vu-ca-va-quy-tien-mat.md)):
+  - quầy thu ngân; mở ca, nộp tiền giữa ca, kết ca **đếm mù** có người đồng kiểm xác nhận bằng mật khẩu;
+  - mọi hoá đơn thanh toán trong ca đang mở của quầy; kết toán ngày của cửa hàng, đối soát máy POS ngân hàng;
+  - phiên đăng nhập ghi cửa hàng, máy, cách kết thúc; quản lý đăng xuất từ xa.
 
 ## Kiến trúc
 
@@ -94,6 +98,14 @@ Mọi thay đổi schema về sau phải là một file migration mới (`V7__mo
 - V5 **không** tự gán Quản trị cho ai. Lần đầu chạy, đặt `OMEGA_BOOTSTRAP_ADMIN=<mã nhân viên>` (xem mục Cấu hình); người đó tạo vai trò, phân công cho người khác trên màn hình **Nhân viên › Vai trò và quyền** và **Quản lí nhân viên**.
 - Tài khoản mới (kể cả kế toán) tạo ở **Nhân viên › Quản lí nhân viên**, không cần chèn SQL như giai đoạn 3, 4. Server sinh mật khẩu tạm, nhân viên đổi ở màn hình đăng nhập.
 
+**Ca thu ngân sau V7** (chi tiết: [docs/nghiep-vu-ca-va-quy-tien-mat.md](docs/nghiep-vu-ca-va-quy-tien-mat.md) mục 6):
+- Mỗi cửa hàng có sẵn **Quầy 1**, tiền lẻ đầu ca 1.765.000đ (số hệ thống cũ viết cứng), ngưỡng chênh lệch 0đ. Đổi ở **Quỹ tiền mặt › Quầy thu ngân**.
+- Từ V7 **phải mở ca mới thanh toán được** (cả tiền mặt lẫn ATM). Sau khi cập nhật, mỗi quầy mở ca ở thanh ca trên đầu màn hình Bán hàng.
+- Phiếu kiểm tiền `KTI…`, phiếu kết toán `KTO…` cũ giữ nguyên, chỉ xem ở **Quỹ tiền mặt › Phiếu hệ thống cũ**. RMI server cũ không lập được phiếu kiểu cũ nữa.
+- Hoá đơn cũ được ghi cửa hàng theo cửa hàng hiện tại của nhân viên bán; không có ca, không vào kết toán ngày.
+- Quyền `CASH_REPORT` thành `CASH_VIEW` ở mọi vai trò và quyền lẻ. Vai trò mẫu Cửa hàng trưởng thêm `CASH_MANAGE`, Kế toán và Xem toàn chuỗi thêm `CASH_VIEW`; Nhân viên bán hàng bỏ quyền xem quỹ (mở, kết ca bằng quyền bán hàng, đếm mù).
+- Phiên đăng nhập cũ còn mở quá 1 ngày được đóng với cách kết thúc "Hết hạn".
+
 **Dữ liệu màu sắc đã hỏng từ trước.** Cột `color` cũ là `varchar`, nên chữ có dấu đã bị mất trước khi chạy V2 (ví dụ `Nhi?u màu`). Trong CSDL mẫu có 10/13 văn phòng phẩm như vậy. V2 không tự đoán lại chữ. Script gợi ý bên dưới cần **xem lại trước khi chạy**:
 
 ```sql
@@ -146,7 +158,7 @@ java -jar target/omega-book-client.jar
 
 Hoặc chạy bằng Maven: `mvn -pl omega-book-client -am install -DskipTests`, sau đó `mvn -pl omega-book-client exec:exec`.
 
-Các màn hình chưa chuyển (Thống kê, Báo cáo, Quản lí phiên đăng nhập) vẫn cần RMI server cũ (`omega-book-source`) chạy như trước.
+Màn hình Thống kê chưa chuyển nên vẫn cần RMI server cũ (`omega-book-source`) chạy như trước.
 
 Các jar không có trên Maven Central (`lib.jar`, `swing-toast-notifications`, `custom-chart`) được lưu trong `omega-book-client/local-repo/`, Maven tự đọc từ đó.
 
@@ -192,6 +204,15 @@ mvn verify
   - khuyến mãi hoá đơn cho mọi khách (cả khách lẻ), đơn tối thiểu, giảm tối đa; "không áp dụng cho hàng đang giảm giá" và tiền hoàn khi đổi trả hoá đơn đó;
   - mỗi dòng hoá đơn ghi chương trình đã hưởng; dòng không cho đổi trả thì không trả được, chỉ đổi hàng lỗi 1-1 (không tiền, không nhập kho bán được);
   - cảnh báo trùng chương trình, giá sau giảm thấp hơn giá vốn.
+- **Server, ca thu ngân và quỹ tiền mặt:**
+  - đếm mù: thu ngân không thấy tiền phải có, chênh lệch tới khi kết ca; tiền phải có = đầu ca + tiền mặt bán + tiền mặt khách trả thêm khi đổi hàng − nộp giữa ca;
+  - nộp tiền giữa ca cần quản lý xác nhận bằng mật khẩu; kết ca cần người đồng kiểm là nhân viên khác, cùng cửa hàng, đúng mật khẩu;
+  - chênh lệch trong ngưỡng chỉ cần giải trình; vượt ngưỡng chờ quản lý xác nhận, trừ khi người đồng kiểm có `CASH_MANAGE`; quản lý kết ca hộ;
+  - mở ca: mỗi quầy một ca đang mở, quầy ngừng dùng, quầy cửa hàng khác, ngày đã kết toán; thêm, sửa quầy, cài đặt quỹ;
+  - mọi thanh toán (tiền mặt, ATM, khách trả thêm khi đổi hàng) cần ca đang mở của quầy; hoá đơn, đơn đổi trả ghi cửa hàng và ca;
+  - kết toán ngày chặn khi còn ca chưa kết, chênh lệch chưa giải trình hoặc chưa xác nhận; chốt xong không mở thêm ca, không chốt lại;
+  - xem danh sách ca cần `CASH_VIEW`; V7 chuyển quyền cũ đúng; phiếu hệ thống cũ chỉ xem, in lại đúng thành tiền từng mệnh giá.
+- **Server, phiên đăng nhập:** ghi cửa hàng, địa chỉ máy và từng cách kết thúc; phiên có token đã hết hạn tự đóng, đăng nhập lại không cần "đăng nhập ở máy khác"; quản lý xem phiên của cửa hàng mình và đăng xuất từ xa.
 - **Client:**
   - `ApiClient` và API danh mục: đọc JSON, ghép tham số tìm kiếm, tải nhiều trang, ảnh, phân loại lỗi, xử lí hết phiên;
   - xuất Excel (đọc lại file để kiểm tra);
@@ -199,8 +220,9 @@ mvn verify
   - API nhập hàng, kho, công nợ (tham số lọc, đường dẫn và nội dung các thao tác, lỗi trả vượt công nợ);
   - API nhân viên, vai trò, phân quyền (tham số lọc, nội dung gửi đi, đọc quyền thực tế, lỗi xoá vai trò đang dùng);
   - API khuyến mãi (tham số lọc, đường dẫn và nội dung các thao tác, lỗi sửa chương trình không sửa được);
+  - API ca thu ngân, kết toán ngày, phiên đăng nhập (tham số lọc, nội dung gửi đi kể cả người xác nhận, mã lỗi); quầy gửi kèm khi xác nhận đơn đổi trả;
   - ghi chú khuyến mãi, hàng không đổi trả trên hóa đơn PDF;
-  - hóa đơn PDF, phiếu đổi trả PDF và tem mã vạch PDF;
+  - hóa đơn PDF, phiếu đổi trả PDF, phiếu kết ca, phiếu kết toán ngày PDF và tem mã vạch PDF;
   - kiểm tra định dạng ảnh.
 
 ## API
@@ -336,6 +358,35 @@ Thay đổi ở API đã có:
 - `/api/sales/quote`, `/api/sales/checkout`: chỉ tính chương trình đang chạy **tại cửa hàng của người bán**. Mỗi dòng có `promotionId`, `promotionName`, `returnable`; kết quả có `promotionHints` (khuyến mãi hoá đơn sắp đạt: còn thiếu bao nhiêu, sẽ được giảm bao nhiêu). Chỉ định khuyến mãi hoá đơn không áp dụng được: 422 `PROMOTION_NOT_APPLICABLE`.
 - `/api/bills/{id}`: dòng có `promotionName`, `returnable`. `/api/bills/{id}/returnable`: dòng có `promotionName`, `defectExchangeOnly`.
 - `/api/returns`, `/api/returns/quote`: trả dòng không cho đổi trả: 422 `PROMOTION_ITEM_NOT_RETURNABLE`, trừ khi là đổi hàng lỗi 1-1 (loại `EXCHANGE`, hàng đổi đúng sản phẩm đó, đúng số lượng, `restockQuantity` = 0).
+
+### Giai đoạn 7: Ca thu ngân, Quỹ tiền mặt, Phiên đăng nhập
+
+Nghiệp vụ: [docs/nghiep-vu-ca-va-quy-tien-mat.md](docs/nghiep-vu-ca-va-quy-tien-mat.md). Số đếm gửi theo mệnh giá: `"counts": [{"denomination": 500000, "quantity": 2}]` (mệnh giá trong `Denominations`, không trùng). Người xác nhận tại quầy: `{"employeeId", "password"}` của chính họ, là nhân viên khác, đang làm việc, cùng cửa hàng.
+
+| Method | Đường dẫn | Mô tả | Quyền |
+|---|---|---|---|
+| GET | `/api/registers?storeId=` | Quầy của cửa hàng (mặc định cửa hàng gốc), kèm ca đang mở | Thu ngân ở cửa hàng gốc (`SALE_CREATE`), hoặc `CASH_VIEW` / `CASH_MANAGE` tại cửa hàng |
+| POST / PUT | `/api/registers`, `/api/registers/{id}` | Thêm / sửa quầy: `{"storeId", "name", "active"}`. Mã `<cửa hàng>-Q<số>`; không đổi được cửa hàng; không ngừng dùng quầy đang mở ca | `CASH_MANAGE` |
+| GET | `/api/registers/{id}/session` | Ca đang mở của quầy (404 `CASH_SESSION_NOT_FOUND` nếu chưa mở) | Như danh sách quầy |
+| GET / PUT | `/api/cash-settings/{storeId}` | Cài đặt quỹ: `{"openingFloat", "varianceTolerance"}` (tiền lẻ để lại đầu ca, ngưỡng chênh lệch) | Xem như danh sách quầy; sửa cần `CASH_MANAGE` |
+| POST | `/api/cash-sessions` | Mở ca: `{"registerId", "counts", "note"}`. Chỉ ở cửa hàng gốc; quầy đã có ca: 409 `CASH_SESSION_ALREADY_OPEN`; ngày đã kết toán: 409 `DAY_ALREADY_CLOSED` | `SALE_CREATE` |
+| GET | `/api/cash-sessions?storeId=&registerId=&status=OPEN\|CLOSED&pendingReview=&from=&to=&page=&size=` | Danh sách ca, mới nhất trước; `pendingReview=true`: ca chênh lệch vượt ngưỡng chờ quản lý xác nhận | `CASH_VIEW` |
+| GET | `/api/cash-sessions/{id}` | Chi tiết: số đếm đầu ca, kết ca, nộp giữa ca, tiền thu theo phương thức, tiền phải có, chênh lệch. Thu ngân đang giữ ca (không có `CASH_VIEW`) nhận bản **đếm mù** (`blind: true`, không có số hệ thống) | `CASH_VIEW`; người trong ca |
+| POST | `/api/cash-sessions/{id}/drops` | Nộp tiền giữa ca: `{"counts", "note", "approver"}`; người xác nhận cần `CASH_MANAGE` | Thu ngân của cửa hàng hoặc `CASH_MANAGE` |
+| POST | `/api/cash-sessions/{id}/close` | Kết ca: `{"counts", "keptFloat", "note", "witness"}`. Trả về đủ tiền phải có, chênh lệch. Người không mở ca kết là **kết hộ** (cần `CASH_MANAGE`) | Người mở ca hoặc `CASH_MANAGE` |
+| PUT | `/api/cash-sessions/{id}/explanation` | Ghi lí do chênh lệch: `{"note"}` (trước khi kết toán ngày) | Người trong ca hoặc `CASH_MANAGE` |
+| POST | `/api/cash-sessions/{id}/review` | Quản lý xác nhận chênh lệch vượt ngưỡng: `{"note"}`. Cần có lí do trước; không tự xác nhận ca mình mở | `CASH_MANAGE` |
+| GET | `/api/day-closes/preview?storeId=&date=` | Số liệu ngày trước khi chốt: tiền thu theo phương thức, tổng chênh lệch, tiền mặt phải nộp, các ca, `blockers` (lí do chưa chốt được) | `CASH_VIEW` |
+| POST | `/api/day-closes` | Kết toán ngày: `{"storeId", "businessDate", "atmSettlement", "note"}`. Còn vướng: 409 `DAY_CLOSE_BLOCKED` kèm `blockers`; đã chốt: 409 `DAY_ALREADY_CLOSED` | `CASH_MANAGE` |
+| GET | `/api/day-closes?storeId=&from=&to=&page=&size=`, `/api/day-closes/{id}` | Phiếu kết toán ngày | `CASH_VIEW` |
+| GET | `/api/legacy/cash-counts`, `/api/legacy/accounting-vouchers` (`?from=&to=&page=&size=`, `/{id}`) | Phiếu kiểm tiền `KTI…`, phiếu kết toán `KTO…` của hệ thống cũ, chỉ xem | `CASH_VIEW` |
+| GET | `/api/sessions?storeId=&employeeId=&from=&to=&openOnly=&page=&size=` | Phiên đăng nhập: cửa hàng, địa chỉ máy, cách kết thúc (`LOGOUT`, `REPLACED`, `ENDED_BY_MANAGER`, `ACCOUNT_CHANGED`, `EXPIRED`) | `SHIFT_VIEW` |
+| POST | `/api/sessions/{id}/end` | Đăng xuất từ xa một phiên đang mở (không phải phiên của mình) | `EMPLOYEE_MANAGE` tại cửa hàng của người đó, và có mọi quyền người đó có |
+
+Thay đổi ở API đã có:
+- `/api/sales/checkout`: thêm `registerId` (quầy của máy). Mọi hoá đơn (tiền mặt và ATM) phải thanh toán trong ca đang mở của quầy: chưa mở ca: 409 `CASH_SESSION_REQUIRED`; không gửi quầy mà cửa hàng có nhiều quầy đang mở ca: 422 `REGISTER_REQUIRED`. Hoá đơn ghi cửa hàng và ca.
+- `/api/returns/{id}/approve`: thêm `registerId`; đơn khách trả thêm tiền cần ca đang mở như thanh toán. Đơn đổi trả ghi cửa hàng lập đơn.
+- `/api/auth/login`: ghi cửa hàng gốc và địa chỉ máy. Phiên có token đã hết hạn được đóng là "Hết hạn" nên không còn báo "đang đăng nhập ở máy khác"; đăng nhập đè đóng phiên cũ là `REPLACED`.
 
 Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiErrorCode`) và thông báo tiếng Việt trong `detail`.
 
@@ -554,7 +605,7 @@ Lý do làm lại và mô hình mới: [docs/phan-quyen.md](docs/phan-quyen.md).
 - **Thao tác tại quầy, tại kho** (bán hàng, lập đơn đổi trả, nhận hàng, đếm kiểm kê, chuyển hàng đi, xuất huỷ) luôn làm ở **cửa hàng gốc**, dù được phân công ở nhiều cửa hàng. Phân công ở cửa hàng khác dùng để xem và duyệt (cân bằng kiểm kê, huỷ phiếu chuyển, xác nhận đổi trả).
 - **Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu**: mọi nhân viên mở được ở chế độ xem; nút thêm, sửa bị khoá nếu thiếu quyền (di chuột vào để xem lí do).
 - **Kế toán** đăng nhập vào thẳng Quản lí đơn bán (không có quyền bán hàng).
-- **Màn hình RMI cũ** (Thống kê, Báo cáo, Phiên đăng nhập; Khuyến mãi tới giai đoạn 6) chỉ được chặn ở menu theo quyền; RMI server cũ không kiểm tra quyền.
+- **Màn hình RMI cũ** (Thống kê; Khuyến mãi tới giai đoạn 6; Báo cáo, Phiên đăng nhập tới giai đoạn 7) chỉ được chặn ở menu theo quyền; RMI server cũ không kiểm tra quyền.
 - **Chưa làm:** ẩn giá vốn theo quyền, giới hạn theo ngưỡng (giảm giá tối đa, duyệt đổi trả dưới bao nhiêu tiền), bắt buộc đổi mật khẩu tạm ở lần đăng nhập đầu (xem [docs/phan-quyen.md](docs/phan-quyen.md) mục 8).
 
 ## Thay đổi so với hệ thống cũ (giai đoạn 6)
@@ -593,6 +644,44 @@ Lý do làm lại và các quyết định: [docs/nghiep-vu-khuyen-mai.md](docs/
 - **Hoá đơn bán trước khi cập nhật** vẫn đổi trả như cũ (không ghi được dòng nào hưởng chương trình nào).
 - **Chưa làm:** giới hạn số suất hoặc ngân sách, khuyến mãi theo giờ, theo phương thức thanh toán, báo cáo hiệu quả chương trình (giai đoạn Thống kê).
 
+## Thay đổi so với hệ thống cũ (giai đoạn 7)
+
+Lý do làm lại và các quyết định: [docs/nghiep-vu-ca-va-quy-tien-mat.md](docs/nghiep-vu-ca-va-quy-tien-mat.md). Năm màn hình RMI (Kiểm tiền, Kết toán, hai danh sách phiếu, Quản lí phiên đăng nhập) được thay bằng menu **Quỹ tiền mặt** (Ca thu ngân, Kết toán ngày, Phiếu hệ thống cũ, Quầy thu ngân), thanh ca trên màn hình Bán hàng và **Nhân viên › Phiên đăng nhập**.
+
+### Quy tắc nghiệp vụ
+
+- **Két theo quầy:** mỗi cửa hàng một hoặc nhiều quầy, mỗi quầy tối đa một ca đang mở; người mở ca chịu trách nhiệm két. Máy bán hàng chọn quầy một lần, client nhớ theo cửa hàng.
+- **Mở ca:** đếm tiền trong két theo mệnh giá; hệ thống so với số ca trước để lại (hoặc tiền lẻ đầu ca của cửa hàng). Mọi hoá đơn, kể cả ATM, và tiền khách trả thêm khi đổi hàng đều vào ca đang mở của quầy.
+- **Nộp tiền giữa ca:** rút bớt tiền khỏi két, quản lý xác nhận bằng mật khẩu ngay tại quầy.
+- **Kết ca:** đếm **mù** theo mệnh giá (không thấy tiền phải có), nhập tiền để lại cho ca sau, người đồng kiểm xác nhận bằng mật khẩu. Lưu xong mới hiện tiền phải có, chênh lệch; có chênh lệch thì ghi lí do. Vượt ngưỡng mà người đồng kiểm không có `CASH_MANAGE`: ca vẫn kết nhưng **chờ quản lý xác nhận**. Quản lý kết hộ khi thu ngân quên kết ca.
+- **Kết toán ngày:** cửa hàng trưởng chốt sau khi mọi ca trong ngày đã kết, chênh lệch đã có lí do và đã được xác nhận; nhập tổng tiền máy POS ngân hàng để đối soát. Chốt xong không mở thêm ca trong ngày đó.
+- **Phiên đăng nhập:** độc lập với ca thu ngân, đăng xuất không kết ca (client nhắc nếu quầy còn ca mở).
+
+### Lỗi đã sửa (cách kiểm tra)
+
+| # | Trước | Bây giờ |
+|---|---|---|
+| 1 | Tiền lẻ đầu ca viết cứng 1.765.000đ; cửa hàng để số khác thì phiếu nào cũng lệch | Cài đặt theo cửa hàng ở **Quầy thu ngân**; mở ca so với số ca trước thực để lại |
+| 2, 3 | Kết toán từ "lần kết toán trước" của bất kỳ ai, bất kỳ cửa hàng nào; bỏ sót hoá đơn của người khác, của hôm trước | Tiền thu theo ca của quầy: hoá đơn nào cũng thuộc đúng một ca |
+| 4 | Kết toán theo người, nhiều người bán chung két không ai đối chiếu được cả két | Kết theo két của quầy, ghi rõ người mở, người kết, người đồng kiểm |
+| 5 | Không tính tiền mặt khách trả thêm khi đổi hàng: két luôn "thừa" | Tính vào tiền phải có của ca nơi xác nhận đơn |
+| 6 | Thấy chênh lệch ngay khi gõ số tờ | Đếm mù, kết ca xong mới thấy |
+| 7 | Đồng kiểm chỉ gõ mã nhân viên | Đồng kiểm, quản lý xác nhận bằng mật khẩu; phải là người khác, đang làm việc, cùng cửa hàng |
+| 8 | Lưu phiếu và gắn từng hoá đơn ở nhiều giao dịch, lỗi giữa chừng để lại phiếu dở | Mỗi thao tác một giao dịch, khoá ca và cửa hàng khi ghi |
+| 9 | Mã phiếu sinh lúc mở màn hình, hai máy trùng mã; luôn báo "thành công" | Mã `CA`, `NT`, `KTN` + ngày + số thứ tự sinh trong giao dịch; lỗi hiện đúng thông báo |
+| 10 | PDF tạo trên máy RMI server | Phiếu kết ca, phiếu kết toán ngày tạo và mở trên máy người dùng |
+| 11 | In lại phiếu cũ: thành tiền từng mệnh giá 0đ | **Phiếu hệ thống cũ** hiện đúng thành tiền |
+| 12 | Lọc phiên đăng nhập theo mã nhân viên văng lỗi khi có từ hai phiên | Lọc trên server, phân trang; lọc theo cửa hàng, ngày, đang đăng nhập |
+| 13 | RMI server không kiểm tra quyền | Server kiểm tra `SALE_CREATE`, `CASH_VIEW`, `CASH_MANAGE`, `SHIFT_VIEW`, `EMPLOYEE_MANAGE` theo cửa hàng |
+
+### Hành vi cần lưu ý
+
+- **Bán hàng:** thanh ca trên đầu màn hình hiện quầy của máy và ca đang mở, có nút Mở ca, Nộp tiền, Kết ca, Đổi quầy. Thanh toán khi quầy chưa mở ca thì màn hình tự mở hộp thoại mở ca; cửa hàng chỉ có một quầy thì máy tự chọn quầy đó.
+- **Đổi trả:** xác nhận đơn khách trả thêm tiền dùng quầy của máy (chọn ở màn hình Bán hàng); quầy chưa mở ca thì báo để mở ca trước.
+- **Thu ngân không có `CASH_VIEW`** không mở được màn hình Ca thu ngân; chênh lệch hiện ngay sau khi kết ca và được hỏi lí do lúc đó. Bỏ qua thì người trong ca nhờ quản lý ghi lí do trước khi kết toán ngày.
+- **Đăng xuất từ xa:** máy kia gọi server lần kế tiếp thì về màn hình đăng nhập.
+- **Chưa làm:** chi lặt vặt và thu khác từ két, theo dõi nộp tiền ngân hàng, két dùng chung nhiều quầy, in ra máy in nhiệt, báo cáo chênh lệch theo nhân viên (giai đoạn Thống kê).
+
 ## Lộ trình
 
 | Giai đoạn | Nội dung | Trạng thái |
@@ -603,10 +692,9 @@ Lý do làm lại và các quyết định: [docs/nghiep-vu-khuyen-mai.md](docs/
 | 4 | Nhập hàng và Kho: tồn theo cửa hàng, thẻ kho, đơn đặt hàng, phiếu nhập, trả hàng NCC, chuyển kho, kiểm kê, xuất huỷ, công nợ NCC | Xong |
 | 5 | Phân quyền theo vai trò và cửa hàng, quyền lẻ, Nhân viên (cả tạo tài khoản kế toán), Vai trò và quyền, nhật ký phân quyền | Xong |
 | 6 | Khuyến mãi: tên, vòng đời, đồng giá, theo cửa hàng, đơn tối thiểu, giảm tối đa, hàng khuyến mãi không đổi trả, lịch sử | Xong |
-| 7 | Quản lí phiên đăng nhập | Chưa làm |
-| 8 | Báo cáo: kiểm tiền, kết toán | Chưa làm |
-| 9 | Thống kê | Chưa làm |
+| 7 | Ca thu ngân và quỹ tiền mặt: quầy, mở ca, nộp tiền giữa ca, kết ca đếm mù có đồng kiểm, kết toán ngày, phiếu hệ thống cũ; phiên đăng nhập, đăng xuất từ xa | Xong |
+| 8 | Thống kê | Chưa làm |
 
 Khi màn hình cuối cùng đã chuyển: gỡ `lib.jar` và `hibernate-core` khỏi client, rồi ngừng RMI server.
 
-Các màn hình Báo cáo, Thống kê, Phiên đăng nhập vẫn đọc dữ liệu qua RMI cho tới giai đoạn của chúng. Dữ liệu dùng chung một CSDL nên vẫn thấy ngay thay đổi từ màn hình mới.
+Các màn hình Thống kê vẫn đọc dữ liệu qua RMI cho tới giai đoạn 8. Dữ liệu dùng chung một CSDL nên vẫn thấy ngay thay đổi từ màn hình mới.
