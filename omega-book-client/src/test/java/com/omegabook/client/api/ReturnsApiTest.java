@@ -94,11 +94,12 @@ class ReturnsApiTest {
 		});
 
 		ApiException approve = assertThrows(ApiException.class,
-				() -> api.approveReturn("HDT141220260000", PaymentMethod.CASH));
+				() -> api.approveReturn("HDT141220260000", PaymentMethod.CASH, "ST001-Q1"));
 		assertThrows(ApiException.class, () -> api.completeRefund("HDT141220260000", "FT1"));
 
 		assertTrue(approve.is(ApiErrorCode.RETURN_ORDER_NOT_PENDING));
-		assertEquals("POST /api/returns/HDT141220260000/approve {\"paymentMethod\":\"CASH\"}", requests.get(0));
+		assertEquals("POST /api/returns/HDT141220260000/approve {\"paymentMethod\":\"CASH\",\"registerId\":\"ST001-Q1\"}",
+				requests.get(0));
 		assertEquals("POST /api/refunds/HDT141220260000/complete {\"reference\":\"FT1\"}", requests.get(1));
 	}
 }

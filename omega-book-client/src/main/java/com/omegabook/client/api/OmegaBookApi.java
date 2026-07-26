@@ -11,6 +11,22 @@ import com.omegabook.common.dto.auth.ChangePasswordRequest;
 import com.omegabook.common.dto.auth.LoginRequest;
 import com.omegabook.common.dto.auth.LoginResponse;
 import com.omegabook.common.dto.auth.SessionDto;
+import com.omegabook.common.dto.cash.CashDropDto;
+import com.omegabook.common.dto.cash.CashDropRequest;
+import com.omegabook.common.dto.cash.CashSessionDto;
+import com.omegabook.common.dto.cash.CashSessionSummaryDto;
+import com.omegabook.common.dto.cash.CashSettingsDto;
+import com.omegabook.common.dto.cash.CashSettingsRequest;
+import com.omegabook.common.dto.cash.CloseCashSessionRequest;
+import com.omegabook.common.dto.cash.DayCloseDto;
+import com.omegabook.common.dto.cash.DayClosePreviewDto;
+import com.omegabook.common.dto.cash.DayCloseRequest;
+import com.omegabook.common.dto.cash.LegacyAccountingDto;
+import com.omegabook.common.dto.cash.LegacyCashCountDto;
+import com.omegabook.common.dto.cash.NoteRequest;
+import com.omegabook.common.dto.cash.OpenCashSessionRequest;
+import com.omegabook.common.dto.cash.RegisterDto;
+import com.omegabook.common.dto.cash.RegisterRequest;
 import com.omegabook.common.dto.catalog.BrandDto;
 import com.omegabook.common.dto.catalog.BrandRequest;
 import com.omegabook.common.dto.catalog.CustomerDto;
@@ -72,10 +88,12 @@ import com.omegabook.common.dto.staff.EmployeeCreatedDto;
 import com.omegabook.common.dto.staff.EmployeeDetailDto;
 import com.omegabook.common.dto.staff.EmployeeRequest;
 import com.omegabook.common.dto.staff.EmployeeSummaryDto;
+import com.omegabook.common.dto.staff.LoginSessionDto;
 import com.omegabook.common.dto.staff.PasswordResetDto;
 import com.omegabook.common.dto.staff.RoleDto;
 import com.omegabook.common.dto.staff.RoleRequest;
 import com.omegabook.common.enums.AccessAuditAction;
+import com.omegabook.common.enums.CashSessionStatus;
 import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.PromotionKind;
@@ -347,8 +365,13 @@ public final class OmegaBookApi {
 
 	/** @param paymentMethod cách khách trả phần chênh lệch khi đổi sang hàng đắt hơn, còn lại {@code null} */
 	public ReturnOrderDto approveReturn(String returnOrderId, PaymentMethod paymentMethod) {
+		return approveReturn(returnOrderId, paymentMethod, null);
+	}
+
+	/** @param registerId quầy của máy này (tiền khách trả thêm vào ca đang mở của quầy), {@code null} nếu chưa chọn */
+	public ReturnOrderDto approveReturn(String returnOrderId, PaymentMethod paymentMethod, String registerId) {
 		return client.post(ApiPaths.RETURNS + "/" + encode(returnOrderId) + ApiPaths.APPROVE,
-				new ApproveReturnRequest(paymentMethod), ReturnOrderDto.class);
+				new ApproveReturnRequest(paymentMethod, registerId), ReturnOrderDto.class);
 	}
 
 	public ReturnOrderDto rejectReturn(String returnOrderId) {
@@ -695,6 +718,125 @@ public final class OmegaBookApi {
 
 	public void deletePromotion(String promotionId) {
 		client.delete(ApiPaths.PROMOTIONS + "/" + encode(promotionId), Void.class);
+	}
+
+	// ---------------------------------------------------------------- quầy, ca thu ngân, kết toán ngày
+
+	/** Quầy của một cửa hàng kèm ca đang mở; {@code storeId = null}: cửa hàng gốc. */
+	public List<RegisterDto> registers(String storeId) {
+		return client.get(new QueryString().add("storeId", storeId).appendTo(ApiPaths.REGISTERS),
+				new TypeReference<List<RegisterDto>>() {
+				});
+	}
+
+	public RegisterDto createRegister(RegisterRequest request) {
+		return client.post(ApiPaths.REGISTERS, request, RegisterDto.class);
+	}
+
+	public RegisterDto updateRegister(String registerId, RegisterRequest request) {
+		return client.put(ApiPaths.REGISTERS + "/" + encode(registerId), request, RegisterDto.class);
+	}
+
+	public CashSettingsDto cashSettings(String storeId) {
+		return client.get(ApiPaths.CASH_SETTINGS + "/" + encode(storeId), CashSettingsDto.class);
+	}
+
+	public CashSettingsDto updateCashSettings(String storeId, CashSettingsRequest request) {
+		return client.put(ApiPaths.CASH_SETTINGS + "/" + encode(storeId), request, CashSettingsDto.class);
+	}
+
+	public CashSessionDto openCashSession(OpenCashSessionRequest request) {
+		return client.post(ApiPaths.CASH_SESSIONS, request, CashSessionDto.class);
+	}
+
+	/** @param pendingReview {@code true}: chỉ ca có chênh lệch đang chờ quản lý xác nhận */
+	public PageResponse<CashSessionSummaryDto> cashSessions(String storeId, String registerId,
+			CashSessionStatus status, boolean pendingReview, LocalDate from, LocalDate to, int page, int size) {
+		return client.get(new QueryString().add("storeId", storeId).add("registerId", registerId)
+				.add("status", status).add("pendingReview", pendingReview ? Boolean.TRUE : null).add("from", from)
+				.add("to", to).add("page", page).add("size", size).appendTo(ApiPaths.CASH_SESSIONS),
+				new TypeReference<PageResponse<CashSessionSummaryDto>>() {
+				});
+	}
+
+	public CashSessionDto cashSession(String sessionId) {
+		return client.get(ApiPaths.CASH_SESSIONS + "/" + encode(sessionId), CashSessionDto.class);
+	}
+
+	public CashDropDto cashDrop(String sessionId, CashDropRequest request) {
+		return client.post(ApiPaths.CASH_SESSIONS + "/" + encode(sessionId) + ApiPaths.DROPS, request,
+				CashDropDto.class);
+	}
+
+	public CashSessionDto closeCashSession(String sessionId, CloseCashSessionRequest request) {
+		return client.post(ApiPaths.CASH_SESSIONS + "/" + encode(sessionId) + ApiPaths.CLOSE, request,
+				CashSessionDto.class);
+	}
+
+	public CashSessionDto explainCashSession(String sessionId, String explanation) {
+		return client.put(ApiPaths.CASH_SESSIONS + "/" + encode(sessionId) + ApiPaths.EXPLANATION,
+				new NoteRequest(explanation), CashSessionDto.class);
+	}
+
+	public CashSessionDto reviewCashSession(String sessionId, String note) {
+		return client.post(ApiPaths.CASH_SESSIONS + "/" + encode(sessionId) + ApiPaths.REVIEW, new NoteRequest(note),
+				CashSessionDto.class);
+	}
+
+	public DayClosePreviewDto dayClosePreview(String storeId, LocalDate date) {
+		return client.get(new QueryString().add("storeId", storeId).add("date", date)
+				.appendTo(ApiPaths.DAY_CLOSES + ApiPaths.PREVIEW), DayClosePreviewDto.class);
+	}
+
+	public DayCloseDto createDayClose(DayCloseRequest request) {
+		return client.post(ApiPaths.DAY_CLOSES, request, DayCloseDto.class);
+	}
+
+	public PageResponse<DayCloseDto> dayCloses(String storeId, LocalDate from, LocalDate to, int page, int size) {
+		return client.get(new QueryString().add("storeId", storeId).add("from", from).add("to", to)
+				.add("page", page).add("size", size).appendTo(ApiPaths.DAY_CLOSES),
+				new TypeReference<PageResponse<DayCloseDto>>() {
+				});
+	}
+
+	public DayCloseDto dayClose(String dayCloseId) {
+		return client.get(ApiPaths.DAY_CLOSES + "/" + encode(dayCloseId), DayCloseDto.class);
+	}
+
+	public PageResponse<LegacyCashCountDto> legacyCashCounts(LocalDate from, LocalDate to, int page, int size) {
+		return client.get(new QueryString().add("from", from).add("to", to).add("page", page).add("size", size)
+				.appendTo(ApiPaths.LEGACY_CASH_COUNTS), new TypeReference<PageResponse<LegacyCashCountDto>>() {
+				});
+	}
+
+	public LegacyCashCountDto legacyCashCount(String sheetId) {
+		return client.get(ApiPaths.LEGACY_CASH_COUNTS + "/" + encode(sheetId), LegacyCashCountDto.class);
+	}
+
+	public PageResponse<LegacyAccountingDto> legacyAccountingVouchers(LocalDate from, LocalDate to, int page,
+			int size) {
+		return client.get(new QueryString().add("from", from).add("to", to).add("page", page).add("size", size)
+				.appendTo(ApiPaths.LEGACY_ACCOUNTING_VOUCHERS), new TypeReference<PageResponse<LegacyAccountingDto>>() {
+				});
+	}
+
+	public LegacyAccountingDto legacyAccountingVoucher(String voucherId) {
+		return client.get(ApiPaths.LEGACY_ACCOUNTING_VOUCHERS + "/" + encode(voucherId), LegacyAccountingDto.class);
+	}
+
+	// ---------------------------------------------------------------- phiên đăng nhập
+
+	public PageResponse<LoginSessionDto> loginSessions(String storeId, String employeeId, LocalDate from,
+			LocalDate to, boolean openOnly, int page, int size) {
+		return client.get(new QueryString().add("storeId", storeId).add("employeeId", employeeId).add("from", from)
+				.add("to", to).add("openOnly", openOnly ? Boolean.TRUE : null).add("page", page).add("size", size)
+				.appendTo(ApiPaths.LOGIN_SESSIONS), new TypeReference<PageResponse<LoginSessionDto>>() {
+				});
+	}
+
+	public LoginSessionDto endLoginSession(String sessionId) {
+		return client.post(ApiPaths.LOGIN_SESSIONS + "/" + encode(sessionId) + ApiPaths.END, Map.of(),
+				LoginSessionDto.class);
 	}
 
 	private static String encode(String value) {

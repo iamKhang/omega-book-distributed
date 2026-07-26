@@ -19,12 +19,14 @@ import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
+import com.omegabook.client.api.ApiException;
 import com.omegabook.client.api.OmegaBookApi;
 import com.omegabook.client.api.ReturnQuery;
 import com.omegabook.client.print.BillPdfWriter;
 import com.omegabook.client.print.Money;
 import com.omegabook.client.print.ReturnPdfWriter;
 import com.omegabook.client.session.ClientContext;
+import com.omegabook.client.session.RegisterPreference;
 import com.omegabook.client.swing.Background;
 import com.omegabook.client.swing.BusyGuard;
 import com.omegabook.client.swing.Toasts;
@@ -40,6 +42,7 @@ import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.RefundStatus;
 import com.omegabook.common.enums.ReturnStatus;
 import com.omegabook.common.enums.ReturnType;
+import com.omegabook.common.error.ApiErrorCode;
 import com.toedter.calendar.JDateChooser;
 
 /**
@@ -373,11 +376,18 @@ public class ReturnOrderManagemant_GUI extends JPanel {
 			return;
 		}
 		PaymentMethod method = paymentMethod;
-		guard.run(() -> api.approveReturn(order.returnOrderId(), method), approved -> {
+		// Tiền khách trả thêm vào ca đang mở của quầy máy này (máy chưa chọn quầy: quầy duy nhất đang mở ca).
+		String registerId = order.amountDue() > 0 ? RegisterPreference.current() : null;
+		guard.run(() -> api.approveReturn(order.returnOrderId(), method, registerId), approved -> {
 			Toasts.success("Đã xác nhận đơn " + approved.returnOrderId());
 			load(query, page, approved.returnOrderId());
 		}, error -> {
-			Toasts.error("Không thể xác nhận đơn: ", error);
+			if (error instanceof ApiException failure && (failure.is(ApiErrorCode.CASH_SESSION_REQUIRED)
+					|| failure.is(ApiErrorCode.REGISTER_REQUIRED))) {
+				Toasts.warning(failure.getMessage() + " (mở ca hoặc chọn quầy ở thanh ca của màn hình Bán hàng)");
+			} else {
+				Toasts.error("Không thể xác nhận đơn: ", error);
+			}
 			load(query, page, order.returnOrderId());
 		});
 	}

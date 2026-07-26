@@ -40,6 +40,7 @@ import com.omegabook.client.api.OmegaBookApi;
 import com.omegabook.client.print.BillPdfWriter;
 import com.omegabook.client.print.Money;
 import com.omegabook.client.session.ClientContext;
+import com.omegabook.client.session.RegisterPreference;
 import com.omegabook.client.swing.Background;
 import com.omegabook.client.swing.SalesKeyDispatcher;
 import com.omegabook.client.swing.SerialRequestQueue;
@@ -94,6 +95,7 @@ public class Sales_GUI extends javax.swing.JPanel {
 	private final transient OmegaBookApi api = ClientContext.api();
 	private final transient SerialRequestQueue requests = new SerialRequestQueue(this::setBusy);
 	private final transient SalesKeyDispatcher keyDispatcher;
+	private final CashSessionBar cashBar = new CashSessionBar();
 	private final JButton[] btnOptionsList;
 	private DefaultTableModel tblModel_cart;
 
@@ -124,7 +126,14 @@ public class Sales_GUI extends javax.swing.JPanel {
 		keyDispatcher = new SalesKeyDispatcher(this, txt_search, hotkeys, this::handleAddItem);
 
 		init();
+		add(cashBar, java.awt.BorderLayout.NORTH);
 		resetOrder();
+	}
+
+	/** Quầy của máy này còn ca đang mở (để nhắc khi đăng xuất), {@code null} nếu không. */
+	public String openCashRegisterName() {
+		var register = cashBar.openRegister();
+		return register == null ? null : register.name() + " (ca " + register.openSessionId() + ")";
 	}
 
 	private void init() {
@@ -774,7 +783,8 @@ public class Sales_GUI extends javax.swing.JPanel {
 			boolean atm = isAtmPayment();
 			// Gửi đúng khuyến mãi đang hiển thị để số tiền thu khớp với màn hình
 			CheckoutRequest request = new CheckoutRequest(customer.customerId(), toItems(cart), appliedPromotionId(),
-					atm ? PaymentMethod.ATM : PaymentMethod.CASH, atm ? null : customerGive, draftId);
+					atm ? PaymentMethod.ATM : PaymentMethod.CASH, atm ? null : customerGive, draftId,
+					RegisterPreference.current());
 			return new Request<BillDto>(() -> api.checkout(request), this::onCheckoutCompleted, error -> {
 				checkoutPending = false;
 				onCheckoutFailed(error);
@@ -812,8 +822,24 @@ public class Sales_GUI extends javax.swing.JPanel {
 				refreshQuote();
 				return;
 			}
+			if (api.is(ApiErrorCode.CASH_SESSION_REQUIRED)) {
+				cashBar.requireOpenSession();
+				return;
+			}
+			if (api.is(ApiErrorCode.REGISTER_REQUIRED) || isRegisterFieldError(api)) {
+				Toasts.warning("Vui lòng chọn quầy thu ngân của máy này rồi thanh toán lại");
+				cashBar.requireRegister();
+				return;
+			}
 		}
 		Toasts.error("Không thể tạo đơn hàng: ", error);
+	}
+
+	/** Quầy máy này nhớ không còn thuộc cửa hàng (nhân viên chuyển cửa hàng, quầy bị chuyển...). */
+	private static boolean isRegisterFieldError(ApiException error) {
+		ApiError body = error.error();
+		return error.is(ApiErrorCode.VALIDATION_FAILED) && body != null && body.errors() != null
+				&& body.errors().containsKey("registerId");
 	}
 
 	/** Xuất hóa đơn PDF và mở bằng trình xem mặc định (chạy nền). */
@@ -1258,7 +1284,7 @@ public class Sales_GUI extends javax.swing.JPanel {
 				formAncestorRemoved(evt);
 			}
 		});
-		setLayout(new java.awt.GridLayout(1, 0));
+		setLayout(new java.awt.BorderLayout());
 
 		splitPane_main.setResizeWeight(0.7);
 		splitPane_main.setMinimumSize(new java.awt.Dimension(1305, 768));
@@ -1691,7 +1717,7 @@ public class Sales_GUI extends javax.swing.JPanel {
 
 		splitPane_main.setRightComponent(pnl_right);
 
-		add(splitPane_main);
+		add(splitPane_main, java.awt.BorderLayout.CENTER);
 	}// </editor-fold>//GEN-END:initComponents
 
 	private void btn_cancleActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_cancleActionPerformed
@@ -1864,6 +1890,7 @@ public class Sales_GUI extends javax.swing.JPanel {
 	 */
 	private void formAncestorAdded(javax.swing.event.AncestorEvent evt) {// GEN-FIRST:event_formAncestorAdded
 		keyDispatcher.install();
+		cashBar.refresh();
 		SwingUtilities.invokeLater(txt_search::requestFocusInWindow);
 	}// GEN-LAST:event_formAncestorAdded
 
