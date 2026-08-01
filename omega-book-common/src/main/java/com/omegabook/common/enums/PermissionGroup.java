@@ -9,8 +9,8 @@ public enum PermissionGroup {
 	PURCHASING("Nhập hàng"),
 	INVENTORY("Kho"),
 	CASH("Quỹ tiền mặt"),
-	STAFF("Nhân sự, phân quyền"),
-	LEGACY("Màn hình cũ (chỉ chặn ở menu)");
+	REPORTS("Thống kê"),
+	STAFF("Nhân sự, phân quyền");
 
 	private final String displayName;
 

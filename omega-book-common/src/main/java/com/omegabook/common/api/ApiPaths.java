@@ -118,6 +118,17 @@ public final class ApiPaths {
 	public static final String LOGIN_SESSIONS = API + "/sessions";
 	public static final String END = "/end";
 
+	/** Thống kê; mọi báo cáo nhận {@code storeId} (bỏ trống: mọi cửa hàng được xem), {@code from}, {@code to}. */
+	public static final String REPORTS = API + "/reports";
+	public static final String REPORTS_SALES = REPORTS + "/sales";
+	/** Hoá đơn, đơn đổi trả tạo nên số liệu của một khoảng ngày (bấm vào cột biểu đồ). */
+	public static final String REPORTS_DOCUMENTS = REPORTS + "/documents";
+	public static final String REPORTS_PRODUCTS = REPORTS + "/products";
+	public static final String REPORTS_SLOW_MOVERS = REPORTS + "/slow-movers";
+	public static final String REPORTS_PROMOTIONS = REPORTS + "/promotions";
+	public static final String REPORTS_CUSTOMERS = REPORTS + "/customers";
+	public static final String REPORTS_EMPLOYEES = REPORTS + "/employees";
+
 	private ApiPaths() {
 	}
 }
