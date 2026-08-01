@@ -84,13 +84,15 @@ Quyền của một người:
 | Khuyến mãi | `PROMOTION_MANAGE` | Tạo, sửa, kích hoạt, dừng chương trình khuyến mãi (giai đoạn 6) | Theo cửa hàng (các cửa hàng áp dụng; chương trình toàn chuỗi cần quyền ở mọi cửa hàng) |
 | Quỹ tiền mặt | `CASH_VIEW` | Xem ca thu ngân (tiền phải có, chênh lệch), nộp tiền giữa ca, kết toán ngày, phiếu hệ thống cũ (giai đoạn 7) | Theo cửa hàng |
 | | `CASH_MANAGE` | Xác nhận nộp tiền giữa ca và chênh lệch vượt ngưỡng, kết ca hộ, kết toán ngày, quầy và cài đặt quỹ (giai đoạn 7) | Theo cửa hàng |
-| Màn hình cũ (RMI) | `STATISTICS_VIEW` | Thống kê | Toàn chuỗi |
+| Thống kê | `REPORT_VIEW` | Xem năm màn hình thống kê (giai đoạn 8), không có giá vốn, lợi nhuận | Theo cửa hàng |
+| | `REPORT_PROFIT_VIEW` | Thấy giá vốn, lợi nhuận gộp, giá trị tồn trong thống kê (giai đoạn 8) | Theo cửa hàng (cần cả `REPORT_VIEW` ở đó) |
 
 Xem danh mục (sản phẩm, khách hàng, nhà cung cấp, thương hiệu, danh sách cửa hàng, tồn của một sản phẩm ở các cửa
 hàng) không cần quyền riêng: đó là dữ liệu tra cứu mà màn hình nào cũng dùng. Từ giai đoạn 6, xem danh sách và chi
 tiết chương trình khuyến mãi cũng vậy (thu ngân cần biết chương trình nào đang chạy).
 
-Nhóm "Màn hình cũ" chỉ chặn ở menu của client: các màn hình đó vẫn gọi RMI server cũ, không qua REST.
+Từ giai đoạn 8 không còn màn hình nào gọi RMI server cũ, nên nhóm "Màn hình cũ (chỉ chặn ở menu)" cũng bỏ: mọi quyền
+đều được server kiểm tra.
 
 ## 4. Vai trò mẫu
 
@@ -122,7 +124,8 @@ Nhóm "Màn hình cũ" chỉ chặn ở menu của client: các màn hình đó 
 | Phiên đăng nhập (xem; đăng xuất từ xa cần quản lý nhân viên) | ✓ | ✓ | | | | |
 | Xem ca thu ngân, kết toán ngày, phiếu cũ | ✓ | ✓ | | ✓ | | ✓ |
 | Xác nhận nộp tiền, chênh lệch; kết ca hộ; kết toán ngày; quầy | ✓ | ✓ | | | | |
-| Thống kê | ✓ | ✓ | ✓ | | | |
+| Thống kê (doanh thu, hàng hoá, khuyến mãi, khách hàng, nhân viên) | ✓ | ✓ | | ✓ | | ✓ |
+| Giá vốn, lợi nhuận trong thống kê | ✓ | ✓ | | ✓ | | |
 
 Các vai trò mẫu (trừ Quản trị) sửa và xoá được như vai trò tự tạo.
 
@@ -179,7 +182,7 @@ Mục menu và quyền cần có (một trong các quyền):
 | Đổi trả › Tạo đơn / Quản lí đơn / Hoàn tiền | `RETURN_CREATE` / `RETURN_VIEW` / `REFUND_PROCESS` |
 | Khuyến mãi | mọi nhân viên (nút thêm, sửa, kích hoạt, dừng theo `PROMOTION_MANAGE` tại cửa hàng áp dụng) |
 | Nhân viên › Quản lí nhân viên / Vai trò và quyền / Phiên đăng nhập | `EMPLOYEE_VIEW`, `ACCESS_ASSIGN` / `ROLE_MANAGE`, `ACCESS_ASSIGN` / `SHIFT_VIEW` |
-| Thống kê | `STATISTICS_VIEW` |
+| Thống kê › Doanh thu / Hàng hoá / Khuyến mãi / Khách hàng / Nhân viên | `REPORT_VIEW` (cột giá vốn, lợi nhuận theo `REPORT_PROFIT_VIEW`; bảng ca thu ngân theo `CASH_VIEW`) |
 | Quỹ tiền mặt › Ca thu ngân / Kết toán ngày / Phiếu hệ thống cũ / Quầy thu ngân | `CASH_VIEW` / `CASH_VIEW` / `CASH_VIEW` / `CASH_VIEW`, `CASH_MANAGE` |
 | Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu | mọi nhân viên (nút thêm, sửa theo quyền sửa tương ứng) |
 
@@ -194,7 +197,7 @@ huỷ phiếu chuyển) bật theo quyền tại cửa hàng của chứng từ;
   - Cửa hàng trưởng: "Cửa hàng trưởng" tại cửa hàng gốc + "Xem toàn chuỗi" ở phạm vi toàn chuỗi.
   - Nhân viên bán hàng (và mọi chức danh lạ, như trước): "Nhân viên bán hàng" tại cửa hàng gốc.
   - Kế toán: "Kế toán" ở phạm vi toàn chuỗi.
-- Cột `Employee.role` thành **chức danh** (chỉ để hiển thị, các màn hình RMI cũ vẫn đọc), không còn quyết định quyền.
+- Cột `Employee.role` thành **chức danh** (chỉ để hiển thị), không còn quyết định quyền.
 - Hệ thống cũ không có vai trò nào cao hơn cửa hàng trưởng, nên V5 **không** tự gán Quản trị cho ai. Lần đầu chạy,
   đặt biến môi trường `OMEGA_BOOTSTRAP_ADMIN=<mã nhân viên>`: khi chưa có ai giữ Quản trị, server gán Quản trị (toàn
   chuỗi) cho nhân viên đó và ghi nhật ký. Có Quản trị rồi thì biến này không còn tác dụng.
@@ -211,11 +214,10 @@ Một số chỗ được siết lại so với trước:
 
 ## 8. Chưa làm
 
-- Ẩn giá vốn, giá trị tồn theo quyền: giá vốn hiện có mặt trong khoảng 14 DTO (sản phẩm, tồn kho, thẻ kho, chứng từ
-  nhập, kiểm kê, xuất huỷ...). Cơ chế quyền đã sẵn, chỉ cần thêm quyền "Xem giá vốn" và che các trường đó.
+- Ẩn giá vốn, giá trị tồn theo quyền ở các màn hình nghiệp vụ: giá vốn hiện có mặt trong khoảng 14 DTO (sản phẩm, tồn
+  kho, thẻ kho, chứng từ nhập, kiểm kê, xuất huỷ...). Giai đoạn 8 mới che ở thống kê (`REPORT_PROFIT_VIEW`); các màn
+  hình kia cần thêm quyền "Xem giá vốn" và che các trường đó.
 - Giới hạn theo ngưỡng (ví dụ được giảm giá tối đa bao nhiêu %, được duyệt đơn đổi trả dưới bao nhiêu tiền).
-- Phân quyền thật cho màn hình RMI cũ còn lại (Thống kê): chỉ làm được khi chuyển màn hình đó sang REST. Khuyến mãi
-  đã chuyển ở giai đoạn 6; Báo cáo (kiểm tiền, kết toán) và Phiên đăng nhập ở giai đoạn 7.
 - Bắt buộc đổi mật khẩu tạm ở lần đăng nhập đầu: hiện chỉ nhắc người thao tác dặn nhân viên đổi.
 - Xem trước quyền thực tế khi đang sửa phân công (chưa lưu): hiện server tính lại sau khi bấm "Lưu".
 
@@ -249,3 +251,20 @@ Chi tiết nghiệp vụ: [nghiep-vu-ca-va-quy-tien-mat.md](nghiep-vu-ca-va-quy-
 - `SHIFT_VIEW` chuyển sang nhóm Nhân sự, quyền **theo cửa hàng** (cửa hàng gốc lúc đăng nhập). Đăng xuất từ xa cần
   `EMPLOYEE_MANAGE` tại cửa hàng của người đó và có mọi quyền người đó có (như các thao tác quản lý nhân viên khác, mục
   5); không đăng xuất từ xa phiên của chính mình.
+
+## 11. Giai đoạn 8: quyền thống kê
+
+Chi tiết nghiệp vụ: [nghiep-vu-thong-ke.md](nghiep-vu-thong-ke.md) mục 4.
+
+- `STATISTICS_VIEW` (màn hình cũ, toàn chuỗi, chỉ chặn ở menu) bỏ đi. V8 đổi thành `REPORT_VIEW` ở mọi vai trò và quyền
+  lẻ, **trừ** vai trò mẫu Nhân viên bán hàng (thu ngân xem số của ca mình khi kết ca, không xem doanh thu cửa hàng).
+- Hai quyền mới, **theo cửa hàng**: `REPORT_VIEW` (xem thống kê) và `REPORT_PROFIT_VIEW` (giá vốn, lợi nhuận gộp, giá
+  trị tồn). Vai trò mẫu: Cửa hàng trưởng và Kế toán có cả hai, Xem toàn chuỗi chỉ có `REPORT_VIEW`.
+- Xem "Toàn chuỗi" cần `REPORT_VIEW` ở **mọi** cửa hàng; có ở vài cửa hàng thì thấy "Các cửa hàng được xem". Chọn một
+  cửa hàng không có quyền: 403 `ACCESS_DENIED`.
+- Giá vốn, lợi nhuận chỉ hiện khi có `REPORT_PROFIT_VIEW` ở **mọi** cửa hàng trong phạm vi đang xem; thiếu một cửa hàng
+  thì server trả các trường đó là `null` (không phải 403). Ví dụ cửa hàng trưởng (vai trò mẫu) kiêm Xem toàn chuỗi: thấy
+  lợi nhuận khi chọn cửa hàng mình, không thấy khi xem toàn chuỗi.
+- Bảng ca thu ngân ở màn hình Nhân viên cần thêm `CASH_VIEW` ở mọi cửa hàng trong phạm vi; không có thì server không trả
+  bảng này.
+- Báo cáo khách hàng không trả mã khách, ngày sinh; số điện thoại che giữa (`090****111`).
