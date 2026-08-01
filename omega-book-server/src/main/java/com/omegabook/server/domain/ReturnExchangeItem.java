@@ -43,11 +43,16 @@ public class ReturnExchangeItem {
 	@Column(name = "lineTotal", nullable = false)
 	private double lineTotal;
 
+	/** Thuế suất (%) của sản phẩm lúc lập đơn. */
+	@Column(name = "VAT", nullable = false)
+	private double vat;
+
 	protected ReturnExchangeItem() {
 	}
 
 	ReturnExchangeItem(ReturnOrder returnOrder, Product product, int quantity, double unitPrice, double unitDiscount,
 			double lineTotal) {
+		this.vat = product.getVat();
 		this.id = new Id(returnOrder.getReturnOrderId(), product.getProductId());
 		this.returnOrder = returnOrder;
 		this.product = product;
@@ -79,6 +84,10 @@ public class ReturnExchangeItem {
 
 	public double getLineTotal() {
 		return lineTotal;
+	}
+
+	public double getVat() {
+		return vat;
 	}
 
 	@Embeddable

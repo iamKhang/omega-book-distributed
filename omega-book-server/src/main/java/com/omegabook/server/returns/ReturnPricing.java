@@ -1,5 +1,7 @@
 package com.omegabook.server.returns;
 
+import com.omegabook.server.sales.BillProration;
+
 /**
  * Công thức tiền đổi trả (thuần, không truy cập CSDL).
  * <p>
@@ -21,10 +23,7 @@ final class ReturnPricing {
 
 	/** Tỉ lệ tiền khách thực trả trên tổng thành tiền các dòng (phân bổ khuyến mãi hóa đơn). */
 	static double payRatio(double sumOfLineTotals, double totalDue) {
-		if (sumOfLineTotals <= 0 || totalDue <= 0) {
-			return 0;
-		}
-		return totalDue / sumOfLineTotals;
+		return BillProration.payRatio(sumOfLineTotals, totalDue);
 	}
 
 	/** Tiền khách thực trả cho một dòng hóa đơn. */

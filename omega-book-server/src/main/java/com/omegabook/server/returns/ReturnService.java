@@ -69,6 +69,7 @@ import com.omegabook.server.sales.PricedProduct;
 import com.omegabook.server.sales.PricingCalculator;
 import com.omegabook.server.sales.PricingService;
 import com.omegabook.server.access.AccessService;
+import com.omegabook.server.sales.BillProration;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Join;
@@ -143,7 +144,7 @@ public class ReturnService {
 		Bill bill = billRepository.findPaid(normalize(orderId)).orElseThrow(() -> billNotFound(orderId));
 		LocalDate deadline = deadline(bill);
 		Map<String, Integer> returned = returnedQuantities(bill.getOrderId());
-		Proration proration = Proration.of(bill);
+		BillProration proration = BillProration.of(bill);
 
 		List<ReturnableLineDto> lines = new ArrayList<>();
 		for (OrderDetail detail : bill.getDetails()) {
@@ -305,7 +306,7 @@ public class ReturnService {
 		Map<String, OrderDetail> purchased = new LinkedHashMap<>();
 		bill.getDetails().forEach(detail -> purchased.put(detail.getProductId(), detail));
 		Map<String, Integer> returned = returnedQuantities(bill.getOrderId());
-		Proration proration = Proration.of(bill);
+		BillProration proration = BillProration.of(bill);
 		Map<String, Integer> exchangeQuantities = new HashMap<>();
 		exchangeItems.forEach(item -> exchangeQuantities.merge(normalize(item.productId()), item.quantity(),
 				Integer::sum));
@@ -472,32 +473,6 @@ public class ReturnService {
 
 	private LocalDate deadline(Bill bill) {
 		return bill.getOrderAt().toLocalDate().plusDays(settings.windowDays());
-	}
-
-	/**
-	 * Chia khuyến mãi hoá đơn cho các dòng theo giá trị dòng. Khuyến mãi hoá đơn "không áp dụng cho hàng đang giảm
-	 * giá" chỉ chia cho các dòng không được giảm giá sản phẩm; các dòng đó giữ nguyên thành tiền.
-	 */
-	private record Proration(double ratio, boolean excludeDiscounted) {
-
-		static Proration of(Bill bill) {
-			boolean exclude = bill.getPromotion() != null && bill.getPromotion().isExcludeDiscountedItems();
-			double all = bill.getDetails().stream().mapToDouble(OrderDetail::getLineTotal).sum();
-			double base = bill.getDetails().stream().filter(detail -> !exclude || !discounted(detail))
-					.mapToDouble(OrderDetail::getLineTotal).sum();
-			double orderDiscount = Math.max(0, all - bill.getTotalDue());
-			return new Proration(ReturnPricing.payRatio(base, base - orderDiscount), exclude);
-		}
-
-		/** Tiền khách thực trả cho một dòng. */
-		double net(OrderDetail detail) {
-			return excludeDiscounted && discounted(detail) ? detail.getLineTotal()
-					: ReturnPricing.netLineTotal(detail.getLineTotal(), ratio);
-		}
-
-		private static boolean discounted(OrderDetail detail) {
-			return detail.getSeasonalDiscount() > 0;
-		}
 	}
 
 	private Employee employee(CurrentEmployee current) {
