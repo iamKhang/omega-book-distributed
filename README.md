@@ -2,7 +2,7 @@
 
 Phần mềm quản lý nhà sách: client Swing cho nhân viên cửa hàng, server Spring Boot (REST), CSDL SQL Server.
 
-Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sang **REST**, mỗi giai đoạn chuyển một nhóm chức năng.
+Hệ thống được chuyển dần từ kiến trúc **Java RMI** cũ sang **REST**, mỗi giai đoạn chuyển một nhóm chức năng. Từ giai đoạn 8, client không còn gọi RMI.
 - **Giai đoạn 1:** phần nền (cấu trúc module, CSDL, đăng nhập, phân quyền, xử lí lỗi) và toàn bộ chức năng **Bán hàng**.
 - **Giai đoạn 2:** **Danh mục**: Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu.
 - **Giai đoạn 3:** **Đơn bán, Đổi trả, Hoàn tiền**, thêm vai trò **Kế toán**.
@@ -23,29 +23,25 @@ Hệ thống đang được chuyển dần từ kiến trúc **Java RMI** cũ sa
   - quầy thu ngân; mở ca, nộp tiền giữa ca, kết ca **đếm mù** có người đồng kiểm xác nhận bằng mật khẩu;
   - mọi hoá đơn thanh toán trong ca đang mở của quầy; kết toán ngày của cửa hàng, đối soát máy POS ngân hàng;
   - phiên đăng nhập ghi cửa hàng, máy, cách kết thúc; quản lý đăng xuất từ xa.
+- **Giai đoạn 8:** **Thống kê**, làm lại theo thực tế ([docs/nghiep-vu-thong-ke.md](docs/nghiep-vu-thong-ke.md)):
+  - doanh thu thuần chưa VAT, đủ chuỗi từ tiền hàng tới lợi nhuận gộp (giá vốn lúc bán), VAT theo thuế suất;
+  - theo cửa hàng, so sánh kỳ trước, cùng kỳ năm trước; bấm vào con số để xem các chứng từ tạo nên nó;
+  - năm màn hình Doanh thu, Hàng hoá (cả hàng chậm bán), Khuyến mãi, Khách hàng, Nhân viên; xuất Excel;
+  - quyền xem thống kê, xem lợi nhuận theo cửa hàng; gỡ kết nối RMI khỏi client.
 
 ## Kiến trúc
 
 ```
-                    ┌──────────── REST/JSON + JWT ───────────┐
-                    │  (Đăng nhập, Bán hàng, Danh mục,       ▼
-                    │   Đơn bán, Đổi trả, Hoàn tiền,         │
-                    │   Nhập hàng, Kho, Công nợ NCC,         │
-                    │   Nhân viên, Phân quyền, Khuyến mãi)   │
- omega-book-client ─┤                               omega-book-server ──┐
-   (Swing)          │                                 (Spring Boot)     │
-                    └──────────── Java RMI ──────────┐                  ├──► SQL Server (OmegaBook2)
-                       (các màn hình chưa chuyển)    ▼                  │
-                                              omega-book-source ────────┘
-                                                (RMI server cũ)
+ omega-book-client ── REST/JSON + JWT ──► omega-book-server ──► SQL Server (OmegaBook2)
+   (Swing)                                  (Spring Boot, Flyway)
 ```
 
 | Module | Vai trò |
 |---|---|
 | `omega-book-common` | Hợp đồng API dùng chung cho client và server: DTO (record), enum, mã lỗi, đường dẫn API. Không phụ thuộc framework. |
 | `omega-book-server` | REST server Spring Boot 4: Spring Data JPA, Spring Security + JWT, Flyway. Mọi quy tắc nghiệp vụ và phân quyền nằm ở đây. |
-| `omega-book-client` | Ứng dụng Swing. Đăng nhập, Bán hàng, Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu, Quản lí đơn bán, Đổi trả, Hoàn tiền, menu Nhập hàng, Kho, Nhân viên và Khuyến mãi gọi REST; các màn hình còn lại tạm thời vẫn gọi RMI. |
-| `omega-book-source` | RMI server cũ, **không** nằm trong Maven build mới. Chỉ cần chạy khi dùng các màn hình chưa chuyển. |
+| `omega-book-client` | Ứng dụng Swing cho nhân viên cửa hàng. Mọi màn hình gọi REST. |
+| `omega-book-source` | RMI server cũ, **không** nằm trong Maven build mới, chỉ giữ để tham khảo. Từ giai đoạn 8 không cần chạy nữa. |
 
 ## Yêu cầu
 
@@ -76,10 +72,12 @@ Mọi thay đổi schema về sau phải là một file migration mới (`V7__mo
 | `V4__purchasing_inventory.sql` | Nhà cung cấp thêm liên hệ, mã số thuế, chiết khấu mặc định, số ngày nợ; bảng tồn theo cửa hàng `StockLevel` và thẻ kho `StockMovement`; đơn đặt hàng thêm trạng thái Nháp/Đang nhận/Đã đóng, cửa hàng nhận, số đã nhận; bảng phiếu nhập kho, trả hàng NCC, chuyển kho, kiểm kê, xuất huỷ, sổ công nợ NCC |
 | `V5__access_control.sql` | Bảng vai trò `Role`, quyền của vai trò, phân công (nhân viên, vai trò, cửa hàng hoặc toàn chuỗi), quyền lẻ, nhật ký phân quyền; tạo sẵn vai trò mẫu và phân công nhân viên hiện có theo chức danh cũ |
 | `V6__promotions.sql` | Chương trình khuyến mãi thêm tên, mô tả, trạng thái (nháp/đã kích hoạt/đã dừng), cách giảm (%, tiền, đồng giá), giảm tối đa, đơn tối thiểu, đối tượng khách, cộng dồn, cho đổi trả, người và lí do dừng; bảng cửa hàng áp dụng `PromotionStore`, lịch sử `PromotionLog`; `OrderDetail` ghi khuyến mãi sản phẩm của dòng và dòng đó có được đổi trả không |
+| `V7__cash_sessions.sql` | Cài đặt quỹ theo cửa hàng (tiền lẻ đầu ca, ngưỡng chênh lệch); bảng quầy `Register`, ca thu ngân `CashSession` và số đếm theo mệnh giá, nộp tiền giữa ca `CashDrop`, kết toán ngày `DayClose`; `Bill`, `ReturnOrder` ghi cửa hàng và ca; `Shift` (phiên đăng nhập) ghi cửa hàng, địa chỉ máy, cách kết thúc; quyền `CASH_REPORT` thành `CASH_VIEW` |
+| `V8__reports.sql` | Quyền `STATISTICS_VIEW` thành `REPORT_VIEW` (trừ vai trò mẫu Nhân viên bán hàng), vai trò mẫu Cửa hàng trưởng, Kế toán có thêm `REPORT_PROFIT_VIEW`, Xem toàn chuỗi có `REPORT_VIEW`; `ReturnOrderExchangeItem` ghi thuế suất VAT của hàng giao khi đổi; chỉ mục theo ngày cho `Bill`, `ReturnOrder` phục vụ thống kê |
 
 **Dữ liệu cũ sau V4:**
 - Tồn kho cũ (một số chung cho cả chuỗi) trở thành **tồn đầu kỳ của ST001**; các cửa hàng khác bắt đầu từ 0. Ngày đưa vào dùng, mỗi cửa hàng nên mở một phiếu kiểm kê "Toàn bộ" để có số đúng.
-- `Product.inventory` vẫn còn, giờ là tổng tồn bán được của cả chuỗi, do server cập nhật (các màn hình RMI chưa chuyển vẫn đọc cột này).
+- `Product.inventory` vẫn còn, giờ là tổng tồn bán được của cả chuỗi, do server cập nhật (giữ để tương thích dữ liệu cũ).
 - Giá bán hiện tại được giữ làm giá bìa, giá vốn hiện tại làm giá vốn ban đầu.
 - Đơn nhập cũ: Chờ → Đã đặt, Đã nhận → Hoàn tất (số đã nhận = số đặt), Huỷ → Đã huỷ. Cửa hàng nhận = cửa hàng của người lập. Đơn cũ không có phiếu nhập kho và không tạo công nợ.
 
@@ -146,8 +144,6 @@ Cấu hình trong `omega-book-client/omega-book-client.properties`, có thể gh
 
 ```properties
 omega.server.url=http://localhost:8080
-omega.rmi.url=rmi://localhost:
-omega.rmi.port=7878
 ```
 
 ```bash
@@ -158,9 +154,9 @@ java -jar target/omega-book-client.jar
 
 Hoặc chạy bằng Maven: `mvn -pl omega-book-client -am install -DskipTests`, sau đó `mvn -pl omega-book-client exec:exec`.
 
-Màn hình Thống kê chưa chuyển nên vẫn cần RMI server cũ (`omega-book-source`) chạy như trước.
+Từ giai đoạn 8 client chỉ cần REST server; không cần chạy RMI server cũ (`omega-book-source`) nữa.
 
-Các jar không có trên Maven Central (`lib.jar`, `swing-toast-notifications`, `custom-chart`) được lưu trong `omega-book-client/local-repo/`, Maven tự đọc từ đó.
+Jar không có trên Maven Central (`swing-toast-notifications`) được lưu trong `omega-book-client/local-repo/`, Maven tự đọc từ đó.
 
 ## Test
 
@@ -388,6 +384,22 @@ Thay đổi ở API đã có:
 - `/api/returns/{id}/approve`: thêm `registerId`; đơn khách trả thêm tiền cần ca đang mở như thanh toán. Đơn đổi trả ghi cửa hàng lập đơn.
 - `/api/auth/login`: ghi cửa hàng gốc và địa chỉ máy. Phiên có token đã hết hạn được đóng là "Hết hạn" nên không còn báo "đang đăng nhập ở máy khác"; đăng nhập đè đóng phiên cũ là `REPLACED`.
 
+### Giai đoạn 8: Thống kê
+
+Nghiệp vụ: [docs/nghiep-vu-thong-ke.md](docs/nghiep-vu-thong-ke.md). Mọi đường dẫn chỉ đọc, cần `REPORT_VIEW`. Tham số chung: `storeId` (bỏ trống = mọi cửa hàng được xem; có `REPORT_VIEW` ở mọi cửa hàng thì là "Toàn chuỗi", gồm cả hoá đơn cũ không rõ cửa hàng), `from`, `to` (ngày `yyyy-MM-dd`, gồm cả hai đầu, tối đa 366 ngày, phần sau hôm nay bị cắt). Sai kỳ: 400 `VALIDATION_FAILED`; cửa hàng không có quyền: 403 `ACCESS_DENIED`. Không có `REPORT_PROFIT_VIEW` ở mọi cửa hàng trong phạm vi thì các trường giá vốn, lợi nhuận, giá trị tồn là `null`.
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/reports/sales?storeId=&from=&to=&compare=NONE\|PREVIOUS_PERIOD\|PREVIOUS_YEAR&grouping=DAY\|WEEK\|MONTH` | Doanh thu: tổng (tiền hàng, giảm giá sản phẩm, giảm giá hoá đơn, doanh số, hàng trả, hàng giao khi đổi, doanh số thuần, VAT, **doanh thu thuần chưa VAT**, giá vốn, lợi nhuận gộp), chuỗi theo ngày / tuần / tháng, kỳ so sánh, theo cửa hàng, theo thuế suất, theo phương thức thanh toán |
+| GET | `/api/reports/documents?storeId=&from=&to=` | Hoá đơn và đơn đổi trả tạo nên số liệu, mới nhất trước, tối đa 1.000 dòng (`truncated`) |
+| GET | `/api/reports/products?storeId=&from=&to=` | Theo sản phẩm: bán, trả, thực bán, doanh số thuần, doanh thu thuần, giá vốn, lợi nhuận gộp, tồn hiện tại |
+| GET | `/api/reports/slow-movers?storeId=&days=90` | Hàng còn tồn mà không bán được trong `days` ngày (1–3650), bỏ qua hàng mới nhập trong khoảng đó |
+| GET | `/api/reports/promotions?storeId=&from=&to=` | Theo chương trình: số hoá đơn, số lượng, tiền giảm, doanh số; hoá đơn có và không có khuyến mãi |
+| GET | `/api/reports/customers?storeId=&from=&to=&compare=` | Khách thành viên: khách mua, khách mới (hoá đơn đầu tiên trong cả chuỗi nằm trong kỳ), khách quay lại, mua từ hai lần; theo hạng, giới tính và nhóm tuổi; 20 khách mua nhiều nhất (số điện thoại che giữa) |
+| GET | `/api/reports/employees?storeId=&from=&to=` | Người bán: ngày có bán, số hoá đơn, doanh số, giảm giá, hàng trả (tính cho người bán hoá đơn gốc), doanh thu thuần, lợi nhuận gộp. Ca thu ngân (số ca, thừa, thiếu, vượt ngưỡng) chỉ có khi có thêm `CASH_VIEW` ở mọi cửa hàng trong phạm vi |
+
+Quy ước tính: hoá đơn tính vào ngày thanh toán, tại cửa hàng của hoá đơn; đơn đổi trả tính vào ngày xác nhận, tại cửa hàng nhận lại hàng, giá vốn hoàn đúng giá vốn lúc bán. Doanh thu thuần chưa VAT = doanh số thuần − VAT tách theo thuế suất của từng dòng.
+
 Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiErrorCode`) và thông báo tiếng Việt trong `detail`.
 
 ## Thay đổi so với hệ thống cũ (giai đoạn 1)
@@ -516,7 +528,7 @@ Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiE
 | 16 | Tiền hoàn chi từ két nhưng không đưa vào kiểm tiền/kết toán cuối ca, két hụt đúng số đã hoàn | Không chi tiền mặt; kế toán chuyển khoản và ghi mã giao dịch |
 | 17 | Quản lí đơn bán tải mọi hóa đơn (kể cả đơn tạm) về máy rồi lọc theo tạm tính | Server lọc và phân trang, chỉ hóa đơn đã thanh toán, lọc theo số tiền khách trả |
 
-Lỗi số 12 (thống kê số đơn đổi trả luôn ra 0, tổng tiền hoàn lọc theo tháng của hóa đơn gốc) thuộc màn hình Thống kê, sẽ sửa ở giai đoạn Thống kê.
+Lỗi số 12 (thống kê số đơn đổi trả luôn ra 0, tổng tiền hoàn lọc theo tháng của hóa đơn gốc) thuộc màn hình Thống kê, đã sửa ở giai đoạn 8: đơn đổi trả tính vào ngày xác nhận, tại cửa hàng nhận lại hàng.
 
 ### Hành vi cần lưu ý
 
@@ -605,7 +617,7 @@ Lý do làm lại và mô hình mới: [docs/phan-quyen.md](docs/phan-quyen.md).
 - **Thao tác tại quầy, tại kho** (bán hàng, lập đơn đổi trả, nhận hàng, đếm kiểm kê, chuyển hàng đi, xuất huỷ) luôn làm ở **cửa hàng gốc**, dù được phân công ở nhiều cửa hàng. Phân công ở cửa hàng khác dùng để xem và duyệt (cân bằng kiểm kê, huỷ phiếu chuyển, xác nhận đổi trả).
 - **Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu**: mọi nhân viên mở được ở chế độ xem; nút thêm, sửa bị khoá nếu thiếu quyền (di chuột vào để xem lí do).
 - **Kế toán** đăng nhập vào thẳng Quản lí đơn bán (không có quyền bán hàng).
-- **Màn hình RMI cũ** (Thống kê; Khuyến mãi tới giai đoạn 6; Báo cáo, Phiên đăng nhập tới giai đoạn 7) chỉ được chặn ở menu theo quyền; RMI server cũ không kiểm tra quyền.
+- **Màn hình RMI cũ** (Thống kê tới giai đoạn 8; Khuyến mãi tới giai đoạn 6; Báo cáo, Phiên đăng nhập tới giai đoạn 7) chỉ được chặn ở menu theo quyền; RMI server cũ không kiểm tra quyền.
 - **Chưa làm:** ẩn giá vốn theo quyền, giới hạn theo ngưỡng (giảm giá tối đa, duyệt đổi trả dưới bao nhiêu tiền), bắt buộc đổi mật khẩu tạm ở lần đăng nhập đầu (xem [docs/phan-quyen.md](docs/phan-quyen.md) mục 8).
 
 ## Thay đổi so với hệ thống cũ (giai đoạn 6)
@@ -682,6 +694,54 @@ Lý do làm lại và các quyết định: [docs/nghiep-vu-ca-va-quy-tien-mat.m
 - **Đăng xuất từ xa:** máy kia gọi server lần kế tiếp thì về màn hình đăng nhập.
 - **Chưa làm:** chi lặt vặt và thu khác từ két, theo dõi nộp tiền ngân hàng, két dùng chung nhiều quầy, in ra máy in nhiệt, báo cáo chênh lệch theo nhân viên (giai đoạn Thống kê).
 
+## Thay đổi so với hệ thống cũ (giai đoạn 8)
+
+Lý do làm lại và các quyết định: [docs/nghiep-vu-thong-ke.md](docs/nghiep-vu-thong-ke.md). Ba màn hình RMI (Thống kê doanh thu, sản phẩm, khách hàng) được thay bằng năm màn hình REST: **Doanh thu, Hàng hoá, Khuyến mãi, Khách hàng, Nhân viên**, đều xuất được Excel.
+
+### Quy tắc nghiệp vụ
+
+- **Con số chính là doanh thu thuần chưa VAT**, luôn đi kèm cột doanh số gồm VAT (số trên hoá đơn) để đối chiếu với tiền thu. Chuỗi: tiền hàng (giá niêm yết × số lượng) → giảm giá sản phẩm → giảm giá hoá đơn → doanh số → hàng trả → hàng giao khi đổi → doanh số thuần → VAT (tách theo thuế suất từng dòng) → doanh thu thuần → giá vốn → lợi nhuận gộp.
+- **Giảm giá hoá đơn chia cho các dòng theo tỉ lệ thành tiền**, đúng quy tắc tính tiền hoàn của đổi trả (giai đoạn 3), nên số theo sản phẩm, theo thuế suất cộng lại khớp tổng.
+- **Hoá đơn** tính vào ngày thanh toán, tại cửa hàng của hoá đơn. **Đơn đổi trả** tính vào ngày xác nhận, tại cửa hàng nhận lại hàng, kỳ đã xem không bị sửa ngược; đổi hàng = trả hàng cũ + bán hàng mới (theo VAT của hàng mới).
+- **Giá vốn** là giá vốn bình quân lúc bán, lấy từ thẻ kho (giai đoạn 4); hàng trả hoàn đúng giá vốn lúc bán. Hoá đơn không có giá vốn (trước giai đoạn 4) vào "Doanh thu chưa có giá vốn", không làm sai lợi nhuận gộp.
+- **So sánh** với kỳ trước hoặc cùng kỳ năm trước (tháng trọn vẹn so với tháng trọn vẹn, kỳ đang chạy so với cùng số ngày); bỏ "chỉ tiêu" viết cứng.
+- **Khách mới** = hoá đơn đầu tiên trong cả chuỗi nằm trong kỳ; khách lẻ không tính là thành viên.
+- **Quyền:** `REPORT_VIEW`, `REPORT_PROFIT_VIEW` theo cửa hàng ([docs/phan-quyen.md](docs/phan-quyen.md) mục 11). Nhân viên bán hàng không còn xem thống kê.
+
+### Lỗi đã sửa (cách kiểm tra)
+
+Số thứ tự theo bảng lỗi trong tài liệu nghiệp vụ, mục 1.2.
+
+| # | Trước | Bây giờ |
+|---|---|---|
+| 1 | "Tổng hoá đơn trả" luôn bằng 0 | Đếm đơn đổi trả đã xác nhận theo ngày xác nhận |
+| 2, 3 | Tiền hoàn trừ theo tháng của hoá đơn gốc; tổng đã trừ hàng trả mà biểu đồ cột thì không | Một chuỗi số duy nhất; biểu đồ, bảng, ô tổng cùng một định nghĩa và cộng lại khớp nhau |
+| 4 | Chỉ tiêu 50.000.000đ viết cứng | So sánh với kỳ trước, cùng kỳ năm trước |
+| 5 | Không tính tiền khách trả thêm khi đổi hàng | Hàng giao khi đổi là một dòng riêng trong chuỗi doanh thu |
+| 6, 12 | Luôn vẽ 31 cột; ô tháng không nối với ô năm | Chọn nhanh Hôm nay, Hôm qua, 7 ngày qua, Tháng này, Tháng trước, Năm nay hoặc tự chọn hai ngày; cột theo ngày, tuần hoặc tháng thật của kỳ, không vẽ ngày chưa tới |
+| 7, 8, 9, 19, 26 | Biểu đồ tròn NaN, biểu đồ "polar" sai tỉ lệ, trục tung không giảm | Biểu đồ cột, trục từ 0, vẽ lại theo dữ liệu mỗi lần xem |
+| 10, 16 | Tính cả hoá đơn tạm, không trừ hàng trả, tỉ lệ sách / VPP theo số lượng | Chỉ hoá đơn đã thanh toán, trừ hàng trả; màn hình Hàng hoá lọc theo loại, gộp theo thể loại, NXB, loại VPP, thương hiệu, theo doanh thu |
+| 14, 15, 17, 18, 21 | Số lượng của ngày ghép doanh thu của tháng; top 10 theo số hoá đơn; giá niêm yết hiện tại; cột ghi mã sản phẩm; loại hiện tên hằng tiếng Anh | Mọi cột cùng một kỳ; xếp theo số lượng thực bán; doanh thu theo tiền thực thu; bảng ghi tên, loại tiếng Việt |
+| 22, 23, 25 | Danh sách khách nạp một lần lúc khởi động RMI server; "khách nữ" = tổng cũ − số nam mới; đếm cả khách lẻ | Đếm khách có mua trong kỳ, mỗi lần xem đọc lại CSDL, khách lẻ tách riêng |
+| 24 | Tuổi = số ngày / 365 | Tuổi theo lịch, giống bộ lọc ở màn hình Khách hàng |
+| 13, 20, 27, 28 | Lỗi CSDL bị nuốt thành 0; gọi RMI tuần tự trên luồng giao diện làm treo màn hình; không có RMI server thì văng `NullPointerException` | Mỗi màn hình một lần gọi REST, chạy nền; lỗi hiện đúng thông báo của server |
+| 29 | Không lọc, không so sánh theo cửa hàng | Chọn cửa hàng, có bảng theo cửa hàng |
+| 30 | Server không kiểm tra quyền; nhân viên bán hàng xem được doanh thu cả chuỗi | Server kiểm tra `REPORT_VIEW` theo cửa hàng, ẩn giá vốn khi thiếu `REPORT_PROFIT_VIEW` |
+| 31 | Lọc bằng `YEAR()`, `MONTH()` trên cột, không có index | Lọc theo khoảng ngày; V8 thêm index theo ngày cho `Bill`, `ReturnOrder` |
+| 32 | Phải chạy RMI server cũ (Hibernate `hbm2ddl.auto=update` trên CSDL do Flyway quản lý) | Client không còn gọi RMI; không cần chạy `omega-book-source` nữa |
+
+### Hành vi cần lưu ý
+
+- **Menu Thống kê** có năm mục, cần `REPORT_VIEW`. Nhân viên bán hàng (vai trò mẫu) không còn thấy menu này; số liệu của thu ngân là số của ca khi kết ca.
+- **Chọn kỳ:** kỳ đang chạy (tháng này, năm nay) gửi trọn kỳ, số liệu tới hôm nay, kỳ so sánh lấy cùng số ngày đã qua. "Nhóm theo" tự chọn theo độ dài kỳ (tới 31 ngày: theo ngày; tới 92 ngày: theo tuần; dài hơn: theo tháng), đổi được.
+- **Xem chứng từ:** bấm một cột hoặc nhấp đúp một dòng ở màn hình Doanh thu để xem các hoá đơn, đơn đổi trả tạo nên con số đó (tối đa 1.000 dòng); nhấp đúp mở chi tiết (cần quyền xem hoá đơn, đơn đổi trả).
+- **Giá vốn, lợi nhuận** chỉ hiện với người có `REPORT_PROFIT_VIEW` ở mọi cửa hàng đang xem. Có doanh thu chưa có giá vốn (hoá đơn trước giai đoạn 4) thì màn hình cảnh báo, lợi nhuận gộp chỉ tính trên phần có giá vốn.
+- **Xuất Excel:** một file nhiều sheet, đầu file ghi cửa hàng, kỳ, kỳ so sánh, lúc xuất, người xuất; số giữ dạng số, không làm tròn. Cột giá vốn, lợi nhuận không có trong file khi không có quyền xem.
+- **Dữ liệu cũ:** hoá đơn không rõ cửa hàng chỉ thấy ở "Toàn chuỗi" (nhóm "Không rõ cửa hàng"); hoá đơn cũ thiếu dòng hoặc thiếu thuế suất vào nhóm "Không rõ thuế suất"; số trả hàng các tháng dùng hệ thống cũ thấp hơn thực tế (lỗi 3 giai đoạn 3).
+- **Hàng chậm bán:** hàng còn tồn mà không bán trong 30/60/90/180/365 ngày, bỏ qua hàng mới nhập trong khoảng đó.
+- **Gỡ RMI:** client không còn `omega.rmi.url`, `omega.rmi.port`, thư viện `lib.jar`, `hibernate-core`, `custom-chart`.
+- **Chưa làm:** xem [docs/nghiep-vu-thong-ke.md](docs/nghiep-vu-thong-ke.md) mục 7 (ABC, vòng quay kho, RFM, theo giờ trong ngày, in PDF...).
+
 ## Lộ trình
 
 | Giai đoạn | Nội dung | Trạng thái |
@@ -693,8 +753,9 @@ Lý do làm lại và các quyết định: [docs/nghiep-vu-ca-va-quy-tien-mat.m
 | 5 | Phân quyền theo vai trò và cửa hàng, quyền lẻ, Nhân viên (cả tạo tài khoản kế toán), Vai trò và quyền, nhật ký phân quyền | Xong |
 | 6 | Khuyến mãi: tên, vòng đời, đồng giá, theo cửa hàng, đơn tối thiểu, giảm tối đa, hàng khuyến mãi không đổi trả, lịch sử | Xong |
 | 7 | Ca thu ngân và quỹ tiền mặt: quầy, mở ca, nộp tiền giữa ca, kết ca đếm mù có đồng kiểm, kết toán ngày, phiếu hệ thống cũ; phiên đăng nhập, đăng xuất từ xa | Xong |
-| 8 | Thống kê | Chưa làm |
+| 8 | Thống kê: doanh thu thuần, giá vốn, lợi nhuận gộp, VAT theo thuế suất, theo cửa hàng, so sánh kỳ; hàng hoá, hàng chậm bán, khuyến mãi, khách hàng, nhân viên; xuất Excel; gỡ RMI khỏi client | Xong |
+| 9 | Nhập sản phẩm từ Excel theo file mẫu, có hình | Chưa làm |
+| 10 | Voucher: mỗi mã dùng một lần | Chưa làm |
 
-Khi màn hình cuối cùng đã chuyển: gỡ `lib.jar` và `hibernate-core` khỏi client, rồi ngừng RMI server.
+Từ giai đoạn 8 mọi màn hình đã chuyển sang REST: `lib.jar`, `hibernate-core` đã gỡ khỏi client, có thể ngừng RMI server cũ.
 
-Các màn hình Thống kê vẫn đọc dữ liệu qua RMI cho tới giai đoạn 8. Dữ liệu dùng chung một CSDL nên vẫn thấy ngay thay đổi từ màn hình mới.
