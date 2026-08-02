@@ -2,13 +2,20 @@ package com.omegabook.server.catalog;
 
 import org.springframework.stereotype.Component;
 
+import com.omegabook.common.dto.catalog.BookDetails;
+import com.omegabook.common.dto.catalog.BrandDto;
 import com.omegabook.common.dto.catalog.CustomerDto;
 import com.omegabook.common.dto.catalog.ProductDto;
 import com.omegabook.common.dto.catalog.PromotionDto;
+import com.omegabook.common.dto.catalog.StationeryDetails;
+import com.omegabook.common.dto.catalog.SupplierDto;
+import com.omegabook.common.enums.ProductKind;
 import com.omegabook.server.config.OmegaProperties;
+import com.omegabook.server.domain.Brand;
 import com.omegabook.server.domain.Customer;
 import com.omegabook.server.domain.Product;
 import com.omegabook.server.domain.Promotion;
+import com.omegabook.server.domain.Supplier;
 
 @Component
 public class CatalogMapper {
@@ -25,12 +32,33 @@ public class CatalogMapper {
 
 	public CustomerDto toDto(Customer customer) {
 		return new CustomerDto(customer.getCustomerId(), customer.getName(), customer.getPhoneNumber(),
-				customer.getScore(), customer.getRank(), isDefaultCustomer(customer));
+				customer.getScore(), customer.getRank(), isDefaultCustomer(customer), customer.getGender(),
+				customer.getDateOfBirth(), customer.getAddress());
 	}
 
-	public ProductDto toDto(Product product) {
+	/** @param brandName tên thương hiệu của văn phòng phẩm ({@code null} với sách hoặc khi không cần) */
+	public ProductDto toDto(Product product, String brandName) {
+		BookDetails book = null;
+		StationeryDetails stationery = null;
+		if (product.getKind() == ProductKind.BOOK) {
+			book = new BookDetails(product.getAuthor(), product.getPublisher(), product.getPublishYear(),
+					product.getDescription(), product.getPageQuantity(), product.isHardCover(), product.getLanguage(),
+					product.getTranslator(), product.getBookOrigin(), product.getBookCategory());
+		} else if (product.getKind() == ProductKind.STATIONERY) {
+			stationery = new StationeryDetails(product.getColor(), product.getWeight(), product.getMaterial(),
+					product.getOrigin(), product.getStationeryType(), product.getBrandId(), brandName);
+		}
 		return new ProductDto(product.getProductId(), product.getName(), product.getKind(), product.getPrice(),
-				product.getVat(), product.getInventory());
+				product.getVat(), product.getInventory(), product.getCostPrice(), product.hasImage(), book,
+				stationery);
+	}
+
+	public BrandDto toDto(Brand brand) {
+		return new BrandDto(brand.getBrandId(), brand.getName(), brand.getCountry());
+	}
+
+	public SupplierDto toDto(Supplier supplier) {
+		return new SupplierDto(supplier.getSupplierId(), supplier.getName(), supplier.getAddress());
 	}
 
 	public PromotionDto toDto(Promotion promotion) {

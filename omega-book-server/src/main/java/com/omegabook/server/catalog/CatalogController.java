@@ -38,7 +38,7 @@ public class CatalogController {
 	@GetMapping(ApiPaths.PRODUCTS + "/{productId}")
 	public ProductDto product(@PathVariable String productId) {
 		String id = productId.trim();
-		return productRepository.findById(id).map(mapper::toDto)
+		return productRepository.findById(id).map(product -> mapper.toDto(product, null))
 				.orElseThrow(() -> new ApiException(ApiErrorCode.PRODUCT_NOT_FOUND,
 						"Không tìm thấy sản phẩm có mã " + id, Map.of("productId", id)));
 	}
