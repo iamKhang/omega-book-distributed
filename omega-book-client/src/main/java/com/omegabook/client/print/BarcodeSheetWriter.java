@@ -18,7 +18,8 @@ import com.itextpdf.text.pdf.BaseFont;
 import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 
-import utilities.BarcodeGenerator;
+import net.sourceforge.barbecue.BarcodeFactory;
+import net.sourceforge.barbecue.BarcodeImageHandler;
 
 /** Trang tem mã vạch của một sản phẩm (100 tem, 4 cột), giống chức năng "Tạo file barcode" cũ. */
 public final class BarcodeSheetWriter {
@@ -39,7 +40,7 @@ public final class BarcodeSheetWriter {
 		byte[] barcode;
 		try {
 			ByteArrayOutputStream png = new ByteArrayOutputStream();
-			ImageIO.write(BarcodeGenerator.generateBarcode(productId), "PNG", png);
+			ImageIO.write(BarcodeImageHandler.getImage(BarcodeFactory.createCode128B(productId)), "PNG", png);
 			barcode = png.toByteArray();
 		} catch (IOException e) {
 			throw e;

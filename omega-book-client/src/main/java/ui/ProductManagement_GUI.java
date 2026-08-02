@@ -38,6 +38,7 @@ import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.Background;
 import com.omegabook.client.swing.BusyGuard;
 import com.omegabook.client.swing.ImageFiles;
+import com.omegabook.client.swing.SVGIcon;
 import com.omegabook.client.swing.Toasts;
 import com.omegabook.client.swing.Ui;
 import com.omegabook.common.dto.auth.EmployeeDto;
@@ -52,8 +53,6 @@ import com.omegabook.common.enums.BookOrigin;
 import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.StationeryType;
-
-import utilities.SVGIcon;
 
 /**
  * Quản lý sản phẩm qua REST API: danh sách phân trang, lọc, thêm/sửa, ảnh, xuất Excel và tạo tem mã vạch.

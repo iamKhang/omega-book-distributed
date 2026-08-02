@@ -9,13 +9,12 @@ import com.formdev.flatlaf.FlatClientProperties;
 import com.omegabook.client.api.OmegaBookApi;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.BusyGuard;
+import com.omegabook.client.swing.SVGIcon;
 import com.omegabook.client.swing.Toasts;
 import com.omegabook.client.swing.Ui;
 import com.omegabook.common.dto.catalog.BrandDto;
 import com.omegabook.common.dto.catalog.BrandRequest;
 import com.omegabook.common.enums.Permission;
-
-import utilities.SVGIcon;
 
 /**
  * Quản lý thương hiệu qua REST API.

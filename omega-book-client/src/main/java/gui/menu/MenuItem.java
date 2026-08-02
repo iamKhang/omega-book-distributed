@@ -24,9 +24,9 @@ import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import com.formdev.flatlaf.ui.FlatUIUtils;
 import com.formdev.flatlaf.util.UIScale;
+import com.omegabook.client.swing.SVGIcon;
 
 import raven.toast.Notifications;
-import utilities.SVGIcon;
 
 /**
  *

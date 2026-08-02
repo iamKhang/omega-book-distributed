@@ -24,8 +24,6 @@ import com.omegabook.client.session.ClientContext;
 import com.omegabook.common.enums.Permission;
 import com.toedter.calendar.JDateChooser;
 
-import utilities.SVGIcon;
-
 /** Các mảnh giao diện dùng chung cho những màn hình viết tay (không qua Form Editor). */
 public final class Ui {
 

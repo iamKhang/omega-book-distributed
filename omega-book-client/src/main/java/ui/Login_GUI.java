@@ -11,14 +11,11 @@ import javax.swing.JOptionPane;
 
 import com.formdev.flatlaf.FlatClientProperties;
 import com.omegabook.client.api.ApiException;
-import com.omegabook.client.legacy.LegacyEmployees;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.Background;
 import com.omegabook.client.swing.Toasts;
-import com.omegabook.common.dto.auth.LoginResponse;
 import com.omegabook.common.error.ApiErrorCode;
 
-import entity.Employee;
 import main.Application;
 import raven.toast.Notifications;
 
@@ -32,10 +29,6 @@ public class Login_GUI extends javax.swing.JPanel {
 	 * 
 	 */
 	private static final long serialVersionUID = -262088147392596571L;
-
-	/** Kết quả đăng nhập kèm entity nhân viên cho các màn hình cũ. */
-	private record LoginResult(LoginResponse session, Employee legacyEmployee) {
-	}
 
 	/**
 	 * Creates new form Login
@@ -67,14 +60,10 @@ public class Login_GUI extends javax.swing.JPanel {
 
 	private void login(String id, String password, boolean force) {
 		setLoginEnabled(false);
-		Background.run(() -> {
-			LoginResponse session = ClientContext.api().login(id, password, force);
-			// Các màn hình chưa chuyển sang REST vẫn cần entity nhân viên của hệ thống cũ
-			return new LoginResult(session, LegacyEmployees.load(session.employee()));
-		}, result -> {
+		Background.run(() -> ClientContext.api().login(id, password, force), session -> {
 			setLoginEnabled(true);
 			pwr_password.setText("");
-			Application.login(result.session(), result.legacyEmployee());
+			Application.login(session);
 		}, error -> {
 			setLoginEnabled(true);
 			if (error instanceof ApiException api && api.is(ApiErrorCode.ALREADY_LOGGED_IN) && !force) {

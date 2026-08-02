@@ -8,15 +8,13 @@
 		Parent/aggregator của hệ thống Omega Book.
 
 		- omega-book-common : hợp đồng API dùng chung (DTO record, enum, mã lỗi)
-		- omega-book-server : REST API Spring Boot (thay dần server RMI cũ)
-		- omega-book-client : ứng dụng Swing
+		- omega-book-server : REST API Spring Boot (thay server RMI cũ)
+		- omega-book-client : ứng dụng Swing, chỉ gọi REST
 
-		omega-book-source (server RMI cũ) KHÔNG nằm trong reactor: nó vẫn được
-		chạy riêng để phục vụ các màn hình chưa chuyển sang REST.
+		omega-book-source (server RMI cũ) KHÔNG nằm trong reactor, chỉ giữ để tham
+		khảo: từ giai đoạn 8 client không còn gọi RMI.
 
-		Lưu ý: POM này cố ý KHÔNG import BOM của Spring Boot, vì client vẫn phải
-		dùng Hibernate 6.4 để giải tuần tự hóa đối tượng từ server RMI cũ.
-		Chỉ omega-book-server import BOM của Spring Boot.
+		Chỉ omega-book-server import BOM của Spring Boot; client không dùng Spring.
 	-->
 	<groupId>com.omegabook</groupId>
 	<artifactId>omega-book-parent</artifactId>

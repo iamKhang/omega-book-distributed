@@ -18,8 +18,6 @@
 		<flatlaf.version>3.3</flatlaf.version>
 		<poi.version>5.2.5</poi.version>
 		<jackson.version>3.1.8</jackson.version>
-		<!-- Màn hình cũ (chưa chuyển sang REST) vẫn nhận entity Hibernate qua RMI -->
-		<legacy-hibernate.version>6.4.4.Final</legacy-hibernate.version>
 		<main.class>main.Application</main.class>
 		<junit.version>6.1.3</junit.version>
 	</properties>
@@ -86,11 +84,6 @@
 			<artifactId>swing-toast-notifications</artifactId>
 			<version>1.0.1</version>
 		</dependency>
-		<dependency>
-			<groupId>com.omegabook.thirdparty</groupId>
-			<artifactId>custom-chart</artifactId>
-			<version>1.0.0</version>
-		</dependency>
 
 		<!-- Xuất file -->
 		<dependency>
@@ -117,18 +110,6 @@
 			<groupId>net.sourceforge.barbecue</groupId>
 			<artifactId>barbecue</artifactId>
 			<version>1.5-beta1</version>
-		</dependency>
-
-		<!-- Hệ thống cũ (RMI): sẽ gỡ khi mọi màn hình đã chuyển sang REST -->
-		<dependency>
-			<groupId>com.omegabook.thirdparty</groupId>
-			<artifactId>omega-book-legacy-lib</artifactId>
-			<version>1.0.0</version>
-		</dependency>
-		<dependency>
-			<groupId>org.hibernate.orm</groupId>
-			<artifactId>hibernate-core</artifactId>
-			<version>${legacy-hibernate.version}</version>
 		</dependency>
 
 		<dependency>

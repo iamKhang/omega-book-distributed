@@ -21,6 +21,7 @@ import com.omegabook.client.export.ExcelFiles;
 import com.omegabook.client.export.ExcelTable;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.BusyGuard;
+import com.omegabook.client.swing.SVGIcon;
 import com.omegabook.client.swing.Toasts;
 import com.omegabook.client.swing.Ui;
 import com.omegabook.common.dto.catalog.CustomerDto;
@@ -29,8 +30,6 @@ import com.omegabook.common.enums.AgeGroup;
 import com.omegabook.common.enums.CustomerRank;
 import com.omegabook.common.enums.Gender;
 import com.omegabook.common.enums.Permission;
-
-import utilities.SVGIcon;
 
 /**
  * Quản lý khách hàng qua REST API.

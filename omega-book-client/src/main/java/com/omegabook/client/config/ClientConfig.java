@@ -17,10 +17,8 @@ import java.util.logging.Logger;
  * trong thư mục làm việc, giá trị mặc định.
  *
  * @param serverUrl địa chỉ REST server (Spring Boot)
- * @param rmiUrl    tiền tố địa chỉ RMI server cũ, ví dụ {@code rmi://localhost:}
- * @param rmiPort   cổng RMI server cũ
  */
-public record ClientConfig(URI serverUrl, String rmiUrl, int rmiPort) {
+public record ClientConfig(URI serverUrl) {
 
 	public static final String FILE_NAME = "omega-book-client.properties";
 	private static final Logger LOGGER = Logger.getLogger(ClientConfig.class.getName());
@@ -36,9 +34,7 @@ public record ClientConfig(URI serverUrl, String rmiUrl, int rmiPort) {
 			}
 		}
 		String serverUrl = value(file, "omega.server.url", "OMEGA_SERVER_URL", "http://localhost:8080");
-		String rmiUrl = value(file, "omega.rmi.url", "OMEGA_RMI_URL", "rmi://localhost:");
-		String rmiPort = value(file, "omega.rmi.port", "OMEGA_RMI_PORT", "7878");
-		return new ClientConfig(URI.create(stripTrailingSlash(serverUrl)), rmiUrl, Integer.parseInt(rmiPort.trim()));
+		return new ClientConfig(URI.create(stripTrailingSlash(serverUrl)));
 	}
 
 	private static String value(Properties file, String key, String env, String defaultValue) {

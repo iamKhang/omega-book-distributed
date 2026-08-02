@@ -26,13 +26,11 @@ import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.Background;
 import com.omegabook.common.dto.auth.LoginResponse;
 
-import entity.Employee;
 import gui.menu.Menu;
 import raven.toast.Notifications;
 import ui.Login_GUI;
 import ui.MainView;
 import ui.Welcome_GUI;
-import utilities.RMIService;
 
 /**
  *
@@ -46,11 +44,6 @@ public class Application extends javax.swing.JFrame {
 
 	public static Application app;
 	private final MainView mainForm;
-	/**
-	 * Entity nhân viên của hệ thống cũ, chỉ để các màn hình chưa chuyển sang REST
-	 * tiếp tục hoạt động. Phiên đăng nhập thật nằm ở {@link ClientContext}.
-	 */
-	public static Employee employee = null;
 	private final Login_GUI loginForm;
 
 	public Application() {
@@ -97,13 +90,11 @@ public class Application extends javax.swing.JFrame {
 	/**
 	 * Vào màn hình chính sau khi server đã xác thực và mở ca làm việc.
 	 *
-	 * @param session        kết quả đăng nhập từ server
-	 * @param legacyEmployee entity nhân viên cho các màn hình cũ (RMI)
+	 * @param session kết quả đăng nhập từ server
 	 */
-	public static void login(LoginResponse session, Employee legacyEmployee) {
+	public static void login(LoginResponse session) {
 		// Cập nhật trạng thái trước để menu phân quyền đúng ngay khi hiển thị
 		ClientContext.startSession(session);
-		Application.employee = legacyEmployee;
 		MainView.rerenderMenuByEmployee();
 
 		FlatAnimatedLafChange.showSnapshot();
@@ -170,7 +161,6 @@ public class Application extends javax.swing.JFrame {
 	private static void showLoginForm() {
 		accessRefresh.stop();
 		ClientContext.endSession();
-		Application.employee = null;
 		app.mainForm.resetSalesForm();
 
 		FlatAnimatedLafChange.showSnapshot();
@@ -224,9 +214,7 @@ public class Application extends javax.swing.JFrame {
 	public static void main(String args[]) {
 		ClientConfig config = ClientConfig.load();
 		ClientContext.init(config);
-		// Các màn hình chưa chuyển sang REST vẫn gọi RMI server cũ
-		RMIService.setPU(config.rmiPort(), config.rmiUrl());
-		LOGGER.info(() -> "REST server: " + config.serverUrl() + " | RMI server: " + config.rmiUrl() + config.rmiPort());
+		LOGGER.info(() -> "REST server: " + config.serverUrl());
 
 		FlatRobotoFont.install();
 		FlatLaf.registerCustomDefaultsSource("theme");

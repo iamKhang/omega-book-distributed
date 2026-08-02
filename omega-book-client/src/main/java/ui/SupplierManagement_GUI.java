@@ -9,12 +9,11 @@ import com.formdev.flatlaf.FlatClientProperties;
 import com.omegabook.client.api.OmegaBookApi;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.BusyGuard;
+import com.omegabook.client.swing.SVGIcon;
 import com.omegabook.client.swing.Toasts;
 import com.omegabook.common.dto.catalog.SupplierDto;
 import com.omegabook.common.dto.catalog.SupplierRequest;
 import com.omegabook.common.enums.Permission;
-
-import utilities.SVGIcon;
 
 /**
  * Quản lý nhà cung cấp qua REST API. Chỉ cửa hàng trưởng được thêm/sửa (server cũng kiểm tra).
