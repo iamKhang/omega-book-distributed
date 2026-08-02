@@ -61,6 +61,13 @@ import com.omegabook.common.dto.purchasing.ReasonRequest;
 import com.omegabook.common.dto.purchasing.ReorderSuggestionDto;
 import com.omegabook.common.dto.purchasing.SupplierReturnDto;
 import com.omegabook.common.dto.purchasing.SupplierReturnRequest;
+import com.omegabook.common.dto.report.CustomerReportDto;
+import com.omegabook.common.dto.report.EmployeeReportDto;
+import com.omegabook.common.dto.report.ProductReportDto;
+import com.omegabook.common.dto.report.PromotionReportDto;
+import com.omegabook.common.dto.report.ReportDocumentsDto;
+import com.omegabook.common.dto.report.SalesReportDto;
+import com.omegabook.common.dto.report.SlowMoversDto;
 import com.omegabook.common.dto.returns.ApproveReturnRequest;
 import com.omegabook.common.dto.returns.CompleteRefundRequest;
 import com.omegabook.common.dto.returns.RefundDto;
@@ -99,6 +106,8 @@ import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.PromotionKind;
 import com.omegabook.common.enums.PromotionStatus;
 import com.omegabook.common.enums.RefundStatus;
+import com.omegabook.common.enums.ReportCompare;
+import com.omegabook.common.enums.ReportGrouping;
 import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.error.ApiErrorCode;
 
@@ -837,6 +846,48 @@ public final class OmegaBookApi {
 	public LoginSessionDto endLoginSession(String sessionId) {
 		return client.post(ApiPaths.LOGIN_SESSIONS + "/" + encode(sessionId) + ApiPaths.END, Map.of(),
 				LoginSessionDto.class);
+	}
+
+	// ---------------------------------------------------------------- thống kê
+	// storeId = null: mọi cửa hàng người đăng nhập được xem thống kê. Kỳ tối đa 366 ngày.
+
+	public SalesReportDto salesReport(String storeId, LocalDate from, LocalDate to, ReportCompare compare,
+			ReportGrouping grouping) {
+		return client.get(new QueryString().add("storeId", storeId).add("from", from).add("to", to)
+				.add("compare", compare).add("grouping", grouping).appendTo(ApiPaths.REPORTS_SALES),
+				SalesReportDto.class);
+	}
+
+	/** Hoá đơn, đơn đổi trả đã duyệt tạo nên số liệu của khoảng ngày (mới nhất trước, có giới hạn số dòng). */
+	public ReportDocumentsDto reportDocuments(String storeId, LocalDate from, LocalDate to) {
+		return client.get(new QueryString().add("storeId", storeId).add("from", from).add("to", to)
+				.appendTo(ApiPaths.REPORTS_DOCUMENTS), ReportDocumentsDto.class);
+	}
+
+	public ProductReportDto productReport(String storeId, LocalDate from, LocalDate to) {
+		return client.get(new QueryString().add("storeId", storeId).add("from", from).add("to", to)
+				.appendTo(ApiPaths.REPORTS_PRODUCTS), ProductReportDto.class);
+	}
+
+	/** @param days số ngày không bán ({@code null}: mặc định của server, 90) */
+	public SlowMoversDto slowMovers(String storeId, Integer days) {
+		return client.get(new QueryString().add("storeId", storeId).add("days", days)
+				.appendTo(ApiPaths.REPORTS_SLOW_MOVERS), SlowMoversDto.class);
+	}
+
+	public PromotionReportDto promotionReport(String storeId, LocalDate from, LocalDate to) {
+		return client.get(new QueryString().add("storeId", storeId).add("from", from).add("to", to)
+				.appendTo(ApiPaths.REPORTS_PROMOTIONS), PromotionReportDto.class);
+	}
+
+	public CustomerReportDto customerReport(String storeId, LocalDate from, LocalDate to, ReportCompare compare) {
+		return client.get(new QueryString().add("storeId", storeId).add("from", from).add("to", to)
+				.add("compare", compare).appendTo(ApiPaths.REPORTS_CUSTOMERS), CustomerReportDto.class);
+	}
+
+	public EmployeeReportDto employeeReport(String storeId, LocalDate from, LocalDate to) {
+		return client.get(new QueryString().add("storeId", storeId).add("from", from).add("to", to)
+				.appendTo(ApiPaths.REPORTS_EMPLOYEES), EmployeeReportDto.class);
 	}
 
 	private static String encode(String value) {

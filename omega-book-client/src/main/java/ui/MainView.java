@@ -9,7 +9,6 @@ import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.awt.event.ActionEvent;
 import java.io.File;
-import java.rmi.RemoteException;
 
 import javax.swing.JButton;
 import javax.swing.JLayeredPane;
@@ -205,28 +204,19 @@ public class MainView extends JLayeredPane {
 			case 9:
 				switch (subIndex) {
 				case 1:
-					try {
-						Application.showForm(new StatisticSales_GUI());
-					} catch (RemoteException e5) {
-						// TODO Auto-generated catch block
-						e5.printStackTrace();
-					}
+					Application.showForm(new SalesReport_GUI());
 					break;
 				case 2:
-					try {
-						Application.showForm(new StatisticProduct_GUI());
-					} catch (RemoteException e4) {
-						// TODO Auto-generated catch block
-						e4.printStackTrace();
-					}
+					Application.showForm(new ProductReport_GUI());
 					break;
 				case 3:
-					try {
-						Application.showForm(new StatisticCustomer_GUI());
-					} catch (RemoteException e3) {
-						// TODO Auto-generated catch block
-						e3.printStackTrace();
-					}
+					Application.showForm(new PromotionReport_GUI());
+					break;
+				case 4:
+					Application.showForm(new CustomerReport_GUI());
+					break;
+				case 5:
+					Application.showForm(new EmployeeReport_GUI());
 					break;
 				default:
 					action.cancel();

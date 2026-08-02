@@ -2,15 +2,20 @@ package com.omegabook.client.export;
 
 import java.awt.Component;
 import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-/** Hộp thoại chọn nơi lưu file Excel. Chỉ dùng trên EDT. */
+import org.apache.poi.ss.usermodel.Workbook;
+
+/** Hộp thoại chọn nơi lưu file Excel ({@link #chooseSaveFile} chỉ dùng trên EDT) và ghi file an toàn. */
 public final class ExcelFiles {
 
 	private ExcelFiles() {
@@ -36,6 +41,23 @@ public final class ExcelFiles {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Ghi {@code workbook} ra {@code file}: ghi vào file tạm cạnh đích rồi mới thay thế, để lỗi giữa chừng không làm
+	 * hỏng file cũ. Không đóng {@code workbook}.
+	 */
+	public static void save(Workbook workbook, Path file) throws IOException {
+		Path absolute = file.toAbsolutePath();
+		Path temp = Files.createTempFile(absolute.getParent(), ".omega-export-", ".xlsx");
+		try {
+			try (OutputStream out = Files.newOutputStream(temp)) {
+				workbook.write(out);
+			}
+			Files.move(temp, absolute, StandardCopyOption.REPLACE_EXISTING);
+		} finally {
+			Files.deleteIfExists(temp);
+		}
 	}
 
 	/** Thêm đuôi {@code .xlsx} nếu tên file chưa có (không phân biệt hoa thường). */

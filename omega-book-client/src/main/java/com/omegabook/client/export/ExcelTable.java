@@ -1,10 +1,7 @@
 package com.omegabook.client.export;
 
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -57,15 +54,8 @@ public record ExcelTable(String title, List<String> columns, List<List<Object>> 
 
 	/** @param printedBy nhân viên xuất file (in cạnh ngày in), {@code null} để bỏ qua */
 	public void writeTo(Path file, LocalDateTime printedAt, String printedBy) throws IOException {
-		Path absolute = file.toAbsolutePath();
-		Path temp = Files.createTempFile(absolute.getParent(), ".omega-export-", ".xlsx");
-		try {
-			try (Workbook workbook = toWorkbook(printedAt, printedBy); OutputStream out = Files.newOutputStream(temp)) {
-				workbook.write(out);
-			}
-			Files.move(temp, absolute, StandardCopyOption.REPLACE_EXISTING);
-		} finally {
-			Files.deleteIfExists(temp);
+		try (Workbook workbook = toWorkbook(printedAt, printedBy)) {
+			ExcelFiles.save(workbook, file);
 		}
 	}
 

@@ -51,7 +51,7 @@ public class Menu extends JPanel {
         {"Sản phẩm"},
         {"Nhân viên", "Quản lí nhân viên", "Vai trò và quyền", "Phiên đăng nhập"},
         {"Khách hàng"},
-        {"Thống kê", "Thống kê doanh thu", "Thống kê sản phẩm", "Thống kê khách hàng"},
+        {"Thống kê", "Doanh thu", "Hàng hoá", "Khuyến mãi", "Khách hàng", "Nhân viên"},
         {"Quỹ tiền mặt", "Ca thu ngân", "Kết toán ngày", "Phiếu hệ thống cũ", "Quầy thu ngân"},
         {"Khác", "Quản lí nhà cung cấp", "Quản lí thương hiệu"},
         {"Đăng xuất"}
@@ -92,8 +92,8 @@ public class Menu extends JPanel {
         require(7, 1, EMPLOYEE_VIEW, ACCESS_ASSIGN);
         require(7, 2, ROLE_MANAGE, ACCESS_ASSIGN);
         require(7, 3, SHIFT_VIEW);
-        for (int i = 1; i <= 3; i++) {
-            require(9, i, STATISTICS_VIEW);
+        for (int i = 1; i <= 5; i++) {
+            require(9, i, REPORT_VIEW);
         }
         require(10, 1, CASH_VIEW);
         require(10, 2, CASH_VIEW);
