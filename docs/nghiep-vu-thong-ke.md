@@ -196,7 +196,7 @@ Mọi màn hình dùng chung một chuỗi số liệu, tính từ dữ liệu s
 |---|---|---|
 | 1 | Tiền hàng (gồm VAT) | Σ giá bán × số lượng các dòng hoá đơn đã thanh toán |
 | 2 | − Giảm giá sản phẩm | Σ tiền giảm của dòng (`OrderDetail.seasonalDiscount`) |
-| 3 | − Giảm giá hoá đơn | Σ (`subTotal` − `totalDue`) |
+| 3 | − Giảm giá hoá đơn | Σ (thành tiền các dòng − `totalDue`), không âm. Hoá đơn mới thì bằng `subTotal` − `totalDue`; `subTotal` của hoá đơn cũ có lúc lệch với các dòng nên không dùng |
 | 4 | = **Doanh số bán** (gồm VAT) | Σ `totalDue`; khớp danh sách hoá đơn |
 | 5 | − Hàng bán bị trả lại (gồm VAT) | Σ giá trị hàng trả của đơn đổi trả **đã duyệt** (đã tính đúng giá khách trả, giai đoạn 3) |
 | 6 | + Hàng giao khi đổi (gồm VAT) | Σ giá trị hàng giao của đơn đổi hàng đã duyệt |
@@ -213,6 +213,9 @@ Mọi màn hình dùng chung một chuỗi số liệu, tính từ dữ liệu s
   bị chia). Tổng các dòng luôn bằng doanh số bán.
 - Hàng giao khi đổi hiện chưa ghi thuế suất: V8 thêm cột VAT cho dòng hàng giao, điền theo thuế suất hiện tại của sản
   phẩm cho đơn cũ, ghi đúng thuế suất lúc lập đơn cho đơn mới.
+- Giá trị hàng trả, hàng giao lấy theo số đã làm tròn trên đơn (số dùng tính tiền hoàn); thành tiền từng dòng chưa làm
+  tròn (giá sau khuyến mãi % có số lẻ) được chia lại cho khớp, lệch dưới 1 đồng mỗi đơn. Nhờ vậy hàng trả trừ hàng giao
+  bằng đúng tiền đã hoàn, đã thu.
 - Hoá đơn tạm (chưa thanh toán) **không bao giờ** vào thống kê. Đơn đổi trả chờ duyệt, bị từ chối không vào doanh thu;
   số đơn chờ duyệt hiện riêng để biết.
 - Tiền làm tròn tới đồng khi hiển thị; mọi tổng cộng từ số chưa làm tròn.
@@ -281,7 +284,9 @@ người có quyền (mục 4); tải dữ liệu chạy nền, không treo giao
 - Theo nhóm: thể loại, loại văn phòng phẩm, nhà xuất bản, thương hiệu — biểu đồ thanh ngang sắp giảm dần, thay biểu đồ
   tròn sách / VPP. Nhà xuất bản đang là chữ tự do nên gộp theo tên đã bỏ khoảng trắng thừa, không phân biệt hoa thường.
 - **Hàng chậm bán**: còn tồn tại cửa hàng, không bán trong N ngày (30, 60, 90, 180, 365; mặc định 90): ngày bán gần nhất,
-  ngày nhập gần nhất, tồn, giá trị tồn theo giá vốn. Dùng để trả nhà cung cấp, xả hàng.
+  ngày nhập gần nhất, tồn, giá trị tồn theo giá vốn. Dùng để trả nhà cung cấp, xả hàng. Hàng nhập (phiếu nhập, nhận chuyển
+  kho, tồn đầu kỳ có chứng từ) trong N ngày thì chưa tính là chậm bán. Tồn đầu kỳ V4 chép từ hệ thống cũ không tính là lần
+  nhập (nó mang ngày chạy nâng cấp): hàng cũ có ngày nhập "Không rõ".
 
 **c) Khuyến mãi** (báo cáo hiệu quả chương trình, hẹn từ giai đoạn 6)
 
@@ -355,12 +360,18 @@ Làm đủ năm màn hình a–e.
   tháng đó **thấp hơn thực tế**; đây là lỗi 3 của giai đoạn 3 trong README. Hệ thống cũ đổi hàng
   là giao lại đúng sản phẩm khách trả (lỗi 14 giai đoạn 3), nên đơn đổi cũ được tính là trả và giao cùng sản phẩm, cùng số
   lượng, 0đ: số lượng thực bán không đổi.
-- Hoá đơn cũ không còn dòng nào: cả hoá đơn là một dòng "không gắn sản phẩm" (tiền hàng = tạm tính, giảm giá hoá đơn =
-  tạm tính − khách trả). Hoá đơn cũ mất bớt dòng (các dòng cộng lại ít hơn khách trả): phần chênh là một dòng không gắn
+- Hoá đơn cũ không còn dòng nào: cả hoá đơn là một dòng "không gắn sản phẩm" (tiền hàng = tạm tính, không nhỏ hơn số
+  khách trả; giảm giá hoá đơn = tiền hàng − khách trả). Hoá đơn cũ mất bớt dòng (các dòng cộng lại ít hơn khách trả): phần chênh là một dòng không gắn
   sản phẩm. Hai loại dòng này và dòng thiếu thuế suất vào nhóm **"Không rõ thuế suất"**: tính cả vào doanh thu, không tách
   được VAT, không có giá vốn. Nhờ vậy doanh số luôn bằng tổng tiền khách trả.
 - Hoá đơn, đơn trả cũ không rõ nhân viên: dòng "Không rõ nhân viên" ở báo cáo nhân viên.
 - Hoá đơn cũ chỉ có ngày (giờ 00:00): không ảnh hưởng thống kê theo ngày.
+- Hoá đơn, đơn trả cũ **không có ngày** (cột ngày trống, CSDL cũ cho phép) không thuộc kỳ nào nên không có trong thống kê.
+  Muốn tính thì sửa ngày trong CSDL trước.
+- Đơn trả cũ của hoá đơn không rõ cửa hàng vẫn trừ vào cửa hàng nhận trả (mục 3.2), nên số của cửa hàng đó trong các tháng
+  dùng hệ thống cũ có thể bị trừ cho hoá đơn nằm ở nhóm "Không rõ cửa hàng".
+- Nâng cấp V5 cho mọi cửa hàng trưởng cũ thêm vai trò "Xem toàn chuỗi", nên họ xem được doanh thu (không có giá vốn) của
+  mọi cửa hàng. Không muốn thì gỡ vai trò này ở màn hình Nhân viên.
 
 ## 6. Ảnh hưởng tới phần đã làm
 
