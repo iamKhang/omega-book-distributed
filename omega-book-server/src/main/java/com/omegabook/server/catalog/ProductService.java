@@ -17,20 +17,21 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.omegabook.common.dto.catalog.BookDetails;
 import com.omegabook.common.dto.catalog.ProductDto;
-import com.omegabook.common.dto.inventory.ProductStockDto;
 import com.omegabook.common.dto.catalog.ProductRequest;
 import com.omegabook.common.dto.catalog.StationeryDetails;
 import com.omegabook.common.dto.common.PageResponse;
+import com.omegabook.common.dto.inventory.ProductStockDto;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
 import com.omegabook.server.common.SequentialIds;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Brand;
-import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.domain.Product;
 import com.omegabook.server.domain.StockLevel;
 import com.omegabook.server.inventory.StockService;
@@ -151,8 +152,8 @@ public class ProductService {
 
 	@Transactional(readOnly = true)
 	public ProductImage image(String productId) {
-		find(productId);
-		byte[] data = imageStore.find(productId)
+		Product product = find(productId);
+		byte[] data = imageStore.find(product.getProductId())
 				.orElseThrow(() -> new ApiException(ApiErrorCode.PRODUCT_IMAGE_NOT_FOUND));
 		MediaType type = ImageFormats.detect(data);
 		return new ProductImage(data, type == null ? MediaType.APPLICATION_OCTET_STREAM : type);
@@ -163,8 +164,9 @@ public class ProductService {
 		if (data.length == 0 || data.length > MAX_IMAGE_BYTES || ImageFormats.detect(data) == null) {
 			throw new ApiException(ApiErrorCode.INVALID_IMAGE);
 		}
-		if (!imageStore.save(productId, data)) {
-			throw notFound(productId);
+		String id = Texts.normalizeId(productId);
+		if (!imageStore.save(id, data)) {
+			throw notFound(id);
 		}
 	}
 
@@ -173,8 +175,9 @@ public class ProductService {
 
 	// ------------------------------------------------------------------------------------------------
 
+	/** Mã sản phẩm gõ/quét được đưa về chữ hoa (mọi mã sản phẩm đều là chữ hoa). */
 	private Product find(String productId) {
-		String id = productId.trim();
+		String id = Texts.normalizeId(productId);
 		return productRepository.findById(id).orElseThrow(() -> notFound(id));
 	}
 
@@ -215,7 +218,7 @@ public class ProductService {
 			if (request.book() != null) {
 				throw FieldErrors.invalid("book", "Văn phòng phẩm không có thông tin sách");
 			}
-			String brandId = request.stationery().brandId().trim();
+			String brandId = Texts.normalizeId(request.stationery().brandId());
 			if (!brandRepository.existsById(brandId)) {
 				throw FieldErrors.invalid("stationery.brandId", "Không tìm thấy thương hiệu có mã " + brandId);
 			}
@@ -231,7 +234,7 @@ public class ProductService {
 	private static Product.StationeryFields stationeryFields(StationeryDetails stationery) {
 		return new Product.StationeryFields(stationery.color().trim(), stationery.weight(),
 				stationery.material().trim(), stationery.origin().trim(), stationery.type(),
-				stationery.brandId().trim());
+				Texts.normalizeId(stationery.brandId()));
 	}
 
 	private static String blankToNull(String value) {
@@ -246,8 +249,7 @@ public class ProductService {
 						Likes.prefix(filter.id().trim().toUpperCase(Locale.ROOT)), Likes.ESCAPE));
 			}
 			if (hasText(filter.name())) {
-				predicates.add(cb.like(cb.lower(root.get("name")),
-						Likes.contains(filter.name().trim().toLowerCase(Locale.ROOT)), Likes.ESCAPE));
+				predicates.add(Likes.foldedContains(cb, root.get("name"), filter.name()));
 			}
 			if (filter.kind() != null) {
 				predicates.add(cb.equal(root.get("kind"), filter.kind()));
@@ -259,11 +261,10 @@ public class ProductService {
 				predicates.add(cb.equal(root.get("stationeryType"), filter.stationeryType()));
 			}
 			if (hasText(filter.publisher())) {
-				predicates.add(cb.like(cb.lower(root.get("publisher")),
-						Likes.contains(filter.publisher().trim().toLowerCase(Locale.ROOT)), Likes.ESCAPE));
+				predicates.add(Likes.foldedContains(cb, root.get("publisher"), filter.publisher()));
 			}
 			if (hasText(filter.brandId())) {
-				predicates.add(cb.equal(root.get("brandId"), filter.brandId().trim()));
+				predicates.add(cb.equal(root.get("brandId"), Texts.normalizeId(filter.brandId())));
 			}
 			if (filter.outOfStock()) {
 				// Hết hàng tại cửa hàng của người xem.

@@ -20,6 +20,7 @@ import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.domain.Bill;
 import com.omegabook.server.repository.BillRepository;
 import com.omegabook.server.repository.ReturnOrderRepository;
@@ -61,7 +62,7 @@ public class BillService {
 	}
 
 	Bill findPaid(String orderId) {
-		String id = orderId == null ? "" : orderId.trim();
+		String id = orderId == null ? "" : Texts.normalizeId(orderId);
 		return billRepository.findPaid(id).orElseThrow(() -> new ApiException(ApiErrorCode.BILL_NOT_FOUND,
 				"Không tìm thấy hóa đơn " + id, Map.of("orderId", id)));
 	}
@@ -106,11 +107,10 @@ public class BillService {
 						cb.like(cb.upper(customer.get("customerId")), Likes.prefix(text.toUpperCase(Locale.ROOT)),
 								Likes.ESCAPE),
 						cb.like(customer.get("phoneNumber"), Likes.prefix(text), Likes.ESCAPE),
-						cb.like(cb.lower(customer.get("name")), Likes.contains(text.toLowerCase(Locale.ROOT)),
-								Likes.ESCAPE)));
+						Likes.foldedContains(cb, customer.get("name"), text)));
 			}
 			if (hasText(filter.employeeId())) {
-				predicates.add(cb.equal(employee.get("employeeId"), filter.employeeId().trim()));
+				predicates.add(cb.equal(employee.get("employeeId"), Texts.normalizeId(filter.employeeId())));
 			}
 			if (filter.from() != null) {
 				predicates.add(cb.greaterThanOrEqualTo(root.get("orderAt"), filter.from().atStartOfDay()));

@@ -14,10 +14,10 @@ public class Brand {
 	@Column(name = "brandID")
 	private String brandId;
 
-	@Column(name = "name", columnDefinition = "nvarchar(max)")
+	@Column(name = "name", columnDefinition = "text")
 	private String name;
 
-	@Column(name = "country", columnDefinition = "nvarchar(max)")
+	@Column(name = "country", columnDefinition = "text")
 	private String country;
 
 	protected Brand() {

@@ -34,11 +34,12 @@ import com.omegabook.common.dto.returns.ReturnableLineDto;
 import com.omegabook.common.dto.sales.CartItem;
 import com.omegabook.common.enums.MovementType;
 import com.omegabook.common.enums.PaymentMethod;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.ReturnStatus;
 import com.omegabook.common.enums.ReturnType;
 import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.error.ApiErrorCode;
-import com.omegabook.common.enums.Permission;
+import com.omegabook.server.access.AccessService;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.cash.CashSessionService;
 import com.omegabook.server.catalog.CatalogMapper;
@@ -46,6 +47,7 @@ import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.domain.Bill;
@@ -65,11 +67,10 @@ import com.omegabook.server.repository.BillRepository;
 import com.omegabook.server.repository.CustomerRepository;
 import com.omegabook.server.repository.EmployeeRepository;
 import com.omegabook.server.repository.ReturnOrderRepository;
+import com.omegabook.server.sales.BillProration;
 import com.omegabook.server.sales.PricedProduct;
 import com.omegabook.server.sales.PricingCalculator;
 import com.omegabook.server.sales.PricingService;
-import com.omegabook.server.access.AccessService;
-import com.omegabook.server.sales.BillProration;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Join;
@@ -490,8 +491,9 @@ public class ReturnService {
 		return new ApiException(ApiErrorCode.BILL_NOT_FOUND, "Không tìm thấy hóa đơn " + id, Map.of("orderId", id));
 	}
 
+	/** Mã gõ/quét (hoá đơn, đơn đổi trả, sản phẩm): bỏ khoảng trắng, chữ hoa như mọi mã hệ thống sinh. */
 	static String normalize(String id) {
-		return id == null ? "" : id.trim();
+		return id == null ? "" : Texts.normalizeId(id);
 	}
 
 	private static Specification<ReturnOrder> matching(ReturnFilter filter) {
@@ -519,8 +521,7 @@ public class ReturnService {
 				predicates.add(cb.or(cb.like(cb.upper(root.get("returnOrderId")), upper, Likes.ESCAPE),
 						cb.like(cb.upper(bill.get("orderId")), upper, Likes.ESCAPE),
 						cb.like(customer.get("phoneNumber"), Likes.prefix(text), Likes.ESCAPE),
-						cb.like(cb.lower(customer.get("name")), Likes.contains(text.toLowerCase(Locale.ROOT)),
-								Likes.ESCAPE)));
+						Likes.foldedContains(cb, customer.get("name"), text)));
 			}
 			if (filter.type() != null) {
 				predicates.add(cb.equal(root.get("refundType"), filter.type().legacyBit()));

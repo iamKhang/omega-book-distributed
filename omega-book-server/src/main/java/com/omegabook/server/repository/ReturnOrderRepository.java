@@ -22,7 +22,7 @@ public interface ReturnOrderRepository extends JpaRepository<ReturnOrder, String
 	List<String> findIdsWithPrefix(String prefix, Limit limit);
 
 	/**
-	 * Khóa đơn đổi trả tới hết transaction (SQL Server: {@code updlock, holdlock}). Hai người cùng duyệt
+	 * Khóa đơn đổi trả tới hết transaction ({@code SELECT ... FOR UPDATE}). Hai người cùng duyệt
 	 * một đơn thì người sau phải chờ và thấy trạng thái mới, nên kho không bị cập nhật hai lần.
 	 */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)

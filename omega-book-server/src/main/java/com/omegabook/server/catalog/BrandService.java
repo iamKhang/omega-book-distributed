@@ -1,7 +1,6 @@
 package com.omegabook.server.catalog;
 
 import java.util.List;
-import java.util.Locale;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -12,6 +11,7 @@ import com.omegabook.common.dto.catalog.BrandRequest;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.SequentialIds;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Brand;
 import com.omegabook.server.repository.BrandRepository;
@@ -67,22 +67,25 @@ public class BrandService {
 	}
 
 	private Brand find(String brandId) {
-		String id = brandId.trim();
+		String id = Texts.normalizeId(brandId);
 		return brandRepository.findById(id)
 				.orElseThrow(() -> new ApiException(ApiErrorCode.BRAND_NOT_FOUND, "Không tìm thấy thương hiệu có mã " + id));
 	}
 
-	/** Mã bắt đầu bằng chuỗi tìm kiếm, hoặc một trong các trường còn lại chứa chuỗi đó (không phân biệt hoa thường). */
+	/**
+	 * Mã bắt đầu bằng chuỗi tìm kiếm, hoặc một trong các trường còn lại chứa chuỗi đó (không phân biệt hoa thường và
+	 * dấu tiếng Việt, giống tìm kiếm trong CSDL).
+	 */
 	static boolean matches(String search, String id, String... texts) {
 		if (search == null || search.isBlank()) {
 			return true;
 		}
-		String needle = search.trim().toLowerCase(Locale.ROOT);
-		if (id.toLowerCase(Locale.ROOT).startsWith(needle)) {
+		String needle = Texts.fold(search.trim());
+		if (Texts.fold(id).startsWith(needle)) {
 			return true;
 		}
 		for (String text : texts) {
-			if (text != null && text.toLowerCase(Locale.ROOT).contains(needle)) {
+			if (text != null && Texts.fold(text).contains(needle)) {
 				return true;
 			}
 		}

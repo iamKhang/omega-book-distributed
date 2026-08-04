@@ -12,7 +12,6 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import org.springframework.data.domain.Sort;
@@ -29,6 +28,7 @@ import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.DocumentIds;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Supplier;
@@ -77,11 +77,12 @@ public class PayableService {
 			bySupplier.computeIfAbsent(tx.getSupplier().getSupplierId(), id -> new ArrayList<>()).add(tx);
 		}
 		LocalDate today = LocalDate.now(clock);
-		String text = query == null || query.isBlank() ? null : query.trim().toLowerCase(Locale.ROOT);
+		// Không phân biệt hoa thường và dấu tiếng Việt, giống tìm kiếm trong CSDL.
+		String text = query == null || query.isBlank() ? null : Texts.fold(query.trim());
 		List<SupplierBalanceDto> result = new ArrayList<>();
 		for (Supplier supplier : supplierRepository.findAll(Sort.by("supplierId"))) {
-			if (text != null && !supplier.getSupplierId().toLowerCase(Locale.ROOT).startsWith(text)
-					&& !supplier.getName().toLowerCase(Locale.ROOT).contains(text)) {
+			if (text != null && !Texts.fold(supplier.getSupplierId()).startsWith(text)
+					&& (supplier.getName() == null || !Texts.fold(supplier.getName()).contains(text))) {
 				continue;
 			}
 			SupplierBalanceDto balance = balance(supplier,
@@ -123,7 +124,7 @@ public class PayableService {
 	public SupplierTransactionDto pay(CurrentEmployee current, String supplierId, SupplierPaymentRequest request) {
 		return transactionRetry.execute(() -> {
 			Employee employee = storeContext.employee(current);
-			Supplier supplier = supplierRepository.findForUpdate(supplierId.trim())
+			Supplier supplier = supplierRepository.findForUpdate(Texts.normalizeId(supplierId))
 					.orElseThrow(() -> notFound(supplierId));
 			double balance = transactionRepository.balance(supplier.getSupplierId());
 			double amount = request.amount();
@@ -198,7 +199,7 @@ public class PayableService {
 	}
 
 	private Supplier supplier(String supplierId) {
-		return supplierRepository.findById(supplierId.trim()).orElseThrow(() -> notFound(supplierId));
+		return supplierRepository.findById(Texts.normalizeId(supplierId)).orElseThrow(() -> notFound(supplierId));
 	}
 
 	private static ApiException notFound(String supplierId) {

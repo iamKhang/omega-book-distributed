@@ -45,6 +45,7 @@ import com.omegabook.server.common.DocumentIds;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Product;
@@ -137,8 +138,7 @@ public class PromotionService {
 				predicates.add(cb.or(
 						cb.like(cb.upper(root.get("promotionId")),
 								Likes.prefix(text.toUpperCase(Locale.ROOT)), Likes.ESCAPE),
-						cb.like(cb.lower(root.get("name")), Likes.contains(text.toLowerCase(Locale.ROOT)),
-								Likes.ESCAPE)));
+						Likes.foldedContains(cb, root.get("name"), text)));
 			}
 			if (kind != null) {
 				predicates.add(cb.equal(root.get("kind"), kind));
@@ -151,7 +151,7 @@ public class PromotionService {
 				Root<Promotion> other = atStore.from(Promotion.class);
 				Join<Promotion, Store> store = other.join("stores");
 				atStore.select(cb.literal(1)).where(cb.equal(other, root),
-						cb.equal(store.get("storeId"), storeId.trim()));
+						cb.equal(store.get("storeId"), Texts.normalizeId(storeId)));
 				predicates.add(cb.or(cb.isTrue(root.get("allStores")), cb.exists(atStore)));
 			}
 			return cb.and(predicates.toArray(Predicate[]::new));
@@ -320,13 +320,14 @@ public class PromotionService {
 
 	// ---------------------------------------------------------------- hỗ trợ
 
+	/** Mã chương trình gõ tay không phân biệt hoa thường (mọi mã đều là chữ hoa). */
 	private Promotion find(String promotionId) {
-		String id = promotionId == null ? "" : promotionId.trim();
+		String id = promotionId == null ? "" : Texts.normalizeId(promotionId);
 		return promotionRepository.findById(id).orElseThrow(() -> notFound(id));
 	}
 
 	private Promotion lock(String promotionId) {
-		String id = promotionId == null ? "" : promotionId.trim();
+		String id = promotionId == null ? "" : Texts.normalizeId(promotionId);
 		return promotionRepository.findForUpdate(id).orElseThrow(() -> notFound(id));
 	}
 
@@ -391,10 +392,10 @@ public class PromotionService {
 		return products;
 	}
 
-	/** Mã đã bỏ khoảng trắng, bỏ trùng, giữ thứ tự. */
+	/** Mã đã bỏ khoảng trắng, chữ hoa, bỏ trùng, giữ thứ tự. */
 	private static Set<String> ids(List<String> values) {
 		Set<String> result = new LinkedHashSet<>();
-		values.stream().filter(Objects::nonNull).map(String::trim).filter(value -> !value.isEmpty())
+		values.stream().filter(Objects::nonNull).map(Texts::normalizeId).filter(value -> !value.isEmpty())
 				.forEach(result::add);
 		return result;
 	}

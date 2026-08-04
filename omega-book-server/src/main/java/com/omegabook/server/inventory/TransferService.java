@@ -23,15 +23,19 @@ import com.omegabook.common.dto.inventory.StockLineRequest;
 import com.omegabook.common.dto.inventory.TransferDto;
 import com.omegabook.common.dto.inventory.TransferRequest;
 import com.omegabook.common.enums.MovementType;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.enums.TransferStatus;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.DocumentIds;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Product;
@@ -39,9 +43,6 @@ import com.omegabook.server.domain.StockTransfer;
 import com.omegabook.server.domain.StockTransferDetail;
 import com.omegabook.server.domain.Store;
 import com.omegabook.server.repository.StockTransferRepository;
-import com.omegabook.server.access.AccessService;
-import com.omegabook.server.access.StoreScope;
-import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
@@ -87,7 +88,7 @@ public class TransferService {
 				throw FieldErrors.invalid("toStoreId", "Cửa hàng nhận phải khác cửa hàng gửi");
 			}
 			List<StockLineRequest> lines = request.lines();
-			DocumentAccess.requireDistinct(lines, line -> line.productId().trim(), "lines");
+			DocumentAccess.requireDistinct(lines, line -> Texts.normalizeId(line.productId()), "lines");
 			for (int i = 0; i < lines.size(); i++) {
 				if (lines.get(i).bucket() != StockBucket.SELLABLE) {
 					throw FieldErrors.invalid("lines[" + i + "].bucket", "Chỉ chuyển được hàng bán được");
@@ -95,12 +96,12 @@ public class TransferService {
 			}
 			LocalDateTime now = LocalDateTime.now(clock);
 			Map<String, Product> products = stockService
-					.lockProducts(lines.stream().map(line -> line.productId().trim()).toList());
+					.lockProducts(lines.stream().map(line -> Texts.normalizeId(line.productId())).toList());
 			StockTransfer transfer = new StockTransfer(documentIds.next(DocumentIds.Type.TRANSFER, now), from, to,
 					employee, now, blankToNull(request.note()));
 			List<StockService.Change> changes = new ArrayList<>();
 			for (StockLineRequest line : lines) {
-				Product product = products.get(line.productId().trim());
+				Product product = products.get(Texts.normalizeId(line.productId()));
 				transfer.addDetail(product, line.quantity());
 				changes.add(StockService.Change.sellable(from.getStoreId(), product.getProductId(), -line.quantity(),
 						MovementType.TRANSFER_OUT));
@@ -121,11 +122,11 @@ public class TransferService {
 			Map<String, StockTransferDetail> details = new HashMap<>();
 			transfer.getDetails().forEach(detail -> details.put(detail.getProductId(), detail));
 			List<ReceiveLineRequest> lines = request.lines();
-			DocumentAccess.requireDistinct(lines, line -> line.productId().trim(), "lines");
+			DocumentAccess.requireDistinct(lines, line -> Texts.normalizeId(line.productId()), "lines");
 			Map<String, ReceiveLineRequest> byProduct = new HashMap<>();
 			for (int i = 0; i < lines.size(); i++) {
 				ReceiveLineRequest line = lines.get(i);
-				String productId = line.productId().trim();
+				String productId = Texts.normalizeId(line.productId());
 				StockTransferDetail detail = details.get(productId);
 				if (detail == null) {
 					throw FieldErrors.invalid("lines[" + i + "].productId",

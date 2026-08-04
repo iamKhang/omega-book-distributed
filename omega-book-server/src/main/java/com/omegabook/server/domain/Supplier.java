@@ -14,10 +14,10 @@ public class Supplier {
 	@Column(name = "supplierID")
 	private String supplierId;
 
-	@Column(name = "name", columnDefinition = "nvarchar(max)")
+	@Column(name = "name", columnDefinition = "text")
 	private String name;
 
-	@Column(name = "address", columnDefinition = "nvarchar(max)")
+	@Column(name = "address", columnDefinition = "text")
 	private String address;
 
 	@Column(name = "phone")

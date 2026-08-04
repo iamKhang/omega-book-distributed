@@ -28,10 +28,10 @@ public class Role {
 	@Column(name = "roleID")
 	private String roleId;
 
-	@Column(name = "name", nullable = false, columnDefinition = "nvarchar(100)")
+	@Column(name = "name", nullable = false, length = 100)
 	private String name;
 
-	@Column(name = "description", columnDefinition = "nvarchar(500)")
+	@Column(name = "description", length = 500)
 	private String description;
 
 	@Column(name = "isAdmin", nullable = false)

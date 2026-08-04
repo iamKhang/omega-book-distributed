@@ -10,6 +10,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.omegabook.common.enums.AccessAuditAction;
 import com.omegabook.server.access.AccessService;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Role;
@@ -63,7 +64,7 @@ public class BootstrapAdmin implements ApplicationRunner {
 					+ "khởi động lại để gán vai trò này (xem docs/phan-quyen.md, mục 7).");
 			return;
 		}
-		Employee employee = employeeRepository.findById(employeeId.trim()).orElse(null);
+		Employee employee = employeeRepository.findById(Texts.normalizeId(employeeId)).orElse(null);
 		if (employee == null || !employee.isActive()) {
 			LOGGER.error("OMEGA_BOOTSTRAP_ADMIN={}: không có nhân viên đang làm việc với mã này", employeeId);
 			return;

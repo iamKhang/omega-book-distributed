@@ -19,6 +19,7 @@ import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.catalog.CatalogMapper;
 import com.omegabook.server.common.ApiException;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.domain.Customer;
 import com.omegabook.server.domain.Product;
 import com.omegabook.server.domain.ProductPromotionDetail;
@@ -67,7 +68,8 @@ public class PricingService {
 	 */
 	PricedCart price(String storeId, String customerId, List<CartItem> cartItems, String requestedPromotionId,
 			boolean applyPromotions) {
-		Customer customer = customerRepository.findById(customerId.trim())
+		// Mã gõ tay/quét (khách hàng, sản phẩm) không phân biệt hoa thường như trên SQL Server cũ.
+		Customer customer = customerRepository.findById(Texts.normalizeId(customerId))
 				.orElseThrow(() -> new ApiException(ApiErrorCode.CUSTOMER_NOT_FOUND));
 		boolean defaultCustomer = catalogMapper.isDefaultCustomer(customer);
 		LocalDate today = LocalDate.now(clock);
@@ -164,7 +166,7 @@ public class PricingService {
 			if (item.quantity() <= 0) {
 				throw new ApiException(ApiErrorCode.VALIDATION_FAILED, "Số lượng sản phẩm phải lớn hơn 0");
 			}
-			quantities.merge(item.productId().trim(), item.quantity(), Integer::sum);
+			quantities.merge(Texts.normalizeId(item.productId()), item.quantity(), Integer::sum);
 		}
 		return quantities;
 	}
@@ -188,7 +190,7 @@ public class PricingService {
 		if (requestedPromotionId == null || requestedPromotionId.isBlank()) {
 			return PricingCalculator.best(available).orElse(null);
 		}
-		String id = requestedPromotionId.trim();
+		String id = Texts.normalizeId(requestedPromotionId);
 		return available.stream().filter(choice -> choice.promotion().getPromotionId().equals(id)).findFirst()
 				.orElseThrow(() -> new ApiException(ApiErrorCode.PROMOTION_NOT_APPLICABLE,
 						"Khuyến mãi " + id + " không áp dụng được cho khách hàng, hoá đơn này",

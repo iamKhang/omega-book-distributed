@@ -29,15 +29,19 @@ import com.omegabook.common.dto.purchasing.PurchaseOrderDto;
 import com.omegabook.common.dto.purchasing.PurchaseOrderLineRequest;
 import com.omegabook.common.dto.purchasing.PurchaseOrderRequest;
 import com.omegabook.common.dto.purchasing.ReorderSuggestionDto;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.PurchaseOrderStatus;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.DocumentIds;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Product;
@@ -51,9 +55,6 @@ import com.omegabook.server.repository.ProductRepository;
 import com.omegabook.server.repository.PurchaseOrderRepository;
 import com.omegabook.server.repository.StockLevelRepository;
 import com.omegabook.server.repository.SupplierRepository;
-import com.omegabook.server.access.AccessService;
-import com.omegabook.server.access.StoreScope;
-import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
@@ -115,15 +116,14 @@ public class PurchaseOrderService {
 				predicates.add(cb.equal(root.get("status"), status));
 			}
 			if (supplierId != null && !supplierId.isBlank()) {
-				predicates.add(cb.equal(root.get("supplier").get("supplierId"), supplierId.trim()));
+				predicates.add(cb.equal(root.get("supplier").get("supplierId"), Texts.normalizeId(supplierId)));
 			}
 			if (query != null && !query.isBlank()) {
 				String text = query.trim();
 				predicates.add(cb.or(
 						cb.like(cb.upper(root.get("purchaseOrderId")),
 								Likes.prefix(text.toUpperCase(Locale.ROOT)), Likes.ESCAPE),
-						cb.like(cb.lower(root.get("supplier").get("name")),
-								Likes.contains(text.toLowerCase(Locale.ROOT)), Likes.ESCAPE)));
+						Likes.foldedContains(cb, root.get("supplier").get("name"), text)));
 			}
 			DocumentAccess.addDateRange(predicates, cb, root.get("createdAt"), from, to);
 			return cb.and(predicates.toArray(Predicate[]::new));
@@ -242,14 +242,14 @@ public class PurchaseOrderService {
 	 * sách lấy chiết khấu mặc định của nhà cung cấp, văn phòng phẩm lấy giá vốn hiện tại.
 	 */
 	private List<PurchaseOrder.LineSpec> lines(Supplier supplier, List<PurchaseOrderLineRequest> requests) {
-		DocumentAccess.requireDistinct(requests, line -> line.productId().trim(), "lines");
+		DocumentAccess.requireDistinct(requests, line -> Texts.normalizeId(line.productId()), "lines");
 		Map<String, Product> products = productRepository
-				.findByProductIdIn(requests.stream().map(line -> line.productId().trim()).toList()).stream()
+				.findByProductIdIn(requests.stream().map(line -> Texts.normalizeId(line.productId())).toList()).stream()
 				.collect(Collectors.toMap(Product::getProductId, Function.identity()));
 		List<PurchaseOrder.LineSpec> lines = new ArrayList<>();
 		for (int i = 0; i < requests.size(); i++) {
 			PurchaseOrderLineRequest line = requests.get(i);
-			String productId = line.productId().trim();
+			String productId = Texts.normalizeId(line.productId());
 			Product product = products.get(productId);
 			if (product == null) {
 				throw FieldErrors.invalid("lines[" + i + "].productId", "Không tìm thấy sản phẩm có mã " + productId);
@@ -297,7 +297,7 @@ public class PurchaseOrderService {
 	}
 
 	private Supplier supplier(String supplierId) {
-		String id = supplierId.trim();
+		String id = Texts.normalizeId(supplierId);
 		return supplierRepository.findById(id).orElseThrow(() -> FieldErrors.invalid("supplierId",
 				"Không tìm thấy nhà cung cấp có mã " + id));
 	}

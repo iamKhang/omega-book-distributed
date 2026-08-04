@@ -61,10 +61,20 @@
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
 
+		<!-- CSDL chính: PostgreSQL 18 -->
 		<dependency>
 			<groupId>org.flywaydb</groupId>
-			<artifactId>flyway-sqlserver</artifactId>
+			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<!--
+			Chỉ dùng cho công cụ chuyển dữ liệu một lần từ CSDL SQL Server cũ sang PostgreSQL;
+			ứng dụng không còn chạy trên SQL Server.
+		-->
 		<dependency>
 			<groupId>com.microsoft.sqlserver</groupId>
 			<artifactId>mssql-jdbc</artifactId>
@@ -99,7 +109,21 @@
 		</dependency>
 		<dependency>
 			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-postgresql</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!--
+			Chỉ cho test của lệnh db-transfer: dựng CSDL SQL Server nguồn (hệ thống cũ V1, hoặc V8 bằng
+			migration T-SQL gốc trong src/test/resources/transfer/sqlserver).
+		-->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
 			<artifactId>testcontainers-mssqlserver</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-sqlserver</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

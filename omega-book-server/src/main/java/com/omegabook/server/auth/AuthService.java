@@ -21,6 +21,7 @@ import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.access.AccessService;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.SequentialIds;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.domain.Account;
@@ -78,7 +79,8 @@ public class AuthService {
 	}
 
 	private LoginResponse doLogin(LoginRequest request, String clientAddress) {
-		String employeeId = request.employeeId().trim();
+		// Mã nhân viên gõ tay không phân biệt hoa thường (SQL Server cũ so sánh không phân biệt; mọi mã là chữ hoa).
+		String employeeId = Texts.normalizeId(request.employeeId());
 		Account account = authenticate(employeeId, request.password());
 		Employee employee = employeeRepository.findWithStore(employeeId)
 				.orElseThrow(() -> new ApiException(ApiErrorCode.INVALID_CREDENTIALS));
@@ -131,7 +133,7 @@ public class AuthService {
 
 	@Transactional
 	public void changePassword(ChangePasswordRequest request) {
-		String employeeId = request.employeeId().trim();
+		String employeeId = Texts.normalizeId(request.employeeId());
 		Account account = authenticate(employeeId, request.currentPassword());
 		Employee employee = employeeRepository.findById(employeeId)
 				.orElseThrow(() -> new ApiException(ApiErrorCode.INVALID_CREDENTIALS));

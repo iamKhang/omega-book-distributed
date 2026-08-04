@@ -56,8 +56,8 @@ public class DocumentIds {
 	public String next(Type type, LocalDateTime now) {
 		String prefix = type.prefix + DATE.format(now);
 		List<?> last = entityManager
-				.createNativeQuery("SELECT TOP 1 " + type.column + " FROM " + type.table + " WHERE " + type.column
-						+ " LIKE :prefix ORDER BY " + type.column + " DESC")
+				.createNativeQuery("SELECT " + type.column + " FROM " + type.table + " WHERE " + type.column
+						+ " LIKE :prefix ORDER BY " + type.column + " DESC LIMIT 1")
 				.setParameter("prefix", prefix + "%").getResultList();
 		return SequentialIds.next(prefix, last.isEmpty() ? null : (String) last.get(0));
 	}

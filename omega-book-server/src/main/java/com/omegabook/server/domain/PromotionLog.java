@@ -40,7 +40,7 @@ public class PromotionLog {
 	@Column(name = "action", nullable = false, length = 20)
 	private PromotionAction action;
 
-	@Column(name = "detail", columnDefinition = "nvarchar(1000)")
+	@Column(name = "detail", length = 1000)
 	private String detail;
 
 	protected PromotionLog() {

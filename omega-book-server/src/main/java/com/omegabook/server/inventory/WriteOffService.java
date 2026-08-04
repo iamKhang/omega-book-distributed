@@ -18,21 +18,22 @@ import com.omegabook.common.dto.inventory.StockLineRequest;
 import com.omegabook.common.dto.inventory.WriteOffDto;
 import com.omegabook.common.dto.inventory.WriteOffRequest;
 import com.omegabook.common.enums.MovementType;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.DocumentIds;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Product;
 import com.omegabook.server.domain.StockWriteOff;
 import com.omegabook.server.domain.Store;
 import com.omegabook.server.repository.StockWriteOffRepository;
-import com.omegabook.server.access.AccessService;
-import com.omegabook.server.access.StoreScope;
-import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
@@ -71,15 +72,15 @@ public class WriteOffService {
 			Employee employee = storeContext.employee(current);
 			Store store = storeContext.storeOf(employee);
 			List<StockLineRequest> lines = request.lines();
-			DocumentAccess.requireDistinct(lines, line -> line.productId().trim() + "/" + line.bucket(), "lines");
+			DocumentAccess.requireDistinct(lines, line -> Texts.normalizeId(line.productId()) + "/" + line.bucket(), "lines");
 			LocalDateTime now = LocalDateTime.now(clock);
 			Map<String, Product> products = stockService
-					.lockProducts(lines.stream().map(line -> line.productId().trim()).toList());
+					.lockProducts(lines.stream().map(line -> Texts.normalizeId(line.productId())).toList());
 			StockWriteOff writeOff = new StockWriteOff(documentIds.next(DocumentIds.Type.WRITE_OFF, now), store,
 					employee, now, request.reason().trim());
 			List<StockService.Change> changes = new ArrayList<>();
 			for (StockLineRequest line : lines) {
-				Product product = products.get(line.productId().trim());
+				Product product = products.get(Texts.normalizeId(line.productId()));
 				writeOff.addDetail(product, line.bucket(), line.quantity(), product.getCostPrice());
 				changes.add(new StockService.Change(store.getStoreId(), product.getProductId(), line.bucket(),
 						-line.quantity(), MovementType.WRITE_OFF, null, null));

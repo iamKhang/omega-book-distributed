@@ -2,12 +2,13 @@
 # Cấu hình server Omega Book (REST).
 # Các giá trị nhạy cảm đọc từ biến môi trường, KHÔNG ghi mật khẩu vào file này.
 #
-#   OMEGA_DB_URL        JDBC URL (mặc định: SQL Server localhost:1433, CSDL OmegaBook2)
-#   OMEGA_DB_USERNAME   tài khoản CSDL (mặc định: sa)
+#   OMEGA_DB_URL        JDBC URL (mặc định: PostgreSQL localhost:5432, CSDL omegabook)
+#   OMEGA_DB_USERNAME   tài khoản CSDL (mặc định: omega)
 #   OMEGA_DB_PASSWORD   mật khẩu CSDL (bắt buộc)
 #   OMEGA_JWT_SECRET    khóa ký JWT, tối thiểu 32 kí tự. Bỏ trống -> sinh ngẫu nhiên
 #                       mỗi lần khởi động (mọi phiên đăng nhập mất hiệu lực khi restart).
 #   OMEGA_SERVER_PORT   cổng HTTP (mặc định 8080)
+#   OMEGA_STORAGE_DIR   thư mục lưu file của server, ví dụ ảnh sản phẩm (mặc định ./omega-data)
 # =============================================================================
 server:
   port: ${OMEGA_SERVER_PORT:8080}
@@ -19,8 +20,8 @@ spring:
   application:
     name: omega-book-server
   datasource:
-    url: ${OMEGA_DB_URL:jdbc:sqlserver://localhost:1433;databaseName=OmegaBook2;encrypt=true;trustServerCertificate=true}
-    username: ${OMEGA_DB_USERNAME:sa}
+    url: ${OMEGA_DB_URL:jdbc:postgresql://localhost:5432/omegabook}
+    username: ${OMEGA_DB_USERNAME:omega}
     password: ${OMEGA_DB_PASSWORD:}
   jpa:
     open-in-view: false
@@ -40,12 +41,13 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-    # CSDL đang chạy (tạo bởi hệ thống cũ) chưa có lịch sử Flyway:
-    # ghi nhận mốc V1 thay vì chạy lại script tạo bảng.
-    baseline-on-migrate: true
-    baseline-version: 1
-    baseline-description: Schema của hệ thống RMI cũ
+    # CSDL PostgreSQL luôn do Flyway tạo từ V1 (CSDL trống) hoặc do công cụ chuyển dữ liệu từ
+    # SQL Server cũ tạo (công cụ tự chạy migration), nên không cần baseline.
     validate-on-migrate: true
+    # Migration Java (V10 trở đi) đọc thư mục lưu trữ từ placeholder này. Lệnh dữ liệu (db-transfer,
+    # db-load-sample) đọc chính nhóm spring.flyway này, nên server và lệnh luôn chạy migration như nhau.
+    placeholders:
+      storageDir: ${omega.storage.dir}
 
 management:
   endpoints:
@@ -59,6 +61,9 @@ management:
 omega:
   # Múi giờ nghiệp vụ: dùng để sinh mã hóa đơn/ca làm việc và ghi thời điểm bán.
   time-zone: Asia/Ho_Chi_Minh
+  storage:
+    # Thư mục lưu file của server (ảnh sản phẩm...). Đường dẫn tương đối tính từ thư mục chạy server.
+    dir: ${OMEGA_STORAGE_DIR:./omega-data}
   security:
     jwt:
       secret: ${OMEGA_JWT_SECRET:}

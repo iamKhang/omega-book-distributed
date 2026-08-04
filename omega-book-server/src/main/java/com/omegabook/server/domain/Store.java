@@ -13,10 +13,10 @@ public class Store {
 	@Column(name = "storeID")
 	private String storeId;
 
-	@Column(name = "name", columnDefinition = "nvarchar(max)")
+	@Column(name = "name", columnDefinition = "text")
 	private String name;
 
-	@Column(name = "address", columnDefinition = "nvarchar(max)")
+	@Column(name = "address", columnDefinition = "text")
 	private String address;
 
 	/** Tiền lẻ để lại trong két cho ca sau. */

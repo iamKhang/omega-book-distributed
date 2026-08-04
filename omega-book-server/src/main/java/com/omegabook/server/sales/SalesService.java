@@ -17,6 +17,7 @@ import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.cash.CashSessionService;
 import com.omegabook.server.common.ApiException;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Bill;
 import com.omegabook.server.domain.CashSession;
@@ -89,7 +90,7 @@ public class SalesService {
 
 		Bill draft = null;
 		if (request.draftId() != null && !request.draftId().isBlank()) {
-			draft = billRepository.findDraft(request.draftId().trim())
+			draft = billRepository.findDraft(Texts.normalizeId(request.draftId()))
 					.orElseThrow(() -> new ApiException(ApiErrorCode.DRAFT_NOT_FOUND));
 		}
 

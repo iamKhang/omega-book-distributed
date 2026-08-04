@@ -39,10 +39,10 @@ public class AccessAudit {
 	@Column(name = "roleID")
 	private String roleId;
 
-	@Column(name = "roleName", columnDefinition = "nvarchar(100)")
+	@Column(name = "roleName", length = 100)
 	private String roleName;
 
-	@Column(name = "detail", nullable = false, columnDefinition = "nvarchar(max)")
+	@Column(name = "detail", nullable = false, columnDefinition = "text")
 	private String detail;
 
 	protected AccessAudit() {

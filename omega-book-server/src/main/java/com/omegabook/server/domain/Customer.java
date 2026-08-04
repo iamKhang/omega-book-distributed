@@ -27,7 +27,7 @@ public class Customer {
 	@Column(name = "customerID")
 	private String customerId;
 
-	@Column(name = "name", columnDefinition = "nvarchar(max)")
+	@Column(name = "name", columnDefinition = "text")
 	private String name;
 
 	@Column(name = "phoneNumber")
@@ -37,14 +37,14 @@ public class Customer {
 	@Column(name = "score", nullable = false)
 	private int score;
 
-	/** CSDL cũ lưu giới tính dạng bit: 1 = nam. */
+	/** Giới tính lưu dạng boolean (bit trên SQL Server cũ): true = nam. */
 	@Column(name = "gender", nullable = false)
 	private boolean male;
 
 	@Column(name = "dateOfBirth")
 	private LocalDate dateOfBirth;
 
-	@Column(name = "address", columnDefinition = "nvarchar(max)")
+	@Column(name = "address", columnDefinition = "text")
 	private String address;
 
 	protected Customer() {

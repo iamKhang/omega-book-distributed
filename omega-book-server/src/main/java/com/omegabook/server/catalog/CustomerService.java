@@ -22,6 +22,7 @@ import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
 import com.omegabook.server.common.SequentialIds;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.domain.Customer;
@@ -102,7 +103,7 @@ public class CustomerService {
 	 */
 	public CustomerDto update(String customerId, CustomerRequest request) {
 		validateDateOfBirth(request);
-		if (defaultCustomerId.equals(customerId.trim())) {
+		if (defaultCustomerId.equals(Texts.normalizeId(customerId))) {
 			throw new ApiException(ApiErrorCode.DEFAULT_CUSTOMER_LOCKED);
 		}
 		String phone = request.phoneNumber().trim();
@@ -136,7 +137,7 @@ public class CustomerService {
 	}
 
 	private Customer find(String customerId) {
-		String id = customerId.trim();
+		String id = Texts.normalizeId(customerId);
 		return customerRepository.findById(id).orElseThrow(() -> new ApiException(ApiErrorCode.CUSTOMER_NOT_FOUND,
 				"Không tìm thấy khách hàng có mã " + id));
 	}
@@ -150,8 +151,7 @@ public class CustomerService {
 						cb.like(cb.upper(root.get("customerId")), Likes.prefix(text.toUpperCase(Locale.ROOT)),
 								Likes.ESCAPE),
 						cb.like(root.get("phoneNumber"), Likes.prefix(text), Likes.ESCAPE),
-						cb.like(cb.lower(root.get("name")), Likes.contains(text.toLowerCase(Locale.ROOT)),
-								Likes.ESCAPE)));
+						Likes.foldedContains(cb, root.get("name"), text)));
 			}
 			if (filter.gender() != null) {
 				predicates.add(cb.equal(root.get("male"), filter.gender().isMale()));

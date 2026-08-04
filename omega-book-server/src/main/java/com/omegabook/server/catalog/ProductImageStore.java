@@ -7,7 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Đọc/ghi cột ảnh (varbinary(max)) của bảng Product bằng JDBC. Entity Product không ánh xạ cột này để danh
+ * Đọc/ghi cột ảnh (bytea) của bảng Product bằng JDBC. Entity Product không ánh xạ cột này để danh
  * sách sản phẩm không phải tải ảnh.
  */
 @Component

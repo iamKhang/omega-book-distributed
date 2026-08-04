@@ -20,18 +20,37 @@ public interface CustomerRepository extends JpaRepository<Customer, String>, Jpa
 	int addPoints(String customerId, int points);
 
 	/** Đọc điểm và khóa dòng khách hàng tới hết transaction (để trừ điểm mà không bị âm). */
-	@Query(value = "select score from Customer with (updlock, holdlock) where customerID = :customerId",
-			nativeQuery = true)
+	@Query(value = "select score from Customer where customerID = :customerId for update", nativeQuery = true)
 	Integer lockScore(String customerId);
 
+	/** Tiền tố khoá tư vấn của số điện thoại (tách khỏi các khoá tư vấn khác nếu sau này có thêm). */
+	String PHONE_LOCK_PREFIX = "Customer.phoneNumber:";
+
 	/**
-	 * Mã các khách hàng đang dùng số điện thoại này, đồng thời GIỮ KHÓA (UPDLOCK, HOLDLOCK) trên khoảng khóa
-	 * của số đó trong index IX_Customer_phoneNumber tới hết transaction. Hai máy cùng thêm một số điện thoại
-	 * sẽ phải chờ nhau, máy sau thấy bản ghi của máy trước nên không tạo trùng.
+	 * Mã các khách hàng đang dùng số điện thoại này, sau khi GIỮ KHOÁ trên chính số đó tới hết transaction. Hai máy
+	 * cùng thêm (hoặc đổi sang) một số điện thoại sẽ phải chờ nhau, máy sau đọc lại sau khi máy trước commit nên thấy
+	 * bản ghi của máy trước và không tạo trùng.
+	 * <p>
+	 * SQL Server cũ dùng khoá khoảng (UPDLOCK, HOLDLOCK) trên index nên khoá được cả số CHƯA có dòng nào. PostgreSQL
+	 * không có khoá khoảng ở READ COMMITTED (SELECT ... FOR UPDATE chỉ khoá dòng đang có), nên dùng khoá tư vấn
+	 * {@code pg_advisory_xact_lock} theo băm của số điện thoại; khoá tự nhả khi transaction kết thúc.
 	 */
-	@Query(value = "select customerID from Customer with (updlock, holdlock) where phoneNumber = :phoneNumber",
-			nativeQuery = true)
-	List<String> lockIdsByPhoneNumber(String phoneNumber);
+	default List<String> lockIdsByPhoneNumber(String phoneNumber) {
+		lockAdvisory(PHONE_LOCK_PREFIX + phoneNumber);
+		return findIdsByPhoneNumber(phoneNumber);
+	}
+
+	@Query("select c.customerId from Customer c where c.phoneNumber = :phoneNumber")
+	List<String> findIdsByPhoneNumber(String phoneNumber);
+
+	/**
+	 * Khoá tư vấn (advisory lock) độc quyền theo băm 64 bit của {@code key}, giữ tới hết transaction (phải gọi trong
+	 * transaction). Trùng băm giữa hai khoá khác nhau chỉ làm chờ thừa, không sai dữ liệu.
+	 *
+	 * @return luôn là 1
+	 */
+	@Query(value = "select count(*) from pg_advisory_xact_lock(hashtextextended(:key, 0))", nativeQuery = true)
+	long lockAdvisory(String key);
 
 	@Query("select max(c.customerId) from Customer c where c.customerId like concat(:prefix, '%') "
 			+ "and length(c.customerId) = :length")

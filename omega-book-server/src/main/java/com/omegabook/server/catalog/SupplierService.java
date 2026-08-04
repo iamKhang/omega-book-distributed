@@ -11,6 +11,7 @@ import com.omegabook.common.dto.catalog.SupplierRequest;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.SequentialIds;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Supplier;
 import com.omegabook.server.repository.SupplierRepository;
@@ -79,7 +80,7 @@ public class SupplierService {
 	}
 
 	private Supplier find(String supplierId) {
-		String id = supplierId.trim();
+		String id = Texts.normalizeId(supplierId);
 		return supplierRepository.findById(id).orElseThrow(
 				() -> new ApiException(ApiErrorCode.SUPPLIER_NOT_FOUND, "Không tìm thấy nhà cung cấp có mã " + id));
 	}

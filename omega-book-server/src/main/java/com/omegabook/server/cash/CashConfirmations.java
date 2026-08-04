@@ -10,6 +10,7 @@ import com.omegabook.common.enums.Permission;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.access.AccessService;
 import com.omegabook.server.common.ApiException;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.domain.Account;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Store;
@@ -42,7 +43,7 @@ public class CashConfirmations {
 	 * @param role     vai trò hiện trong thông báo lỗi, ví dụ "Người đồng kiểm"
 	 */
 	public Employee confirm(Confirmation confirmation, Store store, String actorId, Permission required, String role) {
-		String employeeId = confirmation.employeeId().trim();
+		String employeeId = Texts.normalizeId(confirmation.employeeId());
 		Account account = accountRepository.findById(employeeId).orElse(null);
 		Employee employee = employeeRepository.findWithStore(employeeId).orElse(null);
 		if (employee == null || account == null || account.getPasswordHash() == null

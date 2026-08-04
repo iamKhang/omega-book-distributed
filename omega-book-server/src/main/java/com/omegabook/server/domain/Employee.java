@@ -20,11 +20,11 @@ public class Employee {
 	@Column(name = "employeeID")
 	private String employeeId;
 
-	@Column(name = "name", columnDefinition = "nvarchar(max)")
+	@Column(name = "name", columnDefinition = "text")
 	private String name;
 
 	/** Chức danh. Từ giai đoạn 5 chỉ để hiển thị (các màn hình RMI cũ vẫn đọc cột này). */
-	@Column(name = "role", columnDefinition = "nvarchar(max)")
+	@Column(name = "role", columnDefinition = "text")
 	private String title;
 
 	/** true = đang làm việc, false = đã thôi việc. */
@@ -44,7 +44,7 @@ public class Employee {
 	@Column(name = "citizenIdentification")
 	private String citizenId;
 
-	@Column(name = "address", columnDefinition = "nvarchar(max)")
+	@Column(name = "address", columnDefinition = "text")
 	private String address;
 
 	@ManyToOne(fetch = FetchType.LAZY)

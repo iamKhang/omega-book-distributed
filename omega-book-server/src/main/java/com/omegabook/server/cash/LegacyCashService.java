@@ -36,10 +36,12 @@ public class LegacyCashService {
 
 	private static final String SHEET_COLUMNS = """
 			s.cashCountSheetID, s.createdDate, s.endedDate, s.total, s.difference,
-			(SELECT TOP 1 e.name FROM CashCountSheetDetail d JOIN Employee e ON e.employeeID = d.employeeID
-			 WHERE d.cashCountSheetID = s.cashCountSheetID AND d.isChecker = 1) AS counterName,
-			(SELECT TOP 1 e.name FROM CashCountSheetDetail d JOIN Employee e ON e.employeeID = d.employeeID
-			 WHERE d.cashCountSheetID = s.cashCountSheetID AND d.isChecker = 0) AS witnessName
+			(SELECT e.name FROM CashCountSheetDetail d JOIN Employee e ON e.employeeID = d.employeeID
+			 WHERE d.cashCountSheetID = s.cashCountSheetID AND d.isChecker = true
+			 ORDER BY d.employeeID LIMIT 1) AS counterName,
+			(SELECT e.name FROM CashCountSheetDetail d JOIN Employee e ON e.employeeID = d.employeeID
+			 WHERE d.cashCountSheetID = s.cashCountSheetID AND d.isChecker = false
+			 ORDER BY d.employeeID LIMIT 1) AS witnessName
 			""";
 
 	private final EntityManager entityManager;
@@ -54,8 +56,8 @@ public class LegacyCashService {
 		String where = dateFilter("s.createdDate", from, to, params);
 		long total = count("SELECT COUNT(*) FROM CashCountSheet s" + where, params);
 		List<Object[]> rows = rows("SELECT " + SHEET_COLUMNS + " FROM CashCountSheet s" + where
-				+ " ORDER BY s.createdDate DESC, s.cashCountSheetID DESC OFFSET " + (long) page * size
-				+ " ROWS FETCH NEXT " + size + " ROWS ONLY", params);
+				+ " ORDER BY s.createdDate DESC, s.cashCountSheetID DESC LIMIT " + size + " OFFSET " + (long) page * size,
+				params);
 		List<LegacyCashCountDto> content = rows.stream().map(row -> toSheet(row, List.of())).toList();
 		return page(content, page, size, total);
 	}
@@ -75,7 +77,7 @@ public class LegacyCashService {
 		String where = dateFilter("v.createdDate", from, to, params);
 		long total = count("SELECT COUNT(*) FROM AcountingVoucher v" + where, params);
 		List<Object[]> rows = rows(voucherSelect() + where + " ORDER BY v.createdDate DESC, v.accountingVoucherID DESC"
-				+ " OFFSET " + (long) page * size + " ROWS FETCH NEXT " + size + " ROWS ONLY", params);
+				+ " LIMIT " + size + " OFFSET " + (long) page * size, params);
 		List<LegacyAccountingDto> content = rows.stream().map(row -> toVoucher(row, null)).toList();
 		return page(content, page, size, total);
 	}

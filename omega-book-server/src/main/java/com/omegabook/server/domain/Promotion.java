@@ -55,10 +55,10 @@ public class Promotion {
 	@Column(name = "promotionType", nullable = false, updatable = false, length = 31)
 	private PromotionKind kind;
 
-	@Column(name = "name", nullable = false, columnDefinition = "nvarchar(200)")
+	@Column(name = "name", nullable = false, length = 200)
 	private String name;
 
-	@Column(name = "description", columnDefinition = "nvarchar(500)")
+	@Column(name = "description", length = 500)
 	private String description;
 
 	@Enumerated(EnumType.STRING)
@@ -123,7 +123,7 @@ public class Promotion {
 	@JoinColumn(name = "stoppedBy")
 	private Employee stoppedBy;
 
-	@Column(name = "stopReason", columnDefinition = "nvarchar(500)")
+	@Column(name = "stopReason", length = 500)
 	private String stopReason;
 
 	protected Promotion() {

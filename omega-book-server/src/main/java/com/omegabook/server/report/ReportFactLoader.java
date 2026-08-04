@@ -33,7 +33,7 @@ import com.omegabook.server.report.ReportFacts.SaleLine;
 import com.omegabook.server.sales.BillProration;
 
 /**
- * Đọc chứng từ cho thống kê bằng SQL (chỉ đọc). Hoá đơn lọc theo giờ thanh toán; đơn đổi trả đã duyệt lọc theo giờ
+ * Đọc chứng từ cho thống kê bằng SQL PostgreSQL (chỉ đọc). Hoá đơn lọc theo giờ thanh toán; đơn đổi trả đã duyệt lọc theo giờ
  * duyệt (đơn của hệ thống cũ không có giờ duyệt: theo ngày lập). Giá vốn lấy từ thẻ kho: dòng bán hàng của hoá đơn,
  * dòng xuất đổi hàng của đơn đổi trả.
  */
@@ -68,16 +68,16 @@ class ReportFactLoader {
 		MapSqlParameterSource params = range(period);
 		String sql = """
 				SELECT b.orderID, b.storeID, b.orderAt, b.employeeID, b.customerID, b.payment, b.subTotal, b.totalDue,
-					b.promotionID, COALESCE(p.excludeDiscountedItems, 0) AS excludeDiscounted,
+					b.promotionID, COALESCE(p.excludeDiscountedItems, false) AS excludeDiscounted,
 					d.productID, d.quantity, d.price, d.VAT, d.seasonalDiscount, d.lineTotal,
 					d.promotionID AS linePromotionID, c.cost, c.minUnitCost
 				FROM Bill b
 				LEFT JOIN Promotion p ON p.promotionID = b.promotionID
 				LEFT JOIN OrderDetail d ON d.orderID = b.orderID
-				OUTER APPLY (SELECT SUM(-m.quantity * m.unitCost) AS cost, MIN(m.unitCost) AS minUnitCost
+				LEFT JOIN LATERAL (SELECT SUM(-m.quantity * m.unitCost) AS cost, MIN(m.unitCost) AS minUnitCost
 					FROM StockMovement m
-					WHERE m.referenceID = b.orderID AND m.productID = d.productID AND m.movementType = %d) c
-				WHERE b.status = 1 AND b.orderAt >= :start AND b.orderAt < :end%s
+					WHERE m.referenceID = b.orderID AND m.productID = d.productID AND m.movementType = %d) c ON true
+				WHERE b.status = true AND b.orderAt >= :start AND b.orderAt < :end%s
 				ORDER BY b.orderID
 				""".formatted(SALE, storeFilter(scope, "b.storeID", params));
 
@@ -154,7 +154,8 @@ class ReportFactLoader {
 		Map<String, RawReturn> headers = new LinkedHashMap<>();
 		jdbc.query("""
 				SELECT r.returnOrderID, r.orderID, r.storeID, COALESCE(r.decidedAt, r.orderDate) AS effectiveAt, r.employeeID,
-					r.type, r.refund, r.returnValue, r.amountDue, r.amountDueAtm, b.employeeID AS sellerID, b.customerID
+					r.type, r.refund, r.returnValue, r.exchangeValue, r.amountDue, r.amountDueAtm, b.employeeID AS sellerID,
+					b.customerID
 				FROM ReturnOrder r JOIN Bill b ON b.orderID = r.orderID
 				WHERE %s%s
 				ORDER BY effectiveAt, r.returnOrderID
@@ -163,7 +164,7 @@ class ReportFactLoader {
 			headers.put(id, new RawReturn(id, rs.getString("orderID"), rs.getString("storeID"),
 					rs.getObject("effectiveAt", LocalDateTime.class), rs.getString("employeeID"), rs.getString("sellerID"),
 					rs.getString("customerID"), !rs.getBoolean("type"), rs.getDouble("refund"),
-					rs.getObject("returnValue") == null,
+					rs.getObject("returnValue") == null, rs.getDouble("returnValue"), rs.getDouble("exchangeValue"),
 					rs.getDouble("amountDue"), rs.getBoolean("amountDueAtm"), new ArrayList<>(), new ArrayList<>()));
 		});
 		if (headers.isEmpty()) {
@@ -177,10 +178,10 @@ class ReportFactLoader {
 				JOIN ReturnOrder r ON r.returnOrderID = rd.returnOrderID
 				LEFT JOIN OrderDetail od ON od.orderID = r.orderID AND od.productID = rd.productID
 				LEFT JOIN Product pr ON pr.productID = rd.productID
-				OUTER APPLY (SELECT SUM(-m.quantity * m.unitCost) AS cost, SUM(-m.quantity) AS quantity,
+				LEFT JOIN LATERAL (SELECT SUM(-m.quantity * m.unitCost) AS cost, SUM(-m.quantity) AS quantity,
 						MIN(m.unitCost) AS minUnitCost
 					FROM StockMovement m
-					WHERE m.referenceID = r.orderID AND m.productID = rd.productID AND m.movementType = %d) c
+					WHERE m.referenceID = r.orderID AND m.productID = rd.productID AND m.movementType = %d) c ON true
 				WHERE %s%s
 				""".formatted(SALE, RETURN_IN_PERIOD, filter), params, rs -> {
 			RawReturn header = headers.get(rs.getString("returnOrderID"));
@@ -202,9 +203,9 @@ class ReportFactLoader {
 				SELECT x.returnOrderID, x.productID, x.quantity, x.lineTotal, x.VAT, c.cost, c.minUnitCost
 				FROM ReturnOrderExchangeItem x
 				JOIN ReturnOrder r ON r.returnOrderID = x.returnOrderID
-				OUTER APPLY (SELECT SUM(-m.quantity * m.unitCost) AS cost, MIN(m.unitCost) AS minUnitCost
+				LEFT JOIN LATERAL (SELECT SUM(-m.quantity * m.unitCost) AS cost, MIN(m.unitCost) AS minUnitCost
 					FROM StockMovement m
-					WHERE m.referenceID = x.returnOrderID AND m.productID = x.productID AND m.movementType = %d) c
+					WHERE m.referenceID = x.returnOrderID AND m.productID = x.productID AND m.movementType = %d) c ON true
 				WHERE %s%s
 				""".formatted(EXCHANGE_OUT, RETURN_IN_PERIOD, filter), params, rs -> {
 			RawReturn header = headers.get(rs.getString("returnOrderID"));
@@ -219,19 +220,36 @@ class ReportFactLoader {
 
 	private record RawReturn(String returnOrderId, String orderId, String storeId, LocalDateTime at,
 			String employeeId, String sellerId, String customerId, boolean exchange, double refund, boolean legacy,
-			double amountDue,
-			boolean amountDueAtm, List<ReturnLine> returned, List<ReturnLine> exchanged) {
+			double returnValue, double exchangeValue, double amountDue, boolean amountDueAtm, List<ReturnLine> returned,
+			List<ReturnLine> exchanged) {
 
 		ReturnFact toFact() {
 			List<ReturnLine> lines = new ArrayList<>();
 			if (legacy) {
 				lines.addAll(legacyLines());
 			} else {
-				lines.addAll(returned);
-				lines.addAll(exchanged);
+				lines.addAll(matchHeader(returned, returnValue));
+				lines.addAll(matchHeader(exchanged, exchangeValue));
 			}
 			return new ReturnFact(returnOrderId, orderId, storeId, at, employeeId, sellerId, customerId, amountDue,
 					amountDueAtm, List.copyOf(lines));
+		}
+
+		/**
+		 * Giá trị hàng trả, hàng giao đã lưu trên đơn được làm tròn tới đồng và là số dùng để tính tiền hoàn; thành tiền
+		 * từng dòng thì chưa làm tròn. Chia lại phần lệch (dưới 1 đồng mỗi đơn) theo tỉ lệ để số trên báo cáo khớp tiền
+		 * hoàn tới từng đồng.
+		 */
+		private static List<ReturnLine> matchHeader(List<ReturnLine> lines, double headerValue) {
+			double sum = lines.stream().mapToDouble(ReturnLine::amount).sum();
+			if (sum <= 0 || Math.abs(sum - headerValue) < 0.005) {
+				return lines;
+			}
+			double ratio = headerValue / sum;
+			return lines.stream()
+					.map(line -> new ReturnLine(line.productId(), line.quantity(), line.amount() * ratio, line.vatRate(),
+							line.cost(), line.exchange()))
+					.toList();
 		}
 
 		/**
@@ -356,11 +374,11 @@ class ReportFactLoader {
 		MapSqlParameterSource params = range(period);
 		jdbc.query("""
 				SELECT c.customerID, c.name, c.phoneNumber, c.score, c.gender, c.dateOfBirth,
-					(SELECT MIN(f.orderAt) FROM Bill f WHERE f.status = 1 AND f.customerID = c.customerID)
+					(SELECT MIN(f.orderAt) FROM Bill f WHERE f.status = true AND f.customerID = c.customerID)
 						AS firstPurchaseAt
 				FROM Customer c
 				WHERE c.customerID IN (SELECT b.customerID FROM Bill b
-						WHERE b.status = 1 AND b.orderAt >= :start AND b.orderAt < :end%s)
+						WHERE b.status = true AND b.orderAt >= :start AND b.orderAt < :end%s)
 					OR c.customerID IN (SELECT b.customerID FROM ReturnOrder r JOIN Bill b ON b.orderID = r.orderID
 						WHERE %s%s)
 				""".formatted(storeFilter(scope, "b.storeID", params), RETURN_IN_PERIOD,
@@ -388,7 +406,11 @@ class ReportFactLoader {
 		return result;
 	}
 
-	/** Một dòng tồn kho kèm lần bán, lần nhập gần nhất tại cửa hàng. */
+	/**
+	 * Một dòng tồn kho kèm lần bán, lần nhập gần nhất tại cửa hàng. Lần nhập là phiếu nhập hàng, nhận chuyển kho, hoặc
+	 * tồn đầu kỳ có chứng từ. Tồn đầu kỳ V4 chép từ hệ thống cũ (không có chứng từ, ghi ngày chạy migration) không tính:
+	 * nếu tính, mọi hàng cũ đều như vừa nhập và danh sách hàng chậm bán rỗng nhiều tháng sau khi nâng cấp.
+	 */
 	record StockRow(String storeId, String storeName, String productId, String name, ProductKind kind, int onHand,
 			double costPrice, LocalDateTime lastSoldAt, LocalDateTime lastReceivedAt) {
 	}
@@ -413,14 +435,14 @@ class ReportFactLoader {
 					SELECT storeID, productID, MAX(soldAt) AS lastSoldAt FROM (
 						SELECT b.storeID, d.productID, b.orderAt AS soldAt
 						FROM Bill b JOIN OrderDetail d ON d.orderID = b.orderID
-						WHERE b.status = 1 AND b.storeID IS NOT NULL%s
+						WHERE b.status = true AND b.storeID IS NOT NULL%s
 						UNION ALL
 						SELECT m.storeID, m.productID, m.createdAt FROM StockMovement m
 						WHERE m.movementType = %d%s) x
 					GROUP BY storeID, productID),
 				received AS (
 					SELECT m.storeID, m.productID, MAX(m.createdAt) AS lastReceivedAt FROM StockMovement m
-					WHERE m.movementType IN (%d, %d, %d)%s
+					WHERE (m.movementType IN (%d, %d) OR (m.movementType = %d AND m.referenceID IS NOT NULL))%s
 					GROUP BY m.storeID, m.productID)
 				SELECT s.storeID, st.name AS storeName, s.productID, p.name, p.type, s.onHand, p.costPrice,
 					sold.lastSoldAt, received.lastReceivedAt
@@ -430,8 +452,8 @@ class ReportFactLoader {
 				LEFT JOIN sold ON sold.storeID = s.storeID AND sold.productID = s.productID
 				LEFT JOIN received ON received.storeID = s.storeID AND received.productID = s.productID
 				WHERE s.onHand > 0%s
-				""".formatted(billFilter, EXCHANGE_OUT, movementFilter, MovementType.OPENING.code(),
-				MovementType.PURCHASE_RECEIPT.code(), MovementType.TRANSFER_IN.code(), movementFilter, levelFilter);
+				""".formatted(billFilter, EXCHANGE_OUT, movementFilter, MovementType.PURCHASE_RECEIPT.code(),
+				MovementType.TRANSFER_IN.code(), MovementType.OPENING.code(), movementFilter, levelFilter);
 		return jdbc.query(sql, params,
 				(rs, row) -> new StockRow(rs.getString("storeID"), rs.getString("storeName"),
 						rs.getString("productID"), rs.getString("name"), ordinal(ProductKind.values(), rs, "type"),

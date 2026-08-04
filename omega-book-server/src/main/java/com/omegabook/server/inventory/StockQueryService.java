@@ -21,15 +21,19 @@ import com.omegabook.common.dto.inventory.StockMovementDto;
 import com.omegabook.common.dto.inventory.StockSummaryDto;
 import com.omegabook.common.dto.inventory.StoreDto;
 import com.omegabook.common.enums.MovementType;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.PurchaseOrderStatus;
 import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Product;
 import com.omegabook.server.domain.StockLevel;
@@ -39,9 +43,6 @@ import com.omegabook.server.repository.PurchaseOrderRepository;
 import com.omegabook.server.repository.StockLevelRepository;
 import com.omegabook.server.repository.StockMovementRepository;
 import com.omegabook.server.repository.StoreRepository;
-import com.omegabook.server.access.AccessService;
-import com.omegabook.server.access.StoreScope;
-import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Join;
@@ -109,8 +110,7 @@ public class StockQueryService {
 				predicates.add(cb.or(
 						cb.like(cb.upper(root.get("key").get("productId")),
 								Likes.prefix(text.toUpperCase(Locale.ROOT)), Likes.ESCAPE),
-						cb.like(cb.lower(productPath.get("name")), Likes.contains(text.toLowerCase(Locale.ROOT)),
-								Likes.ESCAPE)));
+						Likes.foldedContains(cb, productPath.get("name"), text)));
 			}
 			if (lowOnly) {
 				predicates.add(cb.greaterThan(root.get("minQuantity"), 0));
@@ -127,7 +127,7 @@ public class StockQueryService {
 	public StockLevelDto setMinQuantity(CurrentEmployee current, String productId, int minQuantity) {
 		return transactionRetry.execute(() -> {
 			String store = accessService.requireHome(current, Permission.STOCK_LEVEL_EDIT);
-			String id = productId.trim();
+			String id = Texts.normalizeId(productId);
 			productRepository.findById(id).orElseThrow(() -> new ApiException(ApiErrorCode.PRODUCT_NOT_FOUND, "Không tìm thấy sản phẩm có mã " + id,
 					Map.of("productId", id)));
 			StockLevel level = stockService.lockLevel(store, id);
@@ -153,7 +153,7 @@ public class StockQueryService {
 			List<Predicate> predicates = new ArrayList<>();
 			scope.restrict(predicates, cb, root.get("storeId"));
 			if (productId != null && !productId.isBlank()) {
-				predicates.add(cb.equal(root.get("product").get("productId"), productId.trim()));
+				predicates.add(cb.equal(root.get("product").get("productId"), Texts.normalizeId(productId)));
 			}
 			if (type != null) {
 				predicates.add(cb.equal(root.get("type"), type));

@@ -37,6 +37,7 @@ import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Account;
 import com.omegabook.server.domain.Employee;
@@ -112,7 +113,7 @@ public class EmployeeService {
 				predicates.add(cb.or(
 						cb.like(cb.upper(root.get("employeeId")), Likes.prefix(text.toUpperCase(Locale.ROOT)),
 								Likes.ESCAPE),
-						cb.like(cb.lower(root.get("name")), Likes.contains(text.toLowerCase(Locale.ROOT)), Likes.ESCAPE),
+						Likes.foldedContains(cb, root.get("name"), text),
 						cb.like(root.get("phoneNumber"), Likes.prefix(text), Likes.ESCAPE)));
 			}
 			return cb.and(predicates.toArray(Predicate[]::new));
@@ -214,12 +215,12 @@ public class EmployeeService {
 	}
 
 	Employee find(String employeeId) {
-		String id = employeeId == null ? "" : employeeId.trim();
+		String id = employeeId == null ? "" : Texts.normalizeId(employeeId);
 		return employeeRepository.findWithStore(id).orElseThrow(() -> notFound(id));
 	}
 
 	Employee lock(String employeeId) {
-		String id = employeeId == null ? "" : employeeId.trim();
+		String id = employeeId == null ? "" : Texts.normalizeId(employeeId);
 		employeeRepository.findForUpdate(id).orElseThrow(() -> notFound(id));
 		return employeeRepository.findWithStore(id).orElseThrow(() -> notFound(id));
 	}

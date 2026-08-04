@@ -24,15 +24,19 @@ import com.omegabook.common.dto.inventory.CountRequest;
 import com.omegabook.common.dto.inventory.StocktakeDto;
 import com.omegabook.common.dto.inventory.StocktakeRequest;
 import com.omegabook.common.enums.MovementType;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.enums.StocktakeStatus;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.DocumentIds;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Product;
@@ -42,9 +46,6 @@ import com.omegabook.server.domain.Store;
 import com.omegabook.server.repository.ProductRepository;
 import com.omegabook.server.repository.StockLevelRepository;
 import com.omegabook.server.repository.StocktakeRepository;
-import com.omegabook.server.access.AccessService;
-import com.omegabook.server.access.StoreScope;
-import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
@@ -136,18 +137,18 @@ public class StocktakeService {
 			Stocktake stocktake = lockOpen(stocktakeId);
 			accessService.requireHome(current, Permission.STOCKTAKE_COUNT, stocktake.getStore());
 			List<CountLine> lines = request.lines();
-			DocumentAccess.requireDistinct(lines, line -> line.productId().trim(), "lines");
+			DocumentAccess.requireDistinct(lines, line -> Texts.normalizeId(line.productId()), "lines");
 			Map<String, StocktakeLine> byProduct = stocktake.getLines().stream()
 					.collect(Collectors.toMap(StocktakeLine::getProductId, Function.identity()));
 			String storeId = stocktake.getStore().getStoreId();
 			Map<String, Integer> onHand = new HashMap<>();
 			stockLevelRepository
-					.findByStore(storeId, lines.stream().map(line -> line.productId().trim()).toList())
+					.findByStore(storeId, lines.stream().map(line -> Texts.normalizeId(line.productId())).toList())
 					.forEach(level -> onHand.put(level.getProductId(), level.getOnHand()));
 			LocalDateTime now = LocalDateTime.now(clock);
 			for (int i = 0; i < lines.size(); i++) {
 				CountLine line = lines.get(i);
-				String productId = line.productId().trim();
+				String productId = Texts.normalizeId(line.productId());
 				StocktakeLine stocktakeLine = byProduct.get(productId);
 				if (stocktakeLine == null) {
 					throw FieldErrors.invalid("lines[" + i + "].productId",

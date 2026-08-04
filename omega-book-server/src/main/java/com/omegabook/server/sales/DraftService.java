@@ -17,13 +17,14 @@ import com.omegabook.common.dto.sales.DraftSummaryDto;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.domain.Bill;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Store;
-import com.omegabook.server.repository.BillRepository;
 import com.omegabook.server.inventory.StoreContext;
+import com.omegabook.server.repository.BillRepository;
 import com.omegabook.server.repository.EmployeeRepository;
 
 import jakarta.persistence.EntityManager;
@@ -169,7 +170,7 @@ public class DraftService {
 
 	/** Đơn tạm tồn tại và thuộc cùng cửa hàng với người gọi. */
 	private Bill accessibleDraft(Employee employee, String draftId) {
-		Bill draft = billRepository.findDraft(draftId.trim())
+		Bill draft = billRepository.findDraft(Texts.normalizeId(draftId))
 				.orElseThrow(() -> new ApiException(ApiErrorCode.DRAFT_NOT_FOUND));
 		if (!Objects.equals(storeId(employee), storeId(draft.getEmployee()))) {
 			throw new ApiException(ApiErrorCode.DRAFT_NOT_FOUND);

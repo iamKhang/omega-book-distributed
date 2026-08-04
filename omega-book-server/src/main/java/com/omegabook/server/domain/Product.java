@@ -21,7 +21,7 @@ import jakarta.persistence.Table;
  * Ánh xạ mọi cột trong một entity thay vì kế thừa Book/Stationery, cột {@code productType} được ghi đúng
  * giá trị hệ thống cũ dùng ("Book", "Stationary") để các màn hình RMI chưa chuyển vẫn đọc được.
  * <p>
- * Cột ảnh (varbinary lớn) cố ý KHÔNG ánh xạ để danh sách sản phẩm không tải ảnh; ảnh được đọc/ghi riêng
+ * Cột ảnh (bytea) cố ý KHÔNG ánh xạ để danh sách sản phẩm không tải ảnh; ảnh được đọc/ghi riêng
  * qua {@code ProductImageStore}.
  * <p>
  * Từ V4, tồn kho nằm ở bảng StockLevel theo từng cửa hàng; cột {@code inventory} là tổng tồn bán được của cả
@@ -48,7 +48,7 @@ public class Product {
 	@Column(name = "type", updatable = false)
 	private ProductKind kind;
 
-	@Column(name = "name", columnDefinition = "nvarchar(max)")
+	@Column(name = "name", columnDefinition = "text")
 	private String name;
 
 	@Column(name = "costPrice")
@@ -69,16 +69,16 @@ public class Product {
 	private Integer imageFlag;
 
 	// ---- Sách ----
-	@Column(name = "author", columnDefinition = "nvarchar(max)")
+	@Column(name = "author", columnDefinition = "text")
 	private String author;
 
-	@Column(name = "publisher", columnDefinition = "nvarchar(max)")
+	@Column(name = "publisher", columnDefinition = "text")
 	private String publisher;
 
 	@Column(name = "publishYear")
 	private Integer publishYear;
 
-	@Column(name = "description", columnDefinition = "nvarchar(max)")
+	@Column(name = "description", columnDefinition = "text")
 	private String description;
 
 	@Column(name = "pageQuantity")
@@ -87,10 +87,10 @@ public class Product {
 	@Column(name = "isHardCover")
 	private Boolean hardCover;
 
-	@Column(name = "language", columnDefinition = "nvarchar(max)")
+	@Column(name = "language", columnDefinition = "text")
 	private String language;
 
-	@Column(name = "translator", columnDefinition = "nvarchar(max)")
+	@Column(name = "translator", columnDefinition = "text")
 	private String translator;
 
 	@Enumerated(EnumType.ORDINAL)
@@ -102,16 +102,16 @@ public class Product {
 	private BookCategory bookCategory;
 
 	// ---- Văn phòng phẩm ----
-	@Column(name = "color", columnDefinition = "nvarchar(255)")
+	@Column(name = "color", length = 255)
 	private String color;
 
 	@Column(name = "weight")
 	private Double weight;
 
-	@Column(name = "material", columnDefinition = "nvarchar(max)")
+	@Column(name = "material", columnDefinition = "text")
 	private String material;
 
-	@Column(name = "origin", columnDefinition = "nvarchar(max)")
+	@Column(name = "origin", columnDefinition = "text")
 	private String origin;
 
 	@Enumerated(EnumType.ORDINAL)

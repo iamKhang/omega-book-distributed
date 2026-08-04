@@ -23,14 +23,18 @@ import com.omegabook.common.dto.purchasing.GoodsReceiptDto;
 import com.omegabook.common.dto.purchasing.GoodsReceiptRequest;
 import com.omegabook.common.dto.purchasing.ReceiptLineRequest;
 import com.omegabook.common.enums.MovementType;
+import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.StockBucket;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.server.access.AccessService;
+import com.omegabook.server.access.StoreScope;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.DocumentIds;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.GoodsReceipt;
@@ -43,9 +47,6 @@ import com.omegabook.server.inventory.StockService;
 import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.GoodsReceiptRepository;
 import com.omegabook.server.repository.PurchaseOrderRepository;
-import com.omegabook.server.access.AccessService;
-import com.omegabook.server.access.StoreScope;
-import com.omegabook.common.enums.Permission;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
@@ -96,14 +97,14 @@ public class GoodsReceiptService {
 						+ " đang ở trạng thái \"" + order.getStatus().displayName() + "\", không nhận hàng được");
 			}
 			List<ReceiptLineRequest> lines = request.lines();
-			DocumentAccess.requireDistinct(lines, line -> line.productId().trim(), "lines");
+			DocumentAccess.requireDistinct(lines, line -> Texts.normalizeId(line.productId()), "lines");
 			Map<String, PurchaseOrderDetail> details = order.getDetails().stream()
 					.collect(Collectors.toMap(PurchaseOrderDetail::getProductId, Function.identity()));
 			Map<String, Integer> accepted = new HashMap<>();
 			int totalAccepted = 0;
 			for (int i = 0; i < lines.size(); i++) {
 				ReceiptLineRequest line = lines.get(i);
-				String productId = line.productId().trim();
+				String productId = Texts.normalizeId(line.productId());
 				PurchaseOrderDetail detail = details.get(productId);
 				if (detail == null) {
 					throw FieldErrors.invalid("lines[" + i + "].productId",
@@ -131,7 +132,7 @@ public class GoodsReceiptService {
 					employee, now, blankToNull(request.supplierDocument()), blankToNull(request.note()));
 			List<StockService.Change> changes = new ArrayList<>();
 			for (ReceiptLineRequest line : lines) {
-				String productId = line.productId().trim();
+				String productId = Texts.normalizeId(line.productId());
 				PurchaseOrderDetail detail = details.get(productId);
 				Product product = products.get(productId);
 				receipt.addDetail(product, line.acceptedQuantity(), line.rejectedQuantity(), detail.getUnitCost(),
@@ -173,14 +174,15 @@ public class GoodsReceiptService {
 			List<Predicate> predicates = new ArrayList<>();
 			scope.restrict(predicates, cb, root.get("store").get("storeId"));
 			if (supplierId != null && !supplierId.isBlank()) {
-				predicates.add(cb.equal(root.get("supplier").get("supplierId"), supplierId.trim()));
+				predicates.add(cb.equal(root.get("supplier").get("supplierId"), Texts.normalizeId(supplierId)));
 			}
 			if (query != null && !query.isBlank()) {
 				String text = query.trim().toUpperCase(Locale.ROOT);
 				predicates.add(cb.or(cb.like(cb.upper(root.get("receiptId")), Likes.prefix(text), Likes.ESCAPE),
 						cb.like(cb.upper(root.get("purchaseOrder").get("purchaseOrderId")), Likes.prefix(text),
 								Likes.ESCAPE),
-						cb.like(cb.upper(root.get("supplierDocument")), Likes.contains(text), Likes.ESCAPE)));
+						// Số hoá đơn của nhà cung cấp có thể có chữ tiếng Việt ("HĐ-0012").
+						Likes.foldedContains(cb, root.get("supplierDocument"), query)));
 			}
 			DocumentAccess.addDateRange(predicates, cb, root.get("receivedAt"), from, to);
 			return cb.and(predicates.toArray(Predicate[]::new));
