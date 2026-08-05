@@ -68,8 +68,8 @@ class PayableIntegrationTest extends IntegrationTest {
 		String old = purchase("SP11020001", 10, 70_000); // 700.000
 		purchase("SP21010001", 50, 10_000); // 500.000, hạn sau 30 ngày
 		// Phiếu nhập đầu tiên đã quá hạn.
-		jdbc.update("update SupplierTransaction set createdAt = dateadd(day, -40, createdAt), "
-				+ "dueDate = dateadd(day, -10, cast(sysdatetime() as date)) where referenceID = ?", old);
+		jdbc.update("update SupplierTransaction set createdAt = createdAt - interval '40 days', "
+				+ "dueDate = current_date - 10 where referenceID = ?", old);
 
 		SupplierBalanceDto before = balance();
 		assertThat(before.balance()).isEqualTo(1_200_000);

@@ -5,6 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.Locale;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
@@ -44,6 +46,23 @@ class AuthIntegrationTest extends IntegrationTest {
 
 		// Mật khẩu đã nâng cấp vẫn đăng nhập được.
 		loginRaw(MANAGER, PASSWORD, true, 200);
+	}
+
+	@Test
+	void employeeIdIsCaseInsensitiveLikeOnSqlServer() throws Exception {
+		// SQL Server cũ so sánh mã không phân biệt hoa thường; PostgreSQL thì có, nên server đưa mã về chữ hoa.
+		LoginResponse response = loginRaw(MANAGER.toLowerCase(Locale.ROOT), PASSWORD, false, 200);
+
+		assertThat(response.employee().employeeId()).isEqualTo(MANAGER);
+		assertThat(row("select accountID from Shift where shiftID = ?", response.shiftId()))
+				.containsEntry("accountID", MANAGER);
+		getWith(response.accessToken(), "/api/auth/me").andExpect(status().isOk())
+				.andExpect(jsonPath("$.employee.employeeId").value(MANAGER));
+		// Phiên vừa mở được nhận ra dù lần sau gõ khác kiểu chữ.
+		loginRaw(MANAGER, PASSWORD, false, 409);
+		loginRaw(" " + MANAGER.toLowerCase(Locale.ROOT) + " ", PASSWORD, true, 200);
+		assertThat(jdbc.queryForObject("select count(*) from Shift where accountID = ? and endedAt is null",
+				Integer.class, MANAGER)).isEqualTo(1);
 	}
 
 	@Test

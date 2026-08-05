@@ -4,14 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.text.Normalizer;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,7 +62,7 @@ class CustomerIntegrationTest extends IntegrationTest {
 
 	private void insertCustomer(String id, String phone, int score, boolean male, LocalDate dateOfBirth) {
 		jdbc.update("insert into Customer (customerID, name, phoneNumber, score, gender, dateOfBirth, address) "
-				+ "values (?, N'Khách test', ?, ?, ?, ?, N'TP HCM')", id, phone, score, male, dateOfBirth);
+				+ "values (?, 'Khách test', ?, ?, ?, ?, 'TP HCM')", id, phone, score, male, dateOfBirth);
 	}
 
 	@Test
@@ -118,6 +121,73 @@ class CustomerIntegrationTest extends IntegrationTest {
 		} finally {
 			pool.shutdownNow();
 		}
+	}
+
+	/**
+	 * Hai máy cùng đổi (hoặc thêm) MỘT số điện thoại chưa ai dùng. Không có ràng buộc UNIQUE (dữ liệu cũ có số trùng)
+	 * và số mới chưa có dòng nào để khoá: chỉ khoá tư vấn theo số điện thoại (pg_advisory_xact_lock) giữ số không bị
+	 * trùng.
+	 */
+	@Test
+	void concurrentChangesToTheSameNewPhoneKeepItUnique() throws Exception {
+		List<String> ids = List.of("KH198010000", "KH198010001", "KH198010002");
+		for (int i = 0; i < ids.size(); i++) {
+			insertCustomer(ids.get(i), "091200000" + i, 0, true, LocalDate.of(1980, 1, 1));
+		}
+		String newPhone = "0944000000";
+		ExecutorService pool = Executors.newFixedThreadPool(6);
+		CountDownLatch start = new CountDownLatch(1);
+		try {
+			List<Future<Integer>> results = new ArrayList<>();
+			for (int i = 0; i < ids.size(); i++) {
+				String id = ids.get(i);
+				results.add(pool.submit(() -> {
+					start.await();
+					return putJson(token, "/api/customers/" + id,
+							request("Đổi số " + id, newPhone, Gender.MALE, LocalDate.of(1980, 1, 1))).andReturn()
+							.getResponse().getStatus();
+				}));
+				LocalDate dateOfBirth = LocalDate.of(1990 + i, 1, 1);
+				results.add(pool.submit(() -> {
+					start.await();
+					return postJson(token, "/api/customers",
+							request("Khách " + dateOfBirth.getYear(), newPhone, Gender.FEMALE, dateOfBirth)).andReturn()
+							.getResponse().getStatus();
+				}));
+			}
+			start.countDown();
+			List<Integer> statuses = new ArrayList<>();
+			for (Future<Integer> result : results) {
+				statuses.add(result.get(60, TimeUnit.SECONDS));
+			}
+			assertThat(statuses).filteredOn(s -> s == 200 || s == 201).hasSize(1);
+			assertThat(statuses).filteredOn(s -> s != 200 && s != 201).allMatch(s -> s == 409);
+			assertThat(jdbc.queryForObject("select count(*) from Customer where phoneNumber = ?", Integer.class,
+					newPhone)).isEqualTo(1);
+		} finally {
+			pool.shutdownNow();
+		}
+	}
+
+	@Test
+	void searchIgnoresCaseAndVietnameseAccents() throws Exception {
+		jdbc.update("insert into Customer (customerID, name, phoneNumber, score, gender, dateOfBirth, address) values "
+				+ "('KH199010000', 'Đặng Văn Hùng', '0911000101', 0, true, '1990-01-01', 'TP HCM'), "
+				+ "('KH199000000', 'Nguyễn Thị Ánh', '0911000102', 0, false, '1990-01-01', 'TP HCM')");
+
+		// "dang" thấy "Đặng" (đ = d), chữ hoa/thường, có dấu hay không đều được.
+		assertThat(searchIds("search=dang")).containsExactly("KH199010000");
+		assertThat(searchIds("search={t}", "ĐẶNG")).containsExactly("KH199010000");
+		assertThat(searchIds("search={t}", "đặng văn")).containsExactly("KH199010000");
+		assertThat(searchIds("search={t}", "VAN HUNG")).containsExactly("KH199010000");
+		assertThat(searchIds("search={t}", "anh")).containsExactly("KH199000000");
+		// Bộ gõ tổ hợp (NFD).
+		assertThat(searchIds("search={t}", Normalizer.normalize("Thị Ánh", Normalizer.Form.NFD)))
+				.containsExactly("KH199000000");
+		// Mã khách hàng gõ chữ thường: tìm theo đầu mã và xem chi tiết đều được.
+		assertThat(searchIds("search=kh19901")).containsExactly("KH199010000");
+		getWith(token, "/api/customers/{id}", "kh199010000").andExpect(status().isOk())
+				.andExpect(jsonPath("$.customerId").value("KH199010000"));
 	}
 
 	@Test

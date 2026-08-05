@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -30,7 +29,7 @@ import com.omegabook.server.access.AccessService;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Nền cho integration test: Spring context đầy đủ + SQL Server trong Docker.
+ * Nền cho integration test: Spring context đầy đủ + PostgreSQL trong Docker.
  * Bỏ qua (không báo lỗi) khi máy không có Docker.
  * <p>
  * {@code ddl-auto=validate}: Hibernate đối chiếu entity với schema do Flyway tạo,

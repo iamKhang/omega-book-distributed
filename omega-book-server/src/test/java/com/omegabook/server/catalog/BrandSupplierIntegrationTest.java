@@ -55,7 +55,7 @@ class BrandSupplierIntegrationTest extends IntegrationTest {
 
 	@Test
 	void brandIdsKeepCountingPastNinetyNine() throws Exception {
-		jdbc.update("insert into Brand (brandID, name, country) values ('TH0123', N'Cũ', N'Nhật Bản')");
+		jdbc.update("insert into Brand (brandID, name, country) values ('TH0123', 'Cũ', 'Nhật Bản')");
 		BrandDto created = read(postJson(login(STAFF), "/api/brands", new BrandRequest("Mới", "Nhật Bản"))
 				.andExpect(status().isCreated()).andReturn(), BrandDto.class);
 		assertThat(created.brandId()).isEqualTo("TH0124");
@@ -76,7 +76,7 @@ class BrandSupplierIntegrationTest extends IntegrationTest {
 	@Test
 	void managerCreatesSuppliersEvenAfterLegacyBadId() throws Exception {
 		// Hệ thống cũ lưu nhà cung cấp đầu tiên với mã "NCC" (không có số thứ tự).
-		jdbc.update("insert into Supplier (supplierID, name, address) values ('NCC', N'Mã lỗi', N'TP HCM')");
+		jdbc.update("insert into Supplier (supplierID, name, address) values ('NCC', 'Mã lỗi', 'TP HCM')");
 		String manager = login(MANAGER);
 
 		SupplierDto created = read(postJson(manager, "/api/suppliers", new SupplierRequest("Fahasa", "TP HCM"))

@@ -5,9 +5,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Year;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -127,14 +129,14 @@ class ProductIntegrationTest extends IntegrationTest {
 		assertThat(number(row, "type")).isEqualTo(1);
 		assertThat(number(row, "stationeryType")).isEqualTo(0);
 		assertThat(row.get("brandID")).isEqualTo("TH0002");
-		assertThat(row.get("color")).isEqualTo("Nhiều màu"); // cột đã chuyển sang nvarchar (V2)
+		assertThat(row.get("color")).isEqualTo("Nhiều màu"); // tiếng Việt có dấu được lưu nguyên vẹn
 	}
 
 	@Test
 	void sequenceReadsAllFourDigits() throws Exception {
 		// Hệ thống cũ chỉ đọc 2 chữ số cuối: sau SP12010100 sẽ sinh lại SP12010001
 		jdbc.update("insert into Product (productID, productType, type, name, costPrice, price, VAT, inventory) "
-				+ "values ('SP12010100', 'Book', 0, N'Sách cũ', 1000, 1400, 0, 1)");
+				+ "values ('SP12010100', 'Book', 0, 'Sách cũ', 1000, 1400, 0, 1)");
 		ProductDto created = create(bookRequest("Sách mới", 10_000, book(BookOrigin.FOREIGN, BookCategory.LITERATURE)));
 		assertThat(created.productId()).isEqualTo("SP12010101");
 	}
@@ -213,7 +215,7 @@ class ProductIntegrationTest extends IntegrationTest {
 	@Test
 	void searchFiltersAndPages() throws Exception {
 		setStock(STORE, "SP11020003", 0);
-		jdbc.update("update Product set name = N'Giảm 100% hôm nay' where productID = 'SP11020002'");
+		jdbc.update("update Product set name = 'Giảm 100% hôm nay' where productID = 'SP11020002'");
 
 		assertThat(search("size=50").totalElements()).isEqualTo(4);
 		assertThat(search("kind=STATIONERY").content()).extracting(ProductDto::productId).containsExactly(PEN);
@@ -260,6 +262,46 @@ class ProductIntegrationTest extends IntegrationTest {
 		putBytes(token, "/api/products/SP99999999/image", JPEG, MediaType.IMAGE_JPEG).andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
 		getWith(token, "/api/products/" + PEN + "/image").andExpect(content().bytes(JPEG)); // ảnh cũ còn nguyên
+	}
+
+	// ----------------------------------------------------------------------------- PostgreSQL: tìm kiếm, mã gõ tay
+
+	@Test
+	void nameAndPublisherSearchIgnoresCaseAndVietnameseAccents() throws Exception {
+		jdbc.update("update Product set publisher = 'Nhà xuất bản Trẻ' where productID = 'SP11020001'");
+		jdbc.update("update Product set publisher = 'NXB Kim Đồng' where productID = 'SP11020002'");
+
+		// "sach" thấy "Sách": không phân biệt hoa thường, gõ có dấu hay không dấu đều được.
+		assertThat(search("name={name}", "sach").content()).extracting(ProductDto::productId)
+				.containsExactly("SP11020001", "SP11020002", "SP11020003");
+		assertThat(search("name={name}", "SACH SAP HET").content()).extracting(ProductDto::productId)
+				.containsExactly("SP11020002");
+		assertThat(search("name={name}", "khuyen mai").content()).extracting(ProductDto::productId)
+				.containsExactly("SP11020001", "SP11020003");
+		assertThat(search("name={name}", "Khuyến Mãi Đã").content()).extracting(ProductDto::productId)
+				.containsExactly("SP11020003");
+		// Bộ gõ tổ hợp (NFD): dấu là kí tự riêng đi sau chữ cái.
+		assertThat(search("name={name}", Normalizer.normalize("BÚT BI", Normalizer.Form.NFD)).content())
+				.extracting(ProductDto::productId).containsExactly(PEN);
+		assertThat(search("publisher={p}", "kim dong").content()).extracting(ProductDto::productId)
+				.containsExactly("SP11020002");
+		assertThat(search("publisher={p}", "NHA XUAT BAN").content()).extracting(ProductDto::productId)
+				.containsExactly("SP11020001");
+		// Kí tự đại diện của LIKE được tìm nguyên văn; "[" không còn đặc biệt như trên SQL Server.
+		assertThat(search("name={name}", "_").totalElements()).isZero();
+		assertThat(search("name={name}", "[").totalElements()).isZero();
+		assertThat(search("name={name}", "\\").totalElements()).isZero();
+	}
+
+	@Test
+	void typedProductIdIgnoresCase() throws Exception {
+		// SQL Server cũ so sánh mã không phân biệt hoa thường; PostgreSQL thì có, nên server đưa mã về chữ hoa.
+		assertThat(get(PEN.toLowerCase(Locale.ROOT)).productId()).isEqualTo(PEN);
+		getWith(token, "/api/products/{id}/stock", "sp21010001").andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].storeId").value(STORE));
+		ProductDto pen = get(PEN);
+		putJson(token, "/api/products/{id}".replace("{id}", "sp21010001"), edit(pen, "Bút bi (sửa)", pen.price()))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.productId").value(PEN));
 	}
 
 	private static int number(Map<String, Object> row, String column) {

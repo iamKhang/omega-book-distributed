@@ -101,23 +101,19 @@ class StaffIntegrationTest extends IntegrationTest {
 		jdbc.update("""
 				INSERT INTO Employee (employeeID, name, role, status, dateOfBirth, gender, phoneNumber,
 					citizenIdentification, address, storeID) VALUES
-				  (N'NV119952024001', N'Viết Thường', N' cửa hàng trưởng ', 1, '1995-01-01', 1, N'0331119001', N'079195000001', N'TP HCM', N'ST002'),
-				  (N'NV119952024002', N'Không Dấu', N'Cua Hang Truong', 1, '1995-01-01', 1, N'0331119002', N'079195000002', N'TP HCM', N'ST002'),
-				  (N'NV019952024003', N'Kế Toán Thường', N'kế toán', 1, '1995-01-01', 0, N'0331119003', N'079195000003', N'TP HCM', N'ST002'),
-				  (N'NV019952024004', N'Chưa Có Chức Danh', NULL, 1, '1995-01-01', 0, N'0331119004', N'079195000004', N'TP HCM', N'ST002'),
-				  (N'NV019952024005', N'Chưa Có Cửa Hàng', N'Nhân Viên Bán Hàng', 1, '1995-01-01', 0, N'0331119005', N'079195000005', N'TP HCM', NULL)
+				  ('NV119952024001', 'Viết Thường', ' cửa hàng trưởng ', true, '1995-01-01', true, '0331119001', '079195000001', 'TP HCM', 'ST002'),
+				  ('NV119952024002', 'Không Dấu', 'Cua Hang Truong', true, '1995-01-01', true, '0331119002', '079195000002', 'TP HCM', 'ST002'),
+				  ('NV019952024003', 'Kế Toán Thường', 'kế toán', true, '1995-01-01', false, '0331119003', '079195000003', 'TP HCM', 'ST002'),
+				  ('NV019952024004', 'Chưa Có Chức Danh', NULL, true, '1995-01-01', false, '0331119004', '079195000004', 'TP HCM', 'ST002'),
+				  ('NV019952024005', 'Chưa Có Cửa Hàng', 'Nhân Viên Bán Hàng', true, '1995-01-01', false, '0331119005', '079195000005', 'TP HCM', NULL)
 				""");
 		jdbc.update("DELETE FROM RoleAssignment");
 
-		// Chạy đúng phần 6 của migration (phân công theo chức danh cũ).
+		// Chạy đúng phần 6 của migration (phân công theo chức danh cũ, tới hết file). Driver PostgreSQL chạy được
+		// nhiều câu lệnh cách nhau bằng ";" trong một lần execute.
 		String migration = new ClassPathResource("db/migration/V5__access_control.sql")
 				.getContentAsString(StandardCharsets.UTF_8);
-		String section = migration.substring(migration.indexOf("-- 6)"));
-		for (String batch : section.split("(?m)^GO\\s*$")) {
-			if (!batch.isBlank()) {
-				jdbc.execute(batch);
-			}
-		}
+		jdbc.execute(migration.substring(migration.indexOf("-- 6)")));
 
 		Map<String, Set<String>> assignments = new TreeMap<>();
 		for (Map<String, Object> row : jdbc.queryForList("SELECT employeeID, roleID, storeID FROM RoleAssignment")) {

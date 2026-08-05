@@ -45,6 +45,7 @@ import com.omegabook.common.dto.sales.CheckoutRequest;
 import com.omegabook.common.enums.AgeGroup;
 import com.omegabook.common.enums.CustomerRank;
 import com.omegabook.common.enums.Gender;
+import com.omegabook.common.enums.MovementType;
 import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.common.enums.PromotionKind;
 import com.omegabook.common.enums.ReturnType;
@@ -226,6 +227,10 @@ class ReportIntegrationTest extends IntegrationTest {
 		approve(staff, created.returnOrderId(), PaymentMethod.CASH);
 		assertThat(jdbc.queryForObject("select VAT from ReturnOrderExchangeItem where returnOrderID = ?",
 				Double.class, created.returnOrderId())).isEqualTo(10.0);
+		// Thành tiền dòng hàng giao có thể lẻ (giá sau khuyến mãi %), còn giá trị trên đơn đã làm tròn và là số tính tiền
+		// hoàn: báo cáo theo số trên đơn.
+		jdbc.update("update ReturnOrderExchangeItem set lineTotal = lineTotal + 0.4 where returnOrderID = ?",
+				created.returnOrderId());
 
 		SalesReportDto report = sales(manager, STORE, today, today);
 		SalesFigures totals = report.totals();
@@ -256,14 +261,14 @@ class ReportIntegrationTest extends IntegrationTest {
 		silverBill();
 		LocalDateTime morning = today.atTime(0, 0);
 		jdbc.update("insert into Bill (orderID, orderAt, status, subTotal, totalDue, payment, moneyGiven, employeeID,"
-				+ " customerID, storeID) values ('HDLEGACY0001', ?, 1, 50000, 50000, 0, 50000, ?, ?, null)",
+				+ " customerID, storeID) values ('HDLEGACY0001', ?, true, 50000, 50000, false, 50000, ?, ?, null)",
 				Timestamp.valueOf(morning), STAFF, DEFAULT_CUSTOMER);
 		jdbc.update("insert into OrderDetail (orderID, productID, quantity, price, VAT, seasonalDiscount, lineTotal,"
-				+ " returnable) values ('HDLEGACY0001', ?, 1, 50000, 10, 0, 50000, 1)", LOW_STOCK);
+				+ " returnable) values ('HDLEGACY0001', ?, 1, 50000, 10, 0, 50000, true)", LOW_STOCK);
 		// Đơn trả của hệ thống cũ: chỉ có tiền hoàn, không có ngày duyệt.
 		jdbc.update("insert into ReturnOrder (returnOrderID, orderID, employeeID, orderDate, status, type, reason,"
 				+ " refund, amountDue, refundStatus, pointsChange, storeID) values ('DTLEGACY0001', 'HDLEGACY0001', ?,"
-				+ " ?, 1, 1, N'Cũ', 10000, 0, 2, 0, null)", STAFF, Timestamp.valueOf(morning.plusHours(1)));
+				+ " ?, 1, true, 'Cũ', 10000, 0, 2, 0, null)", STAFF, Timestamp.valueOf(morning.plusHours(1)));
 		jdbc.update("insert into ReturnOrderDetail (returnOrderID, productID, quantity, price) values"
 				+ " ('DTLEGACY0001', ?, 1, 50000)", LOW_STOCK);
 
@@ -292,18 +297,18 @@ class ReportIntegrationTest extends IntegrationTest {
 		LocalDateTime morning = today.atTime(8, 0);
 		// Hoá đơn cũ không còn dòng nào, không rõ người bán: tạm tính 60.000đ, khách trả 50.000đ.
 		jdbc.update("insert into Bill (orderID, orderAt, status, subTotal, totalDue, payment, moneyGiven, employeeID,"
-				+ " customerID, storeID) values ('HDLEGACY0002', ?, 1, 60000, 50000, 0, 50000, null, ?, ?)",
+				+ " customerID, storeID) values ('HDLEGACY0002', ?, true, 60000, 50000, false, 50000, null, ?, ?)",
 				Timestamp.valueOf(morning), DEFAULT_CUSTOMER, STORE);
 		// Hoá đơn cũ mất bớt dòng: còn 1 bút 20.000đ nhưng khách trả 50.000đ.
 		jdbc.update("insert into Bill (orderID, orderAt, status, subTotal, totalDue, payment, moneyGiven, employeeID,"
-				+ " customerID, storeID) values ('HDLEGACY0003', ?, 1, 50000, 50000, 0, 50000, ?, ?, ?)",
+				+ " customerID, storeID) values ('HDLEGACY0003', ?, true, 50000, 50000, false, 50000, ?, ?, ?)",
 				Timestamp.valueOf(morning.plusMinutes(5)), STAFF, DEFAULT_CUSTOMER, STORE);
 		jdbc.update("insert into OrderDetail (orderID, productID, quantity, price, VAT, seasonalDiscount, lineTotal,"
-				+ " returnable) values ('HDLEGACY0003', ?, 1, 20000, 8, 0, 20000, 1)", PEN);
+				+ " returnable) values ('HDLEGACY0003', ?, 1, 20000, 8, 0, 20000, true)", PEN);
 		// Đơn đổi của hệ thống cũ: đổi bút lấy đúng bút khác, không có tiền.
 		jdbc.update("insert into ReturnOrder (returnOrderID, orderID, employeeID, orderDate, status, type, reason,"
 				+ " refund, amountDue, refundStatus, pointsChange, storeID) values ('DTLEGACY0002', 'HDLEGACY0003', ?,"
-				+ " ?, 1, 0, N'Bút hỏng', 0, 0, 0, 0, ?)", STAFF, Timestamp.valueOf(morning.plusHours(1)), STORE);
+				+ " ?, 1, false, 'Bút hỏng', 0, 0, 0, 0, ?)", STAFF, Timestamp.valueOf(morning.plusHours(1)), STORE);
 		jdbc.update("insert into ReturnOrderDetail (returnOrderID, productID, quantity, price) values"
 				+ " ('DTLEGACY0002', ?, 1, 20000)", PEN);
 
@@ -403,17 +408,33 @@ class ReportIntegrationTest extends IntegrationTest {
 		assertThat(pen.netRevenue()).isCloseTo(PEN_NET / 1.08, CENT);
 		assertThat(pen.brandName()).isEqualTo("Thiên Long");
 
-		// Tồn đầu kỳ từ 30 ngày trước: sau 7 ngày không bán là chậm bán; hàng vừa bán, vừa trả về thì không.
-		jdbc.update("update StockMovement set createdAt = ? where movementType = 0",
-				Timestamp.valueOf(today.minusDays(30).atTime(9, 0)));
-		SlowMoversDto slow = read(getWith(manager, ApiPaths.REPORTS_SLOW_MOVERS + "?storeId={s}&days=7", STORE)
-				.andExpect(status().isOk()).andReturn(), SlowMoversDto.class);
+		// Tồn đầu kỳ V4 ghi ngày chạy migration (hôm qua) nhưng không phải lần nhập: hàng cũ không bán trong 7 ngày vẫn là
+		// chậm bán, ngày nhập "không rõ". Hàng vừa bán, vừa trả về thì không.
+		SlowMoversDto slow = slowMovers(7);
 		assertThat(slow.since()).isEqualTo(today.minusDays(7));
 		assertThat(slow.rows()).extracting(SlowMoverRow::productId).containsExactly("SP11020002", "SP11020003");
 		assertThat(slow.rows().get(0).lastSoldAt()).isNull();
+		assertThat(slow.rows().get(0).lastReceivedAt()).isNull();
 		assertThat(slow.rows().get(0).stockValue()).isCloseTo(2 * 32_000, CENT);
 
+		// Vừa nhập hàng (phiếu nhập, hoặc tồn đầu kỳ có chứng từ) thì chưa tính là chậm bán.
+		Timestamp received = Timestamp.valueOf(today.atTime(8, 0));
+		String movement = """
+				INSERT INTO StockMovement (storeID, productID, movementType, bucket, quantity, balanceAfter, unitCost,
+					createdAt, referenceID, note)
+				VALUES (?, ?, ?, 0, 1, 1, 0, ?, ?, 'test')
+				""";
+		jdbc.update(movement, STORE, "SP11020002", MovementType.PURCHASE_RECEIPT.code(), received, "PNTEST0001");
+		assertThat(slowMovers(7).rows()).extracting(SlowMoverRow::productId).containsExactly("SP11020003");
+		jdbc.update(movement, STORE, "SP11020003", MovementType.OPENING.code(), received, "NHTEST0001");
+		assertThat(slowMovers(7).rows()).isEmpty();
+
 		getWith(manager, ApiPaths.REPORTS_SLOW_MOVERS + "?days=0").andExpect(status().isBadRequest());
+	}
+
+	private SlowMoversDto slowMovers(int days) throws Exception {
+		return read(getWith(manager, ApiPaths.REPORTS_SLOW_MOVERS + "?storeId={s}&days=" + days, STORE)
+				.andExpect(status().isOk()).andReturn(), SlowMoversDto.class);
 	}
 
 	@Test
@@ -515,7 +536,7 @@ class ReportIntegrationTest extends IntegrationTest {
 
 		// Người không có quyền xem quỹ ở cửa hàng: không có bảng ca thu ngân.
 		jdbc.update("insert into PermissionOverride (employeeID, permission, storeID, isGrant) values (?, 'CASH_VIEW',"
-				+ " null, 0)", MANAGER);
+				+ " null, false)", MANAGER);
 		accessService.invalidate();
 		EmployeeReportDto withoutCash = report(manager, ApiPaths.REPORTS_EMPLOYEES, STORE, EmployeeReportDto.class);
 		assertThat(withoutCash.cashiers()).isNull();

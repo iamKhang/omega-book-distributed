@@ -233,10 +233,10 @@ class ReturnIntegrationTest extends IntegrationTest {
 	@Test
 	void returnsAreAllowedForSevenDaysAfterPurchase() throws Exception {
 		BillDto bill = silverBill();
-		jdbc.update("update Bill set orderAt = DATEADD(day, -7, orderAt) where orderID = ?", bill.orderId());
+		jdbc.update("update Bill set orderAt = orderAt - interval '7 days' where orderID = ?", bill.orderId());
 		assertThat(returnable(bill.orderId()).returnable()).isTrue(); // hôm nay là ngày cuối
 
-		jdbc.update("update Bill set orderAt = DATEADD(day, -1, orderAt) where orderID = ?", bill.orderId());
+		jdbc.update("update Bill set orderAt = orderAt - interval '1 day' where orderID = ?", bill.orderId());
 		ReturnableBillDto expired = returnable(bill.orderId());
 		assertThat(expired.returnable()).isFalse();
 		assertThat(expired.notReturnableReason()).contains("quá hạn");
@@ -396,7 +396,7 @@ class ReturnIntegrationTest extends IntegrationTest {
 				.andExpect(jsonPath("$.content[0].customerPhone").value("0901111111"))
 				.andExpect(jsonPath("$.content[0].bankAccount.accountNumber").value(BANK.accountNumber()))
 				.andExpect(jsonPath("$.content[0].overdue").value(false));
-		jdbc.update("update ReturnOrder set refundDueAt = DATEADD(day, -8, refundDueAt) where returnOrderID = ?",
+		jdbc.update("update ReturnOrder set refundDueAt = refundDueAt - interval '8 days' where returnOrderID = ?",
 				pending.returnOrderId());
 		getWith(accountant, "/api/refunds").andExpect(jsonPath("$.content[0].overdue").value(true));
 
@@ -440,7 +440,7 @@ class ReturnIntegrationTest extends IntegrationTest {
 		BillDto bill = silverBill();
 		jdbc.update("""
 				insert into ReturnOrder (returnOrderID, orderID, employeeID, orderDate, status, type, reason, refund)
-				values ('HDT010120250000', ?, ?, SYSDATETIME(), 0, 1, N'Đơn cũ', 100000)""", bill.orderId(), STAFF);
+				values ('HDT010120250000', ?, ?, localtimestamp, 0, true, 'Đơn cũ', 100000)""", bill.orderId(), STAFF);
 		jdbc.update("insert into ReturnOrderDetail (returnOrderID, productID, quantity, price) values (?, ?, 1, 100000)",
 				"HDT010120250000", BOOK);
 

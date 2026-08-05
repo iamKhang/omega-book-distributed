@@ -9,6 +9,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -19,8 +20,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.omegabook.common.dto.sales.BillDto;
+import com.omegabook.common.dto.sales.BillLineDto;
 import com.omegabook.common.dto.sales.CartItem;
 import com.omegabook.common.dto.sales.CheckoutRequest;
+import com.omegabook.common.dto.sales.QuoteLine;
 import com.omegabook.common.dto.sales.QuoteRequest;
 import com.omegabook.common.dto.sales.QuoteResponse;
 import com.omegabook.common.enums.PaymentMethod;
@@ -93,6 +96,31 @@ class SalesIntegrationTest extends IntegrationTest {
 		postJson(token, "/api/sales/quote",
 				new QuoteRequest(DEFAULT_CUSTOMER, List.of(new CartItem(PEN, 1)), "KM-HD-ALL-20K"))
 				.andExpect(status().isUnprocessableContent());
+	}
+
+	@Test
+	void typedLowerCaseIdsWorkInQuoteAndCheckout() throws Exception {
+		// Mã gõ tay/quét chữ thường (khách hàng, sản phẩm, khuyến mãi): server đưa về chữ hoa như mọi mã đã lưu.
+		QuoteResponse quote = quote(SILVER_CUSTOMER.toLowerCase(Locale.ROOT), "km-hd-bac-5pct",
+				new CartItem(PROMO_BOOK.toLowerCase(Locale.ROOT), 2), new CartItem(" sp21010001 ", 1));
+		assertThat(quote.customer().customerId()).isEqualTo(SILVER_CUSTOMER);
+		assertThat(quote.lines()).extracting(QuoteLine::productId).containsExactly(PROMO_BOOK, PEN);
+		assertThat(quote.appliedPromotion().promotion().promotionId()).isEqualTo("KM-HD-BAC-5PCT");
+		assertThat(quote.totalDue()).isEqualTo(180_500);
+
+		// Cùng sản phẩm gõ chữ hoa và chữ thường ở hai dòng là một sản phẩm.
+		BillDto bill = read(postJson(token, "/api/sales/checkout", new CheckoutRequest(
+				SILVER_CUSTOMER.toLowerCase(Locale.ROOT),
+				List.of(new CartItem("sp21010001", 1), new CartItem(PEN, 2)), null, PaymentMethod.ATM, null, null))
+				.andExpect(status().isCreated()).andReturn(), BillDto.class);
+		assertThat(bill.customer().customerId()).isEqualTo(SILVER_CUSTOMER);
+		assertThat(bill.lines()).extracting(BillLineDto::productId).containsExactly(PEN);
+		assertThat(bill.lines().get(0).quantity()).isEqualTo(3);
+		assertThat(row("select customerID from Bill where orderID = ?", bill.orderId()))
+				.containsEntry("customerID", SILVER_CUSTOMER);
+		assertThat(jdbc.queryForList("select productID from OrderDetail where orderID = ?", String.class,
+				bill.orderId())).containsExactly(PEN);
+		assertThat(inventoryOf(PEN)).isEqualTo(97);
 	}
 
 	@Test
@@ -172,7 +200,7 @@ class SalesIntegrationTest extends IntegrationTest {
 	void billIdsKeepIncreasingPastOneHundredPerDay() throws Exception {
 		String today = DateTimeFormatter.ofPattern("ddMMyyyy").format(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")));
 		jdbc.update("insert into Bill (orderID, orderAt, status, subTotal, totalDue, payment, moneyGiven, customerID, "
-				+ "employeeID) values (?, sysdatetime(), 1, 0, 0, 0, 0, ?, ?)", "HD" + today + "0099",
+				+ "employeeID) values (?, localtimestamp, true, 0, 0, false, 0, ?, ?)", "HD" + today + "0099",
 				DEFAULT_CUSTOMER, MANAGER);
 
 		BillDto bill = read(postJson(token, "/api/sales/checkout", new CheckoutRequest(DEFAULT_CUSTOMER,
@@ -206,7 +234,7 @@ class SalesIntegrationTest extends IntegrationTest {
 			pool.shutdownNow();
 		}
 		assertThat(inventoryOf(LOW_STOCK)).isZero();
-		assertThat(jdbc.queryForObject("select count(*) from Bill where status = 1", Integer.class)).isEqualTo(2);
+		assertThat(jdbc.queryForObject("select count(*) from Bill where status = true", Integer.class)).isEqualTo(2);
 		assertThat(jdbc.queryForObject("select count(distinct orderID) from OrderDetail", Integer.class)).isEqualTo(2);
 	}
 

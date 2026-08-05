@@ -236,7 +236,7 @@ class PurchasingIntegrationTest extends IntegrationTest {
 	@Test
 	void unitCostComesFromDiscountPriceOrCurrentCost() throws Exception {
 		jdbc.update("insert into Product (productID, productType, type, name, costPrice, price, VAT, inventory) "
-				+ "values ('SP21010002', 'Stationary', 1, N'Thước kẻ mới', 0, 8000, 8, 0)");
+				+ "values ('SP21010002', 'Stationary', 1, 'Thước kẻ mới', 0, 8000, 8, 0)");
 		postJson(manager, "/api/purchase-orders", new PurchaseOrderRequest(NHA_NAM, null, List.of(line("SP21010002", 5))))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors['lines[0].unitCost']").exists());
 		postJson(manager, "/api/purchase-orders", new PurchaseOrderRequest(NHA_NAM, null,

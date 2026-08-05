@@ -310,7 +310,7 @@ class CashSessionIntegrationTest extends IntegrationTest {
 
 	@Test
 	void everyPaymentNeedsAnOpenSessionAtTheStore() throws Exception {
-		jdbc.update("update CashSession set status = 'CLOSED', closedAt = SYSDATETIME() where sessionID = ?",
+		jdbc.update("update CashSession set status = 'CLOSED', closedAt = localtimestamp where sessionID = ?",
 				OTHER_STORE_SESSION);
 		postJson(login(OTHER_STORE_STAFF), "/api/sales/checkout",
 				new CheckoutRequest(DEFAULT_CUSTOMER, List.of(new CartItem(PEN, 1)), null, PaymentMethod.ATM, null,
@@ -411,7 +411,7 @@ class CashSessionIntegrationTest extends IntegrationTest {
 				""");
 		jdbc.update("""
 				INSERT INTO CashCountSheetDetail (cashCountSheetID, employeeID, isChecker) VALUES
-				  ('KTI010120240001', ?, 1), ('KTI010120240001', ?, 0)
+				  ('KTI010120240001', ?, true), ('KTI010120240001', ?, false)
 				""", STAFF, MANAGER);
 		jdbc.update("""
 				INSERT INTO AcountingVoucher (accountingVoucherID, createdDate, endedDate, sale, payViaATM, withDraw,

@@ -85,8 +85,8 @@ class DraftIntegrationTest extends IntegrationTest {
 				.andExpect(jsonPath("$.totalDue").value(65_000.0));
 
 		// Đơn tạm bị xóa trong cùng giao dịch (mã hóa đơn mới có thể dùng lại mã của đơn tạm).
-		assertThat(jdbc.queryForObject("select count(*) from Bill where status = 0", Integer.class)).isZero();
-		assertThat(jdbc.queryForObject("select count(*) from Bill where status = 1", Integer.class)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("select count(*) from Bill where status = false", Integer.class)).isZero();
+		assertThat(jdbc.queryForObject("select count(*) from Bill where status = true", Integer.class)).isEqualTo(1);
 
 		postJson(manager, "/api/sales/checkout", checkout).andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("DRAFT_NOT_FOUND"));
