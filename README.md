@@ -1,6 +1,6 @@
 # Omega Book
 
-Phần mềm quản lý nhà sách: client Swing cho nhân viên cửa hàng, server Spring Boot (REST), CSDL SQL Server.
+Phần mềm quản lý nhà sách: client Swing cho nhân viên cửa hàng, server Spring Boot (REST), CSDL PostgreSQL 18 (trước đây SQL Server, xem [Chuyển sang PostgreSQL](#chuyển-sang-postgresql)).
 
 Hệ thống được chuyển dần từ kiến trúc **Java RMI** cũ sang **REST**, mỗi giai đoạn chuyển một nhóm chức năng. Từ giai đoạn 8, client không còn gọi RMI.
 - **Giai đoạn 1:** phần nền (cấu trúc module, CSDL, đăng nhập, phân quyền, xử lí lỗi) và toàn bộ chức năng **Bán hàng**.
@@ -32,7 +32,7 @@ Hệ thống được chuyển dần từ kiến trúc **Java RMI** cũ sang **R
 ## Kiến trúc
 
 ```
- omega-book-client ── REST/JSON + JWT ──► omega-book-server ──► SQL Server (OmegaBook2)
+ omega-book-client ── REST/JSON + JWT ──► omega-book-server ──► PostgreSQL 18 (omegabook)
    (Swing)                                  (Spring Boot, Flyway)
 ```
 
@@ -46,34 +46,49 @@ Hệ thống được chuyển dần từ kiến trúc **Java RMI** cũ sang **R
 ## Yêu cầu
 
 - JDK 21, Maven 3.9+
-- SQL Server 2019 trở lên
-- Docker: chỉ cần khi chạy test tích hợp của server (Testcontainers). Không có Docker thì các test này được bỏ qua.
+- PostgreSQL 18, có hai tiện ích `unaccent` và `pg_trgm` (nằm trong gói cài đặt chuẩn và image Docker `postgres:18`; một số bản Linux để trong gói `postgresql-contrib`)
+- Docker: chỉ cần khi chạy test tích hợp của server (Testcontainers) hoặc muốn chạy PostgreSQL bằng Docker. Không có Docker thì các test tích hợp được bỏ qua.
 
 ## Chạy server
 
 ### 1. Cơ sở dữ liệu
 
-Schema do **Flyway** quản lý (`omega-book-server/src/main/resources/db/migration`). Hibernate không còn tự sửa bảng.
+Schema do **Flyway** quản lý (`omega-book-server/src/main/resources/db/migration`). Hibernate không tự sửa bảng.
 
-- **Đã có CSDL của hệ thống cũ:** lần chạy đầu tiên Flyway ghi nhận mốc `V1` (baseline) và **không** chạy lại script tạo bảng, dữ liệu giữ nguyên.
-- **CSDL mới, trống:** tạo database `OmegaBook2`, chạy server một lần để Flyway tạo bảng (V1), rồi nạp dữ liệu mẫu:
+**Tạo CSDL.** Nên dùng mã hoá UTF8 và collation ICU tiếng Việt (sắp xếp tên theo bảng chữ cái tiếng Việt), với một tài khoản riêng làm chủ CSDL (không cần superuser). Chạy bằng `psql` với tài khoản quản trị (`postgres`):
 
-  ```bash
-  sqlcmd -S localhost -U sa -P '<mật khẩu>' -C -i omega-book-client/resources/script/data.sql
-  ```
+```sql
+CREATE ROLE omega LOGIN PASSWORD '<mật khẩu>';
+CREATE DATABASE omegabook OWNER omega ENCODING 'UTF8'
+    LOCALE_PROVIDER icu ICU_LOCALE 'vi-VN' TEMPLATE template0;
+```
 
-Mọi thay đổi schema về sau phải là một file migration mới (`V7__mo_ta.sql`, ...). Không sửa file đã chạy.
+Chạy PostgreSQL bằng Docker (máy dev) thì image tạo sẵn tài khoản và CSDL (tài khoản này là superuser của container, chỉ nên dùng trên máy dev):
+
+```bash
+docker run -d --name omega-postgres -p 5432:5432 \
+  -e POSTGRES_USER=omega -e POSTGRES_PASSWORD='<mật khẩu>' -e POSTGRES_DB=omegabook \
+  -e POSTGRES_INITDB_ARGS="--encoding=UTF8 --locale-provider=icu --icu-locale=vi-VN" \
+  -v omega-postgres-data:/var/lib/postgresql postgres:18
+```
+
+**Tạo bảng.** Chạy server một lần với CSDL trống: Flyway chạy lần lượt `V1` tới bản mới nhất. `V1`, `V9` tạo hai tiện ích `unaccent`, `pg_trgm`; cả hai thuộc loại "trusted" nên chủ CSDL tự tạo được. CSDL PostgreSQL luôn được tạo từ trống (bằng Flyway hoặc bằng công cụ chuyển dữ liệu), không dùng baseline.
+
+**Dữ liệu cũ, dữ liệu mẫu.** `omega-book-client/resources/script/data.sql` viết cho SQL Server nên không nạp được vào PostgreSQL. Lệnh chuyển dữ liệu từ CSDL SQL Server đang dùng và dữ liệu mẫu cho PostgreSQL đang làm, sẽ có ở bản sau (mục [Chuyển sang PostgreSQL](#chuyển-sang-postgresql)).
+
+Mọi thay đổi schema về sau phải là một file migration mới, số phiên bản kế tiếp (`V<n>__mo_ta.sql`). Không sửa file đã chạy.
 
 | Migration | Nội dung |
 |---|---|
-| `V1__baseline.sql` | Schema của hệ thống cũ |
-| `V2__catalog.sql` | Cột `Product.color` đổi từ `varchar` sang `nvarchar` (giữ được tiếng Việt); thêm chỉ mục `Customer.phoneNumber` |
+| `V1__baseline.sql` | Schema của hệ thống cũ (cùng bảng, cột, khoá như trên SQL Server, kiểu PostgreSQL tương đương); tiện ích `unaccent` và hàm `omega_fold` (bỏ dấu tiếng Việt, chữ thường) dùng cho tìm kiếm |
+| `V2__catalog.sql` | Thêm chỉ mục `Customer.phoneNumber`. (Trên SQL Server, V2 còn đổi `Product.color` từ `varchar` sang `nvarchar` để giữ tiếng Việt; trên PostgreSQL `varchar` đã lưu được tiếng Việt nên không cần.) |
 | `V3__returns.sql` | Bỏ unique index trên `ReturnOrder.orderID` (một hóa đơn đổi trả nhiều lần); thêm cột giá trị hàng trả/hàng đổi, tiền khách trả thêm, tài khoản ngân hàng, trạng thái hoàn tiền, người xác nhận, điểm thay đổi; thêm `ReturnOrderDetail.restockQuantity` và bảng `ReturnOrderExchangeItem` (hàng đổi) |
 | `V4__purchasing_inventory.sql` | Nhà cung cấp thêm liên hệ, mã số thuế, chiết khấu mặc định, số ngày nợ; bảng tồn theo cửa hàng `StockLevel` và thẻ kho `StockMovement`; đơn đặt hàng thêm trạng thái Nháp/Đang nhận/Đã đóng, cửa hàng nhận, số đã nhận; bảng phiếu nhập kho, trả hàng NCC, chuyển kho, kiểm kê, xuất huỷ, sổ công nợ NCC |
 | `V5__access_control.sql` | Bảng vai trò `Role`, quyền của vai trò, phân công (nhân viên, vai trò, cửa hàng hoặc toàn chuỗi), quyền lẻ, nhật ký phân quyền; tạo sẵn vai trò mẫu và phân công nhân viên hiện có theo chức danh cũ |
 | `V6__promotions.sql` | Chương trình khuyến mãi thêm tên, mô tả, trạng thái (nháp/đã kích hoạt/đã dừng), cách giảm (%, tiền, đồng giá), giảm tối đa, đơn tối thiểu, đối tượng khách, cộng dồn, cho đổi trả, người và lí do dừng; bảng cửa hàng áp dụng `PromotionStore`, lịch sử `PromotionLog`; `OrderDetail` ghi khuyến mãi sản phẩm của dòng và dòng đó có được đổi trả không |
 | `V7__cash_sessions.sql` | Cài đặt quỹ theo cửa hàng (tiền lẻ đầu ca, ngưỡng chênh lệch); bảng quầy `Register`, ca thu ngân `CashSession` và số đếm theo mệnh giá, nộp tiền giữa ca `CashDrop`, kết toán ngày `DayClose`; `Bill`, `ReturnOrder` ghi cửa hàng và ca; `Shift` (phiên đăng nhập) ghi cửa hàng, địa chỉ máy, cách kết thúc; quyền `CASH_REPORT` thành `CASH_VIEW` |
 | `V8__reports.sql` | Quyền `STATISTICS_VIEW` thành `REPORT_VIEW` (trừ vai trò mẫu Nhân viên bán hàng), vai trò mẫu Cửa hàng trưởng, Kế toán có thêm `REPORT_PROFIT_VIEW`, Xem toàn chuỗi có `REPORT_VIEW`; `ReturnOrderExchangeItem` ghi thuế suất VAT của hàng giao khi đổi; chỉ mục theo ngày cho `Bill`, `ReturnOrder` phục vụ thống kê |
+| `V9__search.sql` | (Chỉ có trên PostgreSQL) Tiện ích `pg_trgm` và chỉ mục trigram cho ô tìm kiếm: tên, nhà xuất bản, mã sản phẩm; tên, mã, số điện thoại khách hàng |
 
 **Dữ liệu cũ sau V4:**
 - Tồn kho cũ (một số chung cho cả chuỗi) trở thành **tồn đầu kỳ của ST001**; các cửa hàng khác bắt đầu từ 0. Ngày đưa vào dùng, mỗi cửa hàng nên mở một phiếu kiểm kê "Toàn bộ" để có số đúng.
@@ -104,25 +119,25 @@ Mọi thay đổi schema về sau phải là một file migration mới (`V7__mo
 - Quyền `CASH_REPORT` thành `CASH_VIEW` ở mọi vai trò và quyền lẻ. Vai trò mẫu Cửa hàng trưởng thêm `CASH_MANAGE`, Kế toán và Xem toàn chuỗi thêm `CASH_VIEW`; Nhân viên bán hàng bỏ quyền xem quỹ (mở, kết ca bằng quyền bán hàng, đếm mù).
 - Phiên đăng nhập cũ còn mở quá 1 ngày được đóng với cách kết thúc "Hết hạn".
 
-**Dữ liệu màu sắc đã hỏng từ trước.** Cột `color` cũ là `varchar`, nên chữ có dấu đã bị mất trước khi chạy V2 (ví dụ `Nhi?u màu`). Trong CSDL mẫu có 10/13 văn phòng phẩm như vậy. V2 không tự đoán lại chữ. Script gợi ý bên dưới cần **xem lại trước khi chạy**:
+**Dữ liệu màu sắc đã hỏng từ trước.** Trên SQL Server cột `color` cũ là `varchar`, nên chữ có dấu đã bị mất trước khi chạy V2 (ví dụ `Nhi?u màu`); chuyển sang PostgreSQL vẫn giữ nguyên chữ đã mất. Trong CSDL mẫu có 10/13 văn phòng phẩm như vậy. Migration không tự đoán lại chữ. Script gợi ý bên dưới (cú pháp PostgreSQL) cần **xem lại trước khi chạy**:
 
 ```sql
-UPDATE Product SET color = N'Nhiều màu'  WHERE color = N'Nhi?u màu';
-UPDATE Product SET color = N'Hồng'       WHERE color = N'H?ng';
-UPDATE Product SET color = N'Trắng'      WHERE color = N'Tr?ng';
-UPDATE Product SET color = N'Xanh ngọc'  WHERE color = N'Xanh ng?c';
-UPDATE Product SET color = N'Trong suốt' WHERE color = N'Trong su?t';
-UPDATE Product SET color = N'Xanh dương' WHERE color = N'Xanh duong';
-UPDATE Product SET color = N'Đen'        WHERE color = NCHAR(208) + N'en';  -- chữ Ð (U+00D0) chứ không phải Đ
-SELECT productID, color FROM Product WHERE color LIKE N'%?%';             -- còn sót thì sửa tay
+UPDATE Product SET color = 'Nhiều màu'  WHERE color = 'Nhi?u màu';
+UPDATE Product SET color = 'Hồng'       WHERE color = 'H?ng';
+UPDATE Product SET color = 'Trắng'      WHERE color = 'Tr?ng';
+UPDATE Product SET color = 'Xanh ngọc'  WHERE color = 'Xanh ng?c';
+UPDATE Product SET color = 'Trong suốt' WHERE color = 'Trong su?t';
+UPDATE Product SET color = 'Xanh dương' WHERE color = 'Xanh duong';
+UPDATE Product SET color = 'Đen'        WHERE color = chr(208) || 'en';  -- chữ Ð (U+00D0) chứ không phải Đ
+SELECT productID, color FROM Product WHERE color LIKE '%?%';             -- còn sót thì sửa tay
 ```
 
 ### 2. Cấu hình (biến môi trường)
 
 | Biến | Mặc định | Ghi chú |
 |---|---|---|
-| `OMEGA_DB_URL` | `jdbc:sqlserver://localhost:1433;databaseName=OmegaBook2;encrypt=true;trustServerCertificate=true` | |
-| `OMEGA_DB_USERNAME` | `sa` | |
+| `OMEGA_DB_URL` | `jdbc:postgresql://localhost:5432/omegabook` | JDBC URL của PostgreSQL |
+| `OMEGA_DB_USERNAME` | `omega` | Tài khoản chủ CSDL (tạo bảng, tiện ích khi chạy migration) |
 | `OMEGA_DB_PASSWORD` | (trống) | Bắt buộc |
 | `OMEGA_JWT_SECRET` | (trống) | Tối thiểu 32 kí tự. Bỏ trống thì mỗi lần khởi động sinh khóa ngẫu nhiên, nên mọi phiên đăng nhập mất hiệu lực khi restart. |
 | `OMEGA_SERVER_PORT` | `8080` | |
@@ -164,11 +179,13 @@ Jar không có trên Maven Central (`swing-toast-notifications`) được lưu t
 mvn verify
 ```
 
-- **Server:** unit test (tính giá, sinh mã, mật khẩu, escape chuỗi tìm kiếm) và test tích hợp chạy trên SQL Server thật bằng Testcontainers (image `mcr.microsoft.com/mssql/server:2022-latest`). Có các kịch bản đồng thời:
+- **Server:** unit test (tính giá, sinh mã, mật khẩu, escape chuỗi tìm kiếm, gấp chữ bỏ dấu, nhận diện lỗi chạy lại được) và test tích hợp chạy trên PostgreSQL thật bằng Testcontainers (image `postgres:18`, CSDL UTF8 collation ICU `vi-VN` như khuyên dùng ở mục Cơ sở dữ liệu; Flyway tạo schema từ `V1` cho mỗi lần chạy, Hibernate kiểm tra entity khớp schema). Có các kịch bản đồng thời:
   - nhiều quầy cùng bán một sản phẩm sắp hết hàng: không được bán vượt tồn kho;
   - nhiều máy cùng thêm khách hàng có cùng số điện thoại: chỉ tạo được một;
+  - nhiều máy cùng thêm khách mới hoặc đổi số của khách khác sang **một số chưa ai dùng**: chỉ một máy thành công (khoá theo số điện thoại);
   - sửa sản phẩm không bao giờ đụng tới tồn kho và giá vốn;
   - nhiều người cùng xác nhận một đơn đổi trả: chỉ một người thành công, kho và điểm chỉ đổi một lần.
+- **Server, PostgreSQL:** tìm sản phẩm (tên, nhà xuất bản), khách hàng không phân biệt hoa thường và dấu tiếng Việt, cả chuỗi gõ bằng bộ gõ tổ hợp; `%`, `_`, `\`, `[` được tìm nguyên văn; mã nhân viên khi đăng nhập, mã sản phẩm, khách hàng, khuyến mãi gõ chữ thường (khi bán, xem, sửa) vẫn khớp.
 - **Server, đổi trả:** tiền hoàn khi hóa đơn có khuyến mãi, trả nhiều lần cộng lại đúng số khách đã trả, vượt số lượng còn lại, hạn 7 ngày (ngày cuối vẫn được), đơn tạm không đổi trả được, nhập lại kho chỉ phần nguyên vẹn, đổi sang hàng đắt hơn/rẻ hơn, thiếu hàng đổi lúc xác nhận thì không ghi gì, trừ điểm không âm, đơn bị từ chối trả lại số lượng, chỉ kế toán xem và ghi nhận hoàn tiền, kế toán không bán hàng hay duyệt đơn được, đơn hệ thống cũ chỉ từ chối được.
 - **Server, nhập hàng và kho:**
   - đơn nháp → đặt → nhận nhiều đợt → hoàn tất; giá vốn bình quân, thẻ kho, công nợ sau mỗi lần nhận;
@@ -250,7 +267,7 @@ Các API danh sách lớn được phân trang: `page` bắt đầu từ 0, `siz
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/api/products?id=&name=&kind=&bookCategory=&stationeryType=&outOfStock=&page=&size=` | Tìm sản phẩm: mã **bắt đầu bằng**, tên **chứa** (không phân biệt hoa thường), lọc theo loại/danh mục/hết hàng. Từ giai đoạn 4 có `storeInventory` (tồn ở cửa hàng của người xem), "hết hàng" tính theo cửa hàng đó. |
+| GET | `/api/products?id=&name=&kind=&bookCategory=&stationeryType=&outOfStock=&page=&size=` | Tìm sản phẩm: mã **bắt đầu bằng**, tên **chứa** (không phân biệt hoa thường; từ khi chuyển sang PostgreSQL không phân biệt cả dấu tiếng Việt), lọc theo loại/danh mục/hết hàng. Từ giai đoạn 4 có `storeInventory` (tồn ở cửa hàng của người xem), "hết hàng" tính theo cửa hàng đó. |
 | POST | `/api/products` | Thêm sản phẩm. Mã do server tạo. Từ giai đoạn 4: gửi giá bán (sách là giá bìa); tồn và giá vốn bắt đầu từ 0. |
 | PUT | `/api/products/{id}` | Sửa sản phẩm. Từ giai đoạn 4: sửa được giá bán, không sửa được tồn kho và giá vốn. |
 | GET | `/api/products/{id}/stock` | (Giai đoạn 4) Tồn bán được, hàng lỗi, tồn tối thiểu ở từng cửa hàng |
@@ -472,7 +489,7 @@ Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiE
 - *(Thay bằng giai đoạn 4: giá bán nhập tay, sách theo giá bìa.)* **Giá bán do server tính** từ giá nhập, VAT và loại sản phẩm, và chỉ tính lại khi giá nhập, VAT hoặc nguồn gốc sách thay đổi. Vì vậy **29 sách ngoại văn trong dữ liệu cũ vẫn giữ giá theo hệ số 1.4** cho tới khi được sửa một trong ba trường đó. Muốn đồng loạt tính lại thì xem lại rồi chạy:
 
   ```sql
-  UPDATE Product SET price = ROUND(costPrice * 1.6 * (1 + VAT / 100.0), 0)
+  UPDATE Product SET price = ROUND((costPrice * 1.6 * (1 + VAT / 100.0))::numeric, 0)
   WHERE productType = 'Book' AND bookOrigin = 1;
   ```
 
@@ -483,7 +500,7 @@ Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiE
 - **Khách hàng mặc định** (khách vãng lai) không sửa được.
 - **Trùng số điện thoại:** thêm mới luôn kiểm tra. Khi sửa, chỉ kiểm tra nếu số điện thoại bị đổi, để vẫn sửa được những khách hàng đã trùng số trong dữ liệu cũ (CSDL mẫu có 4 số trùng). Bán hàng tra theo số trùng thì lấy khách có mã nhỏ nhất.
 - **Xuất Excel khách hàng** xuất đúng danh sách đang hiển thị theo bộ lọc (bản cũ luôn xuất tất cả).
-- **Tìm kiếm** không phân biệt hoa thường. Ký tự `%`, `_` được hiểu đúng là ký tự thường.
+- **Tìm kiếm** không phân biệt hoa thường (từ khi chuyển sang PostgreSQL: không phân biệt cả dấu tiếng Việt). Ký tự `%`, `_` được hiểu đúng là ký tự thường.
 
 ## Thay đổi so với hệ thống cũ (giai đoạn 3)
 
@@ -737,10 +754,28 @@ Số thứ tự theo bảng lỗi trong tài liệu nghiệp vụ, mục 1.2.
 - **Xem chứng từ:** bấm một cột hoặc nhấp đúp một dòng ở màn hình Doanh thu để xem các hoá đơn, đơn đổi trả tạo nên con số đó (tối đa 1.000 dòng); nhấp đúp mở chi tiết (cần quyền xem hoá đơn, đơn đổi trả).
 - **Giá vốn, lợi nhuận** chỉ hiện với người có `REPORT_PROFIT_VIEW` ở mọi cửa hàng đang xem. Có doanh thu chưa có giá vốn (hoá đơn trước giai đoạn 4) thì màn hình cảnh báo, lợi nhuận gộp chỉ tính trên phần có giá vốn.
 - **Xuất Excel:** một file nhiều sheet, đầu file ghi cửa hàng, kỳ, kỳ so sánh, lúc xuất, người xuất; số giữ dạng số, không làm tròn. Cột giá vốn, lợi nhuận không có trong file khi không có quyền xem.
-- **Dữ liệu cũ:** hoá đơn không rõ cửa hàng chỉ thấy ở "Toàn chuỗi" (nhóm "Không rõ cửa hàng"); hoá đơn cũ thiếu dòng hoặc thiếu thuế suất vào nhóm "Không rõ thuế suất"; số trả hàng các tháng dùng hệ thống cũ thấp hơn thực tế (lỗi 3 giai đoạn 3).
-- **Hàng chậm bán:** hàng còn tồn mà không bán trong 30/60/90/180/365 ngày, bỏ qua hàng mới nhập trong khoảng đó.
+- **Dữ liệu cũ:** hoá đơn không rõ cửa hàng chỉ thấy ở "Toàn chuỗi" (nhóm "Không rõ cửa hàng"); hoá đơn cũ thiếu dòng hoặc thiếu thuế suất vào nhóm "Không rõ thuế suất"; số trả hàng các tháng dùng hệ thống cũ thấp hơn thực tế (lỗi 3 giai đoạn 3); hoá đơn, đơn trả cũ không có ngày không vào thống kê.
+- **Hàng chậm bán:** hàng còn tồn mà không bán trong 30/60/90/180/365 ngày, bỏ qua hàng mới nhập trong khoảng đó. Tồn chép từ hệ thống cũ khi nâng cấp không tính là lần nhập (ngày nhập "Không rõ"), nên danh sách có ngay sau khi nâng cấp.
+- **Cửa hàng trưởng cũ xem được doanh thu toàn chuỗi:** V5 cho họ thêm vai trò "Xem toàn chuỗi", vai trò này có `REPORT_VIEW` (không có giá vốn). Không muốn thì gỡ vai trò ở màn hình Nhân viên.
 - **Gỡ RMI:** client không còn `omega.rmi.url`, `omega.rmi.port`, thư viện `lib.jar`, `hibernate-core`, `custom-chart`.
 - **Chưa làm:** xem [docs/nghiep-vu-thong-ke.md](docs/nghiep-vu-thong-ke.md) mục 7 (ABC, vòng quay kho, RFM, theo giờ trong ngày, in PDF...).
+
+## Chuyển sang PostgreSQL
+
+Server chỉ còn chạy trên **PostgreSQL 18**, không chạy trên SQL Server nữa. Ở mỗi phiên bản `V1`..`V8`, schema PostgreSQL giống schema SQL Server cùng phiên bản: cùng bảng, cột, khoá, ràng buộc, kiểu tương đương (`bit` → `boolean`, `float` → `double precision`, `nvarchar(n)` → `varchar(n)`, `nvarchar(max)` → `text`, `datetime2` → `timestamp(6)`, `varbinary(max)` → `bytea`). Nhờ vậy dữ liệu chuyển sang được dù CSDL SQL Server đang ở phiên bản nào. Cấu hình mặc định đổi theo: `OMEGA_DB_URL` là `jdbc:postgresql://localhost:5432/omegabook`, `OMEGA_DB_USERNAME` là `omega` (xem mục Cấu hình).
+
+### Hành vi thay đổi
+
+- **Tìm kiếm không phân biệt dấu tiếng Việt**, ngoài hoa thường như trước: "sach" thấy "Sách", "dang" thấy "Đặng", "DANG VAN" thấy "Đặng Văn". Gõ có dấu hay không, bộ gõ dựng sẵn hay tổ hợp đều được. Áp dụng cho ô tìm theo chữ: tên, nhà xuất bản sản phẩm; tên khách hàng (ở màn hình Khách hàng, Hoá đơn, Đổi trả); tên nhân viên; tên sản phẩm ở Tồn kho; tên khuyến mãi; tên nhà cung cấp ở Đơn đặt hàng; số chứng từ NCC ở Phiếu nhập; Thương hiệu, Nhà cung cấp, Công nợ. Tìm theo mã, số điện thoại vẫn là "bắt đầu bằng"; `%`, `_` vẫn được tìm nguyên văn.
+- **Mã gõ chữ thường vẫn khớp.** SQL Server so sánh không phân biệt hoa thường, PostgreSQL thì có. Mọi mã do hệ thống sinh đều là chữ hoa, nên server đưa mã người dùng gõ hoặc quét về chữ hoa và bỏ khoảng trắng hai đầu: mã nhân viên khi đăng nhập, đổi mật khẩu; mã sản phẩm, khách hàng, khuyến mãi, thương hiệu, nhà cung cấp, hoá đơn, đơn tạm, đơn đổi trả trên các màn hình và trong từng dòng hàng. Trước đây gõ mã sản phẩm chữ thường ở màn hình Bán hàng thì tính tiền, thanh toán bị lỗi; giờ dùng được.
+- **Chặn trùng số điện thoại khách hàng** khi nhiều máy cùng thêm hoặc sửa vẫn như trước. Trước đây SQL Server khoá cả khoảng chỉ mục của số điện thoại; giờ server khoá theo chính số điện thoại (`pg_advisory_xact_lock`) tới hết giao dịch.
+- **Tên vai trò, tên quầy:** server vẫn báo trùng khi hai tên chỉ khác hoa thường. Ràng buộc UNIQUE trong CSDL thì phân biệt hoa thường, nên hai người lưu **cùng lúc** hai tên chỉ khác hoa thường có thể cùng được lưu (rất hiếm, đổi tên lại là xong).
+- **Sắp xếp chữ** theo collation của CSDL. Với ICU `vi-VN` như khuyên dùng, tên được xếp theo bảng chữ cái tiếng Việt (a, ă, â, b, c, d, đ, ...).
+- **Thời điểm** lưu chính xác tới micro giây (SQL Server: 100 nano giây). Các thời điểm migration dùng (ngày ghi tồn đầu kỳ ở V4, mốc "quá 1 ngày" để đóng phiên đăng nhập cũ ở V7) tính theo giờ Việt Nam; trên SQL Server là giờ của máy chủ CSDL.
+- **Thử lại khi xung đột:** gặp trùng khoá, deadlock hoặc xung đột tuần tự hoá (mã lỗi PostgreSQL `23505`, `40P01`, `40001`), server chạy lại giao dịch như trước.
+- **Chỉ mục tìm kiếm** (`V9`): chỉ mục trigram trên tên, nhà xuất bản, mã sản phẩm và tên, mã, số điện thoại khách hàng, nên ô tìm kiếm vẫn nhanh khi dữ liệu lớn.
+
+Lệnh chuyển dữ liệu từ CSDL SQL Server cũ sang PostgreSQL và dữ liệu mẫu cho PostgreSQL: đang làm, sẽ bổ sung vào mục này.
 
 ## Lộ trình
 
