@@ -24,12 +24,4 @@ class TextsTest {
 		assertThat(Texts.nfc(composed)).isSameAs(composed);
 		assertThat(Texts.nfc(null)).isNull();
 	}
-
-	@Test
-	void foldRemovesVietnameseMarksAndCase() {
-		assertThat(Texts.fold("Sách Đặng ĐẶNG Nguyễn Thị Ánh Tuyết")).isEqualTo("sach dang dang nguyen thi anh tuyet");
-		assertThat(Texts.fold(Normalizer.normalize("Đường Phố Hà Nội", Normalizer.Form.NFD)))
-				.isEqualTo("duong pho ha noi");
-		assertThat(Texts.fold(null)).isNull();
-	}
 }

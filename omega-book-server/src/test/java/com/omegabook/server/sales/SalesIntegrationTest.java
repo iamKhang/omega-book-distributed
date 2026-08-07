@@ -27,6 +27,7 @@ import com.omegabook.common.dto.sales.QuoteLine;
 import com.omegabook.common.dto.sales.QuoteRequest;
 import com.omegabook.common.dto.sales.QuoteResponse;
 import com.omegabook.common.enums.PaymentMethod;
+import com.omegabook.server.common.IdPrefixes;
 import com.omegabook.server.support.IntegrationTest;
 
 class SalesIntegrationTest extends IntegrationTest {
@@ -202,6 +203,11 @@ class SalesIntegrationTest extends IntegrationTest {
 		jdbc.update("insert into Bill (orderID, orderAt, status, subTotal, totalDue, payment, moneyGiven, customerID, "
 				+ "employeeID) values (?, localtimestamp, true, 0, 0, false, 0, ?, ?)", "HD" + today + "0099",
 				DEFAULT_CUSTOMER, MANAGER);
+		// Mã ngay ở cận trên của khoảng tìm (ký tự cuối của tiền tố + 1, tức cùng ngày tháng của năm sau) không được
+		// tính là mã của hôm nay.
+		jdbc.update("insert into Bill (orderID, orderAt, status, subTotal, totalDue, payment, moneyGiven, customerID, "
+				+ "employeeID) values (?, localtimestamp, true, 0, 0, false, 0, ?, ?)",
+				IdPrefixes.upperBound("HD" + today) + "0500", DEFAULT_CUSTOMER, MANAGER);
 
 		BillDto bill = read(postJson(token, "/api/sales/checkout", new CheckoutRequest(DEFAULT_CUSTOMER,
 				List.of(new CartItem(PEN, 1)), null, PaymentMethod.ATM, null, null)).andExpect(status().isCreated())

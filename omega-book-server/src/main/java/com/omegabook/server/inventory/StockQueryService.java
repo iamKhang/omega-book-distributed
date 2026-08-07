@@ -107,8 +107,11 @@ public class StockQueryService {
 			}
 			if (query != null && !query.isBlank()) {
 				String text = query.trim();
+				// Cả hai vế OR đều trên bảng Product (mã lấy từ Product, không từ StockLevel, cùng giá trị theo phép
+				// nối): PostgreSQL mới gộp được hai chỉ mục V9 (IX_Product_productID_trgm, IX_Product_name_trgm) bằng
+				// BitmapOr. OR qua hai bảng thì chỉ lọc từng dòng sau phép nối.
 				predicates.add(cb.or(
-						cb.like(cb.upper(root.get("key").get("productId")),
+						cb.like(cb.upper(productPath.get("productId")),
 								Likes.prefix(text.toUpperCase(Locale.ROOT)), Likes.ESCAPE),
 						Likes.foldedContains(cb, productPath.get("name"), text)));
 			}

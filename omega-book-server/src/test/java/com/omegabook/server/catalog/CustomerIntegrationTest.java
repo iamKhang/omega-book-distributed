@@ -1,6 +1,7 @@
 package com.omegabook.server.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,12 +20,16 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.omegabook.common.dto.catalog.CustomerDto;
 import com.omegabook.common.dto.catalog.CustomerRequest;
 import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.enums.CustomerRank;
 import com.omegabook.common.enums.Gender;
+import com.omegabook.server.repository.CustomerRepository;
 import com.omegabook.server.support.IntegrationTest;
 
 import tools.jackson.core.type.TypeReference;
@@ -35,6 +40,12 @@ class CustomerIntegrationTest extends IntegrationTest {
 
 	@Autowired
 	private Clock clock;
+
+	@Autowired
+	private CustomerRepository customers;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
 
 	private String token;
 
@@ -256,5 +267,50 @@ class CustomerIntegrationTest extends IntegrationTest {
 		assertThat(searchIds("ageGroup=UNDER_18")).containsExactly("KH000000017");
 		assertThat(searchIds("ageGroup=FROM_18_TO_40")).containsExactly("KH000000018", "KH000000040");
 		assertThat(searchIds("ageGroup=OVER_40")).containsExactly("KH000000041");
+	}
+
+	/**
+	 * Khoá điểm (lockScore) phải loại trừ một lần khoá điểm khác nhưng KHÔNG được chặn việc chèn Bill cho cùng khách
+	 * (kiểm tra khoá ngoại lấy FOR KEY SHARE). Với FOR UPDATE, thanh toán và duyệt đổi trả song song bị deadlock.
+	 */
+	@Test
+	void lockScoreBlocksOtherScoreLocksButNotBillInsertsForTheSameCustomer() throws Exception {
+		TransactionTemplate tx = new TransactionTemplate(transactionManager);
+		CountDownLatch locked = new CountDownLatch(1);
+		CountDownLatch release = new CountDownLatch(1);
+		ExecutorService pool = Executors.newSingleThreadExecutor();
+		try {
+			Future<Integer> holder = pool.submit(() -> tx.execute(status -> {
+				Integer score = customers.lockScore(SILVER_CUSTOMER);
+				locked.countDown();
+				try {
+					release.await(30, TimeUnit.SECONDS);
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+				return score;
+			}));
+			assertThat(locked.await(30, TimeUnit.SECONDS)).isTrue();
+
+			tx.executeWithoutResult(status -> {
+				jdbc.execute("set local lock_timeout = '5s'");
+				jdbc.update("insert into Bill (orderID, orderAt, status, subTotal, totalDue, payment, moneyGiven, "
+						+ "customerID, employeeID) values ('HD010119990001', localtimestamp, true, 0, 0, false, 0, ?, ?)",
+						SILVER_CUSTOMER, MANAGER);
+			});
+
+			assertThatThrownBy(() -> tx.executeWithoutResult(status -> {
+				jdbc.execute("set local lock_timeout = '300ms'");
+				customers.lockScore(SILVER_CUSTOMER);
+			})).isInstanceOf(DataAccessException.class);
+
+			release.countDown();
+			assertThat(holder.get(30, TimeUnit.SECONDS)).isEqualTo(1_500);
+			assertThat(jdbc.queryForObject("select customerID from Bill where orderID = 'HD010119990001'", String.class))
+					.isEqualTo(SILVER_CUSTOMER);
+		} finally {
+			release.countDown();
+			pool.shutdownNow();
+		}
 	}
 }

@@ -80,6 +80,14 @@ class PayableIntegrationTest extends IntegrationTest {
 				new TypeReference<List<SupplierBalanceDto>>() {
 				});
 		assertThat(outstanding).extracting(SupplierBalanceDto::supplierId).containsExactly(KIM_DONG);
+		// Tìm theo tên (omega_fold: không phân biệt hoa thường, dấu) hoặc mã bắt đầu bằng.
+		for (String q : List.of("kim dong", "KIM ĐỒNG", "ncc0001")) {
+			List<SupplierBalanceDto> found = json.readValue(getWith(manager, "/api/payables?q={q}", q)
+					.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray(),
+					new TypeReference<List<SupplierBalanceDto>>() {
+					});
+			assertThat(found).as(q).extracting(SupplierBalanceDto::supplierId).containsExactly(KIM_DONG);
+		}
 		getWith(login(STAFF), "/api/payables").andExpect(status().isForbidden());
 
 		postJson(manager, "/api/payables/" + KIM_DONG + "/payments",

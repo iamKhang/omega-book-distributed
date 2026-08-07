@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
+import com.omegabook.server.common.IdPrefixes;
 import com.omegabook.server.domain.Customer;
 
 public interface CustomerRepository extends JpaRepository<Customer, String>, JpaSpecificationExecutor<Customer> {
@@ -19,8 +20,16 @@ public interface CustomerRepository extends JpaRepository<Customer, String>, Jpa
 	@Query("update Customer c set c.score = c.score + :points where c.customerId = :customerId")
 	int addPoints(String customerId, int points);
 
-	/** Đọc điểm và khóa dòng khách hàng tới hết transaction (để trừ điểm mà không bị âm). */
-	@Query(value = "select score from Customer where customerID = :customerId for update", nativeQuery = true)
+	/**
+	 * Đọc điểm và khóa dòng khách hàng tới hết transaction (để trừ điểm mà không bị âm).
+	 * <p>
+	 * Dùng {@code FOR NO KEY UPDATE} (giống PESSIMISTIC_WRITE của Hibernate), KHÔNG dùng {@code FOR UPDATE}: khoá
+	 * này vẫn loại trừ nhau giữa các lần trừ/cộng điểm (UPDATE cột không phải khoá cũng lấy NO KEY UPDATE) nhưng không
+	 * chặn kiểm tra khoá ngoại (FOR KEY SHARE) khi máy khác chèn Bill, ReturnOrder cho cùng khách. {@code FOR UPDATE}
+	 * chặn cả kiểm tra đó, gây deadlock giữa thanh toán (chèn Bill rồi khoá Product) và duyệt đổi trả (khoá Product
+	 * rồi khoá điểm) mà SQL Server cũ (UPDLOCK, HOLDLOCK) không có.
+	 */
+	@Query(value = "select score from Customer where customerID = :customerId for no key update", nativeQuery = true)
 	Integer lockScore(String customerId);
 
 	/** Tiền tố khoá tư vấn của số điện thoại (tách khỏi các khoá tư vấn khác nếu sau này có thêm). */
@@ -52,7 +61,15 @@ public interface CustomerRepository extends JpaRepository<Customer, String>, Jpa
 	@Query(value = "select count(*) from pg_advisory_xact_lock(hashtextextended(:key, 0))", nativeQuery = true)
 	long lockAdvisory(String key);
 
-	@Query("select max(c.customerId) from Customer c where c.customerId like concat(:prefix, '%') "
-			+ "and length(c.customerId) = :length")
-	String findMaxId(String prefix, int length);
+	/**
+	 * Mã lớn nhất có tiền tố cho trước và đúng độ dài (bỏ qua mã sai định dạng từ dữ liệu cũ); xem {@link IdPrefixes}
+	 * (chỉ mục text_pattern_ops ở V9).
+	 */
+	default String findMaxId(String prefix, int length) {
+		return findMaxIdInRange(prefix, IdPrefixes.upperBound(prefix), length);
+	}
+
+	@Query(value = "select customerID from Customer where customerID ~>=~ :prefix and customerID ~<~ :upper "
+			+ "and length(customerID) = :length order by customerID using ~>~ limit 1", nativeQuery = true)
+	String findMaxIdInRange(String prefix, String upper, int length);
 }

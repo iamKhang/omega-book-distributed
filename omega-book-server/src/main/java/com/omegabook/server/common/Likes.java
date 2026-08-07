@@ -1,6 +1,10 @@
 package com.omegabook.server.common;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.hibernate.query.criteria.HibernateCriteriaBuilder;
+import org.springframework.data.jpa.domain.Specification;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
@@ -46,6 +50,30 @@ public final class Likes {
 	 */
 	public static Predicate foldedContains(CriteriaBuilder cb, Expression<String> column, String text) {
 		return cb.like(fold(cb, column), fold(cb, bound(cb, contains(text.trim()))), ESCAPE);
+	}
+
+	/** {@code omega_fold(column) LIKE omega_fold('text%') ESCAPE '\'}: cột bắt đầu bằng chuỗi, không phân biệt hoa thường và dấu. */
+	public static Predicate foldedPrefix(CriteriaBuilder cb, Expression<String> column, String text) {
+		return cb.like(fold(cb, column), fold(cb, bound(cb, prefix(text.trim()))), ESCAPE);
+	}
+
+	/**
+	 * Ô tìm kiếm của các danh sách nhỏ (thương hiệu, nhà cung cấp): mã bắt đầu bằng chuỗi tìm kiếm, hoặc một trong
+	 * các cột chữ chứa chuỗi đó, đều qua {@code omega_fold} của CSDL (một cách gấp chữ duy nhất cho mọi ô tìm kiếm).
+	 * Chuỗi rỗng thì không lọc.
+	 */
+	public static <T> Specification<T> foldedSearch(String search, String idAttribute, String... textAttributes) {
+		return (root, query, cb) -> {
+			if (search == null || search.isBlank()) {
+				return cb.conjunction();
+			}
+			List<Predicate> any = new ArrayList<>();
+			any.add(foldedPrefix(cb, root.get(idAttribute), search));
+			for (String attribute : textAttributes) {
+				any.add(foldedContains(cb, root.get(attribute), search));
+			}
+			return cb.or(any.toArray(Predicate[]::new));
+		};
 	}
 
 	/** {@code omega_fold(expression)}. */

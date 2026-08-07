@@ -2,7 +2,6 @@ package com.omegabook.server.common;
 
 import java.text.Normalizer;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 /**
  * Chuẩn hoá chuỗi người dùng nhập trước khi tìm kiếm/tra cứu.
@@ -13,10 +12,12 @@ import java.util.regex.Pattern;
  * <p>
  * Tiếng Việt có hai cách mã hoá: dựng sẵn (NFC, "ệ" là một kí tự) và tổ hợp (NFD, "e" + dấu mũ + dấu nặng), tuỳ bộ
  * gõ. Chuỗi tìm kiếm được đưa về NFC ({@link #nfc}) để khớp với dữ liệu đã lưu.
+ * <p>
+ * Không có bản gấp chữ (bỏ dấu, chữ thường) trong Java: mọi ô tìm kiếm, kể cả danh sách nhỏ, gấp chữ bằng hàm
+ * {@code omega_fold} của CSDL ({@link Likes}), để chỉ có MỘT cách gấp (unaccent còn đổi Ð, Œ, ß, Ł, Ø... mà bản Java
+ * cũ không đổi).
  */
 public final class Texts {
-
-	private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
 
 	private Texts() {
 	}
@@ -27,18 +28,6 @@ public final class Texts {
 			return text;
 		}
 		return Normalizer.normalize(text, Normalizer.Form.NFC);
-	}
-
-	/**
-	 * Gấp chữ để so khớp trong bộ nhớ, giống hàm {@code omega_fold} của CSDL với chữ tiếng Việt: bỏ dấu, "đ"/"Đ"
-	 * thành "d", chữ thường. Dùng cho các danh sách nhỏ lọc ngay trên server (thương hiệu, nhà cung cấp).
-	 */
-	public static String fold(String text) {
-		if (text == null) {
-			return null;
-		}
-		String withoutMarks = COMBINING_MARKS.matcher(Normalizer.normalize(text, Normalizer.Form.NFD)).replaceAll("");
-		return withoutMarks.replace('đ', 'd').replace('Đ', 'd').toLowerCase(Locale.ROOT);
 	}
 
 	/** Mã người dùng gõ/quét: bỏ khoảng trắng hai đầu, chữ hoa. {@code null} giữ nguyên. */

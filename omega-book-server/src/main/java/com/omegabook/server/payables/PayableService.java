@@ -27,6 +27,7 @@ import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.DocumentIds;
+import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
 import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
@@ -77,14 +78,10 @@ public class PayableService {
 			bySupplier.computeIfAbsent(tx.getSupplier().getSupplierId(), id -> new ArrayList<>()).add(tx);
 		}
 		LocalDate today = LocalDate.now(clock);
-		// Không phân biệt hoa thường và dấu tiếng Việt, giống tìm kiếm trong CSDL.
-		String text = query == null || query.isBlank() ? null : Texts.fold(query.trim());
+		// Mã bắt đầu bằng hoặc tên chứa chuỗi tìm kiếm, không phân biệt hoa thường và dấu (omega_fold trong CSDL).
 		List<SupplierBalanceDto> result = new ArrayList<>();
-		for (Supplier supplier : supplierRepository.findAll(Sort.by("supplierId"))) {
-			if (text != null && !Texts.fold(supplier.getSupplierId()).startsWith(text)
-					&& (supplier.getName() == null || !Texts.fold(supplier.getName()).contains(text))) {
-				continue;
-			}
+		for (Supplier supplier : supplierRepository.findAll(Likes.foldedSearch(query, "supplierId", "name"),
+				Sort.by("supplierId"))) {
 			SupplierBalanceDto balance = balance(supplier,
 					bySupplier.getOrDefault(supplier.getSupplierId(), List.of()), today);
 			if (!outstandingOnly || balance.balance() > EPSILON) {

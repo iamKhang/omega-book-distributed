@@ -10,6 +10,7 @@ import com.omegabook.common.dto.catalog.BrandDto;
 import com.omegabook.common.dto.catalog.BrandRequest;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.common.ApiException;
+import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.SequentialIds;
 import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
@@ -38,9 +39,8 @@ public class BrandService {
 	/** @param search mã bắt đầu bằng, hoặc tên/quốc gia chứa chuỗi này; rỗng để lấy tất cả */
 	@Transactional(readOnly = true)
 	public List<BrandDto> list(String search) {
-		return brandRepository.findAll(Sort.by("brandId")).stream()
-				.filter(brand -> matches(search, brand.getBrandId(), brand.getName(), brand.getCountry()))
-				.map(mapper::toDto).toList();
+		return brandRepository.findAll(Likes.foldedSearch(search, "brandId", "name", "country"), Sort.by("brandId"))
+				.stream().map(mapper::toDto).toList();
 	}
 
 	@Transactional(readOnly = true)
@@ -70,25 +70,5 @@ public class BrandService {
 		String id = Texts.normalizeId(brandId);
 		return brandRepository.findById(id)
 				.orElseThrow(() -> new ApiException(ApiErrorCode.BRAND_NOT_FOUND, "Không tìm thấy thương hiệu có mã " + id));
-	}
-
-	/**
-	 * Mã bắt đầu bằng chuỗi tìm kiếm, hoặc một trong các trường còn lại chứa chuỗi đó (không phân biệt hoa thường và
-	 * dấu tiếng Việt, giống tìm kiếm trong CSDL).
-	 */
-	static boolean matches(String search, String id, String... texts) {
-		if (search == null || search.isBlank()) {
-			return true;
-		}
-		String needle = Texts.fold(search.trim());
-		if (Texts.fold(id).startsWith(needle)) {
-			return true;
-		}
-		for (String text : texts) {
-			if (text != null && Texts.fold(text).contains(needle)) {
-				return true;
-			}
-		}
-		return false;
 	}
 }

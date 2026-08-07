@@ -24,7 +24,18 @@
 -- =============================================================================
 
 -- Tiện ích unaccent là "trusted": chủ CSDL tự tạo được, không cần superuser.
-CREATE EXTENSION IF NOT EXISTS unaccent;
+-- Ghi rõ SCHEMA public: không ghi thì tiện ích vào schema ĐẦU TIÊN của search_path (ví dụ schema trùng tên tài khoản
+-- "$user"), còn omega_fold bên dưới gọi public.unaccent. Nếu tiện ích đã được tạo sẵn ở schema khác (IF NOT EXISTS
+-- khi đó không làm gì) thì dừng với thông báo rõ ràng.
+CREATE EXTENSION IF NOT EXISTS unaccent SCHEMA public;
+DO $$
+DECLARE
+	ext_schema text := (SELECT extnamespace::regnamespace::text FROM pg_extension WHERE extname = 'unaccent');
+BEGIN
+	IF ext_schema IS DISTINCT FROM 'public' THEN
+		RAISE EXCEPTION 'Tiện ích unaccent đang nằm ở schema "%", cần nằm ở schema public. Chủ CSDL chạy DROP EXTENSION unaccent; (hoặc superuser chạy ALTER EXTENSION unaccent SET SCHEMA public;) rồi chạy lại.', ext_schema;
+	END IF;
+END $$;
 
 -- Ghi rõ schema của unaccent và từ điển để hàm dùng được trong biểu thức chỉ mục (không phụ thuộc search_path).
 -- Gấp được cả chuỗi NFC (chữ dựng sẵn) lẫn NFD (chữ + dấu tổ hợp): unaccent bỏ luôn các dấu tổ hợp.

@@ -11,15 +11,21 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import com.omegabook.common.enums.ReturnStatus;
+import com.omegabook.server.common.IdPrefixes;
 import com.omegabook.server.domain.ReturnOrder;
 
 import jakarta.persistence.LockModeType;
 
 public interface ReturnOrderRepository extends JpaRepository<ReturnOrder, String>, JpaSpecificationExecutor<ReturnOrder> {
 
-	@Query("select r.returnOrderId from ReturnOrder r where r.returnOrderId like concat(:prefix, '%') "
-			+ "order by r.returnOrderId desc")
-	List<String> findIdsWithPrefix(String prefix, Limit limit);
+	/** Mã lớn nhất trước tiên; xem {@link IdPrefixes} (chỉ mục text_pattern_ops ở V9). */
+	default List<String> findIdsWithPrefix(String prefix, Limit limit) {
+		return findIdsInRange(prefix, IdPrefixes.upperBound(prefix), limit.max());
+	}
+
+	@Query(value = "select returnOrderID from ReturnOrder where returnOrderID ~>=~ :prefix and returnOrderID ~<~ :upper "
+			+ "order by returnOrderID using ~>~ limit :limit", nativeQuery = true)
+	List<String> findIdsInRange(String prefix, String upper, int limit);
 
 	/**
 	 * Khóa đơn đổi trả tới hết transaction ({@code SELECT ... FOR UPDATE}). Hai người cùng duyệt

@@ -10,6 +10,7 @@ import com.omegabook.common.dto.catalog.SupplierDto;
 import com.omegabook.common.dto.catalog.SupplierRequest;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.common.ApiException;
+import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.SequentialIds;
 import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
@@ -38,9 +39,8 @@ public class SupplierService {
 	/** @param search mã bắt đầu bằng, hoặc tên/địa chỉ chứa chuỗi này; rỗng để lấy tất cả */
 	@Transactional(readOnly = true)
 	public List<SupplierDto> list(String search) {
-		return supplierRepository.findAll(Sort.by("supplierId")).stream()
-				.filter(supplier -> BrandService.matches(search, supplier.getSupplierId(), supplier.getName(),
-						supplier.getAddress()))
+		return supplierRepository
+				.findAll(Likes.foldedSearch(search, "supplierId", "name", "address"), Sort.by("supplierId")).stream()
 				.map(mapper::toDto).toList();
 	}
 

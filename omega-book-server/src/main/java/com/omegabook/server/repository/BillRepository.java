@@ -10,14 +10,21 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+import com.omegabook.server.common.IdPrefixes;
 import com.omegabook.server.domain.Bill;
 
 import jakarta.persistence.LockModeType;
 
 public interface BillRepository extends JpaRepository<Bill, String>, JpaSpecificationExecutor<Bill> {
 
-	@Query("select b.orderId from Bill b where b.orderId like concat(:prefix, '%') order by b.orderId desc")
-	List<String> findIdsWithPrefix(String prefix, Limit limit);
+	/** Mã lớn nhất trước tiên; xem {@link IdPrefixes} (chỉ mục text_pattern_ops ở V9). */
+	default List<String> findIdsWithPrefix(String prefix, Limit limit) {
+		return findIdsInRange(prefix, IdPrefixes.upperBound(prefix), limit.max());
+	}
+
+	@Query(value = "select orderID from Bill where orderID ~>=~ :prefix and orderID ~<~ :upper "
+			+ "order by orderID using ~>~ limit :limit", nativeQuery = true)
+	List<String> findIdsInRange(String prefix, String upper, int limit);
 
 	@Query("select count(b) from Bill b where b.paid = false and b.employee.employeeId = :employeeId")
 	long countDraftsOf(String employeeId);

@@ -45,6 +45,14 @@ public class DocumentIds {
 		public String prefix() {
 			return prefix;
 		}
+
+		String table() {
+			return table;
+		}
+
+		String column() {
+			return column;
+		}
 	}
 
 	private final EntityManager entityManager;
@@ -55,10 +63,12 @@ public class DocumentIds {
 
 	public String next(Type type, LocalDateTime now) {
 		String prefix = type.prefix + DATE.format(now);
+		// Điều kiện khoảng theo byte + chỉ mục text_pattern_ops (V9): xem IdPrefixes.
 		List<?> last = entityManager
 				.createNativeQuery("SELECT " + type.column + " FROM " + type.table + " WHERE " + type.column
-						+ " LIKE :prefix ORDER BY " + type.column + " DESC LIMIT 1")
-				.setParameter("prefix", prefix + "%").getResultList();
+						+ " ~>=~ :prefix AND " + type.column + " ~<~ :upper ORDER BY " + type.column
+						+ " USING ~>~ LIMIT 1")
+				.setParameter("prefix", prefix).setParameter("upper", IdPrefixes.upperBound(prefix)).getResultList();
 		return SequentialIds.next(prefix, last.isEmpty() ? null : (String) last.get(0));
 	}
 }

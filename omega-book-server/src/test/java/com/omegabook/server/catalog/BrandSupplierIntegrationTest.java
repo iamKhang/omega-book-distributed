@@ -53,6 +53,39 @@ class BrandSupplierIntegrationTest extends IntegrationTest {
 				.andExpect(jsonPath("$.errors.name").exists()).andExpect(jsonPath("$.errors.country").exists());
 	}
 
+	/**
+	 * Danh sách nhỏ cũng tìm bằng omega_fold của CSDL: chữ unaccent gấp được mà bỏ dấu kiểu Java không gấp được
+	 * (Ð U+00D0 trong dữ liệu cũ đi qua code page 1252, Œ, ß, Ł, Ø) vẫn tìm thấy; mã bắt đầu bằng, không phân biệt hoa
+	 * thường; kí tự % và _ được tìm nguyên văn.
+	 */
+	@Test
+	void brandAndSupplierSearchUsesTheDatabaseFoldForEveryLatinLetter() throws Exception {
+		jdbc.update("insert into Brand (brandID, name, country) values ('TH0101', ?, 'Pháp'), ('TH0102', ?, ?)",
+				"\u00D0en Œuvre", "Łódź Øre", "Straße 50%");
+		jdbc.update("insert into Supplier (supplierID, name, address) values ('NCC0101', ?, 'TP HCM')", "\u00D0ông Á");
+		String token = login(MANAGER);
+		TypeReference<List<BrandDto>> brands = new TypeReference<>() {
+		};
+		TypeReference<List<SupplierDto>> suppliers = new TypeReference<>() {
+		};
+
+		assertThat(list(token, "/api/brands?search={s}", brands, "den oeuvre")).extracting(BrandDto::brandId)
+				.containsExactly("TH0101");
+		assertThat(list(token, "/api/brands?search={s}", brands, "lodz ore")).extracting(BrandDto::brandId)
+				.containsExactly("TH0102");
+		assertThat(list(token, "/api/brands?search={s}", brands, "strasse 50%")).extracting(BrandDto::brandId)
+				.containsExactly("TH0102");
+		assertThat(list(token, "/api/brands?search={s}", brands, "_")).isEmpty();
+		assertThat(list(token, "/api/brands?search={s}", brands, "th010")).extracting(BrandDto::brandId)
+				.containsExactly("TH0101", "TH0102");
+		assertThat(list(token, "/api/suppliers?search={s}", suppliers, "dong a")).extracting(SupplierDto::supplierId)
+				.containsExactly("NCC0101");
+		assertThat(list(token, "/api/suppliers?search={s}", suppliers, "ĐÔNG Á")).extracting(SupplierDto::supplierId)
+				.containsExactly("NCC0101");
+		assertThat(list(token, "/api/suppliers?search={s}", suppliers, "ncc010")).extracting(SupplierDto::supplierId)
+				.containsExactly("NCC0101");
+	}
+
 	@Test
 	void brandIdsKeepCountingPastNinetyNine() throws Exception {
 		jdbc.update("insert into Brand (brandID, name, country) values ('TH0123', 'Cũ', 'Nhật Bản')");
