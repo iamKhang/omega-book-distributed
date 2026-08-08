@@ -47,7 +47,7 @@ Hệ thống được chuyển dần từ kiến trúc **Java RMI** cũ sang **R
 
 - JDK 21, Maven 3.9+
 - PostgreSQL 18, có hai tiện ích `unaccent` và `pg_trgm` (nằm trong gói cài đặt chuẩn và image Docker `postgres:18`; một số bản Linux để trong gói `postgresql-contrib`)
-- Docker: chỉ cần khi chạy test tích hợp của server (Testcontainers) hoặc muốn chạy PostgreSQL bằng Docker. Không có Docker thì các test tích hợp được bỏ qua.
+- Docker: chỉ cần khi chạy test tích hợp của server (Testcontainers, image `postgres:18`; test của lệnh chuyển dữ liệu cần thêm `mcr.microsoft.com/mssql/server:2022-latest`) hoặc muốn chạy PostgreSQL bằng Docker. Không có Docker thì các test tích hợp được bỏ qua.
 
 ## Chạy server
 
@@ -72,9 +72,9 @@ docker run -d --name omega-postgres -p 5432:5432 \
   -v omega-postgres-data:/var/lib/postgresql postgres:18
 ```
 
-**Tạo bảng.** Chạy server một lần với CSDL trống: Flyway chạy lần lượt `V1` tới bản mới nhất. `V1`, `V9` tạo hai tiện ích `unaccent`, `pg_trgm`; cả hai thuộc loại "trusted" nên chủ CSDL tự tạo được. CSDL PostgreSQL luôn được tạo từ trống (bằng Flyway hoặc bằng công cụ chuyển dữ liệu), không dùng baseline.
+**Tạo bảng.** Chạy server một lần với CSDL trống: Flyway chạy lần lượt `V1` tới bản mới nhất. `V1`, `V9` tạo hai tiện ích `unaccent`, `pg_trgm` trong schema `public`; cả hai thuộc loại "trusted" nên chủ CSDL tự tạo được. Nếu tiện ích đã được tạo sẵn ở schema khác, migration dừng và chỉ cách sửa (chủ CSDL `DROP EXTENSION ...;` rồi chạy lại). CSDL PostgreSQL luôn được tạo từ trống (bằng Flyway hoặc bằng công cụ chuyển dữ liệu), không dùng baseline.
 
-**Dữ liệu cũ, dữ liệu mẫu.** `omega-book-client/resources/script/data.sql` viết cho SQL Server nên không nạp được vào PostgreSQL. Lệnh chuyển dữ liệu từ CSDL SQL Server đang dùng và dữ liệu mẫu cho PostgreSQL đang làm, sẽ có ở bản sau (mục [Chuyển sang PostgreSQL](#chuyển-sang-postgresql)).
+**Dữ liệu cũ, dữ liệu mẫu.** Đang dùng SQL Server (hệ thống cũ hoặc server giai đoạn 1–8): chép dữ liệu sang CSDL PostgreSQL trống bằng lệnh `db-transfer`. Máy dev: nạp dữ liệu mẫu `omega-book-client/resources/script/data.sql` (nay là cú pháp PostgreSQL; bản T-SQL cũ còn trong lịch sử git) bằng lệnh `db-load-sample`. Cả hai lệnh: mục [Chuyển dữ liệu: db-transfer, db-load-sample](#chuyển-dữ-liệu-db-transfer-db-load-sample).
 
 Mọi thay đổi schema về sau phải là một file migration mới, số phiên bản kế tiếp (`V<n>__mo_ta.sql`). Không sửa file đã chạy.
 
@@ -88,7 +88,7 @@ Mọi thay đổi schema về sau phải là một file migration mới, số ph
 | `V6__promotions.sql` | Chương trình khuyến mãi thêm tên, mô tả, trạng thái (nháp/đã kích hoạt/đã dừng), cách giảm (%, tiền, đồng giá), giảm tối đa, đơn tối thiểu, đối tượng khách, cộng dồn, cho đổi trả, người và lí do dừng; bảng cửa hàng áp dụng `PromotionStore`, lịch sử `PromotionLog`; `OrderDetail` ghi khuyến mãi sản phẩm của dòng và dòng đó có được đổi trả không |
 | `V7__cash_sessions.sql` | Cài đặt quỹ theo cửa hàng (tiền lẻ đầu ca, ngưỡng chênh lệch); bảng quầy `Register`, ca thu ngân `CashSession` và số đếm theo mệnh giá, nộp tiền giữa ca `CashDrop`, kết toán ngày `DayClose`; `Bill`, `ReturnOrder` ghi cửa hàng và ca; `Shift` (phiên đăng nhập) ghi cửa hàng, địa chỉ máy, cách kết thúc; quyền `CASH_REPORT` thành `CASH_VIEW` |
 | `V8__reports.sql` | Quyền `STATISTICS_VIEW` thành `REPORT_VIEW` (trừ vai trò mẫu Nhân viên bán hàng), vai trò mẫu Cửa hàng trưởng, Kế toán có thêm `REPORT_PROFIT_VIEW`, Xem toàn chuỗi có `REPORT_VIEW`; `ReturnOrderExchangeItem` ghi thuế suất VAT của hàng giao khi đổi; chỉ mục theo ngày cho `Bill`, `ReturnOrder` phục vụ thống kê |
-| `V9__search.sql` | (Chỉ có trên PostgreSQL) Tiện ích `pg_trgm` và chỉ mục trigram cho ô tìm kiếm: tên, nhà xuất bản, mã sản phẩm; tên, mã, số điện thoại khách hàng |
+| `V9__search.sql` | (Chỉ có trên PostgreSQL) Tiện ích `pg_trgm` và chỉ mục trigram cho ô tìm kiếm: tên, nhà xuất bản, mã sản phẩm; tên, mã, số điện thoại khách hàng. Chỉ mục `text_pattern_ops` trên mã hoá đơn, đơn đổi trả, ca, khách hàng, sản phẩm và các chứng từ để sinh mã kế tiếp nhanh |
 
 **Dữ liệu cũ sau V4:**
 - Tồn kho cũ (một số chung cho cả chuỗi) trở thành **tồn đầu kỳ của ST001**; các cửa hàng khác bắt đầu từ 0. Ngày đưa vào dùng, mỗi cửa hàng nên mở một phiếu kiểm kê "Toàn bộ" để có số đúng.
@@ -142,6 +142,8 @@ SELECT productID, color FROM Product WHERE color LIKE '%?%';             -- còn
 | `OMEGA_JWT_SECRET` | (trống) | Tối thiểu 32 kí tự. Bỏ trống thì mỗi lần khởi động sinh khóa ngẫu nhiên, nên mọi phiên đăng nhập mất hiệu lực khi restart. |
 | `OMEGA_SERVER_PORT` | `8080` | |
 | `OMEGA_BOOTSTRAP_ADMIN` | (trống) | Mã nhân viên được gán vai trò **Quản trị hệ thống** (toàn chuỗi) khi khởi động, **chỉ khi chưa ai giữ vai trò này**. Cần cho lần chạy đầu sau V5; có Quản trị rồi thì không còn tác dụng, có thể bỏ. |
+| `OMEGA_STORAGE_DIR` | `./omega-data` | Thư mục lưu file của server (tương đối thì tính từ thư mục chạy server). Migration đọc thư mục này qua placeholder Flyway `storageDir`; lệnh `db-transfer`, `db-load-sample` dùng cùng giá trị. |
+| `OMEGA_SOURCE_DB_PASSWORD` | (trống) | Chỉ cho lệnh `db-transfer`: mật khẩu tài khoản SQL Server nguồn (xem [Chuyển dữ liệu](#chuyển-dữ-liệu-db-transfer-db-load-sample)). |
 
 Các tham số nghiệp vụ nằm trong `application.yml` (`omega.*`): múi giờ, thời hạn token, mã khách hàng mặc định, số đơn tạm tối đa, lịch tự xóa đơn tạm, hạn đổi trả và hạn hoàn tiền (`omega.returns.window-days`, `omega.returns.refund-days`, mặc định 7 ngày).
 
@@ -186,6 +188,11 @@ mvn verify
   - sửa sản phẩm không bao giờ đụng tới tồn kho và giá vốn;
   - nhiều người cùng xác nhận một đơn đổi trả: chỉ một người thành công, kho và điểm chỉ đổi một lần.
 - **Server, PostgreSQL:** tìm sản phẩm (tên, nhà xuất bản), khách hàng không phân biệt hoa thường và dấu tiếng Việt, cả chuỗi gõ bằng bộ gõ tổ hợp; `%`, `_`, `\`, `[` được tìm nguyên văn; mã nhân viên khi đăng nhập, mã sản phẩm, khách hàng, khuyến mãi gõ chữ thường (khi bán, xem, sửa) vẫn khớp.
+- **Server, lệnh dữ liệu:**
+  - `db-transfer` từ SQL Server 2022 thật sang PostgreSQL 18 (Testcontainers): CSDL hệ thống cũ (`V1`, không có lịch sử Flyway) và CSDL được nâng lên `V8` bằng chính migration T-SQL gốc (`src/test/resources/transfer/sqlserver`, chép nguyên văn từ trước khi chuyển sang PostgreSQL) rồi dùng tiếp; so số dòng và nội dung từng bảng, chữ tiếng Việt, boolean, ảnh `bytea`, micro giây, mã chữ thường được chuẩn hoá ở bảng cha và bảng con, bộ đếm identity chạy tiếp sau mã lớn nhất, đích ở bản mới nhất;
+  - đích không trống, nguồn có migration chạy lỗi: dừng, không đụng tới đích; một dòng bị PostgreSQL từ chối: huỷ cả lần chép;
+  - `db-load-sample` với file mẫu nhỏ (`;` trong chuỗi, chú thích), câu lỗi thì không ghi gì, đích không trống thì dừng;
+  - cấu hình Flyway của lệnh trùng cấu hình của server đang chạy; unit test: thứ tự bảng theo khoá ngoại và chu trình, tham số dòng lệnh (không nhận mật khẩu), đọc cấu hình như server, phiên bản nguồn từ lịch sử Flyway, tách câu lệnh SQL, đổi kiểu.
 - **Server, đổi trả:** tiền hoàn khi hóa đơn có khuyến mãi, trả nhiều lần cộng lại đúng số khách đã trả, vượt số lượng còn lại, hạn 7 ngày (ngày cuối vẫn được), đơn tạm không đổi trả được, nhập lại kho chỉ phần nguyên vẹn, đổi sang hàng đắt hơn/rẻ hơn, thiếu hàng đổi lúc xác nhận thì không ghi gì, trừ điểm không âm, đơn bị từ chối trả lại số lượng, chỉ kế toán xem và ghi nhận hoàn tiền, kế toán không bán hàng hay duyệt đơn được, đơn hệ thống cũ chỉ từ chối được.
 - **Server, nhập hàng và kho:**
   - đơn nháp → đặt → nhận nhiều đợt → hoàn tất; giá vốn bình quân, thẻ kho, công nợ sau mỗi lần nhận;
@@ -773,9 +780,121 @@ Server chỉ còn chạy trên **PostgreSQL 18**, không chạy trên SQL Server
 - **Sắp xếp chữ** theo collation của CSDL. Với ICU `vi-VN` như khuyên dùng, tên được xếp theo bảng chữ cái tiếng Việt (a, ă, â, b, c, d, đ, ...).
 - **Thời điểm** lưu chính xác tới micro giây (SQL Server: 100 nano giây). Các thời điểm migration dùng (ngày ghi tồn đầu kỳ ở V4, mốc "quá 1 ngày" để đóng phiên đăng nhập cũ ở V7) tính theo giờ Việt Nam; trên SQL Server là giờ của máy chủ CSDL.
 - **Thử lại khi xung đột:** gặp trùng khoá, deadlock hoặc xung đột tuần tự hoá (mã lỗi PostgreSQL `23505`, `40P01`, `40001`), server chạy lại giao dịch như trước.
-- **Chỉ mục tìm kiếm** (`V9`): chỉ mục trigram trên tên, nhà xuất bản, mã sản phẩm và tên, mã, số điện thoại khách hàng, nên ô tìm kiếm vẫn nhanh khi dữ liệu lớn.
+- **Chỉ mục tìm kiếm** (`V9`): chỉ mục trigram trên tên, nhà xuất bản, mã sản phẩm và tên, mã, số điện thoại khách hàng, nên ô tìm kiếm vẫn nhanh khi dữ liệu lớn. Sinh mã kế tiếp (hoá đơn, ca, chứng từ...) dùng chỉ mục `text_pattern_ops`, không quét cả bảng.
 
-Lệnh chuyển dữ liệu từ CSDL SQL Server cũ sang PostgreSQL và dữ liệu mẫu cho PostgreSQL: đang làm, sẽ bổ sung vào mục này.
+### Chuyển dữ liệu: `db-transfer`, `db-load-sample`
+
+Hai lệnh dữ liệu chạy bằng chính file jar của server nhưng **không khởi động server** (không chạy lịch tự động, không gán Quản trị lúc khởi động): chỉ Java, JDBC và Flyway, nên chạy được trên CSDL trống. Lệnh đọc cấu hình giống server: CSDL đích là `OMEGA_DB_URL`, `OMEGA_DB_USERNAME`, `OMEGA_DB_PASSWORD` (`--target-url=`, `--target-user=` ghi đè URL, tài khoản), thư mục lưu trữ là `OMEGA_STORAGE_DIR`, và Flyway chạy với chính nhóm `spring.flyway` của `application.yml` (cùng thư mục migration, cùng placeholder `storageDir`), nên lệnh và server không thể chạy migration khác nhau.
+
+- Cả hai **chỉ ghi vào CSDL PostgreSQL trống** (không bảng, không lịch sử Flyway; tiện ích do quản trị tạo sẵn thì được). Tạo CSDL như mục [Cơ sở dữ liệu](#1-cơ-sở-dữ-liệu) trước.
+- Mật khẩu **không** nhận trên dòng lệnh (lộ trong lịch sử lệnh, danh sách tiến trình): mật khẩu SQL Server nguồn đọc từ `OMEGA_SOURCE_DB_PASSWORD`, mật khẩu PostgreSQL từ `OMEGA_DB_PASSWORD`. Gặp `--source-password=` hay `password=` trong JDBC URL, lệnh từ chối.
+- Tiến trình, cảnh báo, bảng tổng kết in bằng tiếng Việt, mã UTF-8 (cửa sổ lệnh Windows: chạy `chcp 65001` trước). Mã thoát: `0` thành công, `1` lỗi, `2` sai cú pháp (kèm hướng dẫn, như `--help`).
+
+#### Chuyển dữ liệu từ SQL Server cũ (`db-transfer`)
+
+Dùng một lần khi chuyển cửa hàng đang chạy trên SQL Server sang PostgreSQL. Nguồn là CSDL của hệ thống cũ (RMI, chưa có bảng `flyway_schema_history`, tức `V1`) hoặc CSDL đã được server SQL Server các giai đoạn 1–8 nâng lên `V2`..`V8`.
+
+1. Dừng server SQL Server (và RMI server cũ nếu còn) để không ai ghi vào CSDL nguồn lúc chuyển. Sao lưu CSDL nguồn.
+2. Tạo CSDL PostgreSQL trống, ví dụ `omegabook`.
+3. Build (`mvn -pl omega-book-server -am package -DskipTests`) rồi chạy lệnh. `OMEGA_STORAGE_DIR` đặt đúng thư mục server sẽ dùng: migration có thể ghi file vào đó.
+
+Linux, macOS (bash):
+
+```bash
+export OMEGA_DB_URL='jdbc:postgresql://localhost:5432/omegabook'
+export OMEGA_DB_USERNAME=omega
+export OMEGA_DB_PASSWORD='<mật khẩu PostgreSQL>'
+export OMEGA_STORAGE_DIR=/srv/omega-data
+read -rs -p 'Mật khẩu SQL Server: ' OMEGA_SOURCE_DB_PASSWORD; echo; export OMEGA_SOURCE_DB_PASSWORD
+java -jar omega-book-server/target/omega-book-server.jar db-transfer \
+  '--source-url=jdbc:sqlserver://may-cu:1433;databaseName=OmegaBook2;encrypt=true;trustServerCertificate=true' \
+  --source-user=sa 2>&1 | tee chuyen-du-lieu.txt
+echo "Mã thoát: ${PIPESTATUS[0]}"
+```
+
+Windows (PowerShell; JDBC URL có `;` nên phải đặt trong dấu nháy):
+
+```powershell
+chcp 65001
+$env:OMEGA_DB_URL = 'jdbc:postgresql://localhost:5432/omegabook'
+$env:OMEGA_DB_USERNAME = 'omega'
+$env:OMEGA_DB_PASSWORD = '<mật khẩu PostgreSQL>'
+$env:OMEGA_STORAGE_DIR = 'D:\omega-data'
+$env:OMEGA_SOURCE_DB_PASSWORD = '<mật khẩu SQL Server>'
+java -jar omega-book-server\target\omega-book-server.jar db-transfer `
+  '--source-url=jdbc:sqlserver://localhost:1433;databaseName=OmegaBook2;encrypt=true;trustServerCertificate=true' `
+  --source-user=sa
+echo "Mã thoát: $LASTEXITCODE"
+Remove-Item Env:OMEGA_SOURCE_DB_PASSWORD
+```
+
+Windows (cmd): đặt biến bằng `set "OMEGA_DB_PASSWORD=<mật khẩu PostgreSQL>"` (có dấu nháy kép bao cả câu), các biến khác tương tự, rồi chạy `java -jar omega-book-server\target\omega-book-server.jar db-transfer "--source-url=jdbc:sqlserver://localhost:1433;databaseName=OmegaBook2;encrypt=true;trustServerCertificate=true" --source-user=sa`; mã thoát ở `%ERRORLEVEL%`.
+
+`trustServerCertificate=true` chỉ dùng khi SQL Server dùng chứng chỉ tự ký. Đăng nhập bằng tài khoản Windows (`integratedSecurity=true` trong URL, cần file `mssql-jdbc_auth-*.dll` của Microsoft trong `PATH`) thì bỏ `--source-user`.
+
+**Lệnh làm gì** (sáu bước in ra màn hình):
+
+1. Đọc phiên bản của nguồn từ bảng `flyway_schema_history` của nó. Không có bảng này: hệ thống cũ, `V1`. Có: phiên bản cao nhất đã chạy (dòng mốc BASELINE `V1` do server SQL Server ghi cũng được). Lịch sử có migration chạy lỗi, thiếu phiên bản ở giữa, mô tả khác migration của server hoặc có phiên bản sau `V8` thì dừng, chưa đụng tới đích.
+2. Kiểm tra đích trống.
+3. Flyway tạo schema PostgreSQL đúng tới phiên bản của nguồn (ở mỗi phiên bản `V1`..`V8` schema PostgreSQL giống SQL Server).
+4. Đối chiếu bảng, cột theo tên (không phân biệt hoa thường) và kiểu. Cột ở đích không có ở nguồn, cột ở nguồn sẽ bị mất, kiểu không chuyển được: dừng và liệt kê hết. Bảng chỉ có ở nguồn (ví dụ `sysdiagrams` của SSMS): bỏ qua, có cảnh báo. Khoá ngoại tạo chu trình giữa các bảng: dừng và liệt kê (schema hiện tại không có).
+5. Chép mọi bảng (trừ lịch sử Flyway) theo thứ tự khoá ngoại, bảng cha trước, lô 500 dòng, trong **một giao dịch** ở đích. Nguồn được đọc trong một giao dịch SNAPSHOT (nếu CSDL bật `ALLOW_SNAPSHOT_ISOLATION`) hoặc SERIALIZABLE, nên mọi bảng được đọc tại cùng một thời điểm. Dòng mẫu do migration tạo ở đích (vai trò mẫu của V5...) được thay bằng dòng của nguồn. Kiểm tra số dòng từng bảng, đặt bộ đếm identity về mã lớn nhất + 1, rồi COMMIT.
+6. Flyway migrate đích lên bản mới nhất: dữ liệu đi qua các migration còn lại (`V9`...) như khi server nâng cấp một CSDL đang chạy. Cuối cùng in số dòng nguồn, đích của từng bảng và các cảnh báo.
+
+**Đổi kiểu, chuẩn hoá:**
+
+- `bit` → `true`/`false`; `varbinary`, `image` → `bytea`; `datetime`, `datetime2` → `timestamp` (micro giây); chữ tiếng Việt giữ nguyên.
+- Kí tự NUL (`\u0000`) trong chuỗi: PostgreSQL không lưu được nên bị bỏ; cảnh báo ghi số giá trị bị bỏ ở từng cột.
+- Mã ở cột khoá chính, khoá ngoại (và các cột mã cố ý không có khoá ngoại: mã trong nhật ký phân quyền, số chứng từ của thẻ kho, sổ công nợ) được đưa về **chữ hoa, bỏ khoảng trắng cuối**. SQL Server coi `nv01`, `NV01 `, `NV01` là một mã, nên dòng con trỏ được tới dòng cha khác hoa thường; PostgreSQL thì không. Server cũng đưa mã người dùng gõ về chữ hoa. Có chuẩn hoá thì có cảnh báo ghi số mã ở từng cột.
+- Cột `varchar` cũ đã mất dấu trên SQL Server (`Product.color`, `ReturnOrder.reason`, ví dụ `Nhi?u màu`) được chép nguyên như vậy. Sửa màu bằng script ở mục [Cơ sở dữ liệu](#1-cơ-sở-dữ-liệu).
+
+Muốn xem trước các mã chữ thường trên SQL Server: collation mặc định không phân biệt hoa thường nên `WHERE x <> UPPER(x)` luôn sai, phải so bằng collation nhị phân, ví dụ:
+
+```sql
+SELECT employeeID FROM Employee WHERE employeeID COLLATE Latin1_General_BIN2 <> UPPER(employeeID);
+SELECT shiftID, accountID FROM Shift WHERE accountID COLLATE Latin1_General_BIN2 <> UPPER(accountID);
+```
+
+**Lệnh lỗi thì làm gì.** CSDL nguồn chỉ được đọc, không bao giờ bị sửa: dùng lại SQL Server được nếu cần. Lệnh in nguyên nhân kèm cách khôi phục:
+
+- Lỗi trước bước 3 (không kết nối được, nguồn có migration lỗi, đích không trống...): đích chưa bị sửa. Sửa nguyên nhân rồi chạy lại.
+- Lỗi ở bước 3, 4, 5 (ví dụ một dòng bị PostgreSQL từ chối, số dòng không khớp): giao dịch chép đã huỷ, **không dòng nào được ghi**, nhưng đích đã có bảng nên không còn trống. **Xoá và tạo lại CSDL đích**, sửa nguyên nhân, rồi chạy lại lệnh:
+
+  ```sql
+  DROP DATABASE omegabook WITH (FORCE);
+  CREATE DATABASE omegabook OWNER omega ENCODING 'UTF8'
+      LOCALE_PROVIDER icu ICU_LOCALE 'vi-VN' TEMPLATE template0;
+  ```
+
+  Dòng bị từ chối thường là khoá ngoại trỏ tới dòng không có (SQL Server vẫn giữ được dòng như vậy khi ràng buộc từng bị tắt bằng `NOCHECK`). Trên SQL Server, `DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS;` liệt kê các dòng đó để sửa hoặc xoá ở nguồn.
+- Lỗi ở bước 6 (migrate lên bản mới nhất): dữ liệu **đã ghi đủ**, đích đang ở phiên bản của nguồn. Sửa nguyên nhân rồi khởi động server (Flyway tự migrate tiếp), hoặc xoá, tạo lại CSDL đích và chạy lại lệnh.
+
+Chuyển xong thì chạy server với CSDL mới như bình thường. Nguồn ở `V1`..`V4` (chưa có phân quyền) hoặc chưa ai giữ vai trò Quản trị thì lần chạy đầu cần `OMEGA_BOOTSTRAP_ADMIN` (mục Cấu hình).
+
+#### Dữ liệu mẫu cho máy dev (`db-load-sample`)
+
+`omega-book-client/resources/script/data.sql` là dữ liệu mẫu của hệ thống cũ (2 cửa hàng, 10 nhân viên, 4 tài khoản, 101 khách hàng, 68 sản phẩm có ảnh, 8 hoá đơn, 4 đơn đổi trả), cú pháp **PostgreSQL**, viết cho schema `V1`. File được sinh từ bản T-SQL cũ và giữ đúng dữ liệu SQL Server lưu khi chạy bản đó (thời điểm `datetime` làm tròn như SQL Server, màu đã mất dấu như trên SQL Server), nên nạp file này hay chép bằng `db-transfer` từ SQL Server đã nạp bản T-SQL cho **cùng một CSDL**. Bản T-SQL cũ vẫn còn trong lịch sử git: `git show dc92a69:omega-book-client/resources/script/data.sql > data-sqlserver.sql`.
+
+`db-load-sample <file.sql>` kiểm tra đích trống, Flyway tạo schema `V1`, chạy cả file trong **một giao dịch** (câu nào lỗi thì báo số dòng của câu đó trong file và không ghi gì), đặt lại bộ đếm identity, rồi migrate lên bản mới nhất. Nhờ vậy dữ liệu mẫu đi qua mọi migration như dữ liệu thật (tồn đầu kỳ V4, phân công vai trò theo chức danh V5, quầy V7...). Lệnh tách câu theo `;` (hiểu chuỗi, chú thích, `$$`); file không được có `BEGIN`/`COMMIT` và lệnh riêng của `psql`.
+
+Máy dev từ đầu (bash; PowerShell đặt biến bằng `$env:TEN = '...'` như trên):
+
+```bash
+docker run -d --name omega-postgres -p 5432:5432 \
+  -e POSTGRES_USER=omega -e POSTGRES_PASSWORD=omega-dev -e POSTGRES_DB=omegabook \
+  -e POSTGRES_INITDB_ARGS="--encoding=UTF8 --locale-provider=icu --icu-locale=vi-VN" \
+  -v omega-postgres-data:/var/lib/postgresql postgres:18
+mvn -pl omega-book-server -am package -DskipTests
+export OMEGA_DB_PASSWORD=omega-dev           # URL, tài khoản mặc định: localhost:5432/omegabook, omega
+java -jar omega-book-server/target/omega-book-server.jar db-load-sample omega-book-client/resources/script/data.sql
+# Tài khoản mẫu giữ mật khẩu của hệ thống cũ. Đặt mật khẩu dev cho cửa hàng trưởng NV120032023002
+# (server nhận mã MD5 kiểu cũ và băm lại bằng bcrypt ở lần đăng nhập đầu):
+docker exec omega-postgres psql -U omega -d omegabook \
+  -c "UPDATE Account SET password = md5('mat-khau-dev') WHERE employeeID = 'NV120032023002'"
+OMEGA_BOOTSTRAP_ADMIN=NV120032023002 java -jar omega-book-server/target/omega-book-server.jar
+```
+
+Nạp lại từ đầu: `docker exec omega-postgres psql -U omega -d postgres -c "DROP DATABASE omegabook WITH (FORCE)" -c "CREATE DATABASE omegabook"` (CSDL mới theo collation ICU `vi-VN` của container), rồi chạy lại `db-load-sample`.
 
 ## Lộ trình
 
