@@ -10,12 +10,38 @@ public final class ApiPaths {
 	public static final String AUTH_CHANGE_PASSWORD = API + "/auth/change-password";
 
 	public static final String PRODUCTS = API + "/products";
-	/** Hậu tố đường dẫn ảnh của một sản phẩm: {@code /api/products/{id}/image}. */
+	/**
+	 * Tìm một sản phẩm theo mã quét ở quầy: {@code GET /api/products/lookup?code=} nhận mã sản phẩm, ISBN (10 hoặc 13
+	 * số) hoặc mã vạch.
+	 */
+	public static final String PRODUCTS_LOOKUP = PRODUCTS + "/lookup";
+	/** Hậu tố đường dẫn ảnh chính (vị trí 0) của một sản phẩm: {@code /api/products/{id}/image}. */
 	public static final String IMAGE = "/image";
+	/**
+	 * Hậu tố danh sách ảnh của một sản phẩm: {@code /api/products/{id}/images}, một ảnh:
+	 * {@code /api/products/{id}/images/{imageId}}.
+	 */
+	public static final String IMAGES = "/images";
+	/** Hậu tố sắp xếp lại ảnh: {@code PUT /api/products/{id}/images/order}. */
+	public static final String IMAGES_ORDER = IMAGES + "/order";
 	public static final String CUSTOMERS = API + "/customers";
 	public static final String CUSTOMERS_DEFAULT = CUSTOMERS + "/default";
 	public static final String BRANDS = API + "/brands";
 	public static final String SUPPLIERS = API + "/suppliers";
+
+	/**
+	 * Nhập sản phẩm từ Excel: POST (multipart, phần {@code file}) tải file lên để kiểm tra; GET, DELETE
+	 * {@code /{id}} xem lại, huỷ; POST {@code /{id}}{@value #COMMIT} ghi các dòng hợp lệ; GET
+	 * {@code /{id}}{@value #ERRORS_XLSX} file lỗi; GET {@code /{id}}{@value #ROWS}{@code /{sheet}/{dòng}}
+	 * {@value #IMPORT_IMAGES}{@code /{n}} ảnh thu nhỏ.
+	 */
+	public static final String PRODUCT_IMPORTS = API + "/product-imports";
+	/** File mẫu .xlsx. */
+	public static final String PRODUCT_IMPORT_TEMPLATE = PRODUCT_IMPORTS + "/template";
+	public static final String COMMIT = "/commit";
+	public static final String ERRORS_XLSX = "/errors.xlsx";
+	public static final String ROWS = "/rows";
+	public static final String IMPORT_IMAGES = "/images";
 
 	public static final String SALES = API + "/sales";
 	public static final String SALES_QUOTE = SALES + "/quote";
@@ -96,6 +122,41 @@ public final class ApiPaths {
 	public static final String ACTIVATE = "/activate";
 	/** POST {@value #PROMOTIONS}/{id}{@value #STOP}: dừng chương trình ngay lập tức. */
 	public static final String STOP = "/stop";
+	/**
+	 * Đợt phát hành voucher (mã giảm giá dùng một lần). Tên "voucher" cũ là phiếu kế toán
+	 * ({@link #LEGACY_ACCOUNTING_VOUCHERS}), không liên quan.
+	 * <ul>
+	 * <li>GET, POST {@value #VOUCHER_BATCHES}; GET, PUT, DELETE {@value #VOUCHER_BATCHES}/{id}</li>
+	 * <li>POST .../{id}{@value #ACTIVATE}, .../{id}{@value #STOP}</li>
+	 * <li>POST {@value #VOUCHER_BATCHES_WARNINGS}: cảnh báo của điều kiện đang soạn (chưa lưu)</li>
+	 * <li>GET .../{id}{@value #CODES}; POST .../{id}{@value #CODES}{@value #GENERATE}, {@value #IMPORT},
+	 * {@value #ISSUE}, {@value #CANCEL}; GET .../{id}{@value #CODES}{@value #EXPORT}</li>
+	 * <li>GET .../{id}{@value #EVENTS}: lịch sử thao tác của đợt</li>
+	 * </ul>
+	 */
+	public static final String VOUCHER_BATCHES = API + "/voucher-batches";
+	public static final String VOUCHER_BATCHES_WARNINGS = VOUCHER_BATCHES + "/warnings";
+	/** Hậu tố: mã của một đợt. */
+	public static final String CODES = "/codes";
+	/** Hậu tố: sinh mã ngẫu nhiên. */
+	public static final String GENERATE = "/generate";
+	/** Hậu tố: nhập danh sách mã của đối tác (client đọc file Excel). */
+	public static final String IMPORT = "/import";
+	/** Hậu tố: phát hành mã. */
+	public static final String ISSUE = "/issue";
+	/** Hậu tố: xuất toàn bộ mã (đầy đủ, không che). */
+	public static final String EXPORT = "/export";
+	/** Hậu tố: lịch sử thao tác. */
+	public static final String EVENTS = "/events";
+	/** Tra một mã voucher: GET {@value #VOUCHER_CODES}/{code}. */
+	public static final String VOUCHER_CODES = API + "/voucher-codes";
+	/** Mở khoá ô voucher cho nhân viên nhập sai quá nhiều lần. */
+	public static final String VOUCHER_CODES_UNLOCK = VOUCHER_CODES + "/unlock";
+	/**
+	 * Nhân viên đang bị khoá ô voucher. Không đặt dưới {@value #VOUCHER_CODES} vì GET {@value #VOUCHER_CODES}/{code}
+	 * là tra mã (mã của đối tác có thể là một từ bất kì).
+	 */
+	public static final String VOUCHER_ENTRY_LOCKS = API + "/voucher-entry-locks";
 	/** Quầy thu ngân; GET {@value #REGISTERS}/{id}{@value #SESSION} là ca đang mở của quầy. */
 	public static final String REGISTERS = API + "/registers";
 	public static final String SESSION = "/session";
@@ -128,6 +189,7 @@ public final class ApiPaths {
 	public static final String REPORTS_PROMOTIONS = REPORTS + "/promotions";
 	public static final String REPORTS_CUSTOMERS = REPORTS + "/customers";
 	public static final String REPORTS_EMPLOYEES = REPORTS + "/employees";
+	public static final String REPORTS_VOUCHERS = REPORTS + "/vouchers";
 
 	private ApiPaths() {
 	}

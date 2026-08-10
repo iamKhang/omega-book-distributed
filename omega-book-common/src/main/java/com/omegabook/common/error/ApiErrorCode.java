@@ -31,9 +31,27 @@ public enum ApiErrorCode {
 	BRAND_NOT_FOUND("Không tìm thấy thương hiệu"),
 	SUPPLIER_NOT_FOUND("Không tìm thấy nhà cung cấp"),
 	PRODUCT_IMAGE_NOT_FOUND("Sản phẩm chưa có hình ảnh"),
-	INVALID_IMAGE("Hình ảnh phải là file JPEG, PNG hoặc GIF và không quá 2 MB"),
+	INVALID_IMAGE("Hình ảnh phải là file JPEG, PNG hoặc GIF đọc được, không vượt quá dung lượng và kích thước cho phép"),
+	TOO_MANY_IMAGES("Sản phẩm đã có đủ số ảnh tối đa"),
+	IMAGE_LIST_CHANGED("Danh sách ảnh của sản phẩm đã thay đổi, vui lòng tải lại sản phẩm"),
 	PHONE_NUMBER_IN_USE("Số điện thoại đã được dùng cho khách hàng khác"),
 	DEFAULT_CUSTOMER_LOCKED("Không thể sửa thông tin khách hàng mặc định"),
+
+	// Voucher
+	VOUCHER_BATCH_NOT_FOUND("Không tìm thấy đợt phát hành voucher"),
+	VOUCHER_BATCH_NOT_EDITABLE("Đợt phát hành voucher không ở trạng thái cho phép thao tác này"),
+	VOUCHER_CODE_NOT_FOUND("Không tìm thấy mã voucher"),
+	/** Chi tiết lí do trong {@code errors.reason} (tên hằng của {@code VoucherRejectReason}). */
+	VOUCHER_NOT_APPLICABLE("Mã voucher không dùng được cho hoá đơn này"),
+	VOUCHER_ENTRY_LOCKED("Nhập sai mã voucher quá nhiều lần, ô voucher đang bị khoá; nhờ quản lí mở khoá"),
+	VOUCHER_NO_CODE_AVAILABLE("Không còn mã voucher phù hợp để thao tác"),
+	// Nhập sản phẩm từ Excel
+	IMPORT_NOT_FOUND("Không tìm thấy lần nhập sản phẩm"),
+	IMPORT_FILE_INVALID("File nhập không đúng mẫu"),
+	IMPORT_NOT_COMMITTABLE("Lần nhập này không còn ghi được (đã hết hạn hoặc đã bị huỷ), hãy tải file lên lại"),
+	/** Bấm ghi lần thứ hai (hoặc hai máy cùng bấm): lần ghi đầu đã hoặc đang chạy; xem lại kết quả bằng GET. */
+	IMPORT_ALREADY_COMMITTED("Lần nhập này đã được ghi rồi"),
+	FILE_TOO_LARGE("File vượt quá dung lượng cho phép"),
 
 	// Bán hàng
 	EMPTY_CART("Bạn chưa thêm sản phẩm vào danh sách"),

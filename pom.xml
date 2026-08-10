@@ -36,6 +36,8 @@
 
 		<spring-boot.version>4.2.0</spring-boot.version>
 		<jakarta-validation.version>3.1.1</jakarta-validation.version>
+		<!-- Apache POI: client xuất Excel, server đọc file nhập sản phẩm và sinh file mẫu (cùng một phiên bản) -->
+		<poi.version>5.2.5</poi.version>
 
 		<maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
 		<maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>

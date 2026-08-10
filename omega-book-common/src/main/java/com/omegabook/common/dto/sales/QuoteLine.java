@@ -13,8 +13,10 @@ package com.omegabook.common.dto.sales;
  * @param promotionId    khuyến mãi sản phẩm đang áp dụng cho dòng này, {@code null} nếu không có
  * @param promotionName  tên chương trình đó
  * @param returnable     {@code false}: hàng khuyến mãi không đổi trả (báo khách trước khi thanh toán)
+ * @param voucherDiscount phần tiền giảm của voucher chia cho dòng này (đồng chẵn; 0 nếu không có voucher hoặc dòng
+ *                        không được giảm)
  */
 public record QuoteLine(String productId, String productName, int quantity, double unitPrice, double vat,
 		double unitDiscount, double grossAmount, double discountAmount, double lineTotal, int inventory,
-		String promotionId, String promotionName, boolean returnable) {
+		String promotionId, String promotionName, boolean returnable, double voucherDiscount) {
 }

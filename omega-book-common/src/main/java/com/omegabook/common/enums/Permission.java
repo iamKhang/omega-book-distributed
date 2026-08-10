@@ -30,12 +30,18 @@ public enum Permission {
 	REFUND_PROCESS(ORDERS, CHAIN, "Hoàn tiền chuyển khoản cho khách"),
 
 	PRODUCT_EDIT(CATALOG, CHAIN, "Thêm, sửa sản phẩm"),
+	/** Nhập hàng loạt sản phẩm mới từ file Excel (thêm tay từng sản phẩm chỉ cần {@link #PRODUCT_EDIT}). */
+	PRODUCT_IMPORT(CATALOG, CHAIN, "Nhập sản phẩm từ Excel"),
 	CUSTOMER_EDIT(CATALOG, CHAIN, "Thêm, sửa khách hàng"),
 	SUPPLIER_EDIT(CATALOG, CHAIN, "Thêm, sửa nhà cung cấp"),
 	BRAND_EDIT(CATALOG, CHAIN, "Thêm, sửa thương hiệu"),
 
 	// Khuyến mãi: chương trình cho cửa hàng nào thì cần quyền tại cửa hàng đó (toàn chuỗi: mọi cửa hàng)
 	PROMOTION_MANAGE(PROMOTION, STORE, "Tạo, sửa, dừng chương trình khuyến mãi"),
+	// Voucher: như khuyến mãi, đợt toàn chuỗi cần quyền ở mọi cửa hàng
+	VOUCHER_MANAGE(PROMOTION, STORE, "Tạo đợt voucher, sinh, nhập, phát hành, huỷ mã, dừng đợt, mở khoá nhập voucher"),
+	/** Mã đầy đủ cho phép dùng ngay nên quyền xem, xuất, in toàn bộ mã cấp riêng. */
+	VOUCHER_EXPORT(PROMOTION, STORE, "Xem toàn bộ mã voucher, xuất file, in phiếu"),
 
 	PURCHASE_ORDER_VIEW(PURCHASING, STORE, "Xem đơn đặt hàng"),
 	PURCHASE_ORDER_MANAGE(PURCHASING, HOME, "Lập, sửa, đặt, đóng, huỷ đơn đặt hàng"),

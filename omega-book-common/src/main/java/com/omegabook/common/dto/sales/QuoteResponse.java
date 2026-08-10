@@ -13,8 +13,18 @@ import com.omegabook.common.dto.catalog.CustomerDto;
  * @param totalDue             số tiền khách phải trả
  * @param availablePromotions  các khuyến mãi hóa đơn khách hàng được dùng (để chọn tay)
  * @param promotionHints       khuyến mãi hóa đơn khách gần đạt (còn thiếu giá trị đơn tối thiểu)
+ * @param voucher              voucher đang áp dụng, {@code null} nếu không nhập mã. {@code totalDue = subTotal −
+ *                             orderDiscount − voucher.discountAmount}
+ * @param betterPromotion      voucher không dùng chung được với khuyến mãi hoá đơn mà khuyến mãi hoá đơn tốt nhất lại
+ *                             giảm nhiều hơn voucher: gợi ý bỏ mã; {@code null} nếu không có
  */
 public record QuoteResponse(CustomerDto customer, List<QuoteLine> lines, double subTotal,
 		PromotionOption appliedPromotion, double orderDiscount, double totalDue,
-		List<PromotionOption> availablePromotions, List<PromotionHint> promotionHints) {
+		List<PromotionOption> availablePromotions, List<PromotionHint> promotionHints, VoucherApplied voucher,
+		PromotionOption betterPromotion) {
+
+	/** Số tiền voucher giảm (0 nếu không có voucher). */
+	public double voucherDiscount() {
+		return voucher == null ? 0 : voucher.discountAmount();
+	}
 }

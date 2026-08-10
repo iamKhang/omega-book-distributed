@@ -14,6 +14,10 @@
 	<name>Omega Book - Common API contract</name>
 	<description>DTO (record), enum và mã lỗi dùng chung giữa server REST và client Swing.</description>
 
+	<properties>
+		<junit.version>6.1.3</junit.version>
+	</properties>
+
 	<dependencies>
 		<!-- Chỉ dùng annotation để server kiểm tra dữ liệu đầu vào; client không cần lúc chạy. -->
 		<dependency>
@@ -21,6 +25,13 @@
 			<artifactId>jakarta.validation-api</artifactId>
 			<version>${jakarta-validation.version}</version>
 			<optional>true</optional>
+		</dependency>
+
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>${junit.version}</version>
+			<scope>test</scope>
 		</dependency>
 	</dependencies>
 </project>
