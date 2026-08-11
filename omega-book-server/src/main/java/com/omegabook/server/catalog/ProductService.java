@@ -3,18 +3,23 @@ package com.omegabook.server.catalog;
 import java.time.Clock;
 import java.time.Year;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.omegabook.common.catalog.ProductCodes;
 import com.omegabook.common.dto.catalog.BookDetails;
 import com.omegabook.common.dto.catalog.ProductDto;
 import com.omegabook.common.dto.catalog.ProductRequest;
@@ -47,14 +52,11 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 
 /**
- * Quản lý sản phẩm: tra cứu, thêm, sửa, ảnh. Từ giai đoạn 4 không sửa tồn kho ở đây (chỉ qua chứng từ kho) và
- * giá bán do người dùng nhập (sách: giá bìa); giá vốn do phiếu nhập tính.
+ * Quản lý sản phẩm: tra cứu, thêm, sửa. Từ giai đoạn 4 không sửa tồn kho ở đây (chỉ qua chứng từ kho) và
+ * giá bán do người dùng nhập (sách: giá bìa); giá vốn do phiếu nhập tính. Ảnh: {@link ProductImageService}.
  */
 @Service
 public class ProductService {
-
-	/** Ảnh lớn nhất được tải lên (ảnh hiện có trong CSDL tối đa khoảng 0,5 MB). */
-	static final int MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 	private final ProductRepository productRepository;
 	private final BrandRepository brandRepository;
@@ -62,7 +64,7 @@ public class ProductService {
 	private final StoreRepository storeRepository;
 	private final StockService stockService;
 	private final StoreContext storeContext;
-	private final ProductImageStore imageStore;
+	private final ProductImageService imageService;
 	private final CatalogMapper mapper;
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
@@ -70,7 +72,7 @@ public class ProductService {
 
 	public ProductService(ProductRepository productRepository, BrandRepository brandRepository,
 			StockLevelRepository stockLevelRepository, StoreRepository storeRepository, StockService stockService,
-			StoreContext storeContext, ProductImageStore imageStore, CatalogMapper mapper,
+			StoreContext storeContext, ProductImageService imageService, CatalogMapper mapper,
 			TransactionRetry transactionRetry, EntityManager entityManager, Clock clock) {
 		this.productRepository = productRepository;
 		this.brandRepository = brandRepository;
@@ -78,7 +80,7 @@ public class ProductService {
 		this.storeRepository = storeRepository;
 		this.stockService = stockService;
 		this.storeContext = storeContext;
-		this.imageStore = imageStore;
+		this.imageService = imageService;
 		this.mapper = mapper;
 		this.transactionRetry = transactionRetry;
 		this.entityManager = entityManager;
@@ -111,8 +113,22 @@ public class ProductService {
 	}
 
 	public ProductDto create(ProductRequest request) {
-		validate(request);
+		return create(request, null);
+	}
+
+	/**
+	 * Thêm sản phẩm: mã theo tiền tố, tồn 0 và giá vốn 0, dòng tồn ở mọi cửa hàng.
+	 * <p>
+	 * {@code afterCreate} (có thể {@code null}) chạy trong CÙNG transaction, ngay sau khi sản phẩm và dòng tồn đã
+	 * được ghi; lỗi ở đó làm sản phẩm không được thêm. Nhập Excel dùng để gắn ảnh và ghi kết quả của dòng. Cả
+	 * transaction có thể chạy lại (trùng mã do hai máy thêm cùng lúc), nên {@code afterCreate} phải chạy lại được.
+	 * <p>
+	 * Phải gọi ngoài mọi transaction (xem {@link TransactionRetry}).
+	 */
+	public ProductDto create(ProductRequest request, Consumer<Product> afterCreate) {
+		Codes codes = validate(request);
 		return transactionRetry.execute(() -> {
+			requireUniqueCodes(codes, null);
 			String prefix = request.kind() == ProductKind.BOOK
 					? CatalogIds.bookPrefix(request.book().origin(), request.book().category())
 					: CatalogIds.stationeryPrefix(request.stationery().type());
@@ -121,25 +137,32 @@ public class ProductService {
 			Product product = request.kind() == ProductKind.BOOK ? Product.newBook(id, bookFields(request.book()))
 					: Product.newStationery(id, stationeryFields(request.stationery()));
 			product.setCommon(request.name().trim(), request.vat(), request.price());
+			product.setCodes(codes.isbn(), codes.barcode());
 			product.initStock();
 			entityManager.persist(product);
 			entityManager.flush();
 			stockService.initialize(product);
 			entityManager.flush();
+			if (afterCreate != null) {
+				afterCreate.accept(product);
+				entityManager.flush();
+			}
 			return toDtos(List.of(product), null).get(0);
 		});
 	}
 
 	/** Sửa sản phẩm. Không đổi được loại (mã sản phẩm mã hóa loại), không sửa tồn kho và giá vốn. */
 	public ProductDto update(CurrentEmployee current, String productId, ProductRequest request) {
-		validate(request);
+		Codes codes = validate(request);
 		String storeId = storeContext.storeId(current);
 		return transactionRetry.execute(() -> {
 			Product product = find(productId);
 			if (product.getKind() != request.kind()) {
 				throw FieldErrors.invalid("kind", "Không thể đổi loại sản phẩm, hãy thêm sản phẩm mới");
 			}
+			requireUniqueCodes(codes, product.getProductId());
 			product.setCommon(request.name().trim(), request.vat(), request.price());
+			product.setCodes(codes.isbn(), codes.barcode());
 			if (request.kind() == ProductKind.BOOK) {
 				product.applyBook(bookFields(request.book()));
 			} else {
@@ -150,27 +173,39 @@ public class ProductService {
 		});
 	}
 
+	/**
+	 * Tìm sản phẩm theo mã quét hoặc gõ ở quầy: mã sản phẩm (không phân biệt hoa thường), ISBN (10 hoặc 13 số, có
+	 * hoặc không có dấu gạch) hoặc mã vạch.
+	 */
 	@Transactional(readOnly = true)
-	public ProductImage image(String productId) {
-		Product product = find(productId);
-		byte[] data = imageStore.find(product.getProductId())
-				.orElseThrow(() -> new ApiException(ApiErrorCode.PRODUCT_IMAGE_NOT_FOUND));
-		MediaType type = ImageFormats.detect(data);
-		return new ProductImage(data, type == null ? MediaType.APPLICATION_OCTET_STREAM : type);
+	public ProductDto lookup(CurrentEmployee current, String code) {
+		String storeId = storeContext.storeId(current);
+		String id = Texts.normalizeId(code);
+		if (id == null || id.isEmpty()) {
+			throw new ApiException(ApiErrorCode.PRODUCT_NOT_FOUND, "Chưa nhập mã sản phẩm, ISBN hoặc mã vạch");
+		}
+		Product product = productRepository.findById(id).orElse(null);
+		if (product == null) {
+			product = findByCode(code).orElseThrow(() -> new ApiException(ApiErrorCode.PRODUCT_NOT_FOUND,
+					"Không tìm thấy sản phẩm có mã, ISBN hoặc mã vạch " + code.trim(),
+					Map.of("productId", code.trim())));
+		}
+		return toDtos(List.of(product), storeId).get(0);
 	}
 
-	@Transactional
-	public void saveImage(String productId, byte[] data) {
-		if (data.length == 0 || data.length > MAX_IMAGE_BYTES || ImageFormats.detect(data) == null) {
-			throw new ApiException(ApiErrorCode.INVALID_IMAGE);
+	/** Sản phẩm có ISBN hoặc mã vạch bằng mã đã cho (ISBN được ưu tiên). */
+	private Optional<Product> findByCode(String code) {
+		String isbn = ProductCodes.isbnOrNull(code);
+		String barcode = ProductCodes.barcodeOrNull(code);
+		List<String> codes = Stream.of(isbn, barcode).filter(Objects::nonNull).distinct().toList();
+		if (codes.isEmpty()) {
+			return Optional.empty();
 		}
-		String id = Texts.normalizeId(productId);
-		if (!imageStore.save(id, data)) {
-			throw notFound(id);
-		}
-	}
-
-	public record ProductImage(byte[] data, MediaType mediaType) {
+		List<Product> candidates = productRepository.findByCodes(codes);
+		return candidates.stream().filter(p -> isbn != null && isbn.equals(p.getIsbn())).findFirst()
+				.or(() -> candidates.stream().filter(p -> barcode != null && barcode.equals(p.getBarcode()))
+						.findFirst())
+				.or(() -> candidates.stream().findFirst());
 	}
 
 	// ------------------------------------------------------------------------------------------------
@@ -192,36 +227,111 @@ public class ProductService {
 				.collect(Collectors.toSet());
 		Map<String, String> brandNames = brandRepository.findAllById(brandIds).stream()
 				.collect(Collectors.toMap(Brand::getBrandId, Brand::getName));
+		List<String> productIds = products.stream().map(Product::getProductId).toList();
 		Map<String, Integer> storeStock = storeId == null || products.isEmpty() ? Map.of()
-				: stockLevelRepository
-						.findByStore(storeId, products.stream().map(Product::getProductId).toList()).stream()
+				: stockLevelRepository.findByStore(storeId, productIds).stream()
 						.collect(Collectors.toMap(StockLevel::getProductId, StockLevel::getOnHand));
+		// Mã ảnh của cả trang trong một câu truy vấn
+		Map<String, List<String>> imageIds = imageService.imageIds(productIds);
 		return products.stream().map(product -> mapper.toDto(product, brandNames.get(product.getBrandId()),
-				storeStock.getOrDefault(product.getProductId(), 0))).toList();
+				storeStock.getOrDefault(product.getProductId(), 0),
+				imageIds.getOrDefault(product.getProductId(), List.of()))).toList();
 	}
 
-	private void validate(ProductRequest request) {
+	/** ISBN-13 và mã vạch đã chuẩn hoá ({@code null} = không có). */
+	public record Codes(String isbn, String barcode) {
+	}
+
+	/**
+	 * Kiểm tra các quy tắc nghiệp vụ ngoài Bean Validation (chạy trước transaction).
+	 *
+	 * @return ISBN, mã vạch đã chuẩn hoá
+	 * @throws ApiException {@code VALIDATION_FAILED} kèm mọi trường sai
+	 */
+	private Codes validate(ProductRequest request) {
+		Map<String, String> errors = new LinkedHashMap<>();
+		Codes codes = check(request, errors);
+		if (!errors.isEmpty()) {
+			throw FieldErrors.invalid(errors);
+		}
+		return codes;
+	}
+
+	/**
+	 * Các quy tắc thêm, sửa sản phẩm ngoài Bean Validation: đúng phần sách/văn phòng phẩm theo loại, năm xuất bản
+	 * không sau năm hiện tại (giờ nghiệp vụ), thương hiệu tồn tại, ISBN và mã vạch đúng định dạng, số kiểm tra. Nhập
+	 * Excel dùng chung hàm này để cùng quy tắc với form nhập tay. Không kiểm tra trùng ISBN, mã vạch (việc đó làm trong
+	 * transaction ghi).
+	 *
+	 * @param errors nhận lỗi theo trường ({@code book.publishYear}, {@code stationery.brandId}, {@code isbn}, ...)
+	 * @return ISBN, mã vạch đã chuẩn hoá (mã sai thì là {@code null})
+	 */
+	public Codes check(ProductRequest request, Map<String, String> errors) {
 		if (request.kind() == ProductKind.BOOK) {
 			if (request.book() == null) {
-				throw FieldErrors.invalid("book", "Thiếu thông tin sách");
+				errors.put("book", "Thiếu thông tin sách");
+			} else if (request.book().publishYear() != null
+					&& request.book().publishYear() > Year.now(clock).getValue()) {
+				errors.put("book.publishYear", "Năm xuất bản không được sau năm hiện tại");
 			}
 			if (request.stationery() != null) {
-				throw FieldErrors.invalid("stationery", "Sách không có thông tin văn phòng phẩm");
+				errors.put("stationery", "Sách không có thông tin văn phòng phẩm");
 			}
-			if (request.book().publishYear() > Year.now(clock).getValue()) {
-				throw FieldErrors.invalid("book.publishYear", "Năm xuất bản không được sau năm hiện tại");
-			}
-		} else {
+		} else if (request.kind() == ProductKind.STATIONERY) {
 			if (request.stationery() == null) {
-				throw FieldErrors.invalid("stationery", "Thiếu thông tin văn phòng phẩm");
+				errors.put("stationery", "Thiếu thông tin văn phòng phẩm");
+			} else if (request.stationery().brandId() != null) {
+				String brandId = Texts.normalizeId(request.stationery().brandId());
+				if (!brandRepository.existsById(brandId)) {
+					errors.put("stationery.brandId", "Không tìm thấy thương hiệu có mã " + brandId);
+				}
 			}
 			if (request.book() != null) {
-				throw FieldErrors.invalid("book", "Văn phòng phẩm không có thông tin sách");
+				errors.put("book", "Văn phòng phẩm không có thông tin sách");
 			}
-			String brandId = Texts.normalizeId(request.stationery().brandId());
-			if (!brandRepository.existsById(brandId)) {
-				throw FieldErrors.invalid("stationery.brandId", "Không tìm thấy thương hiệu có mã " + brandId);
+		}
+		String isbn = null;
+		String barcode = null;
+		try {
+			isbn = ProductCodes.normalizeIsbn(request.isbn());
+		} catch (IllegalArgumentException e) {
+			errors.put("isbn", e.getMessage());
+		}
+		try {
+			barcode = ProductCodes.normalizeBarcode(request.barcode());
+		} catch (IllegalArgumentException e) {
+			errors.put("barcode", e.getMessage());
+		}
+		return new Codes(isbn, barcode);
+	}
+
+	/**
+	 * ISBN, mã vạch không được trùng với sản phẩm khác (so cả hai cột: mã quét ở quầy phải chỉ ra đúng một sản phẩm).
+	 * Kiểm tra trong transaction ghi; hai máy ghi cùng lúc thì index unique chặn một bên, {@link TransactionRetry}
+	 * chạy lại và lần sau dừng ở đây với thông báo rõ ràng.
+	 *
+	 * @param productId sản phẩm đang sửa (được giữ mã của chính nó), {@code null} khi thêm mới
+	 */
+	private void requireUniqueCodes(Codes codes, String productId) {
+		List<String> values = Stream.of(codes.isbn(), codes.barcode()).filter(Objects::nonNull).distinct().toList();
+		if (values.isEmpty()) {
+			return;
+		}
+		Map<String, String> errors = new LinkedHashMap<>();
+		for (Product other : productRepository.findByCodes(values)) {
+			if (other.getProductId().equals(productId)) {
+				continue;
 			}
+			if (codes.isbn() != null && (codes.isbn().equals(other.getIsbn()) || codes.isbn().equals(other.getBarcode()))) {
+				errors.putIfAbsent("isbn", "ISBN " + codes.isbn() + " đã dùng cho " + other.getProductId());
+			}
+			if (codes.barcode() != null
+					&& (codes.barcode().equals(other.getBarcode()) || codes.barcode().equals(other.getIsbn()))) {
+				errors.putIfAbsent("barcode", "Mã vạch " + codes.barcode() + " đã dùng cho " + other.getProductId());
+			}
+		}
+		if (!errors.isEmpty()) {
+			throw FieldErrors.invalid(errors);
 		}
 	}
 
@@ -245,8 +355,17 @@ public class ProductService {
 		return (root, query, cb) -> {
 			List<Predicate> predicates = new ArrayList<>();
 			if (hasText(filter.id())) {
-				predicates.add(cb.like(cb.upper(root.get("productId")),
+				// Mã sản phẩm bắt đầu bằng chuỗi gõ vào, hoặc ISBN/mã vạch đúng bằng chuỗi đó
+				List<Predicate> codes = new ArrayList<>();
+				codes.add(cb.like(cb.upper(root.get("productId")),
 						Likes.prefix(filter.id().trim().toUpperCase(Locale.ROOT)), Likes.ESCAPE));
+				String isbn = ProductCodes.isbnOrNull(filter.id());
+				String barcode = ProductCodes.barcodeOrNull(filter.id());
+				for (String code : Stream.of(isbn, barcode).filter(Objects::nonNull).distinct().toList()) {
+					codes.add(cb.equal(root.get("isbn"), code));
+					codes.add(cb.equal(root.get("barcode"), code));
+				}
+				predicates.add(cb.or(codes.toArray(Predicate[]::new)));
 			}
 			if (hasText(filter.name())) {
 				predicates.add(Likes.foldedContains(cb, root.get("name"), filter.name()));

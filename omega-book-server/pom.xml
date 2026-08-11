@@ -23,6 +23,21 @@
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
+			<!--
+				POI 5.2.5 kéo commons-compress 1.25 / commons-io 2.15 vào phạm vi compile, đè lên bản mới hơn
+				mà Testcontainers cần (khi đó Testcontainers không nhận ra Docker và bỏ qua integration test).
+				Ghim bản mới, POI chạy được với cả hai.
+			-->
+			<dependency>
+				<groupId>org.apache.commons</groupId>
+				<artifactId>commons-compress</artifactId>
+				<version>1.28.0</version>
+			</dependency>
+			<dependency>
+				<groupId>commons-io</groupId>
+				<artifactId>commons-io</artifactId>
+				<version>2.20.0</version>
+			</dependency>
 		</dependencies>
 	</dependencyManagement>
 
@@ -59,6 +74,18 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- Đọc file Excel nhập sản phẩm, sinh file mẫu (cùng phiên bản với client) -->
+		<dependency>
+			<groupId>org.apache.poi</groupId>
+			<artifactId>poi-ooxml</artifactId>
+			<version>${poi.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.poi</groupId>
+			<artifactId>poi-ooxml-lite</artifactId>
+			<version>${poi.version}</version>
 		</dependency>
 
 		<!-- CSDL chính: PostgreSQL 18 -->

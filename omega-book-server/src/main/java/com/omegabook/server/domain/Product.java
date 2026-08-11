@@ -1,7 +1,6 @@
 package com.omegabook.server.domain;
 
 import org.hibernate.annotations.DynamicUpdate;
-import org.hibernate.annotations.Formula;
 
 import com.omegabook.common.enums.BookCategory;
 import com.omegabook.common.enums.BookOrigin;
@@ -21,8 +20,7 @@ import jakarta.persistence.Table;
  * Ánh xạ mọi cột trong một entity thay vì kế thừa Book/Stationery, cột {@code productType} được ghi đúng
  * giá trị hệ thống cũ dùng ("Book", "Stationary") để các màn hình RMI chưa chuyển vẫn đọc được.
  * <p>
- * Cột ảnh (bytea) cố ý KHÔNG ánh xạ để danh sách sản phẩm không tải ảnh; ảnh được đọc/ghi riêng
- * qua {@code ProductImageStore}.
+ * Ảnh sản phẩm (từ V10): bảng {@link ProductImage}, nội dung là file trên máy chủ; cột ảnh cũ đã bị xoá.
  * <p>
  * Từ V4, tồn kho nằm ở bảng StockLevel theo từng cửa hàng; cột {@code inventory} là tổng tồn bán được của cả
  * chuỗi (cho các màn hình RMI chưa chuyển). Tồn và giá vốn chỉ được {@code StockService} thay đổi, sau khi
@@ -63,10 +61,6 @@ public class Product {
 
 	@Column(name = "inventory")
 	private Integer inventory;
-
-	/** 1 nếu có ảnh. Tính ở CSDL để không phải tải cột ảnh. */
-	@Formula("(case when image is null then 0 else 1 end)")
-	private Integer imageFlag;
 
 	// ---- Sách ----
 	@Column(name = "author", columnDefinition = "text")
@@ -121,6 +115,15 @@ public class Product {
 	@Column(name = "brandID")
 	private String brandId;
 
+	// ---- Mã in trên hàng (V11) ----
+	/** ISBN-13, {@code null} nếu chưa có. Không trùng giữa các sản phẩm. */
+	@Column(name = "isbn", length = 13)
+	private String isbn;
+
+	/** Mã vạch EAN/GTIN, {@code null} nếu chưa có. Không trùng giữa các sản phẩm. */
+	@Column(name = "barcode", length = 14)
+	private String barcode;
+
 	protected Product() {
 	}
 
@@ -147,6 +150,12 @@ public class Product {
 		this.name = name;
 		this.vat = vat;
 		this.price = price;
+	}
+
+	/** ISBN (đã chuẩn hoá thành ISBN-13) và mã vạch; {@code null} = chưa có. */
+	public void setCodes(String isbn, String barcode) {
+		this.isbn = isbn;
+		this.barcode = barcode;
 	}
 
 	/** Sản phẩm mới: chưa có hàng, chưa có giá vốn (giá vốn có từ phiếu nhập đầu tiên). */
@@ -223,10 +232,6 @@ public class Product {
 		return inventory == null ? 0 : inventory;
 	}
 
-	public boolean hasImage() {
-		return imageFlag != null && imageFlag == 1;
-	}
-
 	public String getAuthor() {
 		return author;
 	}
@@ -289,5 +294,13 @@ public class Product {
 
 	public String getBrandId() {
 		return brandId;
+	}
+
+	public String getIsbn() {
+		return isbn;
+	}
+
+	public String getBarcode() {
+		return barcode;
 	}
 }

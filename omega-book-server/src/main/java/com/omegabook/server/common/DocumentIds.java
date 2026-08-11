@@ -30,7 +30,11 @@ public class DocumentIds {
 		PROMOTION("KM", "Promotion", "promotionID"),
 		CASH_SESSION("CA", "CashSession", "sessionID"),
 		CASH_DROP("NT", "CashDrop", "dropID"),
-		DAY_CLOSE("KTN", "DayClose", "dayCloseID");
+		DAY_CLOSE("KTN", "DayClose", "dayCloseID"),
+		/** Đợt phát hành voucher (mã voucher không dùng cách này: đoán trước được, tối đa 9.999 mỗi ngày). */
+		VOUCHER_BATCH("VC", "VoucherBatch", "batchID"),
+		/** Lần nhập sản phẩm từ Excel. */
+		PRODUCT_IMPORT("NSP", "ProductImport", "importID");
 
 		private final String prefix;
 		private final String table;

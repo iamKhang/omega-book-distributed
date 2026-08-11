@@ -2,14 +2,11 @@ package com.omegabook.server.catalog;
 
 import static com.omegabook.common.enums.Permission.*;
 
-import java.io.IOException;
 import java.util.List;
 
-import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,13 +25,10 @@ import com.omegabook.common.enums.BookCategory;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.StationeryType;
 import com.omegabook.server.auth.CurrentEmployee;
-import com.omegabook.common.error.ApiErrorCode;
-import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.Paging;
 import com.omegabook.server.access.AnyEmployee;
 import com.omegabook.server.access.RequiresPermission;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @RestController
@@ -58,6 +52,16 @@ public class ProductController {
 		return productService.search(CurrentEmployee.from(jwt),
 				new ProductFilter(id, name, kind, bookCategory, stationeryType, outOfStock, publisher, brandId), page,
 				size);
+	}
+
+	/**
+	 * Một sản phẩm theo mã quét/gõ ở quầy: mã sản phẩm, ISBN (10 hoặc 13 số) hoặc mã vạch. Đường dẫn cố định
+	 * {@code /lookup} được ưu tiên hơn {@code /{productId}} (mã sản phẩm luôn bắt đầu bằng SP).
+	 */
+	@AnyEmployee
+	@GetMapping(ApiPaths.PRODUCTS_LOOKUP)
+	public ProductDto lookup(@AuthenticationPrincipal Jwt jwt, @RequestParam String code) {
+		return productService.lookup(CurrentEmployee.from(jwt), code);
 	}
 
 	@AnyEmployee
@@ -85,28 +89,5 @@ public class ProductController {
 	public ProductDto update(@AuthenticationPrincipal Jwt jwt, @PathVariable String productId,
 			@Valid @RequestBody ProductRequest request) {
 		return productService.update(CurrentEmployee.from(jwt), productId, request);
-	}
-
-	@AnyEmployee
-	@GetMapping(ApiPaths.PRODUCTS + "/{productId}" + ApiPaths.IMAGE)
-	public ResponseEntity<byte[]> image(@PathVariable String productId) {
-		ProductService.ProductImage image = productService.image(productId);
-		return ResponseEntity.ok().contentType(image.mediaType()).cacheControl(CacheControl.noCache())
-				.body(image.data());
-	}
-
-	/**
-	 * Ghi ảnh sản phẩm. Thân request là nội dung file ảnh (JPEG/PNG/GIF, tối đa 2 MB); định dạng được nhận diện
-	 * theo nội dung, không theo Content-Type. Đọc giới hạn số byte để không giữ file quá lớn trong bộ nhớ.
-	 */
-	@RequiresPermission(PRODUCT_EDIT)
-	@PutMapping(ApiPaths.PRODUCTS + "/{productId}" + ApiPaths.IMAGE)
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	public void saveImage(@PathVariable String productId, HttpServletRequest request) throws IOException {
-		if (request.getContentLengthLong() > ProductService.MAX_IMAGE_BYTES) {
-			throw new ApiException(ApiErrorCode.INVALID_IMAGE);
-		}
-		byte[] data = request.getInputStream().readNBytes(ProductService.MAX_IMAGE_BYTES + 1);
-		productService.saveImage(productId, data);
 	}
 }

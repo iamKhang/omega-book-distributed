@@ -1,11 +1,14 @@
 package com.omegabook.server.catalog;
 
+import java.util.List;
+
 import org.springframework.stereotype.Component;
 
 import com.omegabook.common.dto.catalog.BookDetails;
 import com.omegabook.common.dto.catalog.BrandDto;
 import com.omegabook.common.dto.catalog.CustomerDto;
 import com.omegabook.common.dto.catalog.ProductDto;
+import com.omegabook.common.dto.catalog.ProductImageDto;
 import com.omegabook.common.dto.catalog.PromotionDto;
 import com.omegabook.common.dto.catalog.StationeryDetails;
 import com.omegabook.common.dto.catalog.SupplierDto;
@@ -14,6 +17,7 @@ import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.domain.Brand;
 import com.omegabook.server.domain.Customer;
 import com.omegabook.server.domain.Product;
+import com.omegabook.server.domain.ProductImage;
 import com.omegabook.server.domain.Promotion;
 import com.omegabook.server.domain.Supplier;
 
@@ -36,8 +40,11 @@ public class CatalogMapper {
 				customer.getDateOfBirth(), customer.getAddress());
 	}
 
-	/** @param brandName tên thương hiệu của văn phòng phẩm ({@code null} với sách hoặc khi không cần) */
-	public ProductDto toDto(Product product, String brandName, int storeInventory) {
+	/**
+	 * @param brandName tên thương hiệu của văn phòng phẩm ({@code null} với sách hoặc khi không cần)
+	 * @param imageIds  mã ảnh theo thứ tự hiển thị (ảnh chính đứng đầu)
+	 */
+	public ProductDto toDto(Product product, String brandName, int storeInventory, List<String> imageIds) {
 		BookDetails book = null;
 		StationeryDetails stationery = null;
 		if (product.getKind() == ProductKind.BOOK) {
@@ -49,8 +56,13 @@ public class CatalogMapper {
 					product.getOrigin(), product.getStationeryType(), product.getBrandId(), brandName);
 		}
 		return new ProductDto(product.getProductId(), product.getName(), product.getKind(), product.getPrice(),
-				product.getVat(), product.getInventory(), storeInventory, product.getCostPrice(), product.hasImage(), book,
-				stationery);
+				product.getVat(), product.getInventory(), storeInventory, product.getCostPrice(), !imageIds.isEmpty(),
+				imageIds, book, stationery, product.getIsbn(), product.getBarcode());
+	}
+
+	public ProductImageDto toDto(ProductImage image) {
+		return new ProductImageDto(image.getImageId(), image.getPosition(), image.getContentType(),
+				image.getSizeBytes(), image.getWidth(), image.getHeight());
 	}
 
 	public BrandDto toDto(Brand brand) {

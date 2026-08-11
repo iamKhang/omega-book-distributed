@@ -17,9 +17,11 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.server.config.OmegaProperties;
 
 /**
  * Chuyển mọi lỗi thành ProblemDetail có {@code code} (mã nghiệp vụ) và
@@ -30,6 +32,13 @@ import com.omegabook.common.error.ApiErrorCode;
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+	/** Dung lượng file tải lên tối đa để báo trong thông báo khi Tomcat không cho biết giới hạn. */
+	private final long uploadLimitBytes;
+
+	public GlobalExceptionHandler(OmegaProperties properties) {
+		this.uploadLimitBytes = properties.productImport().maxFileSize().toBytes();
+	}
 
 	@ExceptionHandler(ApiException.class)
 	ResponseEntity<ProblemDetail> handleApiException(ApiException ex) {
@@ -71,6 +80,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 				ApiErrorCode.VALIDATION_FAILED.defaultMessage());
 		problem.setProperty("errors", errors);
 		return ResponseEntity.status(problem.getStatus()).headers(headers).body(problem);
+	}
+
+	/**
+	 * File tải lên vượt giới hạn multipart ({@code spring.servlet.multipart.max-file-size}, {@code max-request-size}):
+	 * báo rõ bằng tiếng Việt thay vì lỗi định dạng chung.
+	 */
+	@Override
+	protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		log.warn("File tải lên quá lớn: {}", ex.getMessage());
+		long limit = ex.getMaxUploadSize() > 0 ? ex.getMaxUploadSize() : uploadLimitBytes;
+		ProblemDetail problem = Problems.of(ApiErrorCode.FILE_TOO_LARGE, uploadLimitMessage(limit));
+		problem.setProperty("maxBytes", limit);
+		return ResponseEntity.status(problem.getStatus()).body(problem);
+	}
+
+	/** Thông báo khi file tải lên quá lớn (dùng chung cho giới hạn multipart và giới hạn của chức năng nhập). */
+	public static String uploadLimitMessage(long maxBytes) {
+		String limit = maxBytes > 0 ? " (tối đa " + (maxBytes >= 1024 * 1024 ? maxBytes / (1024 * 1024) + " MB"
+				: maxBytes / 1024 + " KB") + ")" : "";
+		return "File vượt quá dung lượng cho phép" + limit + ". Hãy giảm số dòng hoặc nén ảnh trong file rồi thử lại";
 	}
 
 	/** Các lỗi Spring MVC khác (JSON sai định dạng, sai method, ...) - bổ sung mã lỗi. */

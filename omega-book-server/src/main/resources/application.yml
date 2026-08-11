@@ -8,10 +8,15 @@
 #   OMEGA_JWT_SECRET    khóa ký JWT, tối thiểu 32 kí tự. Bỏ trống -> sinh ngẫu nhiên
 #                       mỗi lần khởi động (mọi phiên đăng nhập mất hiệu lực khi restart).
 #   OMEGA_SERVER_PORT   cổng HTTP (mặc định 8080)
-#   OMEGA_STORAGE_DIR   thư mục lưu file của server, ví dụ ảnh sản phẩm (mặc định ./omega-data)
+#   OMEGA_STORAGE_DIR   thư mục lưu file của server, ví dụ ảnh sản phẩm (mặc định ./omega-data, tính từ
+#                       thư mục chạy server). Sao lưu phải gồm cả thư mục này, không chỉ CSDL.
 # =============================================================================
 server:
   port: ${OMEGA_SERVER_PORT:8080}
+  tomcat:
+    # File tải lên vượt giới hạn multipart: Tomcat đọc bỏ phần còn lại (tới mức này) để client nhận được lỗi 413 rõ
+    # ràng thay vì bị ngắt kết nối giữa chừng (mặc định chỉ 2 MB).
+    max-swallow-size: 64MB
   error:
     include-message: never
     include-stacktrace: never
@@ -19,6 +24,11 @@ server:
 spring:
   application:
     name: omega-book-server
+  servlet:
+    multipart:
+      # Nhập sản phẩm từ Excel: file .xlsx có ảnh tối đa 50 MB (khớp omega.product-import.max-file-size).
+      max-file-size: 50MB
+      max-request-size: 52MB
   datasource:
     url: ${OMEGA_DB_URL:jdbc:postgresql://localhost:5432/omegabook}
     username: ${OMEGA_DB_USERNAME:omega}
@@ -47,6 +57,7 @@ spring:
     # Migration Java (V10 trở đi) đọc thư mục lưu trữ từ placeholder này. Lệnh dữ liệu (db-transfer,
     # db-load-sample) đọc chính nhóm spring.flyway này, nên server và lệnh luôn chạy migration như nhau.
     placeholders:
+      # V10 chuyển ảnh sản phẩm từ cột Product.image ra file trong thư mục này.
       storageDir: ${omega.storage.dir}
 
 management:
@@ -61,9 +72,6 @@ management:
 omega:
   # Múi giờ nghiệp vụ: dùng để sinh mã hóa đơn/ca làm việc và ghi thời điểm bán.
   time-zone: Asia/Ho_Chi_Minh
-  storage:
-    # Thư mục lưu file của server (ảnh sản phẩm...). Đường dẫn tương đối tính từ thư mục chạy server.
-    dir: ${OMEGA_STORAGE_DIR:./omega-data}
   security:
     jwt:
       secret: ${OMEGA_JWT_SECRET:}
@@ -80,11 +88,37 @@ omega:
       enabled: true
       max-age: 24h
       cron: "0 0 * * * *"
+  storage:
+    # Thư mục gốc lưu file trên máy chủ (đường dẫn tương đối tính từ thư mục chạy server);
+    # ảnh sản phẩm nằm ở {dir}/products/{mã sản phẩm}/{mã ảnh}.{đuôi}.
+    # Server tự tạo thư mục khi khởi động và dừng ngay nếu không ghi được.
+    dir: ${OMEGA_STORAGE_DIR:./omega-data}
+  catalog:
+    # Mỗi sản phẩm có từ 0 tới max-images-per-product ảnh, ảnh đầu tiên là ảnh chính. Chỉ nhận JPEG, PNG, GIF (tối đa 40 megapixel).
+    max-images-per-product: 10
+    max-image-bytes: 5MB
   returns:
     # Khách được đổi trả trong 7 ngày kể từ ngày mua (tính cả ngày thứ 7).
     window-days: 7
     # Kế toán phải chuyển khoản hoàn tiền trong 7 ngày kể từ lúc đơn đổi trả được xác nhận.
     refund-days: 7
+  vouchers:
+    # Chống dò mã: nhập sai 5 lần trong 10 phút thì khoá ô voucher của nhân viên, quản lí mở khoá.
+    max-failed-attempts: 5
+    failed-attempt-window: 10m
+  product-import:
+    # Nhập sản phẩm từ Excel: file gốc và ảnh tạm nằm ở {storage.dir}/imports/{mã lần nhập}/.
+    max-rows: 1000
+    max-file-size: 50MB
+    # Lần tải lên chưa ghi quá hạn này thì hết hạn; file của lần đã ghi được giữ thêm keep-files (để tải file lỗi).
+    ttl: 24h
+    keep-files: 24h
+    # Ảnh có cạnh dài hơn max-image-edge pixel được thu nhỏ, lưu JPEG chất lượng jpeg-quality.
+    max-image-edge: 1600
+    jpeg-quality: 0.85
+    # Mỗi giờ: lần tải lên quá ttl chưa ghi thành hết hạn, xoá ảnh tạm không còn dùng.
+    cleanup-enabled: true
+    cleanup-cron: "0 0 * * * *"
 
 logging:
   level:
