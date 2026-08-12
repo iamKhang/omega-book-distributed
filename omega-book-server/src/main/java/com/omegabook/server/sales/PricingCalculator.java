@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.omegabook.common.enums.DiscountType;
+import com.omegabook.server.vouchers.VoucherCalculator;
 
 /**
  * Công thức tính tiền thuần (không truy cập CSDL) - dễ kiểm thử.
@@ -14,6 +15,8 @@ import com.omegabook.common.enums.DiscountType;
  * cố định, hoặc đồng giá), rồi nhân với số lượng.</li>
  * <li>Khuyến mãi hoá đơn tính trên tổng tiền các dòng sau giảm giá sản phẩm; chương trình "không áp dụng cho hàng
  * đang giảm giá" bỏ các dòng đó ra khỏi cả đơn tối thiểu lẫn phần được giảm.</li>
+ * <li>Voucher (giai đoạn 10) tính sau cùng ({@link #withVoucher}): đợt không dùng chung thì voucher thay khuyến mãi
+ * hoá đơn; đợt dùng chung thì voucher tính trên phần còn lại sau khuyến mãi hoá đơn.</li>
  * </ul>
  * Khác hệ thống cũ: số tiền giảm không bao giờ vượt quá số tiền được giảm (hệ thống cũ có thể ra giá âm khi
  * khuyến mãi cố định lớn hơn giá).
@@ -127,6 +130,36 @@ public final class PricingCalculator {
 		return Optional.ofNullable(best);
 	}
 
+	/**
+	 * Tính voucher trên giỏ hàng sau khuyến mãi sản phẩm và khuyến mãi hoá đơn (docs/nghiep-vu-voucher.md mục 3.4).
+	 * <ul>
+	 * <li>Đợt dùng chung với khuyến mãi hoá đơn: giữ khuyến mãi hoá đơn đã chọn, voucher tính trên phần còn lại của các
+	 * dòng được giảm.</li>
+	 * <li>Đợt không dùng chung: hoá đơn không có khuyến mãi hoá đơn, voucher tính trên thành tiền các dòng được giảm.
+	 * Khuyến mãi hoá đơn tốt nhất khách được hưởng mà giảm nhiều hơn voucher thì trả về để gợi ý bỏ mã.</li>
+	 * </ul>
+	 *
+	 * @param selected                   khuyến mãi hoá đơn đã chọn (tự chọn hoặc thu ngân chọn), {@code null} nếu không có
+	 * @param selectedExcludesDiscounted khuyến mãi hoá đơn đó không chia cho dòng đang giảm giá sản phẩm
+	 * @param eligible                   các khuyến mãi hoá đơn khách được hưởng với giỏ hàng này
+	 */
+	public static <T> VoucherPricing<T> withVoucher(List<Line> lines, VoucherCalculator.Terms terms, Choice<T> selected,
+			boolean selectedExcludesDiscounted, List<Choice<T>> eligible) {
+		List<VoucherCalculator.Line> voucherLines = lines.stream()
+				.map(line -> new VoucherCalculator.Line(line.lineTotal(), line.discounted())).toList();
+		if (terms.combineWithOrderPromotion()) {
+			VoucherCalculator.OrderPromotion orderPromotion = selected == null ? null
+					: new VoucherCalculator.OrderPromotion(selected.amount(), selectedExcludesDiscounted);
+			return new VoucherPricing<>(selected, VoucherCalculator.evaluate(terms, voucherLines, orderPromotion), null);
+		}
+		VoucherCalculator.Evaluation evaluation = VoucherCalculator.evaluate(terms, voucherLines, null);
+		Choice<T> best = best(eligible).orElse(null);
+		Choice<T> better = best != null && evaluation.applicable() && best.amount() > evaluation.discount() + EPSILON
+				? best
+				: null;
+		return new VoucherPricing<>(null, evaluation, better);
+	}
+
 	private static double clamp(double amount, double max) {
 		return Math.max(0, Math.min(amount, max));
 	}
@@ -160,5 +193,22 @@ public final class PricingCalculator {
 	}
 
 	public record OrderEvaluation<T>(List<Choice<T>> eligible, List<Hint<T>> hints) {
+	}
+
+	/**
+	 * Kết quả tính voucher.
+	 *
+	 * @param appliedPromotion khuyến mãi hoá đơn còn áp dụng ({@code null} khi voucher thay khuyến mãi hoá đơn)
+	 * @param evaluation       tiền giảm của voucher, phần của từng dòng; hoặc lí do không áp dụng được (đơn tối thiểu,
+	 *                         không có hàng được giảm)
+	 * @param betterPromotion  khuyến mãi hoá đơn giảm nhiều hơn voucher (chỉ khi đợt không dùng chung)
+	 */
+	public record VoucherPricing<T>(Choice<T> appliedPromotion, VoucherCalculator.Evaluation evaluation,
+			Choice<T> betterPromotion) {
+
+		/** Tổng tiền giảm của khuyến mãi hoá đơn và voucher. */
+		public double totalDiscount() {
+			return (appliedPromotion == null ? 0 : appliedPromotion.amount()) + evaluation.discount();
+		}
 	}
 }

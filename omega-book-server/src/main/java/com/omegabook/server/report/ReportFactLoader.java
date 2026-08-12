@@ -69,10 +69,14 @@ class ReportFactLoader {
 		String sql = """
 				SELECT b.orderID, b.storeID, b.orderAt, b.employeeID, b.customerID, b.payment, b.subTotal, b.totalDue,
 					b.promotionID, COALESCE(p.excludeDiscountedItems, false) AS excludeDiscounted,
+					b.voucherDiscount AS billVoucherDiscount, vc.batchID AS voucherBatchID,
+					(vr.redemptionID IS NOT NULL AND vr.reversedAt IS NULL) AS voucherLive,
 					d.productID, d.quantity, d.price, d.VAT, d.seasonalDiscount, d.lineTotal,
-					d.promotionID AS linePromotionID, c.cost, c.minUnitCost
+					d.promotionID AS linePromotionID, d.voucherDiscount AS lineVoucherDiscount, c.cost, c.minUnitCost
 				FROM Bill b
 				LEFT JOIN Promotion p ON p.promotionID = b.promotionID
+				LEFT JOIN VoucherCode vc ON vc.codeID = b.voucherCodeID
+				LEFT JOIN VoucherRedemption vr ON vr.orderID = b.orderID
 				LEFT JOIN OrderDetail d ON d.orderID = b.orderID
 				LEFT JOIN LATERAL (SELECT SUM(-m.quantity * m.unitCost) AS cost, MIN(m.unitCost) AS minUnitCost
 					FROM StockMovement m
@@ -94,13 +98,14 @@ class ReportFactLoader {
 				current[0] = new RawBill(orderId, rs.getString("storeID"), rs.getObject("orderAt", LocalDateTime.class),
 						rs.getString("employeeID"), rs.getString("customerID"), rs.getBoolean("payment"),
 						rs.getDouble("subTotal"), rs.getDouble("totalDue"), rs.getString("promotionID"),
-						rs.getBoolean("excludeDiscounted"));
+						rs.getBoolean("excludeDiscounted"), rs.getDouble("billVoucherDiscount"),
+						rs.getString("voucherBatchID"), rs.getBoolean("voucherLive"));
 			}
 			String productId = rs.getString("productID");
 			if (productId != null) {
 				lines.add(new RawBillLine(productId, rs.getInt("quantity"), rs.getDouble("price"), rate(rs, "VAT"),
 						rs.getDouble("seasonalDiscount"), rs.getDouble("lineTotal"), rs.getString("linePromotionID"),
-						cost(rs, "cost", "minUnitCost")));
+						cost(rs, "cost", "minUnitCost"), rs.getDouble("lineVoucherDiscount")));
 			}
 		});
 		if (current[0] != null) {
@@ -110,7 +115,8 @@ class ReportFactLoader {
 	}
 
 	private record RawBill(String orderId, String storeId, LocalDateTime at, String employeeId, String customerId,
-			boolean atm, double subTotal, double totalDue, String promotionId, boolean excludeDiscounted) {
+			boolean atm, double subTotal, double totalDue, String promotionId, boolean excludeDiscounted,
+			double voucherDiscount, String voucherBatchId, boolean voucherLive) {
 
 		/**
 		 * Chia tiền khách trả cho các dòng. Tổng tiền thực trả các dòng luôn bằng {@code totalDue}: hoá đơn cũ không còn
@@ -122,29 +128,31 @@ class ReportFactLoader {
 			List<SaleLine> lines = new ArrayList<>();
 			if (raw.isEmpty()) {
 				double gross = Math.max(subTotal, totalDue);
-				lines.add(new SaleLine(null, 0, gross, 0, gross, totalDue, null, null, null));
+				lines.add(new SaleLine(null, 0, gross, 0, gross, totalDue, null, null, null, 0));
 			} else {
-				BillProration proration = BillProration.of(excludeDiscounted, totalDue,
-						raw.stream().map(line -> new BillProration.Line(line.lineTotal(), line.discount())).toList());
+				BillProration proration = BillProration.of(excludeDiscounted, totalDue, raw.stream()
+						.map(line -> new BillProration.Line(line.lineTotal(), line.discount(), line.voucherDiscount()))
+						.toList());
 				double paid = 0;
 				for (RawBillLine line : raw) {
-					double net = proration.net(line.lineTotal(), line.discount());
+					double net = proration.net(line.lineTotal(), line.discount(), line.voucherDiscount());
 					paid += net;
 					lines.add(new SaleLine(line.productId(), line.quantity(), line.price() * line.quantity(),
-							line.discount(), line.lineTotal(), net, line.vat(), line.cost(), line.promotionId()));
+							line.discount(), line.lineTotal(), net, line.vat(), line.cost(), line.promotionId(),
+							line.voucherDiscount()));
 				}
 				double residual = totalDue - paid;
 				if (Math.abs(residual) >= 0.005) {
-					lines.add(new SaleLine(null, 0, residual, 0, residual, residual, null, null, null));
+					lines.add(new SaleLine(null, 0, residual, 0, residual, residual, null, null, null, 0));
 				}
 			}
 			return new BillFact(orderId, storeId, at, employeeId, customerId, atm, totalDue, promotionId,
-					List.copyOf(lines));
+					List.copyOf(lines), voucherDiscount, voucherBatchId, voucherLive);
 		}
 	}
 
 	private record RawBillLine(String productId, int quantity, double price, Double vat, double discount,
-			double lineTotal, String promotionId, Double cost) {
+			double lineTotal, String promotionId, Double cost, double voucherDiscount) {
 	}
 
 	private List<ReturnFact> returns(ReportPeriod period, ReportScope scope) {
@@ -490,6 +498,51 @@ class ReportFactLoader {
 			return new SessionRow(rs.getString("openedBy"), rs.getString("storeID"), closed, variance,
 					rs.getDouble("varianceTolerance"));
 		});
+	}
+
+	/**
+	 * Số mã của một đợt voucher trong kỳ (giai đoạn 10). Số mã tính cho cả đợt, không chia theo cửa hàng: mã chỉ gắn
+	 * với cửa hàng khi được dùng.
+	 *
+	 * @param state         trạng thái lưu của đợt (DRAFT, ACTIVE, STOPPED)
+	 * @param inScope       đợt áp dụng ở ít nhất một cửa hàng trong phạm vi (đợt toàn chuỗi: mọi phạm vi)
+	 * @param created       mã tạo trong kỳ
+	 * @param issued        mã phát hành trong kỳ
+	 * @param expiredUnused mã đã phát hành chưa dùng, hết hạn trong kỳ (ngày cuối dùng được trước hôm nay)
+	 * @param cancelled     mã huỷ trong kỳ
+	 */
+	record VoucherBatchRow(String batchId, String name, String state, LocalDate endDate, boolean inScope, int created,
+			int issued, int expiredUnused, int cancelled) {
+	}
+
+	/** Các đợt voucher kèm số mã tạo, phát hành, hết hạn chưa dùng, huỷ trong kỳ. */
+	List<VoucherBatchRow> voucherBatches(ReportPeriod period, ReportScope scope, LocalDate today) {
+		if (period.empty()) {
+			return List.of();
+		}
+		MapSqlParameterSource params = range(period).addValue("fromDate", period.from())
+				.addValue("toDate", period.effectiveTo()).addValue("today", today);
+		String inScope = "true";
+		if (!scope.allStores()) {
+			params.addValue("stores", scope.stores());
+			inScope = "(vb.allStores OR EXISTS (SELECT 1 FROM VoucherBatchStore s WHERE s.batchID = vb.batchID"
+					+ " AND s.storeID IN (:stores)))";
+		}
+		return jdbc.query("""
+				SELECT vb.batchID, vb.name, vb.status, vb.endDate, %s AS inScope,
+					COUNT(vc.codeID) FILTER (WHERE vc.createdAt >= :start AND vc.createdAt < :end) AS created,
+					COUNT(vc.codeID) FILTER (WHERE vc.issuedAt >= :start AND vc.issuedAt < :end) AS issued,
+					COUNT(vc.codeID) FILTER (WHERE vc.status = 'ISSUED' AND vc.validTo >= :fromDate
+						AND vc.validTo <= :toDate AND vc.validTo < :today) AS expiredUnused,
+					COUNT(vc.codeID) FILTER (WHERE vc.cancelledAt >= :start AND vc.cancelledAt < :end) AS cancelled
+				FROM VoucherBatch vb
+				LEFT JOIN VoucherCode vc ON vc.batchID = vb.batchID
+				GROUP BY vb.batchID, vb.name, vb.status, vb.endDate, vb.allStores
+				ORDER BY vb.batchID
+				""".formatted(inScope), params,
+				(rs, row) -> new VoucherBatchRow(rs.getString("batchID"), rs.getString("name"), rs.getString("status"),
+						rs.getObject("endDate", LocalDate.class), rs.getBoolean("inScope"), rs.getInt("created"),
+						rs.getInt("issued"), rs.getInt("expiredUnused"), rs.getInt("cancelled")));
 	}
 
 	// ---------------------------------------------------------------- tiện ích

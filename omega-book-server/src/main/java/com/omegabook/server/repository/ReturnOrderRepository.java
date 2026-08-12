@@ -54,6 +54,18 @@ public interface ReturnOrderRepository extends JpaRepository<ReturnOrder, String
 			""")
 	List<Object[]> sumReturnedQuantities(String orderId, Collection<ReturnStatus> statuses);
 
+	/**
+	 * Số lượng đã trả của từng sản phẩm trong hoá đơn, chỉ tính các đơn ở trạng thái {@code status} và đúng loại
+	 * ({@code refundType = true}: trả hàng hoàn tiền): [productId, tổng số lượng].
+	 */
+	@Query("""
+			select d.id.productId, sum(d.quantity) from ReturnOrderDetail d
+			where d.returnOrder.bill.orderId = :orderId and d.returnOrder.status = :status
+				and d.returnOrder.refundType = :refundType
+			group by d.id.productId
+			""")
+	List<Object[]> sumReturnedQuantitiesOfType(String orderId, ReturnStatus status, boolean refundType);
+
 	/** Số đơn đổi trả của mỗi hóa đơn: [orderId, số đơn]. */
 	@Query("""
 			select r.bill.orderId, count(r) from ReturnOrder r

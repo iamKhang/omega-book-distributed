@@ -31,11 +31,15 @@ import com.omegabook.server.repository.ProductPromotionDetailRepository;
 import com.omegabook.server.repository.ProductRepository;
 import com.omegabook.server.repository.PromotionRepository;
 import com.omegabook.server.repository.StockLevelRepository;
+import com.omegabook.server.vouchers.VoucherCalculator;
+import com.omegabook.server.vouchers.VoucherCheck;
+import com.omegabook.server.vouchers.VoucherValidator;
 
 /**
  * Tính tiền giỏ hàng ở server: giá, tồn kho (của cửa hàng bán), khuyến mãi sản phẩm và khuyến mãi
  * hóa đơn đều lấy từ CSDL tại thời điểm gọi, client không tự tính. Chỉ xét chương trình đang diễn ra tại cửa hàng
- * bán (chương trình đã dừng hết hiệu lực ngay).
+ * bán (chương trình đã dừng hết hiệu lực ngay). Voucher (giai đoạn 10) tính sau cùng, xem
+ * {@link PricingCalculator#withVoucher}.
  * Phải được gọi bên trong một transaction.
  */
 @Service
@@ -47,11 +51,14 @@ public class PricingService {
 	private final PromotionRepository promotionRepository;
 	private final StockLevelRepository stockLevelRepository;
 	private final CatalogMapper catalogMapper;
+	private final VoucherValidator voucherValidator;
 	private final Clock clock;
 
 	PricingService(CustomerRepository customerRepository, ProductRepository productRepository,
 			ProductPromotionDetailRepository productPromotionRepository, PromotionRepository promotionRepository,
-			StockLevelRepository stockLevelRepository, CatalogMapper catalogMapper, Clock clock) {
+			StockLevelRepository stockLevelRepository, CatalogMapper catalogMapper, VoucherValidator voucherValidator,
+			Clock clock) {
+		this.voucherValidator = voucherValidator;
 		this.customerRepository = customerRepository;
 		this.productRepository = productRepository;
 		this.stockLevelRepository = stockLevelRepository;
@@ -62,12 +69,35 @@ public class PricingService {
 	}
 
 	/**
-	 * @param storeId              cửa hàng bán (kiểm tra tồn của cửa hàng này)
-	 * @param requestedPromotionId khuyến mãi hóa đơn khách chọn; {@code null} = tự chọn tốt nhất
-	 * @param applyPromotions      {@code false} khi lưu tạm (đơn tạm không giữ khuyến mãi)
+	 * Mã voucher thu ngân nhập cho giỏ hàng.
+	 *
+	 * @param employeeId nhân viên nhập mã (chống dò mã tính theo nhân viên)
+	 * @param code       mã đã nhập (chưa chuẩn hoá)
+	 * @param forUpdate  {@code true} khi thanh toán: khoá dòng mã rồi dòng đợt và xét lại dưới khoá
 	 */
+	record VoucherEntry(String employeeId, String code, boolean forUpdate) {
+
+		/** {@code null} khi không nhập mã. */
+		static VoucherEntry of(String employeeId, String code, boolean forUpdate) {
+			return code == null || code.isBlank() ? null : new VoucherEntry(employeeId, code, forUpdate);
+		}
+	}
+
 	PricedCart price(String storeId, String customerId, List<CartItem> cartItems, String requestedPromotionId,
 			boolean applyPromotions) {
+		return price(storeId, customerId, cartItems, requestedPromotionId, applyPromotions, null);
+	}
+
+	/**
+	 * @param storeId              cửa hàng bán (kiểm tra tồn của cửa hàng này)
+	 * @param requestedPromotionId khuyến mãi hóa đơn khách chọn; {@code null} = tự chọn tốt nhất
+	 * @param applyPromotions      {@code false} khi lưu tạm (đơn tạm không giữ khuyến mãi, không xét voucher)
+	 * @param voucher              mã voucher, {@code null} = không dùng voucher. Mã không dùng được thì ném
+	 *                             {@code VOUCHER_NOT_APPLICABLE} (lí do trong {@code errors.reason}); nhân viên đang
+	 *                             bị khoá ô voucher thì {@code VOUCHER_ENTRY_LOCKED}
+	 */
+	PricedCart price(String storeId, String customerId, List<CartItem> cartItems, String requestedPromotionId,
+			boolean applyPromotions, VoucherEntry voucher) {
 		// Mã gõ tay/quét (khách hàng, sản phẩm) không phân biệt hoa thường như trên SQL Server cũ.
 		Customer customer = customerRepository.findById(Texts.normalizeId(customerId))
 				.orElseThrow(() -> new ApiException(ApiErrorCode.CUSTOMER_NOT_FOUND));
@@ -92,8 +122,24 @@ public class PricingService {
 			hints = evaluation.hints();
 			applied = selectPromotion(available, requestedPromotionId);
 		}
-		double totalDue = subTotal - (applied == null ? 0 : applied.amount());
-		return new PricedCart(customer, defaultCustomer, items, subTotal, applied, totalDue, available, hints);
+		if (!applyPromotions || voucher == null) {
+			double totalDue = subTotal - (applied == null ? 0 : applied.amount());
+			return new PricedCart(customer, defaultCustomer, items, subTotal, applied, totalDue, available, hints);
+		}
+
+		// Voucher: xét mã (khoá, lí do không dùng được), rồi tính trên giỏ hàng sau khuyến mãi hoá đơn.
+		VoucherCheck check = voucherValidator
+				.check(voucher.employeeId(), storeId, voucher.code(), customer, defaultCustomer, voucher.forUpdate())
+				.orThrow();
+		PricingCalculator.VoucherPricing<Promotion> pricing = PricingCalculator.withVoucher(
+				items.stream().map(PricedCart.Item::line).toList(), VoucherCalculator.Terms.of(check.batch()), applied,
+				applied != null && applied.promotion().isExcludeDiscountedItems(), available);
+		if (!pricing.evaluation().applicable()) {
+			throw VoucherValidator.cartRejection(check, pricing.evaluation()).toException();
+		}
+		double totalDue = Math.max(0, subTotal - pricing.totalDiscount());
+		return new PricedCart(customer, defaultCustomer, items, subTotal, pricing.appliedPromotion(), totalDue,
+				available, hints, check, pricing.evaluation(), pricing.betterPromotion());
 	}
 
 	/**

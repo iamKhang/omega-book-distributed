@@ -61,6 +61,13 @@ public class OrderDetail {
 	@Column(name = "returnable", nullable = false)
 	private boolean returnable = true;
 
+	/**
+	 * Phần tiền giảm của voucher chia cho dòng này (đồng chẵn, giai đoạn 10). Tiền khách thực trả cho dòng = thành
+	 * tiền − phần khuyến mãi hoá đơn − phần voucher. Hoá đơn cũ: 0.
+	 */
+	@Column(name = "voucherDiscount", nullable = false)
+	private double voucherDiscount;
+
 	protected OrderDetail() {
 	}
 
@@ -114,6 +121,15 @@ public class OrderDetail {
 	/** {@code false}: hàng khuyến mãi không đổi trả, chỉ đổi được hàng lỗi cùng sản phẩm. */
 	public boolean isReturnable() {
 		return returnable;
+	}
+
+	/** Phần tiền voucher của dòng (0 nếu hoá đơn không dùng voucher). */
+	public double getVoucherDiscount() {
+		return voucherDiscount;
+	}
+
+	public void setVoucherDiscount(double voucherDiscount) {
+		this.voucherDiscount = voucherDiscount;
 	}
 
 	@Embeddable

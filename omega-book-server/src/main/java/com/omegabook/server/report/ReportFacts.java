@@ -28,13 +28,19 @@ record ReportFacts(List<BillFact> bills, List<ReturnFact> returns) {
 	 * @param grossAmount     giá niêm yết × số lượng
 	 * @param productDiscount giảm giá sản phẩm của cả dòng
 	 * @param lineTotal       thành tiền sau giảm giá sản phẩm
-	 * @param net             tiền khách thực trả (đã chia giảm giá hoá đơn), gồm VAT
+	 * @param net             tiền khách thực trả (đã chia giảm giá hoá đơn và trừ phần voucher), gồm VAT
 	 * @param vatRate         thuế suất (%); {@code null} khi không rõ (phần không gắn sản phẩm, dữ liệu cũ thiếu)
 	 * @param cost            giá vốn lúc bán; {@code null} khi không có (trước khi có thẻ kho, sản phẩm chưa nhập)
 	 * @param promotionId     khuyến mãi sản phẩm của dòng
+	 * @param voucherDiscount phần voucher của dòng (giai đoạn 10; 0 nếu hoá đơn không dùng voucher)
 	 */
 	record SaleLine(String productId, int quantity, double grossAmount, double productDiscount, double lineTotal,
-			double net, Double vatRate, Double cost, String promotionId) {
+			double net, Double vatRate, Double cost, String promotionId, double voucherDiscount) {
+
+		/** Phần khuyến mãi hoá đơn của dòng (không gồm voucher). */
+		double orderDiscount() {
+			return lineTotal - net - voucherDiscount;
+		}
 
 		double vat() {
 			return vatOf(net, vatRate);
@@ -44,14 +50,23 @@ record ReportFacts(List<BillFact> bills, List<ReturnFact> returns) {
 	/**
 	 * Một hoá đơn đã thanh toán.
 	 *
-	 * @param storeId     {@code null} với hoá đơn cũ không rõ cửa hàng
-	 * @param promotionId khuyến mãi hoá đơn
+	 * @param storeId         {@code null} với hoá đơn cũ không rõ cửa hàng
+	 * @param promotionId     khuyến mãi hoá đơn
+	 * @param voucherDiscount tiền voucher giảm (0 nếu không dùng)
+	 * @param voucherBatchId  đợt của mã voucher đã dùng, {@code null} nếu không dùng
+	 * @param voucherLive     lần dùng mã còn hiệu lực (chưa bị huỷ do khách trả toàn bộ hoá đơn và mã được khôi phục)
 	 */
 	record BillFact(String orderId, String storeId, LocalDateTime at, String employeeId, String customerId,
-			boolean atm, double totalDue, String promotionId, List<SaleLine> lines) {
+			boolean atm, double totalDue, String promotionId, List<SaleLine> lines, double voucherDiscount,
+			String voucherBatchId, boolean voucherLive) {
 
+		/** Giảm giá hoá đơn (khuyến mãi hoá đơn, không gồm voucher). */
 		double orderDiscount() {
-			return lines.stream().mapToDouble(line -> line.lineTotal() - line.net()).sum();
+			return lines.stream().mapToDouble(SaleLine::orderDiscount).sum();
+		}
+
+		boolean hasVoucher() {
+			return voucherBatchId != null;
 		}
 
 		boolean costed() {

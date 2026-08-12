@@ -16,6 +16,7 @@ import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.OrderDetail;
 import com.omegabook.server.domain.Promotion;
 import com.omegabook.server.domain.Store;
+import com.omegabook.server.domain.VoucherCode;
 
 @Component
 public class BillMapper {
@@ -31,7 +32,13 @@ public class BillMapper {
 		Customer customer = bill.getCustomer();
 		return new BillSummaryDto(bill.getOrderId(), bill.getOrderAt(), employee.getEmployeeId(), employee.getName(),
 				customer.getCustomerId(), customer.getName(), customer.getPhoneNumber(), bill.getSubTotal(),
-				bill.getTotalDue(), bill.getPaymentMethod(), returnCount);
+				bill.getTotalDue(), bill.getPaymentMethod(), returnCount, voucherCode(bill), bill.getVoucherDiscount());
+	}
+
+	/** Mã voucher hoá đơn đã dùng, dạng hiển thị; {@code null} nếu không dùng. */
+	public static String voucherCode(Bill bill) {
+		VoucherCode code = bill.getVoucherCode();
+		return code == null ? null : code.formatted();
 	}
 
 	/** Một dòng hoá đơn, kèm khuyến mãi sản phẩm dòng đó hưởng và có được đổi trả không. */
@@ -47,7 +54,7 @@ public class BillMapper {
 		Employee employee = bill.getEmployee();
 		Store store = bill.getStore();
 		List<BillLineDto> lines = bill.getDetails().stream().map(BillMapper::toLine).toList();
-		double orderDiscount = Math.max(0, bill.getSubTotal() - bill.getTotalDue());
+		double orderDiscount = bill.getOrderDiscount();
 		PromotionOption promotion = bill.getPromotion() == null ? null
 				: new PromotionOption(catalogMapper.toDto(bill.getPromotion()), orderDiscount);
 		double change = bill.getPaymentMethod() == PaymentMethod.CASH
@@ -58,6 +65,7 @@ public class BillMapper {
 		return new BillDto(bill.getOrderId(), bill.getOrderAt(), employee.getEmployeeId(), employee.getName(),
 				store == null ? null : store.getName(), store == null ? null : store.getAddress(),
 				catalogMapper.toDto(bill.getCustomer()), lines, bill.getSubTotal(), promotion, orderDiscount,
-				bill.getTotalDue(), bill.getPaymentMethod(), bill.getMoneyGiven(), change, points);
+				bill.getTotalDue(), bill.getPaymentMethod(), bill.getMoneyGiven(), change, points, voucherCode(bill),
+				bill.getVoucherDiscount());
 	}
 }

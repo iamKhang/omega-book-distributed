@@ -28,6 +28,7 @@ import com.omegabook.server.inventory.StockService;
 import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.BillRepository;
 import com.omegabook.server.repository.CustomerRepository;
+import com.omegabook.server.vouchers.VoucherUsage;
 
 import jakarta.persistence.EntityManager;
 
@@ -48,11 +49,13 @@ public class SalesService {
 	private final EntityManager entityManager;
 	private final Clock clock;
 	private final CashSessionService cashSessionService;
+	private final VoucherUsage voucherUsage;
 
 	SalesService(PricingService pricingService, SalesMapper mapper, BillIds billIds, BillRepository billRepository,
 			StockService stockService, StoreContext storeContext, CustomerRepository customerRepository,
 			TransactionRetry transactionRetry, EntityManager entityManager, Clock clock,
-			CashSessionService cashSessionService) {
+			CashSessionService cashSessionService, VoucherUsage voucherUsage) {
+		this.voucherUsage = voucherUsage;
 		this.pricingService = pricingService;
 		this.mapper = mapper;
 		this.billIds = billIds;
@@ -66,16 +69,26 @@ public class SalesService {
 		this.cashSessionService = cashSessionService;
 	}
 
+	/**
+	 * Báo giá: chỉ đọc. Mã voucher chỉ được xét, không bị đánh dấu đã dùng; lần nhập sai (mã không có, chưa phát
+	 * hành, đã huỷ, sai định dạng) vẫn được ghi trong transaction riêng.
+	 */
 	@Transactional(readOnly = true)
 	public QuoteResponse quote(CurrentEmployee current, QuoteRequest request) {
 		return mapper.toQuote(pricingService.price(storeContext.storeId(current), request.customerId(),
-				request.items(), request.promotionId(), true));
+				request.items(), request.promotionId(), true,
+				PricingService.VoucherEntry.of(current.employeeId(), request.voucherCode(), false)));
 	}
 
 	/**
 	 * Thanh toán trong MỘT transaction: lưu hóa đơn + chi tiết, trừ tồn kho của cửa
-	 * hàng (ghi thẻ kho), cộng điểm, xóa đơn tạm (nếu có). Bất kỳ bước nào lỗi thì không có gì
-	 * được ghi xuống CSDL. Hoá đơn (tiền mặt hay ATM) phải vào một ca thu ngân đang mở của cửa hàng.
+	 * hàng (ghi thẻ kho), cộng điểm, xóa đơn tạm (nếu có), đánh dấu mã voucher đã dùng. Bất kỳ bước nào lỗi thì không
+	 * có gì được ghi xuống CSDL (mã voucher vẫn ở trạng thái đã phát hành). Hoá đơn (tiền mặt hay ATM) phải vào một ca
+	 * thu ngân đang mở của cửa hàng.
+	 * <p>
+	 * Thứ tự khoá: ca thu ngân, mã voucher ({@code FOR NO KEY UPDATE}) và đợt của mã ({@code FOR SHARE}), hoá đơn, tồn
+	 * kho, điểm khách. Hai quầy dùng cùng một mã: quầy sau chờ khoá dòng mã, đọc lại thấy mã đã dùng và nhận
+	 * {@code VOUCHER_NOT_APPLICABLE} lí do {@code USED} (kể cả khi {@link TransactionRetry} chạy lại).
 	 */
 	public BillDto checkout(CurrentEmployee current, CheckoutRequest request) {
 		return transactionRetry.execute(() -> doCheckout(current, request));
@@ -95,7 +108,7 @@ public class SalesService {
 		}
 
 		PricedCart cart = pricingService.price(storeId, request.customerId(), request.items(), request.promotionId(),
-				true);
+				true, PricingService.VoucherEntry.of(current.employeeId(), request.voucherCode(), true));
 		if (cart.items().isEmpty()) {
 			throw new ApiException(ApiErrorCode.EMPTY_CART);
 		}
@@ -123,13 +136,20 @@ public class SalesService {
 		Promotion promotion = cart.appliedPromotion() == null ? null : cart.appliedPromotion().promotion();
 		Bill bill = Bill.paid(billIds.next(now), now, employee, cashSession, cart.customer(), promotion,
 				cart.subTotal(), cart.totalDue(), request.paymentMethod(), moneyGiven);
-		for (PricedCart.Item item : cart.items()) {
+		for (int i = 0; i < cart.items().size(); i++) {
+			PricedCart.Item item = cart.items().get(i);
 			PricingCalculator.Line line = item.line();
 			bill.addDetail(item.product(), line.quantity(), line.unitPrice(), item.product().getVat(),
 					line.discountAmount(), line.lineTotal(), item.promotion());
+			bill.getDetails().get(i).setVoucherDiscount(cart.voucherShare(i));
 		}
 		entityManager.persist(bill);
 		billRepository.flush();
+		if (cart.voucher() != null) {
+			// Mã đã bị khoá khi tính tiền: UPDATE ... WHERE status = 'ISSUED' phải đổi đúng một dòng.
+			voucherUsage.redeem(cart.voucher(), bill, employee, cart.voucherDiscount(), now);
+			billRepository.flush();
+		}
 
 		List<StockService.Change> changes = cart.items().stream().map(item -> StockService.Change
 				.sellable(storeId, item.product().getProductId(), -item.line().quantity(), MovementType.SALE))

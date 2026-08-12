@@ -73,6 +73,25 @@ public class Bill {
 	@JoinColumn(name = "cashSessionID")
 	private CashSession cashSession;
 
+	/**
+	 * Mã voucher đã dùng (giai đoạn 10), {@code null} nếu không dùng. Không duy nhất: mã được khôi phục khi khách trả
+	 * toàn bộ hoá đơn thì dùng lại được ở hoá đơn khác, hoá đơn cũ vẫn giữ lịch sử.
+	 */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "voucherCodeID")
+	private VoucherCode voucherCode;
+
+	/**
+	 * Tiền giảm của voucher (đồng chẵn), tách khỏi khuyến mãi hoá đơn: giảm giá hoá đơn = {@code subTotal − totalDue −
+	 * voucherDiscount}. Hoá đơn cũ: 0.
+	 */
+	@Column(name = "voucherDiscount", nullable = false)
+	private double voucherDiscount;
+
+	/** Mã voucher đơn tạm nhớ (dạng chuẩn hoá), chỉ đơn tạm; không giữ chỗ mã. */
+	@Column(name = "draftVoucherCode", length = 20)
+	private String draftVoucherCode;
+
 	@OneToMany(mappedBy = "bill", cascade = CascadeType.ALL, orphanRemoval = true)
 	@OrderBy("id.productId")
 	private List<OrderDetail> details = new ArrayList<>();
@@ -116,6 +135,20 @@ public class Bill {
 		details.add(new OrderDetail(this, product, quantity, unitPrice, vat, discountAmount, lineTotal, promotion));
 	}
 
+	/**
+	 * Ghi voucher đã dùng cho hoá đơn đã thanh toán. Phần tiền của từng dòng ghi bằng
+	 * {@link OrderDetail#setVoucherDiscount(double)}.
+	 */
+	public void applyVoucher(VoucherCode voucherCode, double voucherDiscount) {
+		this.voucherCode = voucherCode;
+		this.voucherDiscount = voucherDiscount;
+	}
+
+	/** Mã voucher đơn tạm nhớ (dạng chuẩn hoá), {@code null} = không có. */
+	public void setDraftVoucherCode(String draftVoucherCode) {
+		this.draftVoucherCode = draftVoucherCode;
+	}
+
 	/** Thay toàn bộ nội dung của đơn lưu tạm. */
 	public void replaceDraftContent(Customer customer, Employee employee, LocalDateTime updatedAt) {
 		this.customer = customer;
@@ -124,12 +157,14 @@ public class Bill {
 		this.details.clear();
 	}
 
-	/** Tính lại tổng tiền của đơn tạm (đơn tạm không giữ khuyến mãi). */
+	/** Tính lại tổng tiền của đơn tạm (đơn tạm không giữ khuyến mãi, voucher chỉ được nhớ mã). */
 	public void recalculateDraftTotals() {
 		double total = details.stream().mapToDouble(OrderDetail::getLineTotal).sum();
 		this.subTotal = total;
 		this.totalDue = total;
 		this.promotion = null;
+		this.voucherCode = null;
+		this.voucherDiscount = 0;
 		this.moneyGiven = 0;
 		this.atmPayment = false;
 	}
@@ -185,6 +220,26 @@ public class Bill {
 
 	public Customer getCustomer() {
 		return customer;
+	}
+
+	/** Mã voucher đã dùng, {@code null} nếu không dùng. */
+	public VoucherCode getVoucherCode() {
+		return voucherCode;
+	}
+
+	/** Tiền giảm của voucher (0 nếu không dùng, hoá đơn cũ). */
+	public double getVoucherDiscount() {
+		return voucherDiscount;
+	}
+
+	/** Tiền giảm của khuyến mãi hoá đơn (không gồm voucher). */
+	public double getOrderDiscount() {
+		return Math.max(0, subTotal - totalDue - voucherDiscount);
+	}
+
+	/** Mã voucher đơn tạm nhớ (dạng chuẩn hoá), {@code null} nếu không có. */
+	public String getDraftVoucherCode() {
+		return draftVoucherCode;
 	}
 
 	public List<OrderDetail> getDetails() {

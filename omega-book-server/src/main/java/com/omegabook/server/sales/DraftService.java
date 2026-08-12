@@ -15,8 +15,10 @@ import com.omegabook.common.dto.sales.DraftDto;
 import com.omegabook.common.dto.sales.DraftRequest;
 import com.omegabook.common.dto.sales.DraftSummaryDto;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.common.voucher.VoucherCodes;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
+import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.config.OmegaProperties;
@@ -35,6 +37,8 @@ import jakarta.persistence.EntityManager;
  * <li>Giới hạn số đơn tạm tính theo TỪNG nhân viên (hệ thống cũ giới hạn chung toàn hệ thống).</li>
  * <li>Nhân viên xem/xử lí được đơn tạm của đồng nghiệp cùng cửa hàng.</li>
  * <li>"Xóa toàn bộ" chỉ xóa đơn tạm của chính mình.</li>
+ * <li>Đơn tạm nhớ mã voucher đang nhập nhưng không giữ chỗ mã: chỉ kiểm tra định dạng; mở lại đơn thì client báo giá
+ * lại, mã không còn dùng được thì báo lí do và bỏ mã.</li>
  * </ul>
  */
 @Service
@@ -84,10 +88,12 @@ public class DraftService {
 		return transactionRetry.execute(() -> {
 			Employee employee = employee(current);
 			ensureBelowLimit(employee);
+			String voucherCode = draftVoucherCode(request);
 			PricedCart cart = priceDraft(employee, request);
 			LocalDateTime now = LocalDateTime.now(clock);
 			Bill draft = Bill.draft(billIds.next(now), now, employee, cart.customer());
 			fill(draft, cart);
+			draft.setDraftVoucherCode(voucherCode);
 			entityManager.persist(draft);
 			billRepository.flush();
 			return mapper.toDraft(draft);
@@ -102,10 +108,12 @@ public class DraftService {
 			// Nhận lại đơn tạm của đồng nghiệp -> tính vào giới hạn của người nhận.
 			ensureBelowLimit(employee);
 		}
+		String voucherCode = draftVoucherCode(request);
 		PricedCart cart = priceDraft(employee, request);
 		draft.replaceDraftContent(cart.customer(), employee, LocalDateTime.now(clock));
 		billRepository.flush(); // xóa chi tiết cũ trước khi thêm lại (cùng khóa chính)
 		fill(draft, cart);
+		draft.setDraftVoucherCode(voucherCode);
 		billRepository.flush();
 		return mapper.toDraft(draft);
 	}
@@ -145,6 +153,23 @@ public class DraftService {
 			throw new ApiException(ApiErrorCode.EMPTY_CART);
 		}
 		return cart;
+	}
+
+	/**
+	 * Mã voucher đơn tạm nhớ (dạng chuẩn hoá), {@code null} nếu không nhập. Chỉ kiểm tra định dạng: không xét mã có
+	 * dùng được không, không tính lần nhập sai.
+	 */
+	static String draftVoucherCode(DraftRequest request) {
+		String input = request.voucherCode();
+		if (input == null || input.isBlank()) {
+			return null;
+		}
+		String code = VoucherCodes.normalize(input);
+		if (!VoucherCodes.isPossibleCode(code)) {
+			throw FieldErrors.invalid("voucherCode", "Mã voucher không đúng định dạng: mã chỉ gồm chữ và số, dài "
+					+ VoucherCodes.MIN_IMPORTED_LENGTH + " đến " + VoucherCodes.MAX_IMPORTED_LENGTH + " kí tự");
+		}
+		return code;
 	}
 
 	private static void fill(Bill draft, PricedCart cart) {

@@ -44,6 +44,9 @@ import com.omegabook.common.dto.report.SlowMoversDto;
 import com.omegabook.common.dto.report.StoreSales;
 import com.omegabook.common.dto.report.TopCustomerRow;
 import com.omegabook.common.dto.report.VatRateLine;
+import com.omegabook.common.dto.report.VoucherReportDto;
+import com.omegabook.common.dto.report.VoucherReportRow;
+import com.omegabook.common.dto.report.VoucherVatLine;
 import com.omegabook.common.enums.AgeGroup;
 import com.omegabook.common.enums.CustomerRank;
 import com.omegabook.common.enums.Gender;
@@ -51,6 +54,7 @@ import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.PromotionKind;
 import com.omegabook.common.enums.ReportCompare;
 import com.omegabook.common.enums.ReportGrouping;
+import com.omegabook.common.enums.VoucherBatchStatus;
 import com.omegabook.server.access.AccessService;
 import com.omegabook.server.access.StoreScope;
 import com.omegabook.server.auth.CurrentEmployee;
@@ -725,6 +729,86 @@ public class ReportService {
 		double revenue;
 		double costedRevenue;
 		double cost;
+	}
+
+	// ---------------------------------------------------------------- voucher
+
+	/**
+	 * Báo cáo voucher (giai đoạn 10). Số lần dùng, tiền giảm, doanh số tính theo hoá đơn thanh toán trong kỳ ở các cửa
+	 * hàng trong phạm vi, chỉ các lần dùng còn hiệu lực: hoá đơn mà khách đã trả toàn bộ và mã được khôi phục không
+	 * tính vào nhóm có mã lẫn nhóm không có mã. Số mã tạo, phát hành, hết hạn chưa dùng, huỷ tính cho cả đợt (mã chưa
+	 * gắn cửa hàng), với các đợt áp dụng ở cửa hàng trong phạm vi.
+	 */
+	public VoucherReportDto vouchers(CurrentEmployee current, String storeId, LocalDate from, LocalDate to) {
+		ReportScope scope = scope(current, storeId);
+		ReportPeriod period = ReportPeriod.of(from, to, today());
+		ReportFacts facts = loader.facts(period, scope);
+
+		Map<String, VoucherTotals> used = new HashMap<>();
+		Map<Double, double[]> byRate = new TreeMap<>(Comparator.nullsLast(Comparator.naturalOrder()));
+		int billsWith = 0;
+		int billsWithout = 0;
+		double salesWith = 0;
+		double salesWithout = 0;
+		double discount = 0;
+		for (BillFact bill : facts.bills()) {
+			if (!bill.hasVoucher()) {
+				billsWithout++;
+				salesWithout += bill.totalDue();
+				continue;
+			}
+			if (!bill.voucherLive()) {
+				continue;
+			}
+			VoucherTotals sums = used.computeIfAbsent(bill.voucherBatchId(), id -> new VoucherTotals());
+			sums.bills++;
+			sums.discount += bill.voucherDiscount();
+			sums.sales += bill.totalDue();
+			billsWith++;
+			salesWith += bill.totalDue();
+			discount += bill.voucherDiscount();
+			for (SaleLine line : bill.lines()) {
+				if (line.voucherDiscount() > 0) {
+					byRate.computeIfAbsent(rateKey(line.vatRate()), key -> new double[1])[0] += line.voucherDiscount();
+				}
+			}
+		}
+
+		LocalDate today = today();
+		List<VoucherReportRow> rows = new ArrayList<>();
+		for (ReportFactLoader.VoucherBatchRow batch : loader.voucherBatches(period, scope, today)) {
+			VoucherTotals sums = used.getOrDefault(batch.batchId(), new VoucherTotals());
+			boolean codes = batch.created() + batch.issued() + batch.expiredUnused() + batch.cancelled() > 0;
+			if (sums.bills == 0 && !(batch.inScope() && codes)) {
+				continue;
+			}
+			rows.add(new VoucherReportRow(batch.batchId(), batch.name(), batchStatus(batch, today), batch.created(),
+					batch.issued(), sums.bills, batch.expiredUnused(), batch.cancelled(), sums.bills, sums.discount,
+					sums.sales));
+		}
+		rows.sort(Comparator.comparingDouble(VoucherReportRow::discountAmount).reversed()
+				.thenComparing(Comparator.comparingInt(VoucherReportRow::issued).reversed())
+				.thenComparing(VoucherReportRow::batchId));
+		List<VoucherVatLine> vatLines = new ArrayList<>();
+		byRate.forEach((rate, sums) -> vatLines.add(new VoucherVatLine(rate, sums[0])));
+		return new VoucherReportDto(header(scope, period, null), List.copyOf(rows), billsWith, salesWith, discount,
+				billsWithout, salesWithout, List.copyOf(vatLines));
+	}
+
+	/** Trạng thái hiển thị của đợt: đợt đang chạy mà qua ngày kết thúc là "Hết hạn". */
+	private static VoucherBatchStatus batchStatus(ReportFactLoader.VoucherBatchRow batch, LocalDate today) {
+		return switch (batch.state()) {
+		case "DRAFT" -> VoucherBatchStatus.DRAFT;
+		case "STOPPED" -> VoucherBatchStatus.STOPPED;
+		default -> batch.endDate() != null && today.isAfter(batch.endDate()) ? VoucherBatchStatus.ENDED
+				: VoucherBatchStatus.ACTIVE;
+		};
+	}
+
+	private static final class VoucherTotals {
+		private int bills;
+		private double discount;
+		private double sales;
 	}
 
 	// ---------------------------------------------------------------- phạm vi, tiện ích

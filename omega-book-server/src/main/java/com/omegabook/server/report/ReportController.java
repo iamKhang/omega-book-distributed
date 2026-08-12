@@ -19,6 +19,7 @@ import com.omegabook.common.dto.report.PromotionReportDto;
 import com.omegabook.common.dto.report.ReportDocumentsDto;
 import com.omegabook.common.dto.report.SalesReportDto;
 import com.omegabook.common.dto.report.SlowMoversDto;
+import com.omegabook.common.dto.report.VoucherReportDto;
 import com.omegabook.common.enums.ReportCompare;
 import com.omegabook.common.enums.ReportGrouping;
 import com.omegabook.server.access.RequiresPermission;
@@ -91,5 +92,13 @@ public class ReportController {
 			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
 		return service.employees(CurrentEmployee.from(jwt), storeId, from, to);
+	}
+
+	/** Báo cáo voucher (giai đoạn 10): số liệu từng đợt, hoá đơn có và không có mã, tiền giảm theo thuế suất. */
+	@GetMapping(ApiPaths.REPORTS_VOUCHERS)
+	public VoucherReportDto vouchers(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String storeId,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+		return service.vouchers(CurrentEmployee.from(jwt), storeId, from, to);
 	}
 }

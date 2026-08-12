@@ -71,6 +71,7 @@ import com.omegabook.server.sales.BillProration;
 import com.omegabook.server.sales.PricedProduct;
 import com.omegabook.server.sales.PricingCalculator;
 import com.omegabook.server.sales.PricingService;
+import com.omegabook.server.vouchers.VoucherUsage;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Join;
@@ -88,6 +89,10 @@ import jakarta.persistence.criteria.Predicate;
  * {@code omega.returns.refund-days} ngày ({@link RefundService}).</li>
  * <li>Kho và điểm chỉ thay đổi khi đơn được xác nhận: nhập lại phần hàng còn nguyên vẹn, xuất hàng đổi,
  * trừ điểm theo tiền hoàn (không âm), cộng điểm theo tiền khách trả thêm.</li>
+ * <li>Voucher (giai đoạn 10): tiền hoàn là tiền khách thực trả cho hàng trả, đã trừ phần voucher của dòng; giá trị
+ * voucher không bao giờ được hoàn bằng tiền. Khi đơn trả hàng được xác nhận làm cho MỌI dòng của hoá đơn đã được trả
+ * hết (chỉ tính đơn trả hàng đã xác nhận, đơn đổi hàng không tính) thì mã voucher của hoá đơn được khôi phục nếu còn
+ * hạn dùng và đợt chưa dừng ({@link VoucherUsage#restore}). Trả một phần không khôi phục.</li>
  * </ul>
  */
 @Service
@@ -114,13 +119,15 @@ public class ReturnService {
 	private final Clock clock;
 	private final AccessService accessService;
 	private final CashSessionService cashSessionService;
+	private final VoucherUsage voucherUsage;
 
 	public ReturnService(BillRepository billRepository, ReturnOrderRepository returnOrderRepository,
 			StockService stockService, StoreContext storeContext, CustomerRepository customerRepository,
 			EmployeeRepository employeeRepository, PricingService pricingService, CatalogMapper catalogMapper,
 			ReturnMapper mapper, ReturnOrderIds returnOrderIds, TransactionRetry transactionRetry,
 			EntityManager entityManager, OmegaProperties properties, Clock clock, AccessService accessService,
-			CashSessionService cashSessionService) {
+			CashSessionService cashSessionService, VoucherUsage voucherUsage) {
+		this.voucherUsage = voucherUsage;
 		this.accessService = accessService;
 		this.cashSessionService = cashSessionService;
 		this.billRepository = billRepository;
@@ -248,6 +255,8 @@ public class ReturnService {
 		}
 
 		LocalDateTime now = LocalDateTime.now(clock);
+		// Thứ tự khoá như thanh toán: ca thu ngân, (hoá đơn gốc,) mã voucher, đợt, rồi tồn kho, điểm khách.
+		restoreVoucherIfWholeBillReturned(order, employee, now);
 		updateInventory(order, employee, now);
 		int pointsChange = updatePoints(order);
 
@@ -395,6 +404,37 @@ public class ReturnService {
 		double discount = Math.max(0, gross - returned.amount());
 		return new PricedProduct(priced.product(), new PricingCalculator.Line(unitPrice, quantity,
 				discount / quantity, gross, discount, returned.amount()), null);
+	}
+
+	/**
+	 * Khôi phục mã voucher của hoá đơn gốc khi đơn trả hàng đang xác nhận làm cho mọi dòng của hoá đơn đã được trả hết
+	 * (cộng các đơn trả hàng đã xác nhận trước đó). Hoá đơn gốc bị khoá để hai đơn trả cùng hoá đơn xác nhận cùng lúc
+	 * vẫn thấy nhau. Mã hết hạn, đợt đã dừng thì không khôi phục (xem {@link VoucherUsage#restore}).
+	 *
+	 * @return kết quả, {@code null} khi hoá đơn không dùng voucher hoặc chưa trả toàn bộ
+	 */
+	private VoucherUsage.Restore restoreVoucherIfWholeBillReturned(ReturnOrder order, Employee approver,
+			LocalDateTime now) {
+		Bill bill = order.getBill();
+		if (bill.getVoucherCode() == null || order.getType() != ReturnType.REFUND) {
+			return null;
+		}
+		billRepository.findPaidForUpdate(bill.getOrderId());
+		Map<String, Integer> refunded = new HashMap<>();
+		for (Object[] row : returnOrderRepository.sumReturnedQuantitiesOfType(bill.getOrderId(),
+				ReturnStatus.APPROVED, ReturnType.REFUND.legacyBit())) {
+			refunded.put((String) row[0], ((Number) row[1]).intValue());
+		}
+		for (ReturnOrderDetail detail : order.getDetails()) {
+			refunded.merge(detail.getProductId(), detail.getQuantity(), Integer::sum);
+		}
+		boolean whole = bill.getDetails().stream()
+				.allMatch(detail -> refunded.getOrDefault(detail.getProductId(), 0) >= detail.getQuantity());
+		if (!whole) {
+			return null;
+		}
+		return voucherUsage.restore(bill, order.getReturnOrderId(), approver,
+				returnStore(order, approver).getStoreId(), now.toLocalDate(), now);
 	}
 
 	/** Cửa hàng lập đơn đổi trả (đơn cũ thiếu thông tin thì là cửa hàng người duyệt). */

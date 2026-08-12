@@ -21,6 +21,7 @@ final class FiguresBuilder {
 	private double grossAmount;
 	private double productDiscount;
 	private double orderDiscount;
+	private double voucherDiscount;
 	private double salesAmount;
 	private double returnAmount;
 	private double exchangeAmount;
@@ -48,7 +49,8 @@ final class FiguresBuilder {
 		quantitySold += line.quantity();
 		grossAmount += line.grossAmount();
 		productDiscount += line.productDiscount();
-		orderDiscount += line.lineTotal() - line.net();
+		orderDiscount += line.orderDiscount();
+		voucherDiscount += line.voucherDiscount();
 		salesAmount += line.net();
 		double lineVat = line.vat();
 		vat += lineVat;
@@ -81,6 +83,6 @@ final class FiguresBuilder {
 				grossAmount, productDiscount, orderDiscount, salesAmount, returnAmount, exchangeAmount, netSalesAmount,
 				vat, netRevenue, profitVisible ? costedRevenue : null,
 				profitVisible ? netRevenue - costedRevenue : null, profitVisible ? cost : null,
-				profitVisible ? costedRevenue - cost : null);
+				profitVisible ? costedRevenue - cost : null, voucherDiscount);
 	}
 }
