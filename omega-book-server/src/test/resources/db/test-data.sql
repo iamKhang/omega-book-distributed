@@ -3,6 +3,13 @@
 -- để không phụ thuộc lệch múi giờ giữa JVM và container.
 -- DELETE không đặt lại identity (như bản SQL Server): mã tự tăng tiếp tục tăng qua các test.
 
+-- Giai đoạn 9: lần nhập sản phẩm từ Excel (tham chiếu Employee, Product).
+DELETE FROM ProductImportRow;
+DELETE FROM ProductImport;
+-- Ảnh sản phẩm (từ V10) xoá trước Product, Employee: bảng ProductImage trỏ tới Product và Employee. File ảnh nằm trong thư mục
+-- tạm của Spring context test (IntegrationTest); file còn sót từ test trước không ảnh hưởng vì không còn dòng nào trỏ tới.
+DELETE FROM ProductImage;
+
 -- Giai đoạn 5: phân quyền. Vai trò mẫu của V5 được giữ (test không sửa chúng), vai trò test tự tạo bị xoá.
 DELETE FROM AccessAudit;
 DELETE FROM PermissionOverride;
@@ -23,11 +30,19 @@ DELETE FROM SupplierReturn;
 DELETE FROM GoodsReceiptDetail;
 DELETE FROM GoodsReceipt;
 DELETE FROM StockLevel;
+-- Giai đoạn 10: voucher. Lần dùng, nhật ký trỏ tới Bill, ReturnOrder nên xoá trước; mã, đợt xoá sau Bill
+-- (Bill.voucherCodeID trỏ tới mã) và trước Employee, Store, Customer.
+DELETE FROM VoucherRedemption;
+DELETE FROM VoucherEvent;
+DELETE FROM VoucherFailedAttempt;
 DELETE FROM OrderDetail;
 DELETE FROM ReturnOrderExchangeItem;
 DELETE FROM ReturnOrderDetail;
 DELETE FROM ReturnOrder;
 DELETE FROM Bill;
+DELETE FROM VoucherCode;
+DELETE FROM VoucherBatchStore;
+DELETE FROM VoucherBatch;
 DELETE FROM ProductPromotionDetail;
 DELETE FROM PromotionLog;
 DELETE FROM PromotionStore;

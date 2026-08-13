@@ -5,7 +5,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +19,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
@@ -42,7 +49,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Sql(scripts = "/db/test-data.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
 @TestPropertySource(properties = { "spring.jpa.hibernate.ddl-auto=validate",
 		"omega.security.jwt.secret=integration-test-secret-0123456789abcdef",
-		"omega.sales.draft-cleanup.enabled=false", "omega.security.bootstrap-admin=" + IntegrationTest.ADMIN })
+		"omega.sales.draft-cleanup.enabled=false", "omega.product-import.cleanup-enabled=false",
+		"omega.security.bootstrap-admin=" + IntegrationTest.ADMIN })
 public abstract class IntegrationTest {
 
 	public static final String PASSWORD = "OmegaTest2026";
@@ -59,6 +67,25 @@ public abstract class IntegrationTest {
 
 	public static final String DEFAULT_CUSTOMER = "KH000000000";
 	public static final String SILVER_CUSTOMER = "KH199200001";
+
+	/**
+	 * Mỗi Spring context test có thư mục lưu ảnh sản phẩm riêng (thư mục tạm, xoá khi JVM kết thúc). Flyway V10
+	 * cũng nhận thư mục này qua placeholder storageDir.
+	 */
+	@DynamicPropertySource
+	static void storageDirectory(DynamicPropertyRegistry registry) throws IOException {
+		Path directory = Files.createTempDirectory("omega-storage-test-");
+		Runtime.getRuntime().addShutdownHook(new Thread(() -> deleteRecursively(directory)));
+		registry.add("omega.storage.dir", directory::toString);
+	}
+
+	private static void deleteRecursively(Path directory) {
+		try (Stream<Path> paths = Files.walk(directory)) {
+			paths.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+		} catch (IOException e) {
+			// Thư mục tạm: bỏ qua
+		}
+	}
 
 	@Autowired
 	protected MockMvc mvc;

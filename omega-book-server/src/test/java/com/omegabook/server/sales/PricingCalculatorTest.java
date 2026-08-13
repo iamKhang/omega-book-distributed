@@ -12,6 +12,9 @@ import com.omegabook.server.sales.PricingCalculator.Line;
 import com.omegabook.server.sales.PricingCalculator.Offer;
 import com.omegabook.server.sales.PricingCalculator.OrderEvaluation;
 import com.omegabook.server.sales.PricingCalculator.OrderOffer;
+import com.omegabook.server.sales.PricingCalculator.VoucherPricing;
+import com.omegabook.common.enums.VoucherRejectReason;
+import com.omegabook.server.vouchers.VoucherCalculator.Terms;
 
 class PricingCalculatorTest {
 
@@ -99,5 +102,75 @@ class PricingCalculatorTest {
 		assertThat(PricingCalculator.best(List.of(new Choice<>("A", 0.0)))).isEmpty();
 		assertThat(PricingCalculator.best(List.of(new Choice<>("A", 5.0), new Choice<>("B", 9.0), new Choice<>("C", 9.0))))
 				.get().extracting(Choice::promotion).isEqualTo("B");
+	}
+
+	// ------------------------------------------------------------------ voucher
+
+	/** 2 sách giảm giá sản phẩm (170.000đ) và 1 bút (20.000đ). */
+	private static final List<Line> CART = List.of(PricingCalculator.priceLine(100_000, 2, 15_000),
+			PricingCalculator.priceLine(20_000, 1, 0));
+
+	private static Terms voucher(DiscountType type, double value, Double max, double minSubtotal, boolean exclude,
+			boolean combine) {
+		return new Terms(type, value, max, minSubtotal, exclude, combine);
+	}
+
+	@Test
+	void voucherReplacesTheOrderPromotionAndSuggestsABetterOne() {
+		Choice<String> promotion = new Choice<>("KM-50K", 50_000);
+		VoucherPricing<String> pricing = PricingCalculator.withVoucher(CART,
+				voucher(DiscountType.PRICE, 30_000, null, 0, false, false), promotion, false, List.of(promotion));
+		assertThat(pricing.appliedPromotion()).isNull();
+		assertThat(pricing.evaluation().discount()).isEqualTo(30_000);
+		assertThat(pricing.evaluation().shares()).containsExactly(26_843.0, 3_157.0);
+		assertThat(pricing.totalDiscount()).isEqualTo(30_000);
+		assertThat(pricing.betterPromotion()).isEqualTo(promotion);
+
+		VoucherPricing<String> big = PricingCalculator.withVoucher(CART,
+				voucher(DiscountType.PRICE, 60_000, null, 0, false, false), promotion, false, List.of(promotion));
+		assertThat(big.betterPromotion()).isNull();
+	}
+
+	@Test
+	void combinableVoucherIsComputedOnWhatTheOrderPromotionLeaves() {
+		Choice<String> promotion = new Choice<>("KM-19K", 19_000);
+		// Sau KM hoá đơn 19.000đ: sách 153.000đ, bút 18.000đ. 10% = 17.100đ, tối đa 15.000đ.
+		VoucherPricing<String> pricing = PricingCalculator.withVoucher(CART,
+				voucher(DiscountType.PERCENT, 10, 15_000.0, 0, false, true), promotion, false, List.of(promotion));
+		assertThat(pricing.appliedPromotion()).isEqualTo(promotion);
+		assertThat(pricing.evaluation().base()).isCloseTo(171_000, org.assertj.core.api.Assertions.within(1e-6));
+		assertThat(pricing.evaluation().discount()).isEqualTo(15_000);
+		assertThat(pricing.evaluation().shares()).containsExactly(13_422.0, 1_578.0);
+		assertThat(pricing.totalDiscount()).isEqualTo(34_000);
+		assertThat(pricing.betterPromotion()).isNull();
+	}
+
+	@Test
+	void percentVoucherIsRoundedToWholeDong() {
+		List<Line> cart = List.of(PricingCalculator.priceLine(33_333, 1, 0), PricingCalculator.priceLine(11_111, 1, 0));
+		VoucherPricing<String> pricing = PricingCalculator.withVoucher(cart,
+				voucher(DiscountType.PERCENT, 15, null, 0, false, false), null, false, List.of());
+		// 15% của 44.444 = 6.666,6 -> 6.667đ; phần lẻ dồn vào dòng lớn nhất.
+		assertThat(pricing.evaluation().discount()).isEqualTo(6_667);
+		assertThat(pricing.evaluation().shares()).containsExactly(5_001.0, 1_666.0);
+	}
+
+	@Test
+	void voucherExcludingDiscountedItemsOnlyCountsOtherLines() {
+		VoucherPricing<String> pricing = PricingCalculator.withVoucher(CART,
+				voucher(DiscountType.PRICE, 50_000, null, 0, true, false), null, false, List.of());
+		// Chỉ bút (20.000đ) được giảm: giảm tối đa bằng giá trị bút.
+		assertThat(pricing.evaluation().base()).isEqualTo(20_000);
+		assertThat(pricing.evaluation().discount()).isEqualTo(20_000);
+		assertThat(pricing.evaluation().shares()).containsExactly(0.0, 20_000.0);
+
+		VoucherPricing<String> short_ = PricingCalculator.withVoucher(CART,
+				voucher(DiscountType.PRICE, 5_000, null, 50_000, true, false), null, false, List.of());
+		assertThat(short_.evaluation().reason()).isEqualTo(VoucherRejectReason.MIN_SUBTOTAL);
+		assertThat(short_.evaluation().shortfall()).isEqualTo(30_000);
+
+		VoucherPricing<String> none = PricingCalculator.withVoucher(List.of(CART.get(0)),
+				voucher(DiscountType.PRICE, 5_000, null, 0, true, false), null, false, List.of());
+		assertThat(none.evaluation().reason()).isEqualTo(VoucherRejectReason.NOTHING_ELIGIBLE);
 	}
 }

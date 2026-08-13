@@ -1,21 +1,18 @@
 package com.omegabook.server.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Year;
-import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
 
 import com.omegabook.common.dto.catalog.BookDetails;
 import com.omegabook.common.dto.catalog.ProductDto;
@@ -33,7 +30,6 @@ import tools.jackson.core.type.TypeReference;
 class ProductIntegrationTest extends IntegrationTest {
 
 	private static final String PEN = "SP21010001";
-	private static final byte[] JPEG = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F' };
 
 	@Autowired
 	private Clock clock;
@@ -51,7 +47,7 @@ class ProductIntegrationTest extends IntegrationTest {
 	}
 
 	private static ProductRequest bookRequest(String name, double price, BookDetails book) {
-		return new ProductRequest(name, ProductKind.BOOK, price, 10.0, book, null);
+		return new ProductRequest(name, ProductKind.BOOK, price, 10.0, book, null, null, null);
 	}
 
 	private static StationeryDetails pen(String brandId) {
@@ -79,7 +75,8 @@ class ProductIntegrationTest extends IntegrationTest {
 	}
 
 	private static ProductRequest edit(ProductDto product, String name, double price) {
-		return new ProductRequest(name, product.kind(), price, product.vat(), product.book(), product.stationery());
+		return new ProductRequest(name, product.kind(), price, product.vat(), product.book(), product.stationery(),
+				product.isbn(), product.barcode());
 	}
 
 	@Test
@@ -93,19 +90,19 @@ class ProductIntegrationTest extends IntegrationTest {
 		assertThat(first.inventory()).isZero(); // hàng chỉ vào kho qua phiếu nhập
 		assertThat(first.costPrice()).isZero();
 		assertThat(first.hasImage()).isFalse();
+		assertThat(first.imageIds()).isEmpty();
 		assertThat(first.book().origin()).isEqualTo(BookOrigin.FOREIGN);
 		assertThat(jdbc.queryForObject("select count(*) from StockLevel where productID = ? and onHand = 0",
 				Integer.class, first.productId())).isEqualTo(2); // có dòng tồn ở mọi cửa hàng
 
 		// Giá trị lưu đúng như hệ thống cũ để các màn hình RMI chưa chuyển vẫn đọc được
-		Map<String, Object> row = row("select productType, type, bookOrigin, bookCategory, translator, image "
+		Map<String, Object> row = row("select productType, type, bookOrigin, bookCategory, translator "
 				+ "from Product where productID = ?", first.productId());
 		assertThat(row.get("productType")).isEqualTo("Book");
 		assertThat(number(row, "type")).isEqualTo(0);
 		assertThat(number(row, "bookOrigin")).isEqualTo(1);
 		assertThat(number(row, "bookCategory")).isEqualTo(0);
 		assertThat(row.get("translator")).isNull();
-		assertThat(row.get("image")).isNull();
 	}
 
 	@Test
@@ -118,7 +115,7 @@ class ProductIntegrationTest extends IntegrationTest {
 	@Test
 	void stationeryIsStoredWithLegacyDiscriminatorAndBrand() throws Exception {
 		ProductDto created = create(new ProductRequest("Bút gel", ProductKind.STATIONERY, 25_000.0, 8.0, null,
-				pen("TH0002")));
+				pen("TH0002"), null, null));
 
 		assertThat(created.productId()).isEqualTo("SP20010000");
 		assertThat(created.price()).isEqualTo(25_000);
@@ -153,10 +150,10 @@ class ProductIntegrationTest extends IntegrationTest {
 						BookCategory.LITERATURE)))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors['book.publishYear']").exists());
 		postJson(token, "/api/products", new ProductRequest("Bút", ProductKind.STATIONERY, 10_000.0, 8.0, null,
-				pen("TH9999"))).andExpect(status().isBadRequest())
+				pen("TH9999"), null, null)).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errors['stationery.brandId']").exists());
 		postJson(token, "/api/products", new ProductRequest("Bút", ProductKind.STATIONERY, 10_000.0, 8.0, null,
-				new StationeryDetails(" ", 0.0, "Nhựa", "VN", StationeryType.PEN, "TH0001", null)))
+				new StationeryDetails(" ", 0.0, "Nhựa", "VN", StationeryType.PEN, "TH0001", null), null, null))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors['stationery.color']").exists())
 				.andExpect(jsonPath("$.errors['stationery.weight']").exists());
 		assertThat(jdbc.queryForObject("select count(*) from Product", Integer.class)).isEqualTo(4);
@@ -182,7 +179,7 @@ class ProductIntegrationTest extends IntegrationTest {
 	void cannotChangeProductKind() throws Exception {
 		ProductDto pen = get(PEN);
 		putJson(token, "/api/products/" + PEN, new ProductRequest(pen.name(), ProductKind.BOOK, 20_000.0, 8.0,
-				book(BookOrigin.LOCAL, BookCategory.LITERATURE), null)).andExpect(status().isBadRequest())
+				book(BookOrigin.LOCAL, BookCategory.LITERATURE), null, null, null)).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errors.kind").exists());
 	}
 
@@ -242,28 +239,6 @@ class ProductIntegrationTest extends IntegrationTest {
 				.andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
 	}
 
-	@Test
-	void imageIsStoredSeparatelyAndValidated() throws Exception {
-		getWith(token, "/api/products/" + PEN + "/image").andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.code").value("PRODUCT_IMAGE_NOT_FOUND"));
-
-		putBytes(token, "/api/products/" + PEN + "/image", JPEG, MediaType.APPLICATION_OCTET_STREAM)
-				.andExpect(status().isNoContent());
-		getWith(token, "/api/products/" + PEN + "/image").andExpect(status().isOk())
-				.andExpect(content().contentType(MediaType.IMAGE_JPEG)).andExpect(content().bytes(JPEG));
-		assertThat(get(PEN).hasImage()).isTrue();
-		assertThat(search("kind=STATIONERY").content().get(0).hasImage()).isTrue();
-
-		putBytes(token, "/api/products/" + PEN + "/image", "không phải ảnh".getBytes(), MediaType.IMAGE_JPEG)
-				.andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
-		byte[] tooLarge = Arrays.copyOf(JPEG, ProductService.MAX_IMAGE_BYTES + 1);
-		putBytes(token, "/api/products/" + PEN + "/image", tooLarge, MediaType.IMAGE_JPEG)
-				.andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
-		putBytes(token, "/api/products/SP99999999/image", JPEG, MediaType.IMAGE_JPEG).andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
-		getWith(token, "/api/products/" + PEN + "/image").andExpect(content().bytes(JPEG)); // ảnh cũ còn nguyên
-	}
-
 	// ----------------------------------------------------------------------------- PostgreSQL: tìm kiếm, mã gõ tay
 
 	@Test
@@ -302,6 +277,92 @@ class ProductIntegrationTest extends IntegrationTest {
 		ProductDto pen = get(PEN);
 		putJson(token, "/api/products/{id}".replace("{id}", "sp21010001"), edit(pen, "Bút bi (sửa)", pen.price()))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.productId").value(PEN));
+	}
+
+	// ------------------------------------------------------------------------------------------------ ISBN, mã vạch
+
+	private static ProductRequest withCodes(ProductRequest request, String isbn, String barcode) {
+		return new ProductRequest(request.name(), request.kind(), request.price(), request.vat(), request.book(),
+				request.stationery(), isbn, barcode);
+	}
+
+	@Test
+	void isbnIsValidatedNormalisedAndStoredAsIsbn13() throws Exception {
+		ProductDto created = create(withCodes(bookRequest("The Little Prince", 250_000,
+				book(BookOrigin.FOREIGN, BookCategory.LITERATURE)), "0-306-40615-2", "  "));
+
+		assertThat(created.isbn()).isEqualTo("9780306406157");
+		assertThat(created.barcode()).isNull();
+		assertThat(jdbc.queryForObject("select isbn from Product where productID = ?", String.class,
+				created.productId())).isEqualTo("9780306406157");
+
+		ProductRequest bad = withCodes(bookRequest("Sai mã", 10_000, book(BookOrigin.LOCAL, BookCategory.LITERATURE)),
+				"9780306406158", "12345");
+		postJson(token, "/api/products", bad).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+				.andExpect(jsonPath("$.errors.isbn").value("ISBN 9780306406158 sai số kiểm tra"))
+				.andExpect(jsonPath("$.errors.barcode").value("Mã vạch phải có 8, 12, 13 hoặc 14 chữ số (đang có 5)"));
+		// Form nhập tay không bắt buộc ISBN, mã vạch (sản phẩm cũ không có): chỉ nhập Excel mới bắt buộc với sách
+		assertThat(create(bookRequest("Không mã", 10_000, book(BookOrigin.LOCAL, BookCategory.LITERATURE))).isbn())
+				.isNull();
+	}
+
+	@Test
+	void codesMustBeUniqueAcrossBothColumns() throws Exception {
+		ProductDto first = create(withCodes(bookRequest("Bản gốc", 100_000,
+				book(BookOrigin.FOREIGN, BookCategory.LITERATURE)), "9780306406157", "8935235226272"));
+
+		// ISBN của sách khác trùng ISBN; mã vạch trùng ISBN (cùng mã quét ở quầy) cũng không được
+		postJson(token, "/api/products", withCodes(bookRequest("Bản sao", 90_000,
+				book(BookOrigin.FOREIGN, BookCategory.LITERATURE)), "0306406152", null))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.isbn").value("ISBN 9780306406157 đã dùng cho " + first.productId()));
+		postJson(token, "/api/products", new ProductRequest("Bút", ProductKind.STATIONERY, 10_000.0, 8.0, null,
+				pen("TH0001"), null, "9780306406157")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.barcode").value("Mã vạch 9780306406157 đã dùng cho " + first.productId()));
+		postJson(token, "/api/products", new ProductRequest("Bút", ProductKind.STATIONERY, 10_000.0, 8.0, null,
+				pen("TH0001"), null, "8935235226272")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.barcode").exists());
+
+		// Sửa sản phẩm giữ mã của chính nó; sửa sản phẩm khác sang mã đó thì bị chặn; bỏ trống là xoá mã
+		putJson(token, "/api/products/" + first.productId(), edit(first, "Bản gốc (sửa)", 100_000))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.isbn").value("9780306406157"));
+		ProductDto pen = get(PEN);
+		putJson(token, "/api/products/" + PEN, new ProductRequest(pen.name(), pen.kind(), pen.price(), pen.vat(), null,
+				pen.stationery(), null, "8935235226272")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.barcode").value("Mã vạch 8935235226272 đã dùng cho " + first.productId()));
+		putJson(token, "/api/products/" + first.productId(), withCodes(edit(first, first.name(), 100_000), null, null))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.isbn").doesNotExist());
+		assertThat(row("select isbn, barcode from Product where productID = ?", first.productId()))
+				.containsEntry("isbn", null).containsEntry("barcode", null);
+	}
+
+	@Test
+	void searchAndLookupFindProductsByIsbnOrBarcode() throws Exception {
+		ProductDto book = create(withCodes(bookRequest("Sách có mã", 100_000,
+				book(BookOrigin.FOREIGN, BookCategory.LITERATURE)), "9780306406157", null));
+		ProductDto gel = create(new ProductRequest("Bút gel", ProductKind.STATIONERY, 25_000.0, 8.0, null,
+				pen("TH0002"), null, "8935235226272"));
+
+		assertThat(search("id={id}", "9780306406157").content()).extracting(ProductDto::productId)
+				.containsExactly(book.productId());
+		assertThat(search("id={id}", "0-306-40615-2").content()).extracting(ProductDto::productId)
+				.containsExactly(book.productId());
+		assertThat(search("id={id}", "8935235226272").content()).extracting(ProductDto::productId)
+				.containsExactly(gel.productId());
+
+		// Quét ở quầy: mã sản phẩm, ISBN (10 hoặc 13 số) hoặc mã vạch
+		getWith(token, "/api/products/lookup?code={code}", "978-0-306-40615-7").andExpect(status().isOk())
+				.andExpect(jsonPath("$.productId").value(book.productId()));
+		getWith(token, "/api/products/lookup?code={code}", "0306406152").andExpect(status().isOk())
+				.andExpect(jsonPath("$.productId").value(book.productId()));
+		getWith(token, "/api/products/lookup?code={code}", "8935235226272").andExpect(status().isOk())
+				.andExpect(jsonPath("$.productId").value(gel.productId()));
+		getWith(token, "/api/products/lookup?code={code}", PEN.toLowerCase(Locale.ROOT)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.productId").value(PEN));
+		getWith(token, "/api/products/lookup?code={code}", "9786041234567").andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+		getWith(token, "/api/products/lookup?code={code}", " ").andExpect(status().isNotFound());
 	}
 
 	private static int number(Map<String, Object> row, String column) {

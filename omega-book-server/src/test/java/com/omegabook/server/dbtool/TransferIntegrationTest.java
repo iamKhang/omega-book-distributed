@@ -216,13 +216,19 @@ class TransferIntegrationTest {
 		assertThat(sourceCounts).hasSizeGreaterThan(40);
 		try (Connection c = TargetDatabases.connect(target)) {
 			for (Map.Entry<String, Long> e : sourceCounts.entrySet()) {
-				assertThat(TargetDatabases.count(c, e.getKey())).as(e.getKey()).isEqualTo(e.getValue());
+				assertThat(copiedCount(c, e.getKey())).as(e.getKey()).isEqualTo(e.getValue());
 			}
 			// Mọi bảng đều chép đúng nguyên văn, không chỉ đúng số dòng.
 			for (String table : List.of("role", "rolepermission", "roleassignment", "stockmovement", "stocklevel",
 					"register", "accessaudit", "promotion", "shift", "returnorder", "purchaseorder", "store")) {
 				assertThat(targetRows(c, table)).as(table).isEqualTo(normalizedSourceRows("upgraded", table));
 			}
+			// Migration sau V8 chạy trên dữ liệu đã chép: V11 cho vai trò mẫu Cửa hàng trưởng quyền PRODUCT_IMPORT,
+			// V12 quyền VOUCHER_MANAGE.
+			assertThat(TargetDatabases.rows(c, "select roleid from rolepermission where permission = 'PRODUCT_IMPORT'"))
+					.extracting(m -> m.get("roleid")).containsExactly("STORE_MANAGER");
+			assertThat(TargetDatabases.rows(c, "select roleid from rolepermission where permission = 'VOUCHER_MANAGE'"))
+					.extracting(m -> m.get("roleid")).containsExactly("STORE_MANAGER");
 			assertThat(TargetDatabases.row(c, "select description from role where roleid = 'ACCOUNTANT'"))
 					.containsEntry("description", "Kế toán (mô tả đã sửa)");
 			assertThat(TargetDatabases.rows(c, "select 1 from rolepermission where roleid = 'SALES_STAFF' "
@@ -307,10 +313,32 @@ class TransferIntegrationTest {
 				values ('ST001', 'SP01', 1, 0, -1, 26, 15000, localtimestamp) returning movementid""").get("movementid");
 	}
 
-	/** Dòng của một bảng ở đích, mỗi dòng một chuỗi "cột=giá trị" theo tên cột, đã sắp xếp. */
+	/**
+	 * Dòng mà migration sau V8 thêm vào bảng đã chép (không có ở nguồn V8), theo tên bảng chữ thường: V11 cho vai trò
+	 * mẫu Cửa hàng trưởng quyền PRODUCT_IMPORT, V12 quyền VOUCHER_MANAGE.
+	 */
+	private static final Map<String, String> ADDED_AFTER_V8 = Map.of("rolepermission",
+			"permission IN ('PRODUCT_IMPORT', 'VOUCHER_MANAGE')");
+
+	/** Bộ lọc bỏ các dòng của {@link #ADDED_AFTER_V8}. */
+	private static String copiedOnly(String table) {
+		String added = ADDED_AFTER_V8.get(table.toLowerCase());
+		return added == null ? "" : " where not (" + added + ")";
+	}
+
+	/** Số dòng chép từ nguồn (bỏ dòng do migration sau V8 thêm). */
+	private static long copiedCount(Connection c, String table) throws SQLException {
+		return ((Number) TargetDatabases.row(c, "select count(*) as n from " + table + copiedOnly(table)).get("n"))
+				.longValue();
+	}
+
+	/**
+	 * Các dòng của bảng ở đích (bỏ dòng do migration sau V8 thêm), mỗi dòng một chuỗi "cột=giá trị" theo tên cột, đã
+	 * sắp xếp.
+	 */
 	private static List<String> targetRows(Connection c, String table) throws SQLException {
 		List<String> rows = new ArrayList<>();
-		for (Map<String, Object> row : TargetDatabases.rows(c, "select * from " + table)) {
+		for (Map<String, Object> row : TargetDatabases.rows(c, "select * from " + table + copiedOnly(table))) {
 			rows.add(render(row, false));
 		}
 		rows.sort(null);
