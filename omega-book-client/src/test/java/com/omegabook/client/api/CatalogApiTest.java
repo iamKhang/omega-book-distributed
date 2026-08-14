@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import com.omegabook.common.dto.catalog.CustomerDto;
 import com.omegabook.common.dto.catalog.ProductDto;
+import com.omegabook.common.dto.catalog.ProductImageDto;
 import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.enums.BookCategory;
 import com.omegabook.common.enums.CustomerRank;
@@ -83,6 +84,8 @@ class CatalogApiTest {
 		ProductDto product = page.content().get(0);
 		assertEquals(BookCategory.LITERATURE, product.book().category());
 		assertEquals(true, product.hasImage());
+		// Phản hồi không có "imageIds" (server bản cũ) vẫn đọc được, danh sách ảnh rỗng thay vì null
+		assertEquals(List.of(), product.imageIds());
 		assertNull(product.stationery());
 	}
 
@@ -119,20 +122,64 @@ class CatalogApiTest {
 	}
 
 	@Test
-	void saveProductImageSendsRawBytes() {
-		AtomicReference<String> contentType = new AtomicReference<>();
+	void addProductImageSendsRawBytes() {
+		AtomicReference<String> request = new AtomicReference<>();
 		AtomicReference<byte[]> body = new AtomicReference<>();
-		server.createContext("/api/products/SP1/image", exchange -> {
-			contentType.set(exchange.getRequestHeaders().getFirst("Content-Type"));
+		server.createContext("/api/products/SP1/images", exchange -> {
+			request.set(exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath() + " "
+					+ exchange.getRequestHeaders().getFirst("Content-Type"));
 			body.set(exchange.getRequestBody().readAllBytes());
-			write(exchange, 204, "application/json", new byte[0]);
+			write(exchange, 201, "application/json", """
+					{"imageId":"3f1c2a90-0000-4000-8000-000000000001","position":2,"contentType":"image/jpeg",
+					 "sizeBytes":6,"width":40,"height":30}
+					""".getBytes(StandardCharsets.UTF_8));
 		});
 
 		byte[] jpeg = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3 };
-		api.saveProductImage("SP1", jpeg);
+		ProductImageDto image = api.addProductImage("SP1", jpeg);
 
-		assertEquals("application/octet-stream", contentType.get());
+		assertEquals("POST /api/products/SP1/images application/octet-stream", request.get());
 		assertArrayEquals(jpeg, body.get());
+		assertEquals(new ProductImageDto("3f1c2a90-0000-4000-8000-000000000001", 2, "image/jpeg", 6, 40, 30), image);
+	}
+
+	@Test
+	void imageListDeleteAndReorderUseTheImagePaths() {
+		List<String> requests = new CopyOnWriteArrayList<>();
+		server.createContext("/api/products/SP1/images", exchange -> {
+			String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+			requests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath()
+					+ (body.isEmpty() ? "" : " " + body.replaceAll("\\s", "")));
+			switch (exchange.getRequestMethod()) {
+			case "DELETE" -> write(exchange, 204, "application/json", new byte[0]);
+			case "GET" -> {
+				if (exchange.getRequestURI().getRawPath().endsWith("/images")) {
+					write(exchange, 200, "application/json", """
+							[{"imageId":"a","position":0,"contentType":"image/png","sizeBytes":10,"width":1,"height":2},
+							 {"imageId":"b","position":1,"contentType":"application/octet-stream","sizeBytes":3}]
+							""".getBytes(StandardCharsets.UTF_8));
+				} else {
+					write(exchange, 200, "image/png", new byte[] { (byte) 0x89, 'P', 'N', 'G' });
+				}
+			}
+			default -> write(exchange, 200, "application/json", """
+					[{"imageId":"b","position":0,"contentType":"image/png","sizeBytes":10,"width":1,"height":2},
+					 {"imageId":"a","position":1,"contentType":"image/png","sizeBytes":10,"width":1,"height":2}]
+					""".getBytes(StandardCharsets.UTF_8));
+			}
+		});
+
+		List<ProductImageDto> images = api.productImages("SP1");
+		assertArrayEquals(new byte[] { (byte) 0x89, 'P', 'N', 'G' }, api.productImage("SP1", "a"));
+		api.deleteProductImage("SP1", "a");
+		List<ProductImageDto> reordered = api.reorderProductImages("SP1", List.of("b", "a"));
+
+		assertEquals(List.of("a", "b"), images.stream().map(ProductImageDto::imageId).toList());
+		assertNull(images.get(1).width());
+		assertEquals(List.of("b", "a"), reordered.stream().map(ProductImageDto::imageId).toList());
+		assertEquals(List.of("GET /api/products/SP1/images", "GET /api/products/SP1/images/a",
+				"DELETE /api/products/SP1/images/a", "PUT /api/products/SP1/images/order {\"imageIds\":[\"b\",\"a\"]}"),
+				requests);
 	}
 
 	@Test

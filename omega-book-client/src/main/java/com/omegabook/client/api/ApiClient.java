@@ -1,18 +1,24 @@
 package com.omegabook.client.api;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import com.omegabook.common.error.ApiError;
+import com.omegabook.common.error.ApiErrorCode;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -87,6 +93,10 @@ public final class ApiClient {
 		return send("POST", path, body, json.constructType(type), accessToken.get());
 	}
 
+	public <T> T post(String path, Object body, TypeReference<T> type) {
+		return send("POST", path, body, json.getTypeFactory().constructType(type), accessToken.get());
+	}
+
 	/** Gửi bằng một token cụ thể thay vì token hiện tại (dùng khi đăng xuất phiên cũ). */
 	public <T> T postWithToken(String token, String path, Object body, Class<T> type) {
 		return send("POST", path, body, json.constructType(type), token);
@@ -94,6 +104,10 @@ public final class ApiClient {
 
 	public <T> T put(String path, Object body, Class<T> type) {
 		return send("PUT", path, body, json.constructType(type), accessToken.get());
+	}
+
+	public <T> T put(String path, Object body, TypeReference<T> type) {
+		return send("PUT", path, body, json.getTypeFactory().constructType(type), accessToken.get());
 	}
 
 	public <T> T delete(String path, Class<T> type) {
@@ -105,10 +119,67 @@ public final class ApiClient {
 		return exchange("GET", path, HttpRequest.BodyPublishers.noBody(), null, "*/*", accessToken.get());
 	}
 
-	/** Gửi nội dung nhị phân (ví dụ ảnh sản phẩm) bằng PUT, bỏ qua thân phản hồi. */
-	public void putBytes(String path, byte[] data, String contentType) {
-		exchange("PUT", path, HttpRequest.BodyPublishers.ofByteArray(data), contentType, JSON_ACCEPT,
-				accessToken.get());
+	/** Gửi nội dung nhị phân (ví dụ ảnh sản phẩm) bằng POST, đọc phản hồi JSON. */
+	public <T> T postBytes(String path, byte[] data, String contentType, Class<T> type) {
+		byte[] response = exchange("POST", path, HttpRequest.BodyPublishers.ofByteArray(data), contentType,
+				JSON_ACCEPT, accessToken.get());
+		return parse("POST", path, response, json.constructType(type));
+	}
+
+	/** Như {@link #getBytes(String)} nhưng chờ tối đa {@code timeout} (file lớn do server dựng, ví dụ file Excel). */
+	public byte[] getBytes(String path, Duration timeout) {
+		return exchange("GET", path, HttpRequest.BodyPublishers.noBody(), null, "*/*", accessToken.get(), timeout);
+	}
+
+	/** POST JSON (có thể không có thân), chờ tối đa {@code timeout} thay vì mặc định 20 giây. */
+	public <T> T post(String path, Object body, Class<T> type, Duration timeout) {
+		HttpRequest.BodyPublisher publisher = body == null ? HttpRequest.BodyPublishers.noBody()
+				: HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body), StandardCharsets.UTF_8);
+		byte[] response = exchange("POST", path, publisher, body == null ? null : "application/json", JSON_ACCEPT,
+				accessToken.get(), timeout);
+		return parse("POST", path, response, json.constructType(type));
+	}
+
+	/**
+	 * Gửi một file dạng {@code multipart/form-data} (một phần tên {@code field}), đọc thẳng từ đĩa (không nạp cả file
+	 * vào bộ nhớ), đọc phản hồi JSON.
+	 *
+	 * @param fileName    tên file gửi kèm (chỉ để server hiển thị); kí tự điều khiển, dấu nháy kép, gạch ngược
+	 *                    được thay bằng {@code _}
+	 * @param contentType kiểu của phần file
+	 * @param timeout     thời gian chờ tối đa cả lúc gửi lẫn lúc server xử lí
+	 */
+	public <T> T postMultipart(String path, String field, Path file, String fileName, String contentType,
+			Class<T> type, Duration timeout) {
+		String boundary = "----OmegaBook" + UUID.randomUUID().toString().replace("-", "");
+		String head = "--" + boundary + "\r\n" + "Content-Disposition: form-data; name=\"" + headerValue(field)
+				+ "\"; filename=\"" + headerValue(fileName) + "\"\r\n" + "Content-Type: " + contentType
+				+ "\r\n\r\n";
+		String tail = "\r\n--" + boundary + "--\r\n";
+		HttpRequest.BodyPublisher body;
+		try {
+			body = HttpRequest.BodyPublishers.concat(
+					HttpRequest.BodyPublishers.ofByteArray(head.getBytes(StandardCharsets.UTF_8)),
+					HttpRequest.BodyPublishers.ofFile(file),
+					HttpRequest.BodyPublishers.ofByteArray(tail.getBytes(StandardCharsets.UTF_8)));
+		} catch (FileNotFoundException e) {
+			throw new UncheckedIOException("Không đọc được file " + file, e);
+		}
+		byte[] response = exchange("POST", path, body, "multipart/form-data; boundary=" + boundary, JSON_ACCEPT,
+				accessToken.get(), timeout);
+		return parse("POST", path, response, json.constructType(type));
+	}
+
+	/** Giá trị đặt được trong dấu nháy kép của header multipart. */
+	static String headerValue(String value) {
+		StringBuilder text = new StringBuilder(value == null ? "" : value);
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			if (c < 0x20 || c == 0x7F || c == '"' || c == '\\') {
+				text.setCharAt(i, '_');
+			}
+		}
+		return text.toString();
 	}
 
 	private <T> T send(String method, String path, Object body, JavaType responseType, String token) {
@@ -116,6 +187,10 @@ public final class ApiClient {
 				: HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body), StandardCharsets.UTF_8);
 		byte[] response = exchange(method, path, publisher, body == null ? null : "application/json", JSON_ACCEPT,
 				token);
+		return parse(method, path, response, responseType);
+	}
+
+	private <T> T parse(String method, String path, byte[] response, JavaType responseType) {
 		String text = new String(response, StandardCharsets.UTF_8);
 		if (responseType.getRawClass() == Void.class || text.isBlank()) {
 			return null;
@@ -130,7 +205,12 @@ public final class ApiClient {
 
 	private byte[] exchange(String method, String path, HttpRequest.BodyPublisher body, String contentType,
 			String accept, String token) {
-		HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve(path)).timeout(REQUEST_TIMEOUT)
+		return exchange(method, path, body, contentType, accept, token, REQUEST_TIMEOUT);
+	}
+
+	private byte[] exchange(String method, String path, HttpRequest.BodyPublisher body, String contentType,
+			String accept, String token, Duration timeout) {
+		HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve(path)).timeout(timeout)
 				.header("Accept", accept).method(method, body);
 		if (token != null) {
 			request.header("Authorization", "Bearer " + token);
@@ -141,6 +221,10 @@ public final class ApiClient {
 		HttpResponse<byte[]> response;
 		try {
 			response = http.send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
+		} catch (HttpTimeoutException e) {
+			// Có thể server vẫn đang xử lí (ví dụ ghi một file nhập lớn): không nói là mất kết nối
+			throw new ApiException(0, null, "Máy chủ chưa trả lời sau " + timeout.toSeconds()
+					+ " giây. Thao tác có thể vẫn đang chạy trên máy chủ, hãy kiểm tra lại trước khi thử lần nữa.", e);
 		} catch (IOException e) {
 			throw new ApiException(0, null, "Không thể kết nối đến máy chủ " + baseUri + ". Vui lòng kiểm tra mạng hoặc máy chủ.", e);
 		} catch (InterruptedException e) {
@@ -171,8 +255,10 @@ public final class ApiClient {
 		}
 		String message = error != null && error.detail() != null && !error.detail().isBlank() ? error.detail()
 				: defaultMessage(status);
-		// Lỗi dữ liệu nhập: hiển thị lỗi của trường đầu tiên thay cho câu chung "Dữ liệu gửi lên không hợp lệ"
-		if (error != null && error.errors() != null && !error.errors().isEmpty()) {
+		// Lỗi dữ liệu nhập: hiển thị lỗi của trường đầu tiên thay cho câu chung "Dữ liệu gửi lên không hợp lệ".
+		// Lỗi nghiệp vụ khác cũng có thể kèm errors (ví dụ voucher: errors.reason) nhưng detail mới là thông báo
+		if (error != null && error.errors() != null && !error.errors().isEmpty()
+				&& (error.errorCode() == null || error.errorCode() == ApiErrorCode.VALIDATION_FAILED)) {
 			String first = error.errors().values().iterator().next();
 			if (first != null && !first.isBlank()) {
 				message = first;

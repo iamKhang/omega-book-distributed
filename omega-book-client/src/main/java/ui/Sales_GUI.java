@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -25,6 +26,7 @@ import java.util.function.UnaryOperator;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
@@ -47,6 +49,7 @@ import com.omegabook.client.swing.SerialRequestQueue;
 import com.omegabook.client.swing.SerialRequestQueue.Request;
 import com.omegabook.client.swing.Toasts;
 import com.omegabook.common.dto.catalog.CustomerDto;
+import com.omegabook.common.dto.catalog.ProductDto;
 import com.omegabook.common.dto.catalog.PromotionDto;
 import com.omegabook.common.dto.sales.BillDto;
 import com.omegabook.common.dto.sales.CartItem;
@@ -60,9 +63,11 @@ import com.omegabook.common.dto.sales.PromotionOption;
 import com.omegabook.common.dto.sales.QuoteLine;
 import com.omegabook.common.dto.sales.QuoteRequest;
 import com.omegabook.common.dto.sales.QuoteResponse;
+import com.omegabook.common.dto.sales.VoucherApplied;
 import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.common.error.ApiError;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.common.voucher.VoucherCodes;
 
 import main.Application;
 import raven.toast.Notifications;
@@ -88,8 +93,12 @@ public class Sales_GUI extends javax.swing.JPanel {
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-	/** Đơn tạm đã tải kèm kết quả tính tiền ở thời điểm hiện tại. */
-	private record LoadedDraft(DraftDto draft, QuoteResponse quote) {
+	/**
+	 * Đơn tạm đã tải kèm kết quả tính tiền ở thời điểm hiện tại.
+	 *
+	 * @param voucherProblem lí do mã voucher đơn tạm đã nhớ không còn dùng được (đã bỏ mã), {@code null} nếu không có
+	 */
+	private record LoadedDraft(DraftDto draft, QuoteResponse quote, String voucherProblem) {
 	}
 
 	private final transient OmegaBookApi api = ClientContext.api();
@@ -112,6 +121,21 @@ public class Sales_GUI extends javax.swing.JPanel {
 	private double customerGive;
 	private boolean checkoutPending;
 	private boolean renderingCart;
+	/**
+	 * Mã voucher đang áp dụng (dạng hiển thị server trả về), {@code null} nếu không có. Chỉ đặt khi server đã báo giá
+	 * thành công với mã này; mọi lần báo giá, thanh toán, lưu tạm đều gửi đúng mã này.
+	 */
+	private String voucherCode;
+
+	// Dòng voucher dưới "Chiết khấu" (thêm ngoài Form Editor, xem initVoucherRow)
+	private final JPanel pnl_voucher = new JPanel();
+	private final JLabel lbl_voucher = new JLabel("Voucher (F7)");
+	private final JTextField txt_voucher = new JTextField();
+	private final JButton btn_voucherApply = new JButton("Áp dụng");
+	private final JButton btn_voucherRemove = new JButton("Bỏ");
+	private final JPanel pnl_voucherDiscount = new JPanel();
+	private final JLabel lbl_voucherDiscount = new JLabel("Giảm voucher");
+	private final JTextField txt_voucherDiscount = new JTextField();
 	private final transient Map<String, DraftDto> draftDetails = new HashMap<>();
 
 	public Sales_GUI() {
@@ -121,8 +145,8 @@ public class Sales_GUI extends javax.swing.JPanel {
 
 		Map<Integer, Runnable> hotkeys = Map.of(KeyEvent.VK_F1, btn_submit::doClick, KeyEvent.VK_F2, btn_save::doClick,
 				KeyEvent.VK_F3, btn_viewSaves::doClick, KeyEvent.VK_F4, btn_cancle::doClick, KeyEvent.VK_F5,
-				btn_promotion::doClick, KeyEvent.VK_F6, this::selectDefaultCustomerByHotkey, KeyEvent.VK_ESCAPE,
-				this::focusSearch);
+				btn_promotion::doClick, KeyEvent.VK_F6, this::selectDefaultCustomerByHotkey, KeyEvent.VK_F7,
+				this::focusVoucher, KeyEvent.VK_ESCAPE, this::focusSearch);
 		keyDispatcher = new SalesKeyDispatcher(this, txt_search, hotkeys, this::handleAddItem);
 
 		init();
@@ -137,6 +161,7 @@ public class Sales_GUI extends javax.swing.JPanel {
 	}
 
 	private void init() {
+		initVoucherRow();
 		txt_orderId.setEditable(false);
 		txt_orderId.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tự tạo khi thanh toán");
 		txt_orderDate.setEditable(false);
@@ -256,6 +281,48 @@ public class Sales_GUI extends javax.swing.JPanel {
 		});
 	}
 
+	/** Thêm dòng "Voucher" và "Giảm voucher" ngay dưới dòng "Chiết khấu", cùng kiểu với các dòng của Form Editor. */
+	private void initVoucherRow() {
+		for (JPanel row : new JPanel[] { pnl_voucher, pnl_voucherDiscount }) {
+			row.setMaximumSize(new java.awt.Dimension(99999, 40));
+			row.setPreferredSize(new java.awt.Dimension(561, 40));
+			row.setLayout(new javax.swing.BoxLayout(row, javax.swing.BoxLayout.LINE_AXIS));
+		}
+		for (JLabel label : new JLabel[] { lbl_voucher, lbl_voucherDiscount }) {
+			label.setMinimumSize(new java.awt.Dimension(130, 40));
+			label.setPreferredSize(new java.awt.Dimension(130, 40));
+		}
+		for (JTextField field : new JTextField[] { txt_voucher, txt_voucherDiscount }) {
+			field.setMaximumSize(new java.awt.Dimension(99999, 35));
+			field.setMinimumSize(new java.awt.Dimension(100, 35));
+			field.setPreferredSize(new java.awt.Dimension(30, 30));
+		}
+		for (JButton button : new JButton[] { btn_voucherApply, btn_voucherRemove }) {
+			button.setMaximumSize(new java.awt.Dimension(90, 40));
+			button.setMargin(new java.awt.Insets(2, 6, 2, 6));
+		}
+		txt_voucher.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Gõ hoặc quét mã voucher");
+		txt_voucher.setToolTipText("Mỗi hoá đơn tối đa một mã. Enter hoặc bấm \"Áp dụng\" để kiểm tra mã");
+		// Không để bộ bắt mã vạch nuốt chữ S, P và chữ số khi gõ mã voucher
+		SalesKeyDispatcher.passThrough(txt_voucher);
+		txt_voucher.addActionListener(e -> applyVoucherInput());
+		btn_voucherApply.addActionListener(e -> applyVoucherInput());
+		btn_voucherRemove.addActionListener(e -> removeVoucher());
+		// Gõ (hoặc quét nhầm) vào ô trống cũng phải bấm "Bỏ" được để xoá chữ chưa áp dụng
+		txt_voucher.getDocument().addDocumentListener(onChange(this::updateVoucherRemove));
+		txt_voucherDiscount.setEditable(false);
+		pnl_voucher.add(lbl_voucher);
+		pnl_voucher.add(txt_voucher);
+		pnl_voucher.add(btn_voucherApply);
+		pnl_voucher.add(btn_voucherRemove);
+		pnl_voucherDiscount.add(lbl_voucherDiscount);
+		pnl_voucherDiscount.add(txt_voucherDiscount);
+		int index = Arrays.asList(pnl_orderInfo.getComponents()).indexOf(pnl_discount);
+		pnl_orderInfo.add(pnl_voucher, index + 1);
+		pnl_orderInfo.add(pnl_voucherDiscount, index + 2);
+		pnl_orderInfo.setMaximumSize(new java.awt.Dimension(100019, 500));
+	}
+
 	// ======================================================================
 	// Trạng thái chung
 	// ======================================================================
@@ -268,6 +335,8 @@ public class Sales_GUI extends javax.swing.JPanel {
 		selectedPromotionId = null;
 		draftId = null;
 		checkoutPending = false;
+		voucherCode = null;
+		txt_voucher.setText("");
 
 		chk_defaultCustomer.setSelected(false);
 		chk_defaultCustomer.setEnabled(true);
@@ -414,8 +483,25 @@ public class Sales_GUI extends javax.swing.JPanel {
 	 * @param onApplied chạy sau khi đã cập nhật giỏ hàng, có thể {@code null}
 	 */
 	private void requestQuote(UnaryOperator<Map<String, Integer>> change, Consumer<QuoteResponse> onApplied) {
+		requestQuote(change, onApplied, null);
+	}
+
+	/**
+	 * Như {@link #requestQuote(UnaryOperator, Consumer)}, kèm mã voucher.
+	 * <p>
+	 * Mã đang áp dụng mà không còn dùng được (ví dụ bớt hàng làm đơn dưới mức tối thiểu): báo lí do của server, bỏ mã
+	 * rồi báo giá lại đúng thay đổi đó không kèm mã.
+	 *
+	 * @param newVoucher mã thu ngân vừa nhập để thử áp dụng; {@code null} = giữ mã đang áp dụng (nếu có)
+	 */
+	private void requestQuote(UnaryOperator<Map<String, Integer>> change, Consumer<QuoteResponse> onApplied,
+			String newVoucher) {
 		requests.submit(() -> {
 			if (customer == null) {
+				return null;
+			}
+			if (newVoucher != null && voucherCode != null) {
+				// Bấm Áp dụng hai lần: mã đầu đã được nhận
 				return null;
 			}
 			Map<String, Integer> candidate = change.apply(new LinkedHashMap<>(cart));
@@ -423,14 +509,31 @@ public class Sales_GUI extends javax.swing.JPanel {
 				renderCart();
 				return null;
 			}
-			QuoteRequest request = new QuoteRequest(customer.customerId(), toItems(candidate), selectedPromotionId);
+			String voucher = newVoucher != null ? newVoucher : voucherCode;
+			QuoteRequest request = new QuoteRequest(customer.customerId(), toItems(candidate), selectedPromotionId,
+					voucher);
 			return new Request<QuoteResponse>(() -> api.quote(request), result -> {
 				cart = toCart(result.lines());
+				voucherCode = result.voucher() == null ? null : result.voucher().code();
 				applyQuote(result);
 				if (onApplied != null) {
 					onApplied.accept(result);
 				}
-			}, this::onQuoteRejected);
+			}, error -> {
+				if (voucher != null && isVoucherError(error)) {
+					voucherCode = null;
+					if (newVoucher != null) {
+						showVoucherError("Không áp dụng được mã voucher: ", error);
+						renderVoucher();
+					} else {
+						txt_voucher.setText("");
+						showVoucherError("Đã bỏ mã voucher " + voucher + ": ", error);
+						requestQuote(change, onApplied, null);
+					}
+					return;
+				}
+				onQuoteRejected(error);
+			});
 		});
 	}
 
@@ -486,6 +589,10 @@ public class Sales_GUI extends javax.swing.JPanel {
 		Toasts.error(null, error);
 	}
 
+	/**
+	 * Thêm sản phẩm theo mã gõ hoặc quét: mã sản phẩm ({@code SP...}), ISBN (10 hoặc 13 số, có thể có gạch) hoặc mã
+	 * vạch in trên hàng.
+	 */
 	private void handleAddItem(String rawProductId) {
 //        Bắt buộc nhập thông tin khách hàng trước tiên
 		if (customer == null) {
@@ -498,6 +605,29 @@ public class Sales_GUI extends javax.swing.JPanel {
 			return;
 		}
 		txt_search.setText("");
+		if (!productId.startsWith("SP")) {
+			// ISBN hoặc mã vạch in trên hàng (giai đoạn 9): hỏi server sản phẩm nào mang mã này rồi thêm như mã SP.
+			// Tra trong cùng hàng đợi để quét liên tục vẫn đúng thứ tự.
+			String code = rawProductId.trim();
+			requests.submit(() -> customer == null ? null
+					: new Request<ProductDto>(() -> api.productByCode(code), product -> addToCart(product.productId()),
+							error -> showLookupError(code, error)));
+			return;
+		}
+		addToCart(productId);
+	}
+
+	/** Không tìm thấy sản phẩm theo ISBN, mã vạch: báo đúng mã đã quét. */
+	private void showLookupError(String code, Throwable error) {
+		if (error instanceof ApiException api && api.is(ApiErrorCode.PRODUCT_NOT_FOUND)) {
+			info("Không tìm thấy sản phẩm có mã, ISBN hoặc mã vạch " + code);
+			return;
+		}
+		Toasts.error(null, error);
+	}
+
+	/** Thêm 1 sản phẩm (mã SP) vào giỏ: đã có thì tăng số lượng. */
+	private void addToCart(String productId) {
 //      Hủy bỏ giá trị tiền khách đưa nếu đã nhập
 		setCustomerGive(0);
 
@@ -594,6 +724,7 @@ public class Sales_GUI extends javax.swing.JPanel {
 		lbl_total.setText("Tổng tiền: " + Money.vnd(subTotal()));
 		txt_orderDiscount.setText(Money.vnd(orderDiscount()));
 		txt_orderPay.setText(Money.vnd(totalDue()));
+		renderVoucher();
 		renderPromotionNotice();
 		calculateOptionCashGive();
 		updateCustomerReturn();
@@ -623,6 +754,15 @@ public class Sales_GUI extends javax.swing.JPanel {
 			parts.add("Đang áp dụng \"" + applied.promotion().name() + "\": giảm "
 					+ Money.vnd(applied.discountAmount()));
 		}
+		VoucherApplied voucher = quote.voucher();
+		if (voucher != null) {
+			parts.add("Voucher " + voucher.code() + ": giảm " + Money.vnd(voucher.discountAmount())
+					+ (voucher.combinable() ? "" : " (thay khuyến mãi hoá đơn)"));
+		}
+		String better = betterPromotionHint(quote);
+		if (better != null) {
+			parts.add(better);
+		}
 		if (quote.promotionHints() != null && !quote.promotionHints().isEmpty()) {
 			PromotionHint hint = quote.promotionHints().get(0);
 			parts.add("Mua thêm " + Money.vnd(hint.missingAmount()) + " để được giảm "
@@ -639,6 +779,127 @@ public class Sales_GUI extends javax.swing.JPanel {
 
 	private static String discountValue(PromotionDto promotion) {
 		return Promotion_GUI.describe(promotion);
+	}
+
+	// ======================================================================
+	// Voucher
+	// ======================================================================
+
+	private static boolean isVoucherError(Throwable error) {
+		return error instanceof ApiException api
+				&& (api.is(ApiErrorCode.VOUCHER_NOT_APPLICABLE) || api.is(ApiErrorCode.VOUCHER_ENTRY_LOCKED));
+	}
+
+	/** Báo lí do server không nhận mã (thông báo cụ thể: đã dùng ở đâu, còn thiếu bao nhiêu...). */
+	private static void showVoucherError(String prefix, Throwable error) {
+		String detail = error instanceof ApiException api && api.error() != null && api.error().detail() != null
+				? api.error().detail()
+				: Toasts.message(error);
+		Notifications.getInstance().show(Notifications.Type.ERROR, 7000, prefix + detail);
+	}
+
+	/** Gợi ý bỏ mã khi khuyến mãi hoá đơn tự động giảm nhiều hơn voucher (voucher không dùng chung được). */
+	static String betterPromotionHint(QuoteResponse quote) {
+		PromotionOption better = quote == null || quote.voucher() == null ? null : quote.betterPromotion();
+		if (better == null) {
+			return null;
+		}
+		return "Khuyến mãi \"" + better.promotion().name() + "\" giảm " + Money.vnd(better.discountAmount())
+				+ ", nhiều hơn voucher (" + Money.vnd(quote.voucher().discountAmount()) + "): bỏ mã?";
+	}
+
+	private void focusVoucher() {
+		if (tbl_cart.isEditing()) {
+			tbl_cart.getCellEditor().cancelCellEditing();
+		}
+		keyDispatcher.resetBuffer();
+		txt_voucher.requestFocusInWindow();
+		txt_voucher.selectAll();
+	}
+
+	/** Enter trong ô voucher hoặc bấm "Áp dụng": kiểm tra định dạng tại máy rồi nhờ server báo giá kèm mã. */
+	private void applyVoucherInput() {
+		if (voucherCode != null) {
+			info("Hoá đơn đã có mã voucher " + voucherCode + ". Mỗi hoá đơn tối đa một mã: bấm \"Bỏ\" để đổi mã khác");
+			return;
+		}
+		if (customer == null) {
+			warn("Bạn phải thêm thông tin khách hàng trước tiên");
+			return;
+		}
+		if (cart.isEmpty()) {
+			warn("Hãy thêm sản phẩm trước khi áp dụng voucher");
+			return;
+		}
+		String text = txt_voucher.getText();
+		VoucherCodes.InputCheck check = VoucherCodes.checkInput(text);
+		if (!check.sendable()) {
+			warn(check.message());
+			txt_voucher.requestFocusInWindow();
+			txt_voucher.selectAll();
+			return;
+		}
+		if (check == VoucherCodes.InputCheck.PROBABLY_MISTYPED) {
+			// Mã của đối tác có thể có dạng này: vẫn gửi server kiểm tra
+			warn(check.message());
+		}
+		String code = text.strip();
+		requestQuote(UnaryOperator.identity(), result -> {
+			VoucherApplied applied = result.voucher();
+			if (applied == null) {
+				return;
+			}
+			success("Đã áp dụng voucher " + applied.code() + ": giảm " + Money.vnd(applied.discountAmount()));
+			String better = betterPromotionHint(result);
+			if (better != null) {
+				info(better);
+			}
+			focusSearch();
+		}, code);
+	}
+
+	private void removeVoucher() {
+		if (voucherCode == null) {
+			txt_voucher.setText("");
+			renderVoucher();
+			return;
+		}
+		String removed = voucherCode;
+		voucherCode = null;
+		txt_voucher.setText("");
+		requestQuote(UnaryOperator.identity(), result -> info("Đã bỏ mã voucher " + removed));
+	}
+
+	/** Ô voucher: có mã đang áp dụng thì hiện mã đó (không sửa được), số tiền giảm ở dòng dưới. */
+	private void renderVoucher() {
+		// Đã bỏ mã mà báo giá lại chưa thành công: không hiện số giảm của báo giá cũ
+		VoucherApplied applied = quote == null || voucherCode == null ? null : quote.voucher();
+		if (voucherCode != null) {
+			txt_voucher.setText(applied != null ? applied.code() : voucherCode);
+		}
+		txt_voucher.setEditable(voucherCode == null);
+		btn_voucherApply.setEnabled(voucherCode == null);
+		updateVoucherRemove();
+		txt_voucherDiscount.setText(Money.vnd(applied == null ? 0 : applied.discountAmount()));
+		String tooltip = applied == null ? null
+				: applied.batchName() + (applied.description() == null || applied.description().isBlank() ? ""
+						: ": " + applied.description());
+		txt_voucher.setToolTipText(tooltip != null ? tooltip
+				: "Mỗi hoá đơn tối đa một mã. Enter hoặc bấm \"Áp dụng\" để kiểm tra mã");
+		txt_voucherDiscount.setToolTipText(tooltip);
+	}
+
+	private void updateVoucherRemove() {
+		btn_voucherRemove.setEnabled(voucherCode != null || !txt_voucher.getText().isEmpty());
+	}
+
+	/**
+	 * Mã voucher của báo giá đang hiển thị khớp với mã thu ngân đang áp dụng. Không khớp khi thu ngân vừa bỏ (hoặc máy
+	 * vừa bỏ) mã mà báo giá lại chưa thành công: khi đó số tiền trên màn hình còn là của báo giá cũ.
+	 */
+	private boolean voucherMatchesQuote() {
+		String quoted = quote == null || quote.voucher() == null ? null : quote.voucher().code();
+		return Objects.equals(voucherCode, quoted);
 	}
 
 	// ======================================================================
@@ -773,6 +1034,12 @@ public class Sales_GUI extends javax.swing.JPanel {
 		if (checkoutPending || !orderValidate(true)) {
 			return;
 		}
+		if (voucherCode == null && !txt_voucher.getText().isBlank()) {
+			// Thu ngân gõ mã nhưng chưa áp dụng: không thanh toán khi khách tưởng đã được giảm
+			warn("Mã voucher trong ô chưa được áp dụng: bấm \"Áp dụng\" hoặc \"Bỏ\" trước khi thanh toán");
+			focusVoucher();
+			return;
+		}
 		checkoutPending = true;
 		requests.submit(() -> {
 			// Kiểm tra lại vì các yêu cầu trước trong hàng đợi có thể đã đổi giỏ hàng
@@ -780,11 +1047,19 @@ public class Sales_GUI extends javax.swing.JPanel {
 				checkoutPending = false;
 				return null;
 			}
+			if (!voucherMatchesQuote()) {
+				// Không gửi mã thu ngân đã bỏ (hay bỏ qua mã đang áp dụng) theo báo giá cũ
+				checkoutPending = false;
+				warn("Số tiền trên màn hình chưa cập nhật theo mã voucher hiện tại. Đang tính lại tiền, kiểm tra rồi "
+						+ "thanh toán lại");
+				refreshQuote();
+				return null;
+			}
 			boolean atm = isAtmPayment();
 			// Gửi đúng khuyến mãi đang hiển thị để số tiền thu khớp với màn hình
 			CheckoutRequest request = new CheckoutRequest(customer.customerId(), toItems(cart), appliedPromotionId(),
 					atm ? PaymentMethod.ATM : PaymentMethod.CASH, atm ? null : customerGive, draftId,
-					RegisterPreference.current());
+					RegisterPreference.current(), voucherCode);
 			return new Request<BillDto>(() -> api.checkout(request), this::onCheckoutCompleted, error -> {
 				checkoutPending = false;
 				onCheckoutFailed(error);
@@ -819,6 +1094,16 @@ public class Sales_GUI extends javax.swing.JPanel {
 			if (api.is(ApiErrorCode.PROMOTION_NOT_APPLICABLE)) {
 				selectedPromotionId = null;
 				Toasts.error(null, error);
+				refreshQuote();
+				return;
+			}
+			if (isVoucherError(error)) {
+				// Mã vừa được dùng ở quầy khác, hết hạn...: bỏ mã, báo giá lại để thu ngân xem số tiền mới
+				String dropped = voucherCode;
+				voucherCode = null;
+				txt_voucher.setText("");
+				showVoucherError("Chưa thanh toán, đã bỏ mã voucher" + (dropped == null ? "" : " " + dropped)
+						+ ". Kiểm tra lại số tiền rồi thanh toán lại: ", error);
 				refreshQuote();
 				return;
 			}
@@ -969,12 +1254,29 @@ public class Sales_GUI extends javax.swing.JPanel {
 				DraftDto draft = api.draft(id);
 				List<CartItem> items = draft.lines().stream()
 						.map(line -> new CartItem(line.productId(), line.quantity())).toList();
-				// Tính lại theo giá và khuyến mãi tại thời điểm xử lí
+				// Tính lại theo giá và khuyến mãi tại thời điểm xử lí; mã voucher chỉ được nhớ, không giữ chỗ
+				String code = draft.voucherCode();
+				if (code != null && !code.isBlank()) {
+					try {
+						return new LoadedDraft(draft,
+								api.quote(new QuoteRequest(draft.customer().customerId(), items, null, code)), null);
+					} catch (ApiException e) {
+						if (!isVoucherError(e)) {
+							throw e;
+						}
+						String problem = e.error() != null && e.error().detail() != null ? e.error().detail()
+								: e.getMessage();
+						return new LoadedDraft(draft,
+								api.quote(new QuoteRequest(draft.customer().customerId(), items, null)), problem);
+					}
+				}
 				return new LoadedDraft(draft,
-						api.quote(new QuoteRequest(draft.customer().customerId(), items, null)));
+						api.quote(new QuoteRequest(draft.customer().customerId(), items, null)), null);
 			}, loaded -> {
 				draftId = loaded.draft().orderId();
 				selectedPromotionId = null;
+				voucherCode = loaded.quote().voucher() == null ? null : loaded.quote().voucher().code();
+				txt_voucher.setText("");
 				// Sửa lỗi: bản cũ lấy khách hàng của đơn đang trống thay vì của đơn tạm
 				customer = loaded.draft().customer();
 				chk_defaultCustomer.setSelected(customer.defaultCustomer());
@@ -987,6 +1289,11 @@ public class Sales_GUI extends javax.swing.JPanel {
 				frame_savedOrder.setVisible(false);
 				frame_savedOrder.dispose();
 				info("Đã tải lên thông tin của hóa đơn " + draftId);
+				if (loaded.voucherProblem() != null) {
+					Notifications.getInstance().show(Notifications.Type.WARNING, 7000, "Mã voucher "
+							+ loaded.draft().voucherCode() + " của đơn tạm không còn dùng được, đã bỏ mã: "
+							+ loaded.voucherProblem());
+				}
 			}, error -> {
 				if (error instanceof ApiException api
 						&& (api.is(ApiErrorCode.INSUFFICIENT_STOCK) || api.is(ApiErrorCode.PRODUCT_NOT_FOUND))) {
@@ -1296,7 +1603,7 @@ public class Sales_GUI extends javax.swing.JPanel {
 		pnl_header.setPreferredSize(new java.awt.Dimension(1366, 50));
 		pnl_header.setLayout(new javax.swing.BoxLayout(pnl_header, javax.swing.BoxLayout.LINE_AXIS));
 
-		txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã sản phẩm (ESC)");
+		txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã SP, ISBN hoặc mã vạch (ESC)");
 		txt_search.addKeyListener(new java.awt.event.KeyAdapter() {
 			public void keyPressed(java.awt.event.KeyEvent evt) {
 				txt_searchKeyPressed(evt);
@@ -1817,7 +2124,8 @@ public class Sales_GUI extends javax.swing.JPanel {
 			if (!orderValidate(false)) {
 				return null;
 			}
-			DraftRequest request = new DraftRequest(customer.customerId(), toItems(cart));
+			// Đơn tạm chỉ nhớ mã voucher đang áp dụng, không giữ chỗ mã
+			DraftRequest request = new DraftRequest(customer.customerId(), toItems(cart), voucherCode);
 			String id = draftId;
 			// Giới hạn số đơn tạm (mỗi nhân viên) do server kiểm tra
 			return new Request<DraftDto>(() -> id == null ? api.createDraft(request) : api.updateDraft(id, request),

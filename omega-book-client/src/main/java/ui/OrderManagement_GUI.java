@@ -83,6 +83,7 @@ public final class OrderManagement_GUI extends JPanel {
 	private final JLabel lbl_employee = new JLabel();
 	private final JLabel lbl_store = new JLabel();
 	private final JLabel lbl_promotion = new JLabel();
+	private final JLabel lbl_voucher = new JLabel();
 	private final JLabel lbl_subTotal = new JLabel();
 	private final JLabel lbl_totalDue = new JLabel();
 	private final JLabel lbl_payment = new JLabel();
@@ -154,7 +155,7 @@ public final class OrderManagement_GUI extends JPanel {
 		paging.add(Ui.row(btn_print, btn_excel), BorderLayout.EAST);
 		list.add(paging, BorderLayout.SOUTH);
 
-		JPanel info = new JPanel(new GridLayout(4, 4, 8, 4));
+		JPanel info = new JPanel(new GridLayout(5, 4, 8, 4));
 		info.add(Ui.bold("Khách hàng:"));
 		info.add(lbl_customer);
 		info.add(Ui.bold("Tạm tính:"));
@@ -171,6 +172,10 @@ public final class OrderManagement_GUI extends JPanel {
 		info.add(lbl_promotion);
 		info.add(Ui.bold("Điểm tích lũy:"));
 		info.add(lbl_points);
+		info.add(Ui.bold("Voucher:"));
+		info.add(lbl_voucher);
+		info.add(new JLabel());
+		info.add(new JLabel());
 
 		Ui.alignRight(tbl_detail, 2, 3, 4, 5);
 		Ui.columnWidths(tbl_detail, 110, 260, 70, 100, 100, 110, 220);
@@ -254,6 +259,7 @@ public final class OrderManagement_GUI extends JPanel {
 		lbl_store.setText(Ui.text(bill.storeName()));
 		lbl_promotion.setText(bill.promotion() == null ? "Không"
 				: bill.promotion().promotion().name() + " (-" + Money.vnd(bill.orderDiscount()) + ")");
+		lbl_voucher.setText(voucherText(bill.voucherCode(), bill.voucherDiscount()));
 		lbl_subTotal.setText(Money.vnd(bill.subTotal()));
 		lbl_totalDue.setText(Money.vnd(bill.totalDue()));
 		lbl_payment.setText(bill.paymentMethod().displayName());
@@ -270,7 +276,7 @@ public final class OrderManagement_GUI extends JPanel {
 
 	private void clearDetail() {
 		shownBill = null;
-		for (JLabel label : new JLabel[] { lbl_customer, lbl_employee, lbl_store, lbl_promotion, lbl_subTotal,
+		for (JLabel label : new JLabel[] { lbl_customer, lbl_employee, lbl_store, lbl_promotion, lbl_voucher, lbl_subTotal,
 				lbl_totalDue, lbl_payment, lbl_points }) {
 			label.setText("");
 		}
@@ -315,11 +321,21 @@ public final class OrderManagement_GUI extends JPanel {
 		for (BillSummaryDto bill : list) {
 			rows.add(Arrays.asList(bill.orderId(), bill.orderAt(), bill.employeeId(), bill.employeeName(),
 					bill.customerId(), bill.customerName(), bill.customerPhone(), bill.subTotal(), bill.totalDue(),
-					bill.paymentMethod() == null ? "" : bill.paymentMethod().displayName(), bill.returnCount()));
+					bill.paymentMethod() == null ? "" : bill.paymentMethod().displayName(), bill.returnCount(),
+					bill.voucherCode() == null ? "" : bill.voucherCode(), bill.voucherDiscount()));
 		}
 		return new ExcelTable("Danh sách hóa đơn",
 				List.of("Mã hóa đơn", "Ngày mua", "Mã nhân viên", "Nhân viên", "Mã khách hàng", "Khách hàng",
-						"Số điện thoại", "Tạm tính", "Khách trả", "Hình thức thanh toán", "Số đơn đổi trả"),
+						"Số điện thoại", "Tạm tính", "Khách trả", "Hình thức thanh toán", "Số đơn đổi trả", "Voucher",
+						"Giảm voucher"),
 				rows);
+	}
+
+	/** Mã voucher kèm tiền giảm, "Không" nếu hoá đơn không dùng voucher. */
+	static String voucherText(String code, double discount) {
+		if (code == null && discount <= 0) {
+			return "Không";
+		}
+		return (code == null ? "" : code + " ") + "(-" + Money.vnd(discount) + ")";
 	}
 }

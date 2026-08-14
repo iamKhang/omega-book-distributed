@@ -31,12 +31,13 @@ import com.omegabook.common.enums.StationeryType;
 class ExcelTableTest {
 
 	private static final ProductDto BOOK = new ProductDto("SP11010001", "Dế Mèn", ProductKind.BOOK, 154000, 10, 5,
-			5, 100000, false, new BookDetails("Tô Hoài", "Kim Đồng", 2020, "Truyện", 120, true, "Tiếng Việt", null,
+			5, 100000, false, List.of(), new BookDetails("Tô Hoài", "Kim Đồng", 2020, "Truyện", 120, true, "Tiếng Việt", null,
 					BookOrigin.LOCAL, BookCategory.LITERATURE),
-			null);
+			null, null, null);
 	private static final ProductDto PEN = new ProductDto("SP20010001", "Bút bi", ProductKind.STATIONERY, 25920, 8, 0,
-			0, 16000, true, null,
-			new StationeryDetails("Nhiều màu", 10.5, "Nhựa", "Việt Nam", StationeryType.PEN, "TH0001", "Thiên Long"));
+			0, 16000, true, List.of("3f1c2a90-0000-4000-8000-000000000001"), null,
+			new StationeryDetails("Nhiều màu", 10.5, "Nhựa", "Việt Nam", StationeryType.PEN, "TH0001", "Thiên Long"),
+			null, null);
 
 	@TempDir
 	Path dir;

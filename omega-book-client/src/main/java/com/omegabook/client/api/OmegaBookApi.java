@@ -1,5 +1,10 @@
 package com.omegabook.client.api;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +37,10 @@ import com.omegabook.common.dto.catalog.BrandRequest;
 import com.omegabook.common.dto.catalog.CustomerDto;
 import com.omegabook.common.dto.catalog.CustomerRequest;
 import com.omegabook.common.dto.catalog.ProductDto;
+import com.omegabook.common.dto.catalog.ProductImageDto;
+import com.omegabook.common.dto.catalog.ProductImportDto;
+import com.omegabook.common.dto.catalog.ProductImportRowDto;
+import com.omegabook.common.dto.catalog.ProductImageOrderRequest;
 import com.omegabook.common.dto.catalog.ProductRequest;
 import com.omegabook.common.dto.catalog.SupplierDto;
 import com.omegabook.common.dto.catalog.SupplierRequest;
@@ -68,6 +77,23 @@ import com.omegabook.common.dto.report.PromotionReportDto;
 import com.omegabook.common.dto.report.ReportDocumentsDto;
 import com.omegabook.common.dto.report.SalesReportDto;
 import com.omegabook.common.dto.report.SlowMoversDto;
+import com.omegabook.common.dto.report.VoucherReportDto;
+import com.omegabook.common.dto.voucher.CancelCodesRequest;
+import com.omegabook.common.dto.voucher.GenerateCodesRequest;
+import com.omegabook.common.dto.voucher.ImportCodesRequest;
+import com.omegabook.common.dto.voucher.IssueCodesRequest;
+import com.omegabook.common.dto.voucher.UnlockVoucherEntryRequest;
+import com.omegabook.common.dto.voucher.VoucherBatchDetailDto;
+import com.omegabook.common.dto.voucher.VoucherBatchRequest;
+import com.omegabook.common.dto.voucher.VoucherBatchSummaryDto;
+import com.omegabook.common.dto.voucher.VoucherCodeDto;
+import com.omegabook.common.dto.voucher.VoucherCodesResult;
+import com.omegabook.common.dto.voucher.VoucherEntryLockDto;
+import com.omegabook.common.dto.voucher.VoucherEventDto;
+import com.omegabook.common.dto.voucher.VoucherExportDto;
+import com.omegabook.common.dto.voucher.VoucherLookupDto;
+import com.omegabook.common.dto.voucher.VoucherUnlockResult;
+import com.omegabook.common.dto.voucher.VoucherWarningDto;
 import com.omegabook.common.dto.returns.ApproveReturnRequest;
 import com.omegabook.common.dto.returns.CompleteRefundRequest;
 import com.omegabook.common.dto.returns.RefundDto;
@@ -109,6 +135,8 @@ import com.omegabook.common.enums.RefundStatus;
 import com.omegabook.common.enums.ReportCompare;
 import com.omegabook.common.enums.ReportGrouping;
 import com.omegabook.common.enums.StockBucket;
+import com.omegabook.common.enums.VoucherBatchStatus;
+import com.omegabook.common.enums.VoucherCodeStatus;
 import com.omegabook.common.error.ApiErrorCode;
 
 import tools.jackson.core.type.TypeReference;
@@ -195,7 +223,7 @@ public final class OmegaBookApi {
 		return client.put(ApiPaths.PRODUCTS + "/" + encode(productId), request, ProductDto.class);
 	}
 
-	/** Ảnh của sản phẩm (JPEG, PNG hoặc GIF), {@code null} nếu sản phẩm chưa có ảnh. */
+	/** Ảnh chính của sản phẩm (JPEG, PNG hoặc GIF), {@code null} nếu sản phẩm chưa có ảnh. */
 	public byte[] productImage(String productId) {
 		try {
 			return client.getBytes(ApiPaths.PRODUCTS + "/" + encode(productId) + ApiPaths.IMAGE);
@@ -207,10 +235,126 @@ public final class OmegaBookApi {
 		}
 	}
 
-	/** Lưu ảnh sản phẩm. Server tự nhận dạng định dạng từ nội dung file. */
-	public void saveProductImage(String productId, byte[] image) {
-		client.putBytes(ApiPaths.PRODUCTS + "/" + encode(productId) + ApiPaths.IMAGE, image,
-				"application/octet-stream");
+	/** Nội dung một ảnh. Nội dung của một mã ảnh không bao giờ đổi nên có thể giữ lại dùng tiếp. */
+	public byte[] productImage(String productId, String imageId) {
+		return client.getBytes(productImagesPath(productId) + "/" + encode(imageId));
+	}
+
+	/** Thông tin các ảnh của sản phẩm theo thứ tự hiển thị (ảnh chính đứng đầu), không kèm nội dung. */
+	public List<ProductImageDto> productImages(String productId) {
+		return client.get(productImagesPath(productId), new TypeReference<List<ProductImageDto>>() {
+		});
+	}
+
+	/** Thêm ảnh vào cuối danh sách ảnh của sản phẩm. Server tự nhận dạng định dạng từ nội dung file. */
+	public ProductImageDto addProductImage(String productId, byte[] image) {
+		return client.postBytes(productImagesPath(productId), image, "application/octet-stream",
+				ProductImageDto.class);
+	}
+
+	public void deleteProductImage(String productId, String imageId) {
+		client.delete(productImagesPath(productId) + "/" + encode(imageId), Void.class);
+	}
+
+	/** Sắp xếp lại ảnh: gửi đúng tất cả mã ảnh của sản phẩm theo thứ tự mới, ảnh đầu tiên thành ảnh chính. */
+	public List<ProductImageDto> reorderProductImages(String productId, List<String> imageIds) {
+		return client.put(ApiPaths.PRODUCTS + "/" + encode(productId) + ApiPaths.IMAGES_ORDER,
+				new ProductImageOrderRequest(imageIds), new TypeReference<List<ProductImageDto>>() {
+				});
+	}
+
+	private static String productImagesPath(String productId) {
+		return ApiPaths.PRODUCTS + "/" + encode(productId) + ApiPaths.IMAGES;
+	}
+
+	/**
+	 * Tìm sản phẩm theo mã quét hoặc gõ ở quầy: mã sản phẩm, ISBN (10 hoặc 13 số, có hoặc không có gạch) hoặc mã
+	 * vạch. Không thấy: {@link ApiException} mã {@code PRODUCT_NOT_FOUND}.
+	 */
+	public ProductDto productByCode(String code) {
+		return client.get(ApiPaths.PRODUCTS_LOOKUP + "?code=" + encode(code), ProductDto.class);
+	}
+
+	// ---------------------------------------------------------------- Nhập sản phẩm từ Excel
+
+	/** Dung lượng tối đa của file nhập (server cũng chặn: 413 {@code FILE_TOO_LARGE}). */
+	public static final long MAX_IMPORT_FILE_BYTES = 50L * 1024 * 1024;
+	/** Tải file lên (kiểm tra cả nghìn dòng có ảnh) và ghi có thể lâu: chờ tối đa 5 phút. */
+	public static final Duration IMPORT_TIMEOUT = Duration.ofMinutes(5);
+	/** Kiểu MIME của file .xlsx. */
+	public static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+	/** File mẫu .xlsx (danh sách chọn theo danh mục hiện tại trên server). */
+	public byte[] productImportTemplate() {
+		return client.getBytes(ApiPaths.PRODUCT_IMPORT_TEMPLATE, Duration.ofMinutes(1));
+	}
+
+	/**
+	 * Tải file lên để server đọc và kiểm tra (chưa thêm sản phẩm nào).
+	 *
+	 * @throws IllegalArgumentException nếu file lớn hơn {@link #MAX_IMPORT_FILE_BYTES} (không gửi đi)
+	 * @throws UncheckedIOException     nếu không đọc được file
+	 */
+	public ProductImportDto uploadProductImport(Path file) {
+		long size;
+		try {
+			size = Files.size(file);
+		} catch (IOException e) {
+			throw new UncheckedIOException("Không đọc được file " + file.getFileName(), e);
+		}
+		if (size > MAX_IMPORT_FILE_BYTES) {
+			throw new IllegalArgumentException("File " + file.getFileName() + " nặng " + megabytes(size)
+					+ ", tối đa " + megabytes(MAX_IMPORT_FILE_BYTES) + ". Hãy chia thành nhiều file hoặc giảm dung lượng ảnh.");
+		}
+		return client.postMultipart(ApiPaths.PRODUCT_IMPORTS, "file", file, file.getFileName().toString(), XLSX,
+				ProductImportDto.class, IMPORT_TIMEOUT);
+	}
+
+	/** "12,5 MB" (làm tròn lên một chữ số lẻ, để file vượt giới hạn một chút không hiện bằng đúng giới hạn). */
+	public static String megabytes(long bytes) {
+		double tenths = Math.ceil(bytes * 10 / (1024.0 * 1024.0));
+		return String.format(java.util.Locale.forLanguageTag("vi-VN"), "%.1f MB", tenths / 10).replace(",0 MB",
+				" MB");
+	}
+
+	/** Xem lại kết quả kiểm tra (hoặc kết quả ghi) của một lần nhập. */
+	public ProductImportDto productImport(String importId) {
+		return client.get(productImportPath(importId), ProductImportDto.class);
+	}
+
+	/**
+	 * Ảnh hợp lệ của một dòng.
+	 *
+	 * @param sheet    {@code Sach} hoặc {@code VanPhongPham} ({@link ProductImportRowDto#sheet()})
+	 * @param position 0 là ảnh chính
+	 * @param size     cạnh dài tối đa (pixel) của ảnh trả về; 0 = ảnh đã kiểm tra nguyên bản
+	 */
+	public byte[] productImportImage(String importId, String sheet, int rowNumber, int position, int size) {
+		return client.getBytes(productImportPath(importId) + ApiPaths.ROWS + "/" + encode(sheet) + "/" + rowNumber
+				+ ApiPaths.IMPORT_IMAGES + "/" + position + "?size=" + size);
+	}
+
+	/**
+	 * Ghi các dòng hợp lệ. Lần nhập đã ghi rồi (bấm hai lần, máy khác ghi): {@link ApiException} mã
+	 * {@code IMPORT_ALREADY_COMMITTED}; hết hạn hoặc đã huỷ: {@code IMPORT_NOT_COMMITTABLE}.
+	 */
+	public ProductImportDto commitProductImport(String importId) {
+		return client.post(productImportPath(importId) + ApiPaths.COMMIT, null, ProductImportDto.class,
+				IMPORT_TIMEOUT);
+	}
+
+	/** File lỗi .xlsx: các dòng lỗi kèm ảnh và cột "Lỗi", sửa xong tải lên lại được. */
+	public byte[] productImportErrors(String importId) {
+		return client.getBytes(productImportPath(importId) + ApiPaths.ERRORS_XLSX, Duration.ofMinutes(2));
+	}
+
+	/** Huỷ lần tải lên chưa ghi (server xoá ảnh tạm). */
+	public void cancelProductImport(String importId) {
+		client.delete(productImportPath(importId), Void.class);
+	}
+
+	private static String productImportPath(String importId) {
+		return ApiPaths.PRODUCT_IMPORTS + "/" + encode(importId);
 	}
 
 	// ---------------------------------------------------------------- Khách hàng
@@ -888,6 +1032,116 @@ public final class OmegaBookApi {
 	public EmployeeReportDto employeeReport(String storeId, LocalDate from, LocalDate to) {
 		return client.get(new QueryString().add("storeId", storeId).add("from", from).add("to", to)
 				.appendTo(ApiPaths.REPORTS_EMPLOYEES), EmployeeReportDto.class);
+	}
+
+	// ---------------------------------------------------------------- voucher (mã giảm giá dùng một lần)
+
+	public PageResponse<VoucherBatchSummaryDto> voucherBatches(String search, VoucherBatchStatus status,
+			String storeId, int page, int size) {
+		return client.get(new QueryString().add("q", search).add("status", status).add("storeId", storeId)
+				.add("page", page).add("size", size).appendTo(ApiPaths.VOUCHER_BATCHES),
+				new TypeReference<PageResponse<VoucherBatchSummaryDto>>() {
+				});
+	}
+
+	public VoucherBatchDetailDto voucherBatch(String batchId) {
+		return client.get(voucherBatchPath(batchId), VoucherBatchDetailDto.class);
+	}
+
+	public VoucherBatchDetailDto createVoucherBatch(VoucherBatchRequest request) {
+		return client.post(ApiPaths.VOUCHER_BATCHES, request, VoucherBatchDetailDto.class);
+	}
+
+	public VoucherBatchDetailDto updateVoucherBatch(String batchId, VoucherBatchRequest request) {
+		return client.put(voucherBatchPath(batchId), request, VoucherBatchDetailDto.class);
+	}
+
+	/** Cảnh báo của điều kiện đang soạn (chưa lưu, server không kiểm tra dữ liệu). */
+	public List<VoucherWarningDto> voucherBatchWarnings(VoucherBatchRequest request) {
+		return client.post(ApiPaths.VOUCHER_BATCHES_WARNINGS, request, new TypeReference<List<VoucherWarningDto>>() {
+		});
+	}
+
+	/** Xoá đợt nháp (cùng các mã chưa phát hành của đợt). */
+	public void deleteVoucherBatch(String batchId) {
+		client.delete(voucherBatchPath(batchId), Void.class);
+	}
+
+	public VoucherBatchDetailDto activateVoucherBatch(String batchId) {
+		return client.post(voucherBatchPath(batchId) + ApiPaths.ACTIVATE, Map.of(), VoucherBatchDetailDto.class);
+	}
+
+	public VoucherBatchDetailDto stopVoucherBatch(String batchId, String reason) {
+		return client.post(voucherBatchPath(batchId) + ApiPaths.STOP, new ReasonRequest(reason),
+				VoucherBatchDetailDto.class);
+	}
+
+	/** Lịch sử thao tác của đợt, mới nhất trước. */
+	public PageResponse<VoucherEventDto> voucherBatchEvents(String batchId, int page, int size) {
+		return client.get(new QueryString().add("page", page).add("size", size)
+				.appendTo(voucherBatchPath(batchId) + ApiPaths.EVENTS), new TypeReference<PageResponse<VoucherEventDto>>() {
+				});
+	}
+
+	/** Mã của đợt; {@code search}: một phần của mã. Mã bị che nếu không có quyền xem toàn bộ mã. */
+	public PageResponse<VoucherCodeDto> voucherCodes(String batchId, VoucherCodeStatus status, String search,
+			int page, int size) {
+		return client.get(new QueryString().add("status", status).add("q", search).add("page", page)
+				.add("size", size).appendTo(voucherBatchPath(batchId) + ApiPaths.CODES),
+				new TypeReference<PageResponse<VoucherCodeDto>>() {
+				});
+	}
+
+	public VoucherCodesResult generateVoucherCodes(String batchId, int quantity) {
+		return client.post(voucherBatchPath(batchId) + ApiPaths.CODES + ApiPaths.GENERATE,
+				new GenerateCodesRequest(quantity), VoucherCodesResult.class);
+	}
+
+	/** Nhập mã của đối tác: cả danh sách hoặc không mã nào (lỗi theo vị trí trong {@code errors}). */
+	public VoucherCodesResult importVoucherCodes(String batchId, List<String> codes) {
+		return client.post(voucherBatchPath(batchId) + ApiPaths.CODES + ApiPaths.IMPORT, new ImportCodesRequest(codes),
+				VoucherCodesResult.class);
+	}
+
+	public VoucherCodesResult issueVoucherCodes(String batchId, IssueCodesRequest request) {
+		return client.post(voucherBatchPath(batchId) + ApiPaths.CODES + ApiPaths.ISSUE, request,
+				VoucherCodesResult.class);
+	}
+
+	public VoucherCodesResult cancelVoucherCodes(String batchId, CancelCodesRequest request) {
+		return client.post(voucherBatchPath(batchId) + ApiPaths.CODES + ApiPaths.CANCEL, request,
+				VoucherCodesResult.class);
+	}
+
+	/** Toàn bộ mã (không che) để xuất Excel, in phiếu. Mỗi lần gọi được ghi vào nhật ký của đợt. */
+	public VoucherExportDto exportVoucherCodes(String batchId) {
+		return client.get(voucherBatchPath(batchId) + ApiPaths.CODES + ApiPaths.EXPORT, VoucherExportDto.class);
+	}
+
+	/** Tra một mã (gõ dạng nào cũng được, server chuẩn hoá). */
+	public VoucherLookupDto lookupVoucherCode(String code) {
+		return client.get(ApiPaths.VOUCHER_CODES + "/" + encode(code.strip()), VoucherLookupDto.class);
+	}
+
+	public VoucherUnlockResult unlockVoucherEntry(String employeeId) {
+		return client.post(ApiPaths.VOUCHER_CODES_UNLOCK, new UnlockVoucherEntryRequest(employeeId),
+				VoucherUnlockResult.class);
+	}
+
+	/** Nhân viên có lần nhập sai mã voucher đang được đếm; {@code storeId = null}: mọi cửa hàng được xem. */
+	public List<VoucherEntryLockDto> voucherEntryLocks(String storeId) {
+		return client.get(new QueryString().add("storeId", storeId).appendTo(ApiPaths.VOUCHER_ENTRY_LOCKS),
+				new TypeReference<List<VoucherEntryLockDto>>() {
+				});
+	}
+
+	public VoucherReportDto voucherReport(String storeId, LocalDate from, LocalDate to) {
+		return client.get(new QueryString().add("storeId", storeId).add("from", from).add("to", to)
+				.appendTo(ApiPaths.REPORTS_VOUCHERS), VoucherReportDto.class);
+	}
+
+	private static String voucherBatchPath(String batchId) {
+		return ApiPaths.VOUCHER_BATCHES + "/" + encode(batchId);
 	}
 
 	private static String encode(String value) {

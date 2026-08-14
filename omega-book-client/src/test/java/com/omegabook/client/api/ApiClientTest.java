@@ -177,4 +177,28 @@ class ApiClientTest {
 
 		assertFalse(api.client().hasAccessToken());
 	}
+
+	@Test
+	void businessErrorWithErrorsMapKeepsDetailAsMessage() {
+		respond("/api/sales/quote", 422, "application/problem+json", """
+				{"status":422,"detail":"Mã voucher đã được dùng ở hoá đơn HD1","code":"VOUCHER_NOT_APPLICABLE",
+				 "errors":{"reason":"USED","code":"TET26-K7QM-8XPA-R"}}""");
+
+		ApiException error = assertThrows(ApiException.class, () -> api.quote(null));
+
+		assertEquals(ApiErrorCode.VOUCHER_NOT_APPLICABLE, error.code());
+		assertEquals("Mã voucher đã được dùng ở hoá đơn HD1", error.getMessage());
+		assertEquals("USED", error.error().errors().get("reason"));
+	}
+
+	@Test
+	void validationErrorStillShowsFirstFieldMessage() {
+		respond("/api/sales/quote", 400, "application/problem+json", """
+				{"status":400,"detail":"Dữ liệu gửi lên không hợp lệ","code":"VALIDATION_FAILED",
+				 "errors":{"codes[3]":"Mã chỉ được gồm chữ A-Z và số 0-9"}}""");
+
+		ApiException error = assertThrows(ApiException.class, () -> api.quote(null));
+
+		assertEquals("Mã chỉ được gồm chữ A-Z và số 0-9", error.getMessage());
+	}
 }

@@ -193,6 +193,8 @@ final class ReportDocumentsDialog {
 		field(info, "Thanh toán", Ui.label(bill.paymentMethod()));
 		field(info, "Tạm tính", Money.vnd(bill.subTotal()));
 		field(info, "Giảm giá hoá đơn", Money.vnd(bill.orderDiscount()));
+		field(info, "Voucher", Ui.text(bill.voucherCode()));
+		field(info, "Giảm voucher", Money.vnd(bill.voucherDiscount()));
 		field(info, "Tổng tiền", Money.vnd(bill.totalDue()));
 		DefaultTableModel lines = Ui.readOnlyModel("Mã sản phẩm", "Tên sản phẩm", "Số lượng", "Đơn giá", "VAT",
 				"Giảm giá", "Thành tiền", "Khuyến mãi");

@@ -177,7 +177,17 @@ public class MainView extends JLayeredPane {
 				}
 				break;
 			case 5:
-				Application.showForm(new Promotion_GUI());
+				switch (subIndex) {
+				case 1:
+					Application.showForm(new Promotion_GUI());
+					break;
+				case 2:
+					Application.showForm(new Voucher_GUI());
+					break;
+				default:
+					action.cancel();
+					break;
+				}
 				break;
 			case 6:
 				Application.showForm(new ProductManagement_GUI());
@@ -213,9 +223,12 @@ public class MainView extends JLayeredPane {
 					Application.showForm(new PromotionReport_GUI());
 					break;
 				case 4:
-					Application.showForm(new CustomerReport_GUI());
+					Application.showForm(new VoucherReport_GUI());
 					break;
 				case 5:
+					Application.showForm(new CustomerReport_GUI());
+					break;
+				case 6:
 					Application.showForm(new EmployeeReport_GUI());
 					break;
 				default:

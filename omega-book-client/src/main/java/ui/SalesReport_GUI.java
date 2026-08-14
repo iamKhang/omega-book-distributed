@@ -147,6 +147,7 @@ public final class SalesReport_GUI extends ReportScreen<SalesReportDto> {
 		columns.add(Column.money("Tiền hàng", line -> line.figures().grossAmount()));
 		columns.add(Column.money("Giảm giá sản phẩm", line -> line.figures().productDiscount()));
 		columns.add(Column.money("Giảm giá hoá đơn", line -> line.figures().orderDiscount()));
+		columns.add(Column.money("Giảm voucher", line -> line.figures().voucherDiscount()));
 		columns.add(Column.money("Doanh số bán", line -> line.figures().salesAmount()));
 		columns.add(Column.money("Hàng trả", line -> line.figures().returnAmount()));
 		columns.add(Column.money("Hàng giao khi đổi", line -> line.figures().exchangeAmount()));

@@ -102,7 +102,7 @@ class ReportApiTest {
 				{"billCount":2,"quantitySold":3,"returnCount":0,"quantityReturned":0,"quantityExchanged":0,
 				 "grossAmount":330000,"productDiscount":0,"orderDiscount":0,"salesAmount":330000,"returnAmount":0,
 				 "exchangeAmount":0,"netSalesAmount":330000,"vat":20000,"netRevenue":310000,"costedRevenue":null,
-				 "uncostedRevenue":null,"cost":null,"grossProfit":null}""";
+				 "uncostedRevenue":null,"cost":null,"grossProfit":null,"voucherDiscount":0}""";
 		answer(200, "{\"header\":" + HEADER + ",\"grouping\":\"DAY\",\"totals\":" + figures
 				+ ",\"compareTotals\":null,\"series\":[{\"from\":\"2026-12-01\",\"to\":\"2026-12-01\",\"figures\":"
 				+ figures + "}],\"compareSeries\":[null],\"byStore\":[],\"byVatRate\":[{\"rate\":null,"

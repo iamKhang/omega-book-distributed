@@ -152,6 +152,10 @@ public final class BillPdfWriter {
 			document.add(new Paragraph("Tổng tiền: " + Money.vnd(bill.subTotal()), font));
 			String orderPromotion = bill.promotion() == null ? "" : " (" + bill.promotion().promotion().name() + ")";
 			document.add(new Paragraph("Chiết khấu đơn: " + Money.vnd(bill.orderDiscount()) + orderPromotion, font));
+			String voucherLine = voucherLine(bill);
+			if (voucherLine != null) {
+				document.add(new Paragraph(voucherLine, font));
+			}
 			document.add(new Paragraph("Thanh toán: " + Money.vnd(bill.totalDue()), subHeadingFont));
 			document.add(separator);
 
@@ -220,5 +224,18 @@ public final class BillPdfWriter {
 	/** Ghi chú dưới tên sản phẩm: chương trình khuyến mãi và (nếu có) "không đổi trả". */
 	static String promotionNote(BillLineDto line) {
 		return "KM: " + line.promotionName() + (line.returnable() ? "" : " - Hàng khuyến mãi, không đổi trả");
+	}
+
+	/**
+	 * Dòng voucher trên hoá đơn, nằm giữa chiết khấu đơn và thanh toán.
+	 *
+	 * @return {@code null} nếu hoá đơn không dùng voucher
+	 */
+	static String voucherLine(BillDto bill) {
+		if (bill.voucherCode() == null && bill.voucherDiscount() <= 0) {
+			return null;
+		}
+		String code = bill.voucherCode() == null ? "" : " " + bill.voucherCode();
+		return "Voucher" + code + ": -" + Money.vnd(bill.voucherDiscount());
 	}
 }

@@ -1,6 +1,13 @@
 package ui;
 
-import java.awt.Image;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -8,24 +15,35 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.Year;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
+import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.ImageIcon;
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
+import javax.swing.SwingConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumnModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
+import com.omegabook.client.api.ApiException;
 import com.omegabook.client.api.OmegaBookApi;
 import com.omegabook.client.api.ProductQuery;
 import com.omegabook.client.export.ExcelFiles;
@@ -53,6 +71,7 @@ import com.omegabook.common.enums.BookOrigin;
 import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.StationeryType;
+import com.omegabook.common.error.ApiErrorCode;
 
 /**
  * Quản lý sản phẩm qua REST API: danh sách phân trang, lọc, thêm/sửa, ảnh, xuất Excel và tạo tem mã vạch.
@@ -67,18 +86,73 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 			"Tồn toàn chuỗi" };
 	private static final String ALL = "Tất cả";
 	private static final String NO_IMAGE = "Không có hình ảnh mô tả";
+	/** Khung lớn nhất của ảnh xem lớn (ảnh giữ trong bộ nhớ đã thu nhỏ về cỡ này) và của ảnh thu nhỏ. */
+	private static final int PREVIEW_SIZE = 480;
+	private static final int THUMBNAIL_SIZE = 52;
+	/** Chiều cao thêm cho hàng ảnh thu nhỏ và các nút ảnh so với bố cục cũ (chỉ có một nút chọn ảnh). */
+	private static final int GALLERY_EXTRA_HEIGHT = 140;
 
 	/** Dữ liệu tải lúc mở màn hình. */
 	private record InitialData(List<BrandDto> brands, PageResponse<ProductDto> page) {
 	}
 
-	/** Kết quả thêm/sửa: sản phẩm đã lưu và lỗi khi lưu ảnh (nếu có). */
-	private record SaveResult(ProductDto product, Throwable imageError) {
+	/**
+	 * Một ảnh trên form: ảnh đã lưu trên server (có mã ảnh) hoặc ảnh mới chọn, chỉ gửi lên server khi bấm "Thêm"
+	 * hoặc "Cập nhật". Chỉ dùng trên EDT.
+	 */
+	private static final class GalleryImage {
+		/** Mã ảnh trên server, {@code null} khi là ảnh mới chưa lưu. */
+		private String imageId;
+		/** Tên file của ảnh mới, để báo lỗi. */
+		private final String fileName;
+		/** Nội dung ảnh mới; ảnh đã lưu chỉ giữ bản thu nhỏ, không giữ nội dung. */
+		private byte[] data;
+		/** Ảnh đã thu nhỏ để xem lớn và ảnh thu nhỏ, {@code null} khi chưa tải xong. */
+		private BufferedImage preview;
+		private ImageIcon thumbnail;
+		/** Lý do không hiện được ảnh, {@code null} nếu chưa có lỗi. */
+		private String problem;
+
+		private GalleryImage(String imageId, String fileName, byte[] data) {
+			this.imageId = imageId;
+			this.fileName = fileName;
+			this.data = data;
+		}
+
+		private boolean isNew() {
+			return imageId == null;
+		}
+	}
+
+	/** Ảnh đã giải mã ở luồng nền. */
+	private record LoadedImage(BufferedImage preview, ImageIcon thumbnail) {
+	}
+
+	/** Một ảnh theo thứ tự cần lưu, chụp lại trên EDT: ảnh đã lưu có mã ảnh, ảnh mới có nội dung. */
+	private record ImageSlot(String imageId, String fileName, byte[] data) {
+	}
+
+	/**
+	 * Kết quả thêm/sửa: sản phẩm đọc lại từ server, mã ảnh của từng ảnh theo thứ tự đã gửi ({@code null} nếu ảnh mới
+	 * chưa tải lên được) và bước lưu ảnh bị lỗi (nếu có).
+	 */
+	private record SaveResult(ProductDto product, String[] imageIds, String failedStep, Throwable error) {
 	}
 
 	private final transient OmegaBookApi api = ClientContext.api();
 	private final transient BusyGuard guard;
 	private final JFileChooser fileChooser_productImg = new JFileChooser();
+	private final boolean canEditImages = ClientContext.can(Permission.PRODUCT_EDIT);
+	private final JButton btn_deleteImg = Ui.button("Xoá ảnh", "close.svg");
+	private final JButton btn_moveImgLeft = iconButton("prev.svg", "Chuyển ảnh đang chọn sang trái");
+	private final JButton btn_moveImgRight = iconButton("next.svg", "Chuyển ảnh đang chọn sang phải");
+	private final JButton btn_mainImg = Ui.button("Đặt làm ảnh chính", "check.svg");
+	private final JPanel pnl_thumbnails = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
+	private final JLabel lbl_imageCaption = new JLabel(" ", SwingConstants.CENTER);
+	/** ISBN, mã vạch (giai đoạn 9): không bắt buộc ở form, server kiểm tra định dạng, số kiểm tra và trùng. */
+	private final JTextField txt_isbn = new JTextField();
+	private final JTextField txt_barcode = new JTextField();
+	private final JButton btn_import = Ui.button("Nhập từ Excel", "excel.svg");
 	private DefaultTableModel tblModel_products;
 
 	private transient List<BrandDto> brands = List.of();
@@ -89,16 +163,25 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 	private transient List<ProductDto> products = List.of();
 	/** Sản phẩm đang mở trên form, {@code null} khi đang nhập sản phẩm mới. */
 	private transient ProductDto currentProduct;
-	/** Ảnh người dùng vừa chọn, chỉ gửi lên server khi bấm "Thêm" hoặc "Cập nhật". */
-	private byte[] pendingImage;
-	/** Tăng mỗi lần đổi sản phẩm, để bỏ qua ảnh của sản phẩm trước tải về muộn. */
+	/** Ảnh trên form theo thứ tự hiển thị (ảnh đầu là ảnh chính), gồm cả thay đổi chưa lưu. */
+	private final transient List<GalleryImage> gallery = new ArrayList<>();
+	/** Sản phẩm của các ảnh đã lưu trên form ({@code null} khi nhập sản phẩm mới) và mã ảnh của nó trên server. */
+	private String galleryProductId;
+	private transient List<String> savedImageIds = List.of();
+	private int selectedImage = -1;
+	/** Tăng mỗi lần hiện lại bộ ảnh, để bỏ qua ảnh của lần trước tải về muộn. */
 	private int imageRequest;
+	/** Đang có một chuỗi tải ảnh ở nền (tải lần lượt từng ảnh, ảnh chính trước). */
+	private boolean loadingImages;
 
 	public ProductManagement_GUI() {
 		initComponents();
 		guard = new BusyGuard(this, btn_search, btn_filter, btn_reset, btn_previous, btn_next, btn_add, btn_update,
-				btn_clear, btn_selectImg, btn_exportExcel, btn_export, btn_generateBarcode);
-		Ui.lockWithout(Permission.PRODUCT_EDIT, btn_add, btn_update, btn_selectImg);
+				btn_clear, btn_selectImg, btn_deleteImg, btn_moveImgLeft, btn_moveImgRight, btn_mainImg,
+				btn_exportExcel, btn_export, btn_generateBarcode, btn_import);
+		Ui.lockWithout(Permission.PRODUCT_EDIT, btn_add, btn_update, btn_selectImg, btn_deleteImg, btn_moveImgLeft,
+				btn_moveImgRight, btn_mainImg);
+		Ui.lockWithout(Permission.PRODUCT_IMPORT, btn_import);
 		init();
 		guard.run(() -> new InitialData(api.brands(null), api.searchProducts(ProductQuery.ALL, 0, PAGE_SIZE)),
 				data -> {
@@ -109,10 +192,13 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 
 	private void init() {
 		fileChooser_productImg.setCurrentDirectory(new File(System.getProperty("user.home")));
-		fileChooser_productImg.setFileFilter(
-				new FileNameExtensionFilter("Hình ảnh JPEG, PNG, GIF (tối đa 2 MB)", "jpg", "jpeg", "png", "gif"));
+		fileChooser_productImg.setMultiSelectionEnabled(true);
+		fileChooser_productImg.setFileFilter(new FileNameExtensionFilter(
+				"Hình ảnh JPEG, PNG, GIF (tối đa " + ImageFiles.MAX_BYTES / (1024 * 1024) + " MB mỗi ảnh)", "jpg",
+				"jpeg", "png", "gif"));
 
-		txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã sản phẩm (VD: SP1102)");
+		txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã sản phẩm (VD: SP1102), ISBN, mã vạch");
+		txt_search.setToolTipText("Mã sản phẩm bắt đầu bằng chuỗi đã nhập, hoặc đúng ISBN, mã vạch");
 		txt_search.addActionListener(event -> btn_search.doClick());
 		txt_name.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tên sản phẩm");
 		txt_name.addActionListener(event -> btn_filter.doClick());
@@ -132,6 +218,19 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		btn_stockByStore.setToolTipText("Xem tồn từng cửa hàng");
 		btn_stockByStore.addActionListener(event -> showStockByStore());
 		pnl_container5.add(btn_stockByStore);
+		pnl_productCenter.add(codeRow("ISBN", txt_isbn, "ISBN-10 hoặc ISBN-13, có thể có gạch (VD: 978-604-1-23456-7)",
+				"Không bắt buộc. ISBN-10 được đổi sang ISBN-13 khi lưu"));
+		pnl_productCenter.add(codeRow("Mã vạch", txt_barcode, "EAN/GTIN 8, 12, 13 hoặc 14 số",
+				"Mã vạch in trên hàng nếu khác ISBN. Không bắt buộc"));
+		// Hai dòng mới: form cao thêm để không bị cắt (khung có thanh cuộn)
+		pnl_productInfo.setMinimumSize(new Dimension(400, 590));
+		pnl_productInfo.setPreferredSize(new Dimension(400, 590));
+		btn_import.setToolTipText(ClientContext.can(Permission.PRODUCT_IMPORT)
+				? "Thêm hàng loạt sách, văn phòng phẩm từ file Excel theo mẫu (kèm ảnh)"
+				: btn_import.getToolTipText());
+		btn_import.setMinimumSize(new Dimension(100, 50));
+		btn_import.addActionListener(event -> openImport());
+		pnl_cartFooter.add(btn_import);
 		lbl_pageNumber.setText("");
 
 		initTable();
@@ -145,7 +244,40 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 
 		cmb_productType.addActionListener(event -> toggleProductDetail());
 		toggleProductDetail();
-		renderImage(null);
+		initGallery();
+		resetGallery(null, List.of());
+	}
+
+	/** Một dòng nhãn + ô như các dòng có sẵn của form. */
+	private static JPanel codeRow(String label, JTextField field, String placeholder, String toolTip) {
+		JPanel row = new JPanel();
+		row.setBorder(BorderFactory.createEmptyBorder(5, 0, 0, 0));
+		row.setPreferredSize(new Dimension(561, 40));
+		row.setLayout(new javax.swing.BoxLayout(row, javax.swing.BoxLayout.LINE_AXIS));
+		JLabel text = new JLabel(label);
+		text.setMinimumSize(new Dimension(110, 30));
+		text.setPreferredSize(new Dimension(110, 40));
+		row.add(text);
+		field.setMaximumSize(new Dimension(9999, 40));
+		field.setMinimumSize(new Dimension(100, 35));
+		field.setPreferredSize(new Dimension(100, 30));
+		field.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, placeholder);
+		field.setToolTipText(toolTip);
+		row.add(field);
+		return row;
+	}
+
+	/** Mở hộp thoại nhập từ Excel; có sản phẩm mới thì tải lại danh sách (về trang đầu, bỏ bộ lọc). */
+	private void openImport() {
+		if (guard.isBusy()) {
+			return;
+		}
+		boolean created = ProductImportDialog.show(this);
+		if (created) {
+			txt_search.setText("");
+			resetFilters();
+			loadPage(ProductQuery.ALL, 0, currentProduct == null ? null : currentProduct.productId());
+		}
 	}
 
 	private void formatTable() {
@@ -319,14 +451,16 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		if (sameProduct && product.equals(currentProduct)) {
 			return; // Chọn lại đúng sản phẩm đang mở (ví dụ sau khi tải lại trang): giữ nguyên form và ảnh
 		}
-		if (!sameProduct) {
-			pendingImage = null;
-		}
-		showProduct(product);
+		// Thay đổi ảnh chưa lưu chỉ được giữ khi vẫn là sản phẩm đó và ảnh trên server không đổi
+		showProduct(product, !sameProduct || !product.imageIds().equals(savedImageIds));
 	}
 
-	/** Hiện sản phẩm lên form. Ảnh đang chờ lưu (nếu có) được giữ nguyên. */
-	private void showProduct(ProductDto product) {
+	/**
+	 * Hiện sản phẩm lên form.
+	 *
+	 * @param reloadImages bỏ các thay đổi ảnh chưa lưu, hiện ảnh đúng như trên server
+	 */
+	private void showProduct(ProductDto product, boolean reloadImages) {
 		currentProduct = product;
 		txt_productId.setText(product.productId());
 		txa_productName.setText(product.name());
@@ -338,6 +472,8 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		// Server không cho đổi loại sản phẩm (mã sản phẩm phụ thuộc vào loại)
 		cmb_productType.setEnabled(false);
 		cmb_productType.setToolTipText("Không thể đổi loại của sản phẩm đã có");
+		txt_isbn.setText(product.isbn() == null ? "" : product.isbn());
+		txt_barcode.setText(product.barcode() == null ? "" : product.barcode());
 
 		clearDetailFields();
 		BookDetails book = product.book();
@@ -364,11 +500,8 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		}
 		toggleProductDetail();
 
-		if (pendingImage != null) {
-			imageRequest++;
-			renderImage(pendingImage);
-		} else {
-			loadImage(product);
+		if (reloadImages) {
+			resetGallery(product.productId(), product.imageIds());
 		}
 	}
 
@@ -379,48 +512,6 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 			}
 		}
 		return -1;
-	}
-
-	/** Tải ảnh ở nền, không khóa màn hình; chỉ tải khi sản phẩm có ảnh. */
-	private void loadImage(ProductDto product) {
-		int request = ++imageRequest;
-		if (!product.hasImage()) {
-			renderImage(null);
-			return;
-		}
-		lbl_productImg.setIcon(null);
-		lbl_productImg.setText("Đang tải hình ảnh...");
-		Background.run(() -> api.productImage(product.productId()), image -> {
-			if (request == imageRequest) {
-				renderImage(image);
-			}
-		}, error -> {
-			if (request == imageRequest) {
-				lbl_productImg.setText("Không tải được hình ảnh");
-			}
-		});
-	}
-
-	/** Hiện ảnh vừa khung, giữ đúng tỉ lệ (bản cũ kéo giãn ảnh theo khung vuông). */
-	private void renderImage(byte[] data) {
-		if (data == null) {
-			lbl_productImg.setIcon(null);
-			lbl_productImg.setText(NO_IMAGE);
-			return;
-		}
-		ImageIcon icon = new ImageIcon(data);
-		if (icon.getIconWidth() <= 0 || icon.getIconHeight() <= 0) {
-			lbl_productImg.setIcon(null);
-			lbl_productImg.setText("Không đọc được hình ảnh");
-			return;
-		}
-		int boxWidth = lbl_productImg.getWidth() > 0 ? lbl_productImg.getWidth() : 200;
-		int boxHeight = lbl_productImg.getHeight() > 0 ? lbl_productImg.getHeight() : 200;
-		double scale = Math.min((double) boxWidth / icon.getIconWidth(), (double) boxHeight / icon.getIconHeight());
-		int width = Math.max(1, (int) Math.round(icon.getIconWidth() * scale));
-		int height = Math.max(1, (int) Math.round(icon.getIconHeight() * scale));
-		lbl_productImg.setIcon(new ImageIcon(icon.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH)));
-		lbl_productImg.setText("");
 	}
 
 	private void clearDetailFields() {
@@ -440,10 +531,8 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 	public void clearAllValue() {
 		tbl_products.clearSelection();
 		currentProduct = null;
-		pendingImage = null;
-		imageRequest++;
 		for (JTextField field : new JTextField[] { txt_productId, txt_productCostPrice, txt_productPrice,
-				txt_productInventory, txt_productVAT }) {
+				txt_productInventory, txt_productVAT, txt_isbn, txt_barcode }) {
 			field.setText("");
 		}
 		txa_productName.setText("");
@@ -453,7 +542,7 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		cmb_productType.setSelectedIndex(0);
 		toggleProductDetail();
 		fileChooser_productImg.setSelectedFile(null);
-		renderImage(null);
+		resetGallery(null, List.of());
 	}
 
 	public void showMessageFocus(String message, JComponent item) {
@@ -497,7 +586,12 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		return text == null || text.isBlank() ? null : text.trim();
 	}
 
-	/** Đọc và kiểm tra form. Trả về {@code null} (đã báo lỗi và đặt con trỏ vào ô sai) nếu dữ liệu không hợp lệ. */
+	/**
+	 * Đọc và kiểm tra form. Trả về {@code null} (đã báo lỗi và đặt con trỏ vào ô sai) nếu dữ liệu không hợp lệ.
+	 *
+	 * ISBN, mã vạch chỉ được bỏ khoảng trắng: server kiểm tra định dạng, số kiểm tra, trùng với sản phẩm khác và báo lỗi
+	 * theo ô ({@link #focusFieldError}). Để trống thì xoá mã khi sửa.
+	 */
 	private ProductRequest formRequest() {
 		String name = txa_productName.getText().trim();
 		if (name.isEmpty()) {
@@ -515,14 +609,16 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 			return null;
 		}
 
+		String isbn = textOrNull(txt_isbn.getText());
+		String barcode = textOrNull(txt_barcode.getText());
 		if (cmb_productType.getSelectedIndex() == 0) {
 			BookDetails book = bookFromForm();
 			return book == null ? null
-					: new ProductRequest(name, ProductKind.BOOK, price, vat, book, null);
+					: new ProductRequest(name, ProductKind.BOOK, price, vat, book, null, isbn, barcode);
 		}
 		StationeryDetails stationery = stationeryFromForm();
 		return stationery == null ? null
-				: new ProductRequest(name, ProductKind.STATIONERY, price, vat, null, stationery);
+				: new ProductRequest(name, ProductKind.STATIONERY, price, vat, null, stationery, isbn, barcode);
 	}
 
 	private BookDetails bookFromForm() {
@@ -589,33 +685,377 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 				StationeryType.values()[cmb_stationeryType.getSelectedIndex()], brands.get(brand).brandId(), null);
 	}
 
-	// ------------------------------------------------------------------------------- Lưu
+	// ------------------------------------------------------------------------------- Ảnh sản phẩm
 
-	/** Chạy ở luồng nền: lưu sản phẩm rồi lưu ảnh (nếu có ảnh mới). */
-	private SaveResult save(String productId, ProductRequest request, byte[] image) {
-		ProductDto saved = productId == null ? api.createProduct(request) : api.updateProduct(productId, request);
-		if (image == null) {
-			return new SaveResult(saved, null);
-		}
-		try {
-			api.saveProductImage(saved.productId(), image);
-		} catch (RuntimeException e) {
-			return new SaveResult(saved, e);
-		}
-		return new SaveResult(api.product(saved.productId()), null);
+	private static JButton iconButton(String icon, String toolTip) {
+		JButton button = Ui.button(null, icon);
+		button.setToolTipText(toolTip);
+		return button;
 	}
 
-	private void afterSave(SaveResult result, String action) {
+	/** Thay nút "Chọn hình ảnh" cũ bằng hàng ảnh thu nhỏ và các nút thêm, xoá, sắp xếp ảnh. */
+	private void initGallery() {
+		btn_selectImg.setText("Thêm ảnh");
+		btn_selectImg.setIcon(SVGIcon.getSVGIcon("resources/imgs/public/add.svg"));
+		btn_deleteImg.addActionListener(event -> deleteSelectedImage());
+		btn_moveImgLeft.addActionListener(event -> moveSelectedImage(selectedImage - 1));
+		btn_moveImgRight.addActionListener(event -> moveSelectedImage(selectedImage + 1));
+		btn_mainImg.addActionListener(event -> moveSelectedImage(0));
+
+		lbl_imageCaption.setToolTipText("Thay đổi về ảnh chỉ được lưu khi bấm \"Thêm\" hoặc \"Cập nhật\"");
+		lbl_imageCaption.putClientProperty(FlatClientProperties.STYLE, "font: -1");
+		JScrollPane scr_thumbnails = new JScrollPane(pnl_thumbnails, JScrollPane.VERTICAL_SCROLLBAR_NEVER,
+				JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+		scr_thumbnails.setBorder(BorderFactory.createEmptyBorder());
+		scr_thumbnails.setPreferredSize(new Dimension(100, THUMBNAIL_SIZE + 26));
+		scr_thumbnails.getHorizontalScrollBar().setUnitIncrement(THUMBNAIL_SIZE / 2);
+
+		JPanel pnl_imageButtons = new JPanel(new GridLayout(1, 0, 4, 0));
+		pnl_imageButtons.add(btn_selectImg);
+		pnl_imageButtons.add(btn_deleteImg);
+		JPanel pnl_imageOrder = new JPanel(new BorderLayout(4, 0));
+		pnl_imageOrder.add(btn_moveImgLeft, BorderLayout.WEST);
+		pnl_imageOrder.add(btn_mainImg, BorderLayout.CENTER);
+		pnl_imageOrder.add(btn_moveImgRight, BorderLayout.EAST);
+		JPanel pnl_imageControls = new JPanel(new GridLayout(0, 1, 0, 4));
+		pnl_imageControls.add(pnl_imageButtons);
+		pnl_imageControls.add(pnl_imageOrder);
+
+		JPanel pnl_gallery = new JPanel(new BorderLayout(0, 2));
+		pnl_gallery.setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
+		pnl_gallery.add(lbl_imageCaption, BorderLayout.NORTH);
+		pnl_gallery.add(scr_thumbnails, BorderLayout.CENTER);
+		pnl_gallery.add(pnl_imageControls, BorderLayout.SOUTH);
+		pnl_productTopLeft.remove(btn_selectImg);
+		pnl_productTopLeft.add(pnl_gallery, BorderLayout.SOUTH);
+		for (JComponent panel : new JComponent[] { pnl_productTop, pnl_productInfo }) {
+			Dimension size = panel.getPreferredSize();
+			Dimension taller = new Dimension(size.width, size.height + GALLERY_EXTRA_HEIGHT);
+			panel.setPreferredSize(taller);
+			panel.setMinimumSize(new Dimension(panel.getMinimumSize().width, taller.height));
+		}
+		lbl_productImg.addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentResized(ComponentEvent event) {
+				renderPreview();
+			}
+		});
+	}
+
+	/**
+	 * Hiện bộ ảnh theo server, bỏ các thay đổi chưa lưu. Ảnh đã tải trước đó (cùng mã ảnh: nội dung một mã ảnh không
+	 * bao giờ đổi) được dùng lại, ảnh còn lại tải ở nền.
+	 */
+	private void resetGallery(String productId, List<String> imageIds) {
+		Map<String, GalleryImage> loaded = new HashMap<>();
+		for (GalleryImage image : gallery) {
+			if (image.imageId != null && image.preview != null) {
+				loaded.put(image.imageId, image);
+			}
+		}
+		gallery.clear();
+		for (String imageId : imageIds) {
+			GalleryImage image = loaded.get(imageId);
+			gallery.add(image != null ? image : new GalleryImage(imageId, null, null));
+		}
+		galleryProductId = productId;
+		savedImageIds = List.copyOf(imageIds);
+		selectedImage = gallery.isEmpty() ? -1 : 0;
+		imageRequest++;
+		loadingImages = false; // chuỗi tải của lần trước tự dừng vì khác imageRequest
+		renderGallery();
+		loadNextImage();
+	}
+
+	/** Tải và giải mã lần lượt từng ảnh chưa có ở nền, không khóa màn hình. */
+	private void loadNextImage() {
+		if (loadingImages) {
+			return;
+		}
+		GalleryImage next = gallery.stream().filter(image -> image.preview == null && image.problem == null)
+				.findFirst().orElse(null);
+		if (next == null) {
+			return;
+		}
+		loadingImages = true;
+		int request = imageRequest;
+		String productId = galleryProductId;
+		String imageId = next.imageId;
+		byte[] data = next.data;
+		Background.run(() -> {
+			byte[] content = data != null ? data : api.productImage(productId, imageId);
+			BufferedImage preview = ImageFiles.decode(content, PREVIEW_SIZE, PREVIEW_SIZE);
+			return preview == null ? null
+					: new LoadedImage(preview,
+							new ImageIcon(ImageFiles.scaleToFit(preview, THUMBNAIL_SIZE, THUMBNAIL_SIZE)));
+		}, loaded -> {
+			if (request != imageRequest) {
+				return; // Đã đổi sản phẩm: bỏ kết quả tải muộn
+			}
+			if (loaded == null) {
+				next.problem = "Không đọc được hình ảnh";
+			} else {
+				next.preview = loaded.preview();
+				next.thumbnail = loaded.thumbnail();
+			}
+			loadingImages = false;
+			renderGallery();
+			loadNextImage();
+		}, error -> {
+			if (request != imageRequest) {
+				return;
+			}
+			next.problem = "Không tải được hình ảnh";
+			loadingImages = false;
+			renderGallery();
+			loadNextImage();
+		});
+	}
+
+	private GalleryImage selectedGalleryImage() {
+		return selectedImage >= 0 && selectedImage < gallery.size() ? gallery.get(selectedImage) : null;
+	}
+
+	/** Bộ ảnh trên form khác với ảnh đã lưu trên server (thêm, xoá hoặc đổi thứ tự). */
+	private boolean hasImageChanges() {
+		if (gallery.size() != savedImageIds.size()) {
+			return true;
+		}
+		for (int i = 0; i < gallery.size(); i++) {
+			if (!Objects.equals(gallery.get(i).imageId, savedImageIds.get(i))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void renderGallery() {
+		pnl_thumbnails.removeAll();
+		for (int i = 0; i < gallery.size(); i++) {
+			GalleryImage image = gallery.get(i);
+			JToggleButton thumbnail = new JToggleButton();
+			thumbnail.putClientProperty(FlatClientProperties.BUTTON_TYPE,
+					FlatClientProperties.BUTTON_TYPE_TOOLBAR_BUTTON);
+			thumbnail.setMargin(new Insets(2, 2, 2, 2));
+			thumbnail.setPreferredSize(new Dimension(THUMBNAIL_SIZE + 8, THUMBNAIL_SIZE + 8));
+			if (image.thumbnail != null) {
+				thumbnail.setIcon(image.thumbnail);
+			} else {
+				thumbnail.setText(image.problem == null ? "..." : "!");
+			}
+			thumbnail.setToolTipText("Ảnh " + (i + 1) + (i == 0 ? " (ảnh chính)" : "")
+					+ (image.isNew() ? " - ảnh mới chưa lưu: " + image.fileName : "")
+					+ (image.problem == null ? "" : " - " + image.problem));
+			thumbnail.setSelected(i == selectedImage);
+			int index = i;
+			thumbnail.addActionListener(event -> selectImage(index));
+			pnl_thumbnails.add(thumbnail);
+		}
+		pnl_thumbnails.revalidate();
+		pnl_thumbnails.repaint();
+
+		GalleryImage selected = selectedGalleryImage();
+		String caption = selected == null ? "Chưa có ảnh"
+				: "Ảnh " + (selectedImage + 1) + "/" + gallery.size() + (selectedImage == 0 ? " - ảnh chính" : "")
+						+ (selected.isNew() ? " - ảnh mới" : "");
+		lbl_imageCaption.setText(hasImageChanges() ? caption + " (chưa lưu)" : caption);
+		renderPreview();
+		updateGalleryButtons();
+	}
+
+	/** Hiện ảnh đang chọn vừa khung, giữ đúng tỉ lệ. */
+	private void renderPreview() {
+		GalleryImage selected = selectedGalleryImage();
+		if (selected == null || selected.preview == null) {
+			lbl_productImg.setIcon(null);
+			lbl_productImg.setText(selected == null ? NO_IMAGE
+					: selected.problem != null ? selected.problem : "Đang tải hình ảnh...");
+			return;
+		}
+		int boxWidth = lbl_productImg.getWidth() > 0 ? lbl_productImg.getWidth() : 200;
+		int boxHeight = lbl_productImg.getHeight() > 0 ? lbl_productImg.getHeight() : 200;
+		lbl_productImg.setIcon(new ImageIcon(ImageFiles.scaleToFit(selected.preview, boxWidth, boxHeight)));
+		lbl_productImg.setText("");
+	}
+
+	private void updateGalleryButtons() {
+		if (guard.isBusy()) {
+			return; // BusyGuard khôi phục trạng thái các nút khi xong việc
+		}
+		boolean selected = selectedGalleryImage() != null;
+		btn_selectImg.setEnabled(canEditImages);
+		btn_deleteImg.setEnabled(canEditImages && selected);
+		btn_moveImgLeft.setEnabled(canEditImages && selected && selectedImage > 0);
+		btn_moveImgRight.setEnabled(canEditImages && selected && selectedImage < gallery.size() - 1);
+		btn_mainImg.setEnabled(canEditImages && selected && selectedImage > 0);
+	}
+
+	private void selectImage(int index) {
+		selectedImage = index;
+		renderGallery();
+	}
+
+	/** Xoá ảnh đang chọn khỏi form; ảnh đã lưu chỉ bị xoá trên server khi bấm "Cập nhật". */
+	private void deleteSelectedImage() {
+		if (selectedGalleryImage() == null) {
+			return;
+		}
+		gallery.remove(selectedImage);
+		selectedImage = Math.min(selectedImage, gallery.size() - 1);
+		renderGallery();
+	}
+
+	/** Chuyển ảnh đang chọn tới vị trí {@code target}; vị trí 0 là ảnh chính. */
+	private void moveSelectedImage(int target) {
+		if (selectedGalleryImage() == null || target < 0 || target >= gallery.size() || target == selectedImage) {
+			return;
+		}
+		gallery.add(target, gallery.remove(selectedImage));
+		selectedImage = target;
+		renderGallery();
+	}
+
+	/** Thêm các file ảnh đã chọn vào cuối bộ ảnh (chưa gửi lên server), bỏ qua file không hợp lệ. */
+	private void addImages(File[] files) {
+		int room = ImageFiles.MAX_IMAGES_PER_PRODUCT - gallery.size();
+		List<GalleryImage> added = new ArrayList<>();
+		List<String> rejected = new ArrayList<>();
+		int skipped = 0;
+		for (File file : files) {
+			if (added.size() >= room) {
+				skipped++;
+				continue;
+			}
+			String problem;
+			byte[] data = null;
+			if (!file.isFile()) {
+				problem = "không phải file";
+			} else if (file.length() > ImageFiles.MAX_BYTES) {
+				problem = "lớn hơn " + ImageFiles.MAX_BYTES / (1024 * 1024) + " MB";
+			} else {
+				try {
+					data = Files.readAllBytes(file.toPath());
+					problem = ImageFiles.problem(data);
+				} catch (IOException e) {
+					problem = "không đọc được file (" + e.getMessage() + ")";
+				}
+			}
+			if (problem != null) {
+				rejected.add(file.getName() + ": " + problem);
+			} else {
+				added.add(new GalleryImage(null, file.getName(), data));
+			}
+		}
+		if (!added.isEmpty()) {
+			gallery.addAll(added);
+			selectedImage = gallery.size() - added.size();
+			renderGallery();
+			loadNextImage();
+		}
+		if (!rejected.isEmpty()) {
+			Toasts.warning("Không thêm được " + rejected.size() + " ảnh. " + String.join("; ", rejected));
+		}
+		if (skipped > 0) {
+			Toasts.warning("Mỗi sản phẩm có tối đa " + ImageFiles.MAX_IMAGES_PER_PRODUCT + " ảnh, đã bỏ qua "
+					+ skipped + " ảnh");
+		}
+		if (!added.isEmpty()) {
+			Toasts.info("Đã thêm " + added.size() + " ảnh, ảnh sẽ được lưu khi bấm \""
+					+ (currentProduct == null ? "Thêm" : "Cập nhật") + "\"");
+		}
+	}
+
+	private static List<ImageSlot> slots(List<GalleryImage> images) {
+		return images.stream().map(image -> new ImageSlot(image.imageId, image.fileName, image.data)).toList();
+	}
+
+	// ------------------------------------------------------------------------------- Lưu
+
+	/**
+	 * Chạy ở luồng nền: lưu sản phẩm rồi lưu ảnh theo thứ tự xoá ảnh bỏ đi, tải ảnh mới lên (server thêm vào cuối),
+	 * sắp xếp lại nếu thứ tự trên server khác thứ tự trên form. Xoá trước để thay ảnh khi sản phẩm đã đủ số ảnh tối
+	 * đa. Lỗi ở bước lưu ảnh không hủy phần đã lưu: kết quả báo bước bị lỗi và sản phẩm được đọc lại từ server.
+	 *
+	 * @param savedIds mã ảnh trên server lúc mở sản phẩm, theo thứ tự
+	 * @param images   bộ ảnh cần có, theo thứ tự mới
+	 */
+	private SaveResult save(String productId, ProductRequest request, List<String> savedIds, List<ImageSlot> images) {
+		ProductDto saved = productId == null ? api.createProduct(request) : api.updateProduct(productId, request);
+		String id = saved.productId();
+		String[] imageIds = images.stream().map(ImageSlot::imageId).toArray(String[]::new);
+		List<String> kept = Arrays.stream(imageIds).filter(Objects::nonNull).toList();
+		List<String> deleted = savedIds.stream().filter(imageId -> !kept.contains(imageId)).toList();
+		if (deleted.isEmpty() && kept.size() == images.size() && kept.equals(savedIds)) {
+			return new SaveResult(saved, imageIds, null, null); // Không đổi ảnh
+		}
+		String step = "xoá ảnh";
+		try {
+			for (String imageId : deleted) {
+				try {
+					api.deleteProductImage(id, imageId);
+				} catch (ApiException e) {
+					if (!e.is(ApiErrorCode.PRODUCT_IMAGE_NOT_FOUND)) {
+						throw e; // Ảnh đã bị xoá ở nơi khác thì coi như đã xoá xong
+					}
+				}
+			}
+			// Thứ tự trên server sau khi xoá và tải lên: ảnh giữ lại theo thứ tự cũ, rồi ảnh mới theo thứ tự tải
+			List<String> serverOrder = new ArrayList<>(savedIds);
+			serverOrder.removeAll(deleted);
+			for (int i = 0; i < imageIds.length; i++) {
+				if (imageIds[i] == null) {
+					step = "tải ảnh " + images.get(i).fileName() + " lên";
+					imageIds[i] = api.addProductImage(id, images.get(i).data()).imageId();
+					serverOrder.add(imageIds[i]);
+				}
+			}
+			List<String> order = List.of(imageIds);
+			if (!order.equals(serverOrder)) {
+				step = "sắp xếp ảnh";
+				api.reorderProductImages(id, order);
+			}
+		} catch (RuntimeException e) {
+			return new SaveResult(reload(id, saved), imageIds, step, e);
+		}
+		try {
+			return new SaveResult(api.product(id), imageIds, null, null);
+		} catch (RuntimeException e) {
+			return new SaveResult(saved, imageIds, "tải lại sản phẩm", e);
+		}
+	}
+
+	/** Đọc lại sản phẩm sau khi lưu ảnh lỗi giữa chừng; không đọc được thì dùng bản vừa lưu. */
+	private ProductDto reload(String productId, ProductDto fallback) {
+		try {
+			return api.product(productId);
+		} catch (RuntimeException e) {
+			return fallback;
+		}
+	}
+
+	/**
+	 * Hiện kết quả lưu và tải lại sản phẩm từ server (kể cả khi lưu ảnh lỗi giữa chừng, để form đúng như dữ liệu
+	 * đã lưu).
+	 *
+	 * @param images các ảnh trên form đã gửi đi, cùng thứ tự với {@link SaveResult#imageIds()}
+	 */
+	private void afterSave(SaveResult result, String action, List<GalleryImage> images) {
+		// Ảnh mới đã tải lên được giữ lại bản đã giải mã, khỏi tải lại từ server
+		for (int i = 0; i < images.size(); i++) {
+			GalleryImage image = images.get(i);
+			if (image.isNew() && result.imageIds()[i] != null) {
+				image.imageId = result.imageIds()[i];
+				image.data = null;
+			}
+		}
 		ProductDto product = result.product();
-		if (result.imageError() == null) {
-			pendingImage = null;
+		if (result.error() == null) {
 			Toasts.success("Đã " + action + " sản phẩm " + product.productId());
 		} else {
-			// Giữ ảnh đang chờ để người dùng bấm "Cập nhật" lưu lại
-			Toasts.error("Đã " + action + " sản phẩm " + product.productId() + " nhưng chưa lưu được hình ảnh: ",
-					result.imageError());
+			Toasts.error("Đã " + action + " sản phẩm " + product.productId() + " nhưng bước " + result.failedStep()
+					+ " bị lỗi: ", result.error());
 		}
-		showProduct(product);
+		showProduct(product, true);
 	}
 
 	private String printedBy() {
@@ -1651,7 +2091,7 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 	private void btn_searchActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_searchActionPerformed
 		String id = txt_search.getText().trim();
 		if (id.isEmpty()) {
-			Toasts.info("Vui lòng điền mã sản phẩm");
+			Toasts.info("Vui lòng điền mã sản phẩm, ISBN hoặc mã vạch");
 			txt_search.requestFocusInWindow();
 			return;
 		}
@@ -1685,14 +2125,31 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		if (request == null) {
 			return;
 		}
-		byte[] image = pendingImage;
+		List<GalleryImage> images = List.copyOf(gallery);
+		List<ImageSlot> slots = slots(images);
+		List<String> savedIds = savedImageIds;
 		ProductQuery shownQuery = query;
 		int shownPage = page;
-		guard.run(() -> save(current.productId(), request, image), result -> {
-			afterSave(result, "cập nhật");
+		guard.run(() -> save(current.productId(), request, savedIds, slots), result -> {
+			afterSave(result, "cập nhật", images);
 			loadPage(shownQuery, shownPage, result.product().productId());
-		}, "Cập nhật sản phẩm thất bại: ");
+		}, error -> focusFieldError("Cập nhật sản phẩm thất bại: ", error));
 	}// GEN-LAST:event_btn_updateActionPerformed
+
+	/** Báo lỗi lưu; lỗi ISBN, mã vạch (sai định dạng, trùng sản phẩm khác) thì đặt con trỏ vào ô đó. */
+	private void focusFieldError(String prefix, Throwable error) {
+		Toasts.error(prefix, error);
+		if (error instanceof ApiException api && api.is(ApiErrorCode.VALIDATION_FAILED) && api.error() != null
+				&& api.error().errors() != null) {
+			Map<String, String> fields = api.error().errors();
+			JTextField field = fields.containsKey("isbn") ? txt_isbn
+					: fields.containsKey("barcode") ? txt_barcode : null;
+			if (field != null) {
+				field.requestFocusInWindow();
+				field.selectAll();
+			}
+		}
+	}
 
 	/** Tồn bán được, hàng lỗi và tồn tối thiểu của sản phẩm đang chọn ở từng cửa hàng. */
 	private void showStockByStore() {
@@ -1718,15 +2175,16 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 		if (request == null) {
 			return;
 		}
-		// Chỉ gửi ảnh vừa chọn (bản cũ chép nhầm ảnh của sản phẩm đang chọn, hoặc lỗi khi chưa chọn dòng nào)
-		byte[] image = pendingImage;
-		guard.run(() -> save(null, request, image), result -> {
-			afterSave(result, "thêm");
+		// Chỉ gửi các ảnh mới chọn, theo thứ tự trên form (ảnh đã lưu của sản phẩm đang chọn không được chép sang)
+		List<GalleryImage> images = gallery.stream().filter(GalleryImage::isNew).toList();
+		List<ImageSlot> slots = slots(images);
+		guard.run(() -> save(null, request, List.of(), slots), result -> {
+			afterSave(result, "thêm", images);
 			String id = result.product().productId();
 			txt_search.setText(id);
 			resetFilters();
 			loadPage(new ProductQuery(id, null, null, null, null, null), 0, id);
-		}, "Thêm sản phẩm thất bại: ");
+		}, error -> focusFieldError("Thêm sản phẩm thất bại: ", error));
 	}// GEN-LAST:event_btn_addActionPerformed
 
 	private void btn_exportExcelActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_exportExcelActionPerformed
@@ -1750,33 +2208,23 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 	}// GEN-LAST:event_btn_exportAncestorAdded
 
 	private void btn_selectImgActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_selectImgActionPerformed
+		if (gallery.size() >= ImageFiles.MAX_IMAGES_PER_PRODUCT) {
+			Toasts.warning("Mỗi sản phẩm có tối đa " + ImageFiles.MAX_IMAGES_PER_PRODUCT
+					+ " ảnh, hãy xoá bớt ảnh trước khi thêm");
+			return;
+		}
 		if (fileChooser_productImg.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
 			return;
 		}
-		File file = fileChooser_productImg.getSelectedFile();
-		if (file == null || !file.isFile()) {
-			Toasts.warning("Hãy chọn một file hình ảnh");
+		File[] files = fileChooser_productImg.getSelectedFiles();
+		if (files.length == 0 && fileChooser_productImg.getSelectedFile() != null) {
+			files = new File[] { fileChooser_productImg.getSelectedFile() };
+		}
+		if (files.length == 0) {
+			Toasts.warning("Hãy chọn ít nhất một file hình ảnh");
 			return;
 		}
-		if (file.length() > ImageFiles.MAX_BYTES) {
-			Toasts.warning("Hình ảnh không được lớn hơn 2 MB");
-			return;
-		}
-		byte[] image;
-		try {
-			image = Files.readAllBytes(file.toPath());
-		} catch (IOException e) {
-			Toasts.error("Không đọc được file " + file.getName() + ": ", e);
-			return;
-		}
-		if (!ImageFiles.isSupported(image)) {
-			Toasts.warning("Chỉ hỗ trợ hình ảnh JPEG, PNG hoặc GIF");
-			return;
-		}
-		pendingImage = image;
-		imageRequest++;
-		renderImage(image);
-		Toasts.info("Hình ảnh sẽ được lưu khi bấm \"" + (currentProduct == null ? "Thêm" : "Cập nhật") + "\"");
+		addImages(files);
 	}// GEN-LAST:event_btn_selectImgActionPerformed
 
 	/** Xuất theo loại/danh mục đã chọn trong hộp thoại (bản cũ: chọn "Tất cả" danh mục thì file rỗng). */
