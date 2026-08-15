@@ -76,7 +76,7 @@ docker run -d --name omega-postgres -p 5432:5432 \
 
 **Dữ liệu cũ, dữ liệu mẫu.** Đang dùng SQL Server (hệ thống cũ hoặc server giai đoạn 1–8): chép dữ liệu sang CSDL PostgreSQL trống bằng lệnh `db-transfer`. Máy dev: nạp dữ liệu mẫu `omega-book-client/resources/script/data.sql` (nay là cú pháp PostgreSQL; bản T-SQL cũ còn trong lịch sử git) bằng lệnh `db-load-sample`. Cả hai lệnh: mục [Chuyển dữ liệu: db-transfer, db-load-sample](#chuyển-dữ-liệu-db-transfer-db-load-sample).
 
-Mọi thay đổi schema về sau phải là một file migration mới, số phiên bản kế tiếp (`V<n>__mo_ta.sql`). Không sửa file đã chạy.
+Mọi thay đổi schema về sau phải là một file migration mới, số phiên bản kế tiếp (`V<n>__mo_ta.sql`, hoặc Java migration như `V10`). Không sửa file đã chạy.
 
 | Migration | Nội dung |
 |---|---|
@@ -89,6 +89,14 @@ Mọi thay đổi schema về sau phải là một file migration mới, số ph
 | `V7__cash_sessions.sql` | Cài đặt quỹ theo cửa hàng (tiền lẻ đầu ca, ngưỡng chênh lệch); bảng quầy `Register`, ca thu ngân `CashSession` và số đếm theo mệnh giá, nộp tiền giữa ca `CashDrop`, kết toán ngày `DayClose`; `Bill`, `ReturnOrder` ghi cửa hàng và ca; `Shift` (phiên đăng nhập) ghi cửa hàng, địa chỉ máy, cách kết thúc; quyền `CASH_REPORT` thành `CASH_VIEW` |
 | `V8__reports.sql` | Quyền `STATISTICS_VIEW` thành `REPORT_VIEW` (trừ vai trò mẫu Nhân viên bán hàng), vai trò mẫu Cửa hàng trưởng, Kế toán có thêm `REPORT_PROFIT_VIEW`, Xem toàn chuỗi có `REPORT_VIEW`; `ReturnOrderExchangeItem` ghi thuế suất VAT của hàng giao khi đổi; chỉ mục theo ngày cho `Bill`, `ReturnOrder` phục vụ thống kê |
 | `V9__search.sql` | (Chỉ có trên PostgreSQL) Tiện ích `pg_trgm` và chỉ mục trigram cho ô tìm kiếm: tên, nhà xuất bản, mã sản phẩm; tên, mã, số điện thoại khách hàng. Chỉ mục `text_pattern_ops` trên mã hoá đơn, đơn đổi trả, ca, khách hàng, sản phẩm và các chứng từ để sinh mã kế tiếp nhanh |
+| `V10__product_images_to_files` (Java migration, `omega-book-server/src/main/java/db/migration`) | (Chỉ có trên PostgreSQL) Bảng `ProductImage` (nhiều ảnh mỗi sản phẩm, vị trí 0 là ảnh chính); chép ảnh cũ trong cột `Product.image` ra thư mục lưu trữ (`{OMEGA_STORAGE_DIR}/products/{mã sản phẩm}/{mã ảnh}.{đuôi}`) rồi xoá cột đó |
+| `V11__product_import.sql` | Sản phẩm thêm `isbn` (luôn ISBN-13) và `barcode` (GTIN 8, 12, 13 hoặc 14 số), mỗi cột unique khi có giá trị; bảng lần nhập Excel `ProductImport` và dòng của file `ProductImportRow` (giá trị đã chuẩn hoá, lỗi, cảnh báo, ảnh tạm dạng `jsonb`); hàm `omega_name_key` (khoá so tên khi cảnh báo "có thể trùng"); quyền `PRODUCT_IMPORT` cho vai trò mẫu Cửa hàng trưởng |
+| `V12__vouchers.sql` | Bảng đợt voucher `VoucherBatch` (cửa hàng áp dụng `VoucherBatchStore`), mã `VoucherCode` (mã chuẩn hoá unique), lần dùng mã `VoucherRedemption` (mỗi mã tối đa một lần dùng còn hiệu lực), nhật ký `VoucherEvent`, lần nhập sai `VoucherFailedAttempt`; `Bill` thêm `voucherCodeID`, `voucherDiscount`, `draftVoucherCode` (đơn tạm), `OrderDetail` thêm `voucherDiscount`; quyền `VOUCHER_MANAGE` cho vai trò mẫu Cửa hàng trưởng |
+
+**Ảnh sản phẩm sau V10:**
+- V10 đọc thư mục lưu trữ từ placeholder Flyway `storageDir` (`application.yml` gán bằng `omega.storage.dir`), nên **đặt `OMEGA_STORAGE_DIR` trước lần khởi động chạy V10**: ảnh cũ được ghi vào đó. Lệnh `db-transfer`, `db-load-sample` đọc cùng cấu hình nên ghi ảnh vào đúng thư mục đó; công cụ khác chạy migration (Flyway CLI...) cũng phải truyền placeholder này và ghi vào đúng thư mục server sẽ dùng.
+- Mỗi ảnh cũ thành ảnh chính (vị trí 0) của sản phẩm, mã ảnh cố định theo mã sản phẩm, người thêm để trống, thời điểm thêm là lúc chạy V10 (giờ Việt Nam). Nội dung không nhận ra là JPEG, PNG hay GIF vẫn được giữ (đuôi `.bin`), log có cảnh báo kèm mã sản phẩm; nên xoá rồi thêm lại ảnh đó.
+- V10 lỗi giữa chừng thì CSDL không đổi gì (bảng mới và cột `image` được khôi phục), các file đã ghi sẽ bị ghi đè đúng chỗ ở lần chạy lại. Kết thúc, log ghi số ảnh đã chép.
 
 **Dữ liệu cũ sau V4:**
 - Tồn kho cũ (một số chung cho cả chuỗi) trở thành **tồn đầu kỳ của ST001**; các cửa hàng khác bắt đầu từ 0. Ngày đưa vào dùng, mỗi cửa hàng nên mở một phiếu kiểm kê "Toàn bộ" để có số đúng.
@@ -142,10 +150,12 @@ SELECT productID, color FROM Product WHERE color LIKE '%?%';             -- còn
 | `OMEGA_JWT_SECRET` | (trống) | Tối thiểu 32 kí tự. Bỏ trống thì mỗi lần khởi động sinh khóa ngẫu nhiên, nên mọi phiên đăng nhập mất hiệu lực khi restart. |
 | `OMEGA_SERVER_PORT` | `8080` | |
 | `OMEGA_BOOTSTRAP_ADMIN` | (trống) | Mã nhân viên được gán vai trò **Quản trị hệ thống** (toàn chuỗi) khi khởi động, **chỉ khi chưa ai giữ vai trò này**. Cần cho lần chạy đầu sau V5; có Quản trị rồi thì không còn tác dụng, có thể bỏ. |
-| `OMEGA_STORAGE_DIR` | `./omega-data` | Thư mục lưu file của server (tương đối thì tính từ thư mục chạy server). Migration đọc thư mục này qua placeholder Flyway `storageDir`; lệnh `db-transfer`, `db-load-sample` dùng cùng giá trị. |
+| `OMEGA_STORAGE_DIR` | `./omega-data` (tính từ thư mục chạy server) | Thư mục lưu file của server: ảnh sản phẩm (`products/{mã sản phẩm}/{mã ảnh}.{đuôi}`). Server tạo thư mục khi khởi động và **dừng ngay nếu không ghi được**. Nên đặt đường dẫn tuyệt đối. Migration đọc thư mục này qua placeholder Flyway `storageDir`; lệnh `db-transfer`, `db-load-sample` dùng cùng giá trị. |
 | `OMEGA_SOURCE_DB_PASSWORD` | (trống) | Chỉ cho lệnh `db-transfer`: mật khẩu tài khoản SQL Server nguồn (xem [Chuyển dữ liệu](#chuyển-dữ-liệu-db-transfer-db-load-sample)). |
 
-Các tham số nghiệp vụ nằm trong `application.yml` (`omega.*`): múi giờ, thời hạn token, mã khách hàng mặc định, số đơn tạm tối đa, lịch tự xóa đơn tạm, hạn đổi trả và hạn hoàn tiền (`omega.returns.window-days`, `omega.returns.refund-days`, mặc định 7 ngày).
+**Sao lưu:** từ V10 ảnh sản phẩm không còn trong CSDL. Bản sao lưu phải gồm **cả CSDL lẫn thư mục `OMEGA_STORAGE_DIR`**, sao lưu cùng lúc; khôi phục CSDL mà thiếu thư mục thì ảnh báo "không còn trên máy chủ". Có thể còn file mồ côi (file không có dòng `ProductImage` nào trỏ tới), ví dụ khi server dừng đột ngột giữa lúc lưu ảnh hoặc ngay sau khi xoá ảnh: chúng vô hại, chỉ tốn chỗ, xoá tay được.
+
+Các tham số nghiệp vụ nằm trong `application.yml` (`omega.*`): múi giờ, thời hạn token, mã khách hàng mặc định, số đơn tạm tối đa, lịch tự xóa đơn tạm, hạn đổi trả và hạn hoàn tiền (`omega.returns.window-days`, `omega.returns.refund-days`, mặc định 7 ngày), số ảnh tối đa mỗi sản phẩm và dung lượng tối đa mỗi ảnh (`omega.catalog.max-images-per-product`, `omega.catalog.max-image-bytes`, mặc định 10 ảnh, 5 MB).
 
 ### 3. Build và chạy
 
@@ -193,6 +203,7 @@ mvn verify
   - đích không trống, nguồn có migration chạy lỗi: dừng, không đụng tới đích; một dòng bị PostgreSQL từ chối: huỷ cả lần chép;
   - `db-load-sample` với file mẫu nhỏ (`;` trong chuỗi, chú thích), câu lỗi thì không ghi gì, đích không trống thì dừng;
   - cấu hình Flyway của lệnh trùng cấu hình của server đang chạy; unit test: thứ tự bảng theo khoá ngoại và chu trình, tham số dòng lệnh (không nhận mật khẩu), đọc cấu hình như server, phiên bản nguồn từ lịch sử Flyway, tách câu lệnh SQL, đổi kiểu.
+- **Server, ảnh sản phẩm:** lưu file (đúng thư mục, chặn tên file thoát khỏi thư mục, ghi rồi đổi tên, xoá file mới khi giao dịch lỗi, chỉ xoá file cũ sau khi lưu xong) và V10 (unit test, test tích hợp trên PostgreSQL thật: ảnh cũ ra file, chạy lại sau lần lỗi); tối đa 10 ảnh (ảnh thứ 11 bị từ chối), nhiều người cùng thêm ảnh không vượt giới hạn, xoá ảnh dồn vị trí, sắp xếp lại, ảnh chính, `hasImage`/`imageIds`, file sai định dạng/quá lớn/quá nhiều điểm ảnh, cần quyền `PRODUCT_EDIT` (403). Mỗi Spring context test dùng một thư mục lưu ảnh tạm riêng.
 - **Server, đổi trả:** tiền hoàn khi hóa đơn có khuyến mãi, trả nhiều lần cộng lại đúng số khách đã trả, vượt số lượng còn lại, hạn 7 ngày (ngày cuối vẫn được), đơn tạm không đổi trả được, nhập lại kho chỉ phần nguyên vẹn, đổi sang hàng đắt hơn/rẻ hơn, thiếu hàng đổi lúc xác nhận thì không ghi gì, trừ điểm không âm, đơn bị từ chối trả lại số lượng, chỉ kế toán xem và ghi nhận hoàn tiền, kế toán không bán hàng hay duyệt đơn được, đơn hệ thống cũ chỉ từ chối được.
 - **Server, nhập hàng và kho:**
   - đơn nháp → đặt → nhận nhiều đợt → hoàn tất; giá vốn bình quân, thẻ kho, công nợ sau mỗi lần nhận;
@@ -232,6 +243,19 @@ mvn verify
   - mọi thanh toán (tiền mặt, ATM, khách trả thêm khi đổi hàng) cần ca đang mở của quầy; hoá đơn, đơn đổi trả ghi cửa hàng và ca;
   - kết toán ngày chặn khi còn ca chưa kết, chênh lệch chưa giải trình hoặc chưa xác nhận; chốt xong không mở thêm ca, không chốt lại;
   - xem danh sách ca cần `CASH_VIEW`; V7 chuyển quyền cũ đúng; phiếu hệ thống cũ chỉ xem, in lại đúng thành tiền từng mệnh giá.
+- **Server, voucher:**
+  - mã: kí tự kiểm tra bắt mọi lỗi gõ sai một kí tự và đảo hai kí tự liền nhau, chuẩn hoá, hiển thị, che mã (unit test); tính tiền giảm %, giảm tiền, giảm tối đa, chia cho các dòng, phần lẻ (unit test);
+  - vòng đời đợt, quy tắc sửa, cảnh báo giảm sâu; cửa hàng trưởng không quản lý được đợt toàn chuỗi; che mã khi không có `VOUCHER_EXPORT`;
+  - sinh, nhập (cả danh sách hoặc không gì), phát hành (cả đợt, danh sách, khoảng mã, cho khách, hạn mã là phần giao), huỷ;
+  - báo giá và thanh toán: thay hoặc dùng chung khuyến mãi hoá đơn, không áp dụng cho hàng đang giảm giá, đơn tối thiểu còn thiếu bao nhiêu, từng lí do không dùng được;
+  - hai quầy thanh toán cùng một mã: đúng một hoá đơn, quầy kia nhận lí do `USED`;
+  - nhập sai 5 lần thì khoá, kể cả khi gửi nhiều yêu cầu cùng lúc; quản lý mở khoá; lần nhập sai vẫn được ghi khi báo giá thất bại;
+  - đơn tạm nhớ mã; trả toàn bộ hoá đơn khôi phục mã, trả một phần, mã hết hạn, đợt đã dừng thì không; tiền hoàn đúng; thống kê tách giảm voucher.
+- **Server, nhập sản phẩm từ Excel:**
+  - đọc ô (số dài ở cột mã giữ đủ chữ số, công thức, ngày, ô lỗi, ảnh "đặt trong ô" và `DISPIMG` báo lỗi), tiêu đề cột theo tên có dấu hay không dấu, file mẫu đọc lại được, ISBN-10 sang 13, số kiểm tra mã vạch, giá, năm (unit test);
+  - đọc file: ghép ảnh với dòng theo tâm ảnh, ảnh dùng chung nhiều dòng, ảnh trong nhóm hình, ảnh ngoài cột "Ảnh", ô gộp, giới hạn dòng, ảnh, dung lượng, file không phải `.xlsx`, thiếu cột, mẫu cũ; thu nhỏ ảnh lớn, ảnh tạm;
+  - tải lên, xem trước, ghi trên PostgreSQL thật: dòng hợp lệ, lỗi, cảnh báo, bỏ qua sản phẩm có sẵn, trùng trong file; ảnh thành ảnh sản phẩm thật (file và dòng `ProductImage` đúng thứ tự, đúng nội dung), ảnh dùng chung được chép riêng cho từng sản phẩm, dòng ghi lỗi sau khi đã chép ảnh thì không còn dòng `ProductImage` lẫn file; sản phẩm bị thêm ở nơi khác trước khi ghi, hai yêu cầu ghi cùng lúc thêm mỗi sản phẩm một lần; ghi lần hai, huỷ, hết hạn, dọn lần nhập cũ, file lỗi; cần `PRODUCT_IMPORT`, chỉ người tải lên được ghi, huỷ; 1.000 dòng có ảnh;
+  - tìm theo ISBN, mã vạch (`/api/products/lookup`, tham số `id`), ISBN, mã vạch trùng khi thêm, sửa; V11 cấp `PRODUCT_IMPORT` cho cửa hàng trưởng.
 - **Server, phiên đăng nhập:** ghi cửa hàng, địa chỉ máy và từng cách kết thúc; phiên có token đã hết hạn tự đóng, đăng nhập lại không cần "đăng nhập ở máy khác"; quản lý xem phiên của cửa hàng mình và đăng xuất từ xa.
 - **Client:**
   - `ApiClient` và API danh mục: đọc JSON, ghép tham số tìm kiếm, tải nhiều trang, ảnh, phân loại lỗi, xử lí hết phiên;
@@ -243,7 +267,9 @@ mvn verify
   - API ca thu ngân, kết toán ngày, phiên đăng nhập (tham số lọc, nội dung gửi đi kể cả người xác nhận, mã lỗi); quầy gửi kèm khi xác nhận đơn đổi trả;
   - ghi chú khuyến mãi, hàng không đổi trả trên hóa đơn PDF;
   - hóa đơn PDF, phiếu đổi trả PDF, phiếu kết ca, phiếu kết toán ngày PDF và tem mã vạch PDF;
-  - kiểm tra định dạng ảnh.
+  - kiểm tra ảnh (định dạng, dung lượng, số điểm ảnh) và thu nhỏ ảnh để hiển thị; API ảnh sản phẩm (đường dẫn, nội dung gửi đi).
+  - API voucher (tham số lọc, nội dung gửi đi, mã lỗi), ô voucher nhận mọi phím mà phím tắt vẫn chạy, file mẫu và đọc file nhập mã (lỗi theo dòng Excel), xuất Excel mã, phiếu voucher PDF, điều kiện in trên phiếu, dòng voucher trên hoá đơn PDF.
+  - API nhập sản phẩm từ Excel (multipart gửi đúng nội dung, file trên 50 MB bị từ chối trước khi gửi, mã lỗi, tải file mẫu, file lỗi, ảnh thu nhỏ, tra mã), trạng thái và lọc dòng xem trước; bộ bắt mã vạch ở màn hình Bán hàng nhận ISBN, mã vạch khi con trỏ không ở ô nhập.
 
 ## API
 
@@ -278,7 +304,12 @@ Các API danh sách lớn được phân trang: `page` bắt đầu từ 0, `siz
 | POST | `/api/products` | Thêm sản phẩm. Mã do server tạo. Từ giai đoạn 4: gửi giá bán (sách là giá bìa); tồn và giá vốn bắt đầu từ 0. |
 | PUT | `/api/products/{id}` | Sửa sản phẩm. Từ giai đoạn 4: sửa được giá bán, không sửa được tồn kho và giá vốn. |
 | GET | `/api/products/{id}/stock` | (Giai đoạn 4) Tồn bán được, hàng lỗi, tồn tối thiểu ở từng cửa hàng |
-| GET / PUT | `/api/products/{id}/image` | Tải / lưu ảnh. PUT gửi thẳng nội dung file (JPEG, PNG, GIF, tối đa 2 MB). |
+| GET | `/api/products/{id}/images` | Danh sách ảnh theo thứ tự (`imageId`, `position`, `contentType`, `sizeBytes`, `width`, `height`), ảnh chính (vị trí 0) đứng đầu. Sản phẩm trong danh sách/chi tiết có `hasImage` và `imageIds` (mã ảnh theo thứ tự). |
+| GET | `/api/products/{id}/images/{imageId}` | Nội dung một ảnh. Nội dung của một mã ảnh không bao giờ đổi nên được cache lâu (`Cache-Control: max-age=31536000, public, immutable`). |
+| GET | `/api/products/{id}/image` | Nội dung ảnh chính (`no-cache`); chưa có ảnh thì 404 `PRODUCT_IMAGE_NOT_FOUND`. |
+| POST | `/api/products/{id}/images` | Thêm ảnh vào cuối: gửi thẳng nội dung file. Chỉ JPEG, PNG, GIF (nhận theo nội dung), tối đa 5 MB và 40 triệu điểm ảnh, sai thì `INVALID_IMAGE`; sản phẩm đã đủ 10 ảnh thì 409 `TOO_MANY_IMAGES`. Trả 201 kèm thông tin ảnh. Cần `PRODUCT_EDIT`. |
+| DELETE | `/api/products/{id}/images/{imageId}` | Xoá ảnh, các ảnh sau dồn lên (xoá ảnh chính thì ảnh kế tiếp thành ảnh chính). Trả 204. Cần `PRODUCT_EDIT`. |
+| PUT | `/api/products/{id}/images/order` | Sắp xếp lại: `{"imageIds": [...]}` gồm đúng tất cả mã ảnh hiện có, ảnh đầu tiên thành ảnh chính; danh sách lệch (ảnh vừa bị thêm/xoá ở nơi khác) thì 409 `IMAGE_LIST_CHANGED`. Cần `PRODUCT_EDIT`. |
 | GET | `/api/customers?search=&gender=&rank=&ageGroup=&page=&size=` | Tìm khách hàng: mã hoặc số điện thoại **bắt đầu bằng**, hoặc tên **chứa** `search` |
 | GET / POST | `/api/customers/{id}`, `/api/customers` | Xem / thêm khách hàng |
 | PUT | `/api/customers/{id}` | Sửa thông tin cá nhân (không sửa được điểm) |
@@ -424,6 +455,55 @@ Nghiệp vụ: [docs/nghiep-vu-thong-ke.md](docs/nghiep-vu-thong-ke.md). Mọi �
 
 Quy ước tính: hoá đơn tính vào ngày thanh toán, tại cửa hàng của hoá đơn; đơn đổi trả tính vào ngày xác nhận, tại cửa hàng nhận lại hàng, giá vốn hoàn đúng giá vốn lúc bán. Doanh thu thuần chưa VAT = doanh số thuần − VAT tách theo thuế suất của từng dòng.
 
+### Giai đoạn 9: Nhập sản phẩm từ Excel
+
+Nghiệp vụ: [docs/nghiep-vu-nhap-san-pham-excel.md](docs/nghiep-vu-nhap-san-pham-excel.md). Luồng ba bước: tải file lên để kiểm tra (chưa ghi gì vào danh mục), xem trước, rồi ghi các dòng hợp lệ. Chỉ thêm mới, không sửa sản phẩm có sẵn.
+
+| Method | Đường dẫn | Mô tả | Quyền |
+|---|---|---|---|
+| GET | `/api/product-imports/template` | File mẫu `.xlsx`: sheet hướng dẫn, `Sach`, `VanPhongPham`, danh sách chọn (thể loại, nguồn gốc, thương hiệu...) | `PRODUCT_IMPORT` |
+| POST | `/api/product-imports` | Tải file lên (multipart, trường `file`): chỉ `.xlsx`, tối đa 50 MB (quá thì 413 `FILE_TOO_LARGE`), 1.000 dòng. File không đọc được, sai mẫu: 422 `IMPORT_FILE_INVALID`. Trả 201 kèm kết quả kiểm tra từng dòng: `OK`, `WARNING`, `ERROR`, `SKIPPED` (trùng ISBN, mã vạch với sản phẩm có sẵn: "Đã có SPxxxx"), lỗi và cảnh báo theo cột, số ảnh hợp lệ | `PRODUCT_IMPORT` |
+| GET | `/api/product-imports/{id}` | Xem lại kết quả kiểm tra, sau khi ghi thì kết quả ghi (`CREATED` kèm mã sản phẩm, `FAILED` kèm lí do). Không có: 404 `IMPORT_NOT_FOUND` | Người tải lên hoặc `PRODUCT_IMPORT` |
+| GET | `/api/product-imports/{id}/rows/{sheet}/{row}/images/{n}?size=` | Ảnh thứ `n` (0 là ảnh chính) của một dòng; `size` là cạnh dài tối đa, mặc định 160, 0 là ảnh đã kiểm tra | Như trên |
+| POST | `/api/product-imports/{id}/commit` | Ghi các dòng `OK`, `WARNING`; mỗi dòng một giao dịch, dòng lỗi lúc ghi không làm hỏng dòng khác. Ghi lần hai: 409 `IMPORT_ALREADY_COMMITTED`; đã huỷ, hết hạn: 409 `IMPORT_NOT_COMMITTABLE` | `PRODUCT_IMPORT`, chỉ người đã tải file lên |
+| GET | `/api/product-imports/{id}/errors.xlsx` | File lỗi: các dòng lỗi (lúc kiểm tra và lúc ghi) kèm ảnh và cột "Lỗi", sửa xong tải lên lại được | Người tải lên hoặc `PRODUCT_IMPORT` |
+| DELETE | `/api/product-imports/{id}` | Huỷ lần tải lên chưa ghi (trạng thái `CANCELLED`, xoá ảnh tạm). Trả 204 | `PRODUCT_IMPORT`, chỉ người đã tải file lên |
+| GET | `/api/products/lookup?code=` | Tìm một sản phẩm theo mã sản phẩm, ISBN (cả ISBN-10) hoặc mã vạch, dùng khi quét ở quầy. Không có: 404 `PRODUCT_NOT_FOUND` | Mọi nhân viên |
+
+Thay đổi ở API đã có:
+- `/api/products`: sản phẩm có thêm `isbn`, `barcode`; thêm, sửa gửi được hai trường này (ISBN-10 tự đổi sang 13; mã vạch 8, 12, 13 hoặc 14 chữ số đúng số kiểm tra; không trùng, sai thì 400 `VALIDATION_FAILED` kèm `errors.isbn`, `errors.barcode`). Tham số `id` khớp cả ISBN và mã vạch.
+
+### Giai đoạn 10: Voucher
+
+Nghiệp vụ: [docs/nghiep-vu-voucher.md](docs/nghiep-vu-voucher.md). Mã gửi lên ở dạng nào cũng được (chữ thường, có gạch nối, có khoảng trắng); server chuẩn hoá (chữ hoa, bỏ gạch nối và khoảng trắng) và trả về dạng hiển thị `TET26-K7QM-8XPA-R`. Thao tác trên một đợt cần quyền tại **mọi** cửa hàng của đợt (đợt toàn chuỗi: mọi cửa hàng).
+
+| Method | Đường dẫn | Mô tả | Quyền |
+|---|---|---|---|
+| GET | `/api/voucher-batches?q=&status=DRAFT\|ACTIVE\|ENDED\|STOPPED&storeId=&page=&size=` | Danh sách đợt, mới nhất trước, kèm số mã theo trạng thái. `ENDED` (hết hạn) suy ra từ ngày kết thúc | `VOUCHER_MANAGE` hoặc `VOUCHER_EXPORT` |
+| POST | `/api/voucher-batches` | Tạo đợt **nháp**: `{"name", "description", "prefix", "discountType": "PERCENT"\|"PRICE", "discount", "maxDiscount", "minSubtotal", "membersOnly", "minimumRank", "combineWithOrderPromotion", "excludeDiscountedItems", "customerBound", "startDate", "endDate", "validDays", "storeIds": []}`. Phải có `endDate` hoặc `validDays`; `maxDiscount` chỉ với giảm %; tiền tố tối đa 6 kí tự trong bảng 31 kí tự, không bắt đầu bằng `SP` + chữ số. Mã `VC` + ngày + số thứ tự | `VOUCHER_MANAGE` |
+| POST | `/api/voucher-batches/warnings` | Cảnh báo `DEEP_DISCOUNT` trước khi lưu (giảm trên 50%, giảm tiền lớn hơn nửa đơn tối thiểu, dùng chung khuyến mãi hoá đơn) | `VOUCHER_MANAGE` |
+| GET | `/api/voucher-batches/{id}` | Chi tiết: điều kiện, cửa hàng, số mã, điều kiện in trên phiếu (`terms`), cảnh báo, `manageable`/`exportable` cho người xem | Như danh sách, tại một cửa hàng của đợt |
+| PUT | `/api/voucher-batches/{id}` | Sửa. Nháp: mọi thứ (tiền tố không đổi khi đã có mã). Đang chạy, hết hạn: chỉ tên, mô tả, ngày kết thúc; đổi trường khác: 409 `VOUCHER_BATCH_NOT_EDITABLE` kèm `fields`. Đã dừng: 409 | `VOUCHER_MANAGE` |
+| DELETE | `/api/voucher-batches/{id}` | Xoá đợt **nháp** (cả mã của nó) | `VOUCHER_MANAGE` |
+| POST | `/api/voucher-batches/{id}/activate`, `/stop` | Kích hoạt nháp; dừng ngay (`{"reason"}`), mọi mã chưa dùng hết hiệu lực | `VOUCHER_MANAGE` |
+| GET | `/api/voucher-batches/{id}/events?page=&size=` | Lịch sử đợt, mới nhất trước | Như chi tiết |
+| GET | `/api/voucher-batches/{id}/codes?status=NEW\|ISSUED\|USED\|EXPIRED\|CANCELLED&q=&page=&size=` | Mã của đợt (`q`: một phần mã). Mã bị che (`TET26-****-**PA-R`) nếu người xem không có `VOUCHER_EXPORT` tại mọi cửa hàng của đợt | Như chi tiết |
+| POST | `/api/voucher-batches/{id}/codes/generate` | Sinh mã: `{"quantity"}` (1–10.000 mỗi lần, tối đa 100.000 mã mỗi đợt). Chỉ nháp hoặc đang chạy | `VOUCHER_MANAGE` |
+| POST | `/api/voucher-batches/{id}/codes/import` | Nhập mã đối tác: `{"codes": []}` (chữ, số, dài 4–20). Cả danh sách hoặc không gì: sai thì 400 `VALIDATION_FAILED` kèm `errors["codes[i]"]` (sai định dạng, trùng trong danh sách, đã có) | `VOUCHER_MANAGE` |
+| POST | `/api/voucher-batches/{id}/codes/issue` | Phát hành (đợt đang chạy): `{"all": true}` \| `{"codeIds": []}` \| `{"fromCode", "toCode"}` \| `{"customerId"}` (lấy một mã chưa phát hành, bắt buộc với đợt gắn khách), kèm `note`. Hạn mã = giao của khoảng ngày đợt và N ngày từ hôm nay; rỗng thì 409. Không còn mã: 409 `VOUCHER_NO_CODE_AVAILABLE` | `VOUCHER_MANAGE` |
+| POST | `/api/voucher-batches/{id}/codes/cancel` | Huỷ mã chưa phát hành, đã phát hành: `{"codeIds": []}` hoặc `{"fromCode", "toCode"}`, kèm `reason` | `VOUCHER_MANAGE` |
+| GET | `/api/voucher-batches/{id}/codes/export` | Toàn bộ mã (không che) và điều kiện in phiếu; ghi nhật ký `EXPORTED` | `VOUCHER_EXPORT` tại mọi cửa hàng của đợt |
+| GET | `/api/voucher-codes/{code}` | Tra mã: trạng thái, các lần dùng, toàn bộ lịch sử. Sai định dạng hoặc không có: 404 `VOUCHER_CODE_NOT_FOUND` | `VOUCHER_MANAGE`, xem được đợt của mã |
+| GET | `/api/voucher-entry-locks?storeId=` | Nhân viên có lần nhập sai đang tính, người bị khoá trước | `VOUCHER_MANAGE` |
+| POST | `/api/voucher-codes/unlock` | Mở khoá ô voucher: `{"employeeId"}` | `VOUCHER_MANAGE` tại cửa hàng gốc của nhân viên và nơi đã nhập sai |
+| GET | `/api/reports/vouchers?storeId=&from=&to=` | Theo đợt: số mã đã tạo, đã phát hành, đã dùng, hết hạn chưa dùng, đã huỷ, tỉ lệ dùng, tiền giảm, doanh số hoá đơn có mã; đơn trung bình có và không có mã; tiền giảm theo thuế suất. Tham số như mục Giai đoạn 8 | `REPORT_VIEW` |
+
+Thay đổi ở API đã có:
+- `/api/sales/quote`, `/api/sales/checkout`: thêm `voucherCode` (bỏ trống = không dùng mã). Kết quả có `voucher` (mã, đợt, tiền giảm, có dùng chung khuyến mãi hoá đơn không), `betterPromotion` (khuyến mãi tự động giảm nhiều hơn mã, để gợi ý bỏ mã), mỗi dòng có `voucherDiscount`. Mã không dùng được: 422 `VOUCHER_NOT_APPLICABLE` kèm `errors.reason` (`NOT_FOUND`, `USED`, `EXPIRED`, `MIN_SUBTOTAL`...) và lí do trong `detail`; nhập sai quá nhiều: 429 `VOUCHER_ENTRY_LOCKED` kèm `errors.lockedUntil`. Hai quầy thanh toán cùng một mã: một quầy được, quầy kia nhận 422 lí do `USED`.
+- `/api/sales/drafts`: thêm `voucherCode` (chỉ kiểm tra định dạng, sai thì 400 `errors.voucherCode`; không giữ chỗ mã).
+- `/api/bills`, `/api/bills/{id}`: thêm `voucherCode`, `voucherDiscount`; giảm giá hoá đơn (`orderDiscount`) không gồm voucher.
+- `/api/reports/sales`: thêm `voucherDiscount`; giảm giá hoá đơn ở đây và ở `/api/reports/promotions` không gồm voucher.
+
 Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiErrorCode`) và thông báo tiếng Việt trong `detail`.
 
 ## Thay đổi so với hệ thống cũ (giai đoạn 1)
@@ -502,7 +582,7 @@ Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiE
 
 - **Không đổi được loại sản phẩm** (sách ↔ văn phòng phẩm) của sản phẩm đã có, vì mã sản phẩm phụ thuộc vào loại. Ô "Loại" bị khóa khi đang mở một sản phẩm.
 - *(Bỏ ở giai đoạn 4: màn hình Sản phẩm không sửa tồn nữa.)* **Tồn kho khi sửa sản phẩm:** client gửi kèm số tồn lúc mở sản phẩm. Nếu số tồn trong CSDL đã khác (thường là quầy khác vừa bán), server từ chối, không lưu gì, và màn hình tải lại số tồn mới để kiểm tra rồi lưu lại. Không đổi ô tồn kho thì không bị kiểm tra.
-- **Ảnh sản phẩm** chỉ tải khi mở sản phẩm có ảnh (danh sách không còn kéo theo ảnh của mọi sản phẩm). Ảnh mới chọn được lưu khi bấm "Thêm"/"Cập nhật", hiển thị giữ đúng tỉ lệ.
+- **Ảnh sản phẩm** chỉ tải khi mở sản phẩm có ảnh (danh sách không còn kéo theo ảnh của mọi sản phẩm). Từ V10 mỗi sản phẩm có tối đa 10 ảnh: màn hình Sản phẩm có ảnh xem lớn, hàng ảnh thu nhỏ và các nút "Thêm ảnh" (chọn nhiều file), "Xoá ảnh", chuyển trái/phải, "Đặt làm ảnh chính". Mọi thay đổi ảnh chỉ được lưu khi bấm "Thêm"/"Cập nhật" (xoá ảnh bỏ đi, tải ảnh mới lên, rồi sắp xếp lại); một bước lỗi thì màn hình báo bước đó và tải lại sản phẩm theo dữ liệu đã lưu trên server.
 - **Sau khi thêm sản phẩm**, danh sách chỉ hiện sản phẩm vừa thêm. Bấm làm mới để xem lại toàn bộ.
 - **Khách hàng mặc định** (khách vãng lai) không sửa được.
 - **Trùng số điện thoại:** thêm mới luôn kiểm tra. Khi sửa, chỉ kiểm tra nếu số điện thoại bị đổi, để vẫn sửa được những khách hàng đã trùng số trong dữ liệu cũ (CSDL mẫu có 4 số trùng). Bán hàng tra theo số trùng thì lấy khách có mã nhỏ nhất.
@@ -767,6 +847,55 @@ Số thứ tự theo bảng lỗi trong tài liệu nghiệp vụ, mục 1.2.
 - **Gỡ RMI:** client không còn `omega.rmi.url`, `omega.rmi.port`, thư viện `lib.jar`, `hibernate-core`, `custom-chart`.
 - **Chưa làm:** xem [docs/nghiep-vu-thong-ke.md](docs/nghiep-vu-thong-ke.md) mục 7 (ABC, vòng quay kho, RFM, theo giờ trong ngày, in PDF...).
 
+## Thay đổi so với hệ thống cũ (giai đoạn 9)
+
+Lý do làm và các quyết định: [docs/nghiep-vu-nhap-san-pham-excel.md](docs/nghiep-vu-nhap-san-pham-excel.md). Hệ thống cũ nhập Excel ngay trên client, không kiểm tra trước, không có ảnh, không nhận ra sản phẩm đã có. Màn hình **Sản phẩm** có thêm nút "Nhập từ Excel" và hai ô ISBN, Mã vạch.
+
+### Quy tắc nghiệp vụ
+
+- **Chỉ thêm mới.** Dòng có ISBN hoặc mã vạch trùng sản phẩm có sẵn thì bỏ qua ("Đã có SPxxxx"); hai dòng trong file trùng nhau là lỗi. Tồn kho và giá vốn bắt đầu từ 0, nhập hàng bằng phiếu nhập kho như cũ.
+- **Kiểm tra trước, ghi sau.** Tải file lên chỉ kiểm tra; dòng lỗi không được ghi, dòng cảnh báo (có thể trùng sản phẩm có sẵn: sách cùng tên, tác giả và nhà xuất bản; văn phòng phẩm cùng tên và thương hiệu) vẫn ghi được. Lần tải lên chưa ghi hết hạn sau 24 giờ, huỷ được (`CANCELLED`).
+- **File:** chỉ `.xlsx` theo file mẫu, tối đa 50 MB và 1.000 dòng (cộng hai sheet). Ô số ở cột ISBN, mã vạch được đọc đủ chữ số. Ảnh "đặt trong ô" (Place in Cell) của Excel 365 và ảnh `DISPIMG` của WPS chưa đọc được, dòng đó báo lỗi kèm cách sửa.
+- **Ảnh:** ảnh nổi đặt trong ô cột "Ảnh" của dòng, tối đa 10 ảnh mỗi dòng, mỗi ảnh 5 MB, 40 triệu điểm ảnh; JPEG, PNG, GIF. Ảnh có cạnh dài hơn 1.600 pixel được thu nhỏ. Khi ghi, server **chép** ảnh tạm thành ảnh sản phẩm theo thứ tự trong ô (ảnh đầu là ảnh chính); dòng ghi lỗi thì ảnh đã chép bị xoá.
+- **ISBN và mã vạch:** ISBN-10 hoặc 13 đúng số kiểm tra, ISBN-10 lưu dạng 13. Mã vạch EAN-8, UPC-A, EAN-13, GTIN-14 đúng số kiểm tra. Sách phải có một trong hai. Không trùng giữa các sản phẩm.
+- **Quyền:** `PRODUCT_IMPORT` toàn chuỗi, vai trò mẫu: cửa hàng trưởng ([docs/phan-quyen.md](docs/phan-quyen.md) mục 12).
+
+### Hành vi cần lưu ý
+
+- **Cửa sổ nhập:** "Tải file mẫu", chọn file để kiểm tra (có thanh tiến độ; client từ chối file trên 50 MB trước khi gửi), xem trước theo sheet với trạng thái, thông báo, ảnh thu nhỏ của dòng đang chọn, lọc theo trạng thái; "Nhập N dòng hợp lệ", rồi xem kết quả từng dòng và "Tải file lỗi". Tải file lên và ghi chờ tối đa 5 phút; quá giờ thì client tải lại kết quả để xem server đã ghi tới đâu. Đóng cửa sổ khi chưa ghi thì được hỏi có huỷ lần tải lên không.
+- **Màn hình Bán hàng:** ô tìm nhận mã sản phẩm, ISBN hoặc mã vạch. Quét bằng máy quét khi con trỏ không ở ô nhập hay bảng nào cũng được: 8–14 chữ số (hoặc ISBN-10 có X) theo sau Enter được thêm vào giỏ.
+- **Tìm sản phẩm** theo mã ở màn hình Sản phẩm khớp cả ISBN và mã vạch.
+- **Chưa làm:** cập nhật sản phẩm có sẵn từ file, nhập kèm tồn và giá vốn, cập nhật ảnh hàng loạt (xem [docs/nghiep-vu-nhap-san-pham-excel.md](docs/nghiep-vu-nhap-san-pham-excel.md) mục 7). Kiểm tra không trùng ISBN, mã vạch giữa hai cột (ISBN của sản phẩm này bằng mã vạch của sản phẩm khác) chỉ ở ứng dụng.
+
+## Thay đổi so với hệ thống cũ (giai đoạn 10)
+
+Lý do làm và các quyết định: [docs/nghiep-vu-voucher.md](docs/nghiep-vu-voucher.md). Hệ thống cũ không có voucher (bảng `AcountingVoucher` cũ là phiếu kết toán, không liên quan). Thêm màn hình **Khuyến mãi › Voucher** và **Thống kê › Voucher**; menu Khuyến mãi thành menu có hai mục con.
+
+### Quy tắc nghiệp vụ
+
+- **Chỉ có mã giảm giá dùng một lần**, phát hành theo đợt. Phiếu quà tặng bán lấy tiền để sau.
+- **Đợt:** nháp → đang chạy → đã dừng; "Hết hạn" suy ra từ ngày kết thúc. Giảm tiền hoặc % kèm giảm tối đa, đơn tối thiểu, thành viên từ hạng, theo cửa hàng, vô danh hoặc gắn khách. Hạn của mỗi mã = giao của khoảng ngày đợt và "N ngày từ khi phát hành", ghi vào mã lúc phát hành.
+- **Mã:** tiền tố + 8 kí tự ngẫu nhiên + 1 kí tự kiểm tra, trong bảng 31 kí tự (không có 0, O, 1, I, L). Mã gõ sai một kí tự hoặc đảo hai kí tự liền nhau đều bị phát hiện. Mã đối tác nhập từ Excel: chữ và số, dài 4–20, không cần kí tự kiểm tra.
+- **Trạng thái mã:** chưa phát hành → đã phát hành → đã dùng; huỷ được khi chưa dùng; "Hết hạn" suy ra từ ngày. Mã chưa phát hành không dùng được, mất phiếu lúc này không sao.
+- **Tính tiền:** giảm giá sản phẩm → khuyến mãi hoá đơn (chỉ khi đợt cho dùng chung; không thì voucher **thay** khuyến mãi hoá đơn) → voucher trên phần còn lại của các dòng đủ điều kiện. Tiền giảm làm tròn tới đồng, không vượt tiền hàng, phần dư mất. Phần giảm chia cho các dòng theo tỉ lệ, phần lẻ vào dòng lớn nhất.
+- **Mã chỉ bị đánh dấu đã dùng khi thanh toán**, trong cùng giao dịch ghi hoá đơn; báo giá chỉ kiểm tra. Mỗi hoá đơn tối đa một mã.
+- **Đổi trả:** tiền hoàn là tiền khách thực trả cho dòng đó; phần voucher không bao giờ hoàn bằng tiền. Trả **toàn bộ** hoá đơn để hoàn tiền (đã xác nhận) thì mã trở lại "Đã phát hành" nếu còn hạn và đợt chưa dừng. Trả một phần, đổi hàng không khôi phục.
+- **Chống dò mã:** 5 lần nhập sai (sai định dạng, không có, chưa phát hành, đã huỷ) trong 10 phút thì ô voucher của nhân viên bị khoá; quản lý mở khoá hoặc chờ hết 10 phút.
+- **Quyền:** `VOUCHER_MANAGE`, `VOUCHER_EXPORT` theo cửa hàng ([docs/phan-quyen.md](docs/phan-quyen.md) mục 13). Dùng mã khi bán chỉ cần `SALE_CREATE`.
+
+### Hành vi cần lưu ý
+
+- **Màn hình Bán hàng:** ô "Mã voucher" dưới Chiết khấu, F7 để tới ô này; Enter hoặc "Áp dụng" để kiểm tra, "Bỏ" để bỏ mã hoặc xoá chữ chưa áp dụng. Ô voucher nhận mọi phím (không bị bộ bắt mã vạch nuốt chữ S, P, chữ số). Còn chữ trong ô mà chưa áp dụng thì không thanh toán được. Mã trông như mã hệ thống sinh mà sai kí tự kiểm tra thì client nhắc "có thể bị gõ sai" nhưng vẫn gửi server.
+- **Mã không còn dùng được** (sửa giỏ làm đơn dưới mức tối thiểu, quầy khác vừa dùng mã khi đang thanh toán...): màn hình báo lí do của server, bỏ mã rồi tính lại tiền; thu ngân kiểm tra số tiền rồi thanh toán lại.
+- **Đợt không dùng chung khuyến mãi hoá đơn** mà khuyến mãi tự động giảm nhiều hơn: màn hình gợi ý bỏ mã. Server vẫn chọn voucher vì khách chủ động đưa mã.
+- **Đơn tạm nhớ mã** nhưng không giữ chỗ: mở lại đơn tạm mà mã đã bị dùng ở nơi khác, đã hết hạn thì đơn mở ra không có mã, kèm lí do.
+- **Mã bị che** ở danh sách mã nếu không có `VOUCHER_EXPORT`; phát hành cho một khách thì người phát thấy đủ mã để đưa khách. Xuất Excel, in phiếu (A4, 8 phiếu mỗi trang, mã vạch Code 128, điều kiện dùng, "Không quy đổi thành tiền mặt, phần dư không hoàn lại") cần `VOUCHER_EXPORT` và đều ghi nhật ký.
+- **Nhập mã từ Excel:** tải file mẫu ở màn hình Voucher; client kiểm tra trước (cột "Mã", tối đa 10.000 dòng, định dạng, trùng) và báo lỗi theo số dòng Excel; server kiểm tra lại, sai một mã thì không mã nào được nhập.
+- **Khoá nhập sai tính theo nhân viên**, không theo quầy: đổi quầy không được đếm lại. Nhiều yêu cầu gửi cùng lúc cũng chỉ có tối đa 5 mã được xét. Lần nhập bị chặn khi đang khoá không tính thêm. Mở khoá ở màn hình Voucher, nút "Mở khoá nhập voucher".
+- **Hoá đơn PDF** có dòng "Voucher `<mã>`: −X" giữa "Chiết khấu đơn" và "Thanh toán". Quản lí đơn bán, Xem chứng từ, file Excel đơn bán có mã và tiền giảm voucher; Thống kê doanh thu có cột "Giảm voucher", giảm giá hoá đơn không còn gồm voucher.
+- **Thống kê voucher:** chỉ tính lần dùng còn hiệu lực. Hoá đơn có mã đã được khôi phục (khách trả cả hoá đơn) không vào nhóm "có mã" lẫn "không có mã"; số mã đã tạo, phát hành, huỷ, hết hạn tính theo đợt (mã chưa dùng chưa thuộc cửa hàng nào).
+- **Chưa làm:** phiếu quà tặng bán lấy tiền, mã thưởng sau khi mua, đổi điểm lấy voucher, gửi mã qua SMS/Zalo (xem [docs/nghiep-vu-voucher.md](docs/nghiep-vu-voucher.md) mục 7). Danh sách đơn trên màn hình Quản lí đơn bán chưa có cột voucher (chỉ có ở chi tiết và file Excel).
+
 ## Chuyển sang PostgreSQL
 
 Server chỉ còn chạy trên **PostgreSQL 18**, không chạy trên SQL Server nữa. Ở mỗi phiên bản `V1`..`V8`, schema PostgreSQL giống schema SQL Server cùng phiên bản: cùng bảng, cột, khoá, ràng buộc, kiểu tương đương (`bit` → `boolean`, `float` → `double precision`, `nvarchar(n)` → `varchar(n)`, `nvarchar(max)` → `text`, `datetime2` → `timestamp(6)`, `varbinary(max)` → `bytea`). Nhờ vậy dữ liệu chuyển sang được dù CSDL SQL Server đang ở phiên bản nào. Cấu hình mặc định đổi theo: `OMEGA_DB_URL` là `jdbc:postgresql://localhost:5432/omegabook`, `OMEGA_DB_USERNAME` là `omega` (xem mục Cấu hình).
@@ -839,7 +968,7 @@ Windows (cmd): đặt biến bằng `set "OMEGA_DB_PASSWORD=<mật khẩu Postgr
 3. Flyway tạo schema PostgreSQL đúng tới phiên bản của nguồn (ở mỗi phiên bản `V1`..`V8` schema PostgreSQL giống SQL Server).
 4. Đối chiếu bảng, cột theo tên (không phân biệt hoa thường) và kiểu. Cột ở đích không có ở nguồn, cột ở nguồn sẽ bị mất, kiểu không chuyển được: dừng và liệt kê hết. Bảng chỉ có ở nguồn (ví dụ `sysdiagrams` của SSMS): bỏ qua, có cảnh báo. Khoá ngoại tạo chu trình giữa các bảng: dừng và liệt kê (schema hiện tại không có).
 5. Chép mọi bảng (trừ lịch sử Flyway) theo thứ tự khoá ngoại, bảng cha trước, lô 500 dòng, trong **một giao dịch** ở đích. Nguồn được đọc trong một giao dịch SNAPSHOT (nếu CSDL bật `ALLOW_SNAPSHOT_ISOLATION`) hoặc SERIALIZABLE, nên mọi bảng được đọc tại cùng một thời điểm. Dòng mẫu do migration tạo ở đích (vai trò mẫu của V5...) được thay bằng dòng của nguồn. Kiểm tra số dòng từng bảng, đặt bộ đếm identity về mã lớn nhất + 1, rồi COMMIT.
-6. Flyway migrate đích lên bản mới nhất: dữ liệu đi qua các migration còn lại (`V9`...) như khi server nâng cấp một CSDL đang chạy. Cuối cùng in số dòng nguồn, đích của từng bảng và các cảnh báo.
+6. Flyway migrate đích lên bản mới nhất: dữ liệu đi qua các migration còn lại (`V9`...) như khi server nâng cấp một CSDL đang chạy; `V10` chép ảnh sản phẩm ra `OMEGA_STORAGE_DIR` (nên thư mục đó phải đúng là thư mục server sẽ dùng, và sao lưu cùng CSDL). Cuối cùng in số dòng nguồn, đích của từng bảng và các cảnh báo.
 
 **Đổi kiểu, chuẩn hoá:**
 
@@ -875,7 +1004,7 @@ Chuyển xong thì chạy server với CSDL mới như bình thường. Nguồn 
 
 `omega-book-client/resources/script/data.sql` là dữ liệu mẫu của hệ thống cũ (2 cửa hàng, 10 nhân viên, 4 tài khoản, 101 khách hàng, 68 sản phẩm có ảnh, 8 hoá đơn, 4 đơn đổi trả), cú pháp **PostgreSQL**, viết cho schema `V1`. File được sinh từ bản T-SQL cũ và giữ đúng dữ liệu SQL Server lưu khi chạy bản đó (thời điểm `datetime` làm tròn như SQL Server, màu đã mất dấu như trên SQL Server), nên nạp file này hay chép bằng `db-transfer` từ SQL Server đã nạp bản T-SQL cho **cùng một CSDL**. Bản T-SQL cũ vẫn còn trong lịch sử git: `git show dc92a69:omega-book-client/resources/script/data.sql > data-sqlserver.sql`.
 
-`db-load-sample <file.sql>` kiểm tra đích trống, Flyway tạo schema `V1`, chạy cả file trong **một giao dịch** (câu nào lỗi thì báo số dòng của câu đó trong file và không ghi gì), đặt lại bộ đếm identity, rồi migrate lên bản mới nhất. Nhờ vậy dữ liệu mẫu đi qua mọi migration như dữ liệu thật (tồn đầu kỳ V4, phân công vai trò theo chức danh V5, quầy V7...). Lệnh tách câu theo `;` (hiểu chuỗi, chú thích, `$$`); file không được có `BEGIN`/`COMMIT` và lệnh riêng của `psql`.
+`db-load-sample <file.sql>` kiểm tra đích trống, Flyway tạo schema `V1`, chạy cả file trong **một giao dịch** (câu nào lỗi thì báo số dòng của câu đó trong file và không ghi gì), đặt lại bộ đếm identity, rồi migrate lên bản mới nhất. Nhờ vậy dữ liệu mẫu đi qua mọi migration như dữ liệu thật (tồn đầu kỳ V4, phân công vai trò theo chức danh V5, quầy V7, ảnh sản phẩm ra file trong `OMEGA_STORAGE_DIR` ở V10...). Lệnh tách câu theo `;` (hiểu chuỗi, chú thích, `$$`); file không được có `BEGIN`/`COMMIT` và lệnh riêng của `psql`.
 
 Máy dev từ đầu (bash; PowerShell đặt biến bằng `$env:TEN = '...'` như trên):
 
@@ -908,8 +1037,8 @@ Nạp lại từ đầu: `docker exec omega-postgres psql -U omega -d postgres -
 | 6 | Khuyến mãi: tên, vòng đời, đồng giá, theo cửa hàng, đơn tối thiểu, giảm tối đa, hàng khuyến mãi không đổi trả, lịch sử | Xong |
 | 7 | Ca thu ngân và quỹ tiền mặt: quầy, mở ca, nộp tiền giữa ca, kết ca đếm mù có đồng kiểm, kết toán ngày, phiếu hệ thống cũ; phiên đăng nhập, đăng xuất từ xa | Xong |
 | 8 | Thống kê: doanh thu thuần, giá vốn, lợi nhuận gộp, VAT theo thuế suất, theo cửa hàng, so sánh kỳ; hàng hoá, hàng chậm bán, khuyến mãi, khách hàng, nhân viên; xuất Excel; gỡ RMI khỏi client | Xong |
-| 9 | Nhập sản phẩm từ Excel theo file mẫu, có hình | Chưa làm |
-| 10 | Voucher: mỗi mã dùng một lần | Chưa làm |
+| 9 | Nhập sản phẩm từ Excel theo file mẫu, có hình | Xong |
+| 10 | Voucher: mỗi mã dùng một lần, phát hành theo đợt, sinh hoặc nhập mã đối tác, phát hành cho khách, in phiếu, chống dò mã, khôi phục mã khi trả cả hoá đơn, thống kê voucher | Xong |
 
 Từ giai đoạn 8 mọi màn hình đã chuyển sang REST: `lib.jar`, `hibernate-core` đã gỡ khỏi client, có thể ngừng RMI server cũ.
 

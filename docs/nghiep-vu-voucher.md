@@ -111,7 +111,8 @@ cách này.
 
 **Vòng đời đợt:** giống khuyến mãi giai đoạn 6.
 - Trạng thái: **Nháp → Đang chạy → Đã dừng**, cộng thêm "Hết hạn" suy ra từ ngày.
-- Khi đợt đã có mã phát hành thì chỉ sửa được tên, mô tả và ngày kết thúc.
+- Khi đợt đã chạy (chỉ đợt đang chạy mới phát hành được mã) thì chỉ sửa được tên, mô tả và ngày kết thúc. Nháp sửa được
+  mọi thứ; tiền tố không đổi được nữa khi đợt đã có mã.
 - Dừng đợt thì mọi mã chưa dùng mất hiệu lực ngay; mỗi lần dừng phải ghi lí do.
 
 ### 3.3 Mã
@@ -159,7 +160,8 @@ và điều kiện dùng theo Điều 97.
   - Nếu khuyến mãi tự động giảm nhiều hơn thì server hiện gợi ý "Khuyến mãi X giảm nhiều hơn, bỏ mã?".
   - Mã không được dùng thì **không** bị đánh dấu đã dùng.
 - **Lí do cụ thể khi mã không dùng được:**
-  - Sai định dạng hoặc gõ sai: báo ngay tại client.
+  - Sai định dạng hoặc gõ sai: báo ngay tại client. Mã trông như mã do hệ thống sinh mà sai kí tự kiểm tra thì client
+    chỉ nhắc "có thể bị gõ sai" rồi vẫn gửi server, vì mã của đối tác có thể có dạng này.
   - Không tồn tại, chưa phát hành, đã huỷ.
   - Chưa tới ngày, đã hết hạn.
   - Đã dùng ở hoá đơn nào, cửa hàng nào, lúc nào.
@@ -168,7 +170,9 @@ và điều kiện dùng theo Điều 97.
   - Mã dành cho khách khác. Khách lẻ thì không dùng được mã gắn tên.
 - **Báo giá chỉ kiểm tra. Mã được đánh dấu đã dùng khi thanh toán, trong cùng giao dịch với việc ghi hoá đơn:**
   - câu `UPDATE … WHERE status = 'ISSUED'` phải ảnh hưởng đúng một dòng;
-  - kèm chỉ mục unique trên `Bill.voucherCodeID`, nên một mã không thể nằm ở hai hoá đơn;
+  - kèm chỉ mục unique trên lần dùng còn hiệu lực của mã (bảng `VoucherRedemption`), nên một mã không thể đang nằm ở
+    hai hoá đơn. `Bill.voucherCodeID` không unique: mã được khôi phục sau khi khách trả cả hoá đơn thì dùng lại được ở
+    hoá đơn khác, hoá đơn cũ vẫn giữ lịch sử;
   - nếu thanh toán hỏng hoặc chạy lại thì trạng thái mã cũng quay lại.
 
   Thu ngân thứ hai dùng cùng mã sẽ nhận lỗi "Mã vừa được dùng tại …", rồi màn hình báo giá lại như khi khuyến mãi không
@@ -218,8 +222,12 @@ Lọc được theo cửa hàng dùng mã và theo kỳ.
 
 ### 3.8 Chống dò mã và nhật ký
 
-- **Giới hạn nhập sai:** 5 lần trong 10 phút cho mỗi thu ngân tại mỗi quầy. Quá mức thì khoá ô voucher; quản lý mở khoá.
-- **Ghi mọi lần nhập sai:** người nhập, quầy, thời điểm, chuỗi đã nhập.
+- **Giới hạn nhập sai:** 5 lần trong 10 phút cho mỗi thu ngân, đếm chung mọi quầy (đổi quầy không được đếm lại). Quá
+  mức thì khoá ô voucher; quản lý mở khoá, hoặc khoá tự hết khi các lần sai cũ ra khỏi 10 phút. Lần nhập bị chặn khi
+  đang khoá không tính thêm. Nhiều yêu cầu gửi cùng lúc cũng chỉ có tối đa 5 mã được xét.
+- **Tính là nhập sai:** mã sai định dạng, không có, chưa phát hành, đã huỷ. Mã đã dùng, hết hạn, sai cửa hàng, sai khách,
+  đơn chưa đủ mức tối thiểu không tính (người nhập đã cầm đúng một mã có thật).
+- **Ghi mọi lần nhập sai:** người nhập, cửa hàng, thời điểm, chuỗi đã nhập.
 - **Nhật ký đầy đủ:** mọi thao tác tạo, phát hành, dùng, khôi phục, huỷ, xuất file đều ghi người làm, thời điểm, cửa
   hàng, hoá đơn và lí do.
 - **Ai được xem toàn bộ mã:** quyền xem và xuất toàn bộ mã cấp riêng. Rủi ro thật là nhân viên tự dùng mã vô danh chưa
@@ -240,16 +248,20 @@ Lọc được theo cửa hàng dùng mã và theo kỳ.
 - **`VoucherEvent`:** nhật ký, chỉ thêm.
 - **`VoucherFailedAttempt`:** các lần nhập sai.
 - **Cột mới:**
-  - `Bill` thêm `voucherCodeID` (unique khi khác null) và `voucherDiscount`;
+  - `Bill` thêm `voucherCodeID` (không unique, xem mục 3.4) và `voucherDiscount`;
   - `OrderDetail` thêm `voucherDiscount`;
-  - đơn tạm thêm `voucherCode` (chỉ nhớ, không giữ chỗ).
+  - đơn tạm thêm `Bill.draftVoucherCode` (chỉ nhớ, không giữ chỗ).
+- **`VoucherRedemption`:** mỗi lần dùng mã (hoá đơn, cửa hàng, thu ngân, tiền giảm, thời điểm); khôi phục mã thì ghi
+  lúc khôi phục và đơn trả. Chỉ mục unique `UX_VoucherRedemption_active` trên mã cho lần dùng chưa khôi phục.
 
 ### 3.10 API chính
 
 | Phương thức | Đường dẫn | Việc |
 |---|---|---|
-| GET, POST, PUT | `/api/voucher-batches` | Danh sách, tạo, sửa đợt |
+| GET, POST, PUT, DELETE | `/api/voucher-batches` | Danh sách, tạo, sửa đợt, xoá nháp |
+| POST | `/api/voucher-batches/warnings` | Cảnh báo giảm sâu trước khi lưu |
 | POST | `/api/voucher-batches/{id}/activate`, `/stop` | Chạy, dừng đợt |
+| GET | `/api/voucher-batches/{id}/events`, `/codes` | Lịch sử đợt, danh sách mã |
 | POST | `/api/voucher-batches/{id}/codes/generate` | Sinh mã |
 | POST | `/api/voucher-batches/{id}/codes/import` | Nhập mã từ Excel |
 | POST | `/api/voucher-batches/{id}/codes/issue` | Phát hành (cả đợt, danh sách, khoảng mã, cho một khách) |
@@ -257,6 +269,7 @@ Lọc được theo cửa hàng dùng mã và theo kỳ.
 | GET | `/api/voucher-batches/{id}/codes/export` | Xuất Excel |
 | GET | `/api/voucher-codes/{code}` | Tra mã |
 | POST | `/api/voucher-codes/unlock` | Mở khoá ô voucher cho thu ngân |
+| GET | `/api/voucher-entry-locks` | Nhân viên đang có lần nhập sai, đang bị khoá |
 | GET | `/api/reports/vouchers` | Báo cáo |
 
 Báo giá và thanh toán nhận thêm trường `voucherCode`.

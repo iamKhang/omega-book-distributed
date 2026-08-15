@@ -53,6 +53,7 @@ Quyền của một người:
 | | `RETURN_APPROVE` | Xác nhận, từ chối đơn đổi trả | Theo cửa hàng (cửa hàng lập đơn) |
 | | `REFUND_PROCESS` | Hoàn tiền chuyển khoản cho khách | Toàn chuỗi |
 | Danh mục | `PRODUCT_EDIT` | Thêm, sửa sản phẩm | Toàn chuỗi |
+| | `PRODUCT_IMPORT` | Nhập sản phẩm từ Excel (giai đoạn 9) | Toàn chuỗi |
 | | `CUSTOMER_EDIT` | Thêm, sửa khách hàng | Toàn chuỗi |
 | | `SUPPLIER_EDIT` | Thêm, sửa nhà cung cấp | Toàn chuỗi |
 | | `BRAND_EDIT` | Thêm, sửa thương hiệu | Toàn chuỗi |
@@ -82,9 +83,11 @@ Quyền của một người:
 | | `ROLE_MANAGE` | Tạo, sửa, xoá vai trò; xem nhật ký phân quyền | Toàn chuỗi |
 | | `SHIFT_VIEW` | Xem phiên đăng nhập (giai đoạn 7; trước là nhóm màn hình cũ, toàn chuỗi) | Theo cửa hàng (cửa hàng gốc lúc đăng nhập) |
 | Khuyến mãi | `PROMOTION_MANAGE` | Tạo, sửa, kích hoạt, dừng chương trình khuyến mãi (giai đoạn 6) | Theo cửa hàng (các cửa hàng áp dụng; chương trình toàn chuỗi cần quyền ở mọi cửa hàng) |
+| | `VOUCHER_MANAGE` | Tạo, sửa, kích hoạt, dừng, xoá nháp đợt voucher; sinh, nhập, phát hành, huỷ mã; tra mã; mở khoá ô voucher (giai đoạn 10) | Theo cửa hàng (như `PROMOTION_MANAGE`; mở khoá: cửa hàng gốc của nhân viên) |
+| | `VOUCHER_EXPORT` | Xem toàn bộ mã voucher (không che), xuất file, in phiếu (giai đoạn 10) | Theo cửa hàng (mọi cửa hàng của đợt) |
 | Quỹ tiền mặt | `CASH_VIEW` | Xem ca thu ngân (tiền phải có, chênh lệch), nộp tiền giữa ca, kết toán ngày, phiếu hệ thống cũ (giai đoạn 7) | Theo cửa hàng |
 | | `CASH_MANAGE` | Xác nhận nộp tiền giữa ca và chênh lệch vượt ngưỡng, kết ca hộ, kết toán ngày, quầy và cài đặt quỹ (giai đoạn 7) | Theo cửa hàng |
-| Thống kê | `REPORT_VIEW` | Xem năm màn hình thống kê (giai đoạn 8), không có giá vốn, lợi nhuận | Theo cửa hàng |
+| Thống kê | `REPORT_VIEW` | Xem các màn hình thống kê (năm màn hình giai đoạn 8, thống kê voucher giai đoạn 10), không có giá vốn, lợi nhuận | Theo cửa hàng |
 | | `REPORT_PROFIT_VIEW` | Thấy giá vốn, lợi nhuận gộp, giá trị tồn trong thống kê (giai đoạn 8) | Theo cửa hàng (cần cả `REPORT_VIEW` ở đó) |
 
 Xem danh mục (sản phẩm, khách hàng, nhà cung cấp, thương hiệu, danh sách cửa hàng, tồn của một sản phẩm ở các cửa
@@ -104,6 +107,7 @@ Từ giai đoạn 8 không còn màn hình nào gọi RMI server cũ, nên nhóm
 | Hoàn tiền chuyển khoản | ✓ | | | ✓ | | |
 | Sửa sản phẩm, khách hàng, thương hiệu | ✓ | ✓ | ✓ | | | |
 | Sửa nhà cung cấp | ✓ | ✓ | | | | |
+| Nhập sản phẩm từ Excel | ✓ | ✓ | | | | |
 | Xem đơn đặt hàng, phiếu nhập kho | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Quản lý đơn đặt hàng | ✓ | ✓ | | | | |
 | Nhận hàng (phiếu nhập kho) | ✓ | ✓ | ✓ | | ✓ | |
@@ -121,10 +125,12 @@ Từ giai đoạn 8 không còn màn hình nào gọi RMI server cũ, nên nhóm
 | Xem, quản lý nhân viên, phân công | ✓ | ✓ | | | | xem nhân viên |
 | Quản lý vai trò, nhật ký | ✓ | | | | | |
 | Tạo, sửa, dừng khuyến mãi | ✓ | ✓ (cửa hàng mình) | | | | |
+| Đợt voucher: tạo, phát hành, huỷ mã, dừng; mở khoá ô voucher | ✓ | ✓ (cửa hàng mình) | | | | |
+| Xem toàn bộ mã voucher, xuất file, in phiếu | ✓ | | | | | |
 | Phiên đăng nhập (xem; đăng xuất từ xa cần quản lý nhân viên) | ✓ | ✓ | | | | |
 | Xem ca thu ngân, kết toán ngày, phiếu cũ | ✓ | ✓ | | ✓ | | ✓ |
 | Xác nhận nộp tiền, chênh lệch; kết ca hộ; kết toán ngày; quầy | ✓ | ✓ | | | | |
-| Thống kê (doanh thu, hàng hoá, khuyến mãi, khách hàng, nhân viên) | ✓ | ✓ | | ✓ | | ✓ |
+| Thống kê (doanh thu, hàng hoá, khuyến mãi, voucher, khách hàng, nhân viên) | ✓ | ✓ | | ✓ | | ✓ |
 | Giá vốn, lợi nhuận trong thống kê | ✓ | ✓ | | ✓ | | |
 
 Các vai trò mẫu (trừ Quản trị) sửa và xoá được như vai trò tự tạo.
@@ -180,11 +186,12 @@ Mục menu và quyền cần có (một trong các quyền):
 | Nhập hàng › Đơn đặt hàng / Phiếu nhập kho / Trả hàng NCC / Công nợ NCC | `PURCHASE_ORDER_VIEW` / `GOODS_RECEIPT_VIEW` / `SUPPLIER_RETURN_VIEW` / `PAYABLE_VIEW` |
 | Kho › Tồn kho, Thẻ kho / Chuyển kho / Kiểm kê / Xuất huỷ | `STOCK_VIEW` / `TRANSFER_VIEW` / `STOCKTAKE_VIEW` / `WRITE_OFF_VIEW` |
 | Đổi trả › Tạo đơn / Quản lí đơn / Hoàn tiền | `RETURN_CREATE` / `RETURN_VIEW` / `REFUND_PROCESS` |
-| Khuyến mãi | mọi nhân viên (nút thêm, sửa, kích hoạt, dừng theo `PROMOTION_MANAGE` tại cửa hàng áp dụng) |
+| Khuyến mãi › Chương trình khuyến mãi | mọi nhân viên (nút thêm, sửa, kích hoạt, dừng theo `PROMOTION_MANAGE` tại cửa hàng áp dụng) |
+| Khuyến mãi › Voucher | `VOUCHER_MANAGE`, `VOUCHER_EXPORT` (nút theo quyền tại mọi cửa hàng của đợt) |
 | Nhân viên › Quản lí nhân viên / Vai trò và quyền / Phiên đăng nhập | `EMPLOYEE_VIEW`, `ACCESS_ASSIGN` / `ROLE_MANAGE`, `ACCESS_ASSIGN` / `SHIFT_VIEW` |
-| Thống kê › Doanh thu / Hàng hoá / Khuyến mãi / Khách hàng / Nhân viên | `REPORT_VIEW` (cột giá vốn, lợi nhuận theo `REPORT_PROFIT_VIEW`; bảng ca thu ngân theo `CASH_VIEW`) |
+| Thống kê › Doanh thu / Hàng hoá / Khuyến mãi / Voucher / Khách hàng / Nhân viên | `REPORT_VIEW` (cột giá vốn, lợi nhuận theo `REPORT_PROFIT_VIEW`; bảng ca thu ngân theo `CASH_VIEW`) |
 | Quỹ tiền mặt › Ca thu ngân / Kết toán ngày / Phiếu hệ thống cũ / Quầy thu ngân | `CASH_VIEW` / `CASH_VIEW` / `CASH_VIEW` / `CASH_VIEW`, `CASH_MANAGE` |
-| Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu | mọi nhân viên (nút thêm, sửa theo quyền sửa tương ứng) |
+| Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu | mọi nhân viên (nút thêm, sửa theo quyền sửa tương ứng; nút "Nhập từ Excel" ở màn hình Sản phẩm theo `PRODUCT_IMPORT`, file mẫu tải trong cửa sổ nhập) |
 
 Sau khi đăng nhập, client mở Bán hàng nếu được bán; không thì mở mục đầu tiên dùng được (kế toán: Quản lí đơn bán).
 Ô lọc cửa hàng ở các màn hình chứng từ, tồn kho chỉ liệt kê những cửa hàng có quyền xem. Nút duyệt (cân bằng kiểm kê,
@@ -268,3 +275,33 @@ Chi tiết nghiệp vụ: [nghiep-vu-thong-ke.md](nghiep-vu-thong-ke.md) mục 4
 - Bảng ca thu ngân ở màn hình Nhân viên cần thêm `CASH_VIEW` ở mọi cửa hàng trong phạm vi; không có thì server không trả
   bảng này.
 - Báo cáo khách hàng không trả mã khách, ngày sinh; số điện thoại che giữa (`090****111`).
+
+## 12. Giai đoạn 9: nhập sản phẩm từ Excel
+
+Chi tiết nghiệp vụ: [nghiep-vu-nhap-san-pham-excel.md](nghiep-vu-nhap-san-pham-excel.md).
+
+- Quyền mới `PRODUCT_IMPORT` (nhóm Danh mục, **toàn chuỗi**) cho chức năng nhập hàng loạt sản phẩm mới. Thêm, sửa tay
+  từng sản phẩm vẫn chỉ cần `PRODUCT_EDIT`. V11 cấp quyền này cho vai trò mẫu Cửa hàng trưởng; Quản trị có mọi quyền.
+  Nhân viên bán hàng giữ `PRODUCT_EDIT` nhưng không nhập hàng loạt.
+- Tải file mẫu, tải file lên kiểm tra, ghi, huỷ: cần `PRODUCT_IMPORT` (403 `ACCESS_DENIED` nếu thiếu).
+- Xem lại kết quả kiểm tra, ảnh thu nhỏ, tải file lỗi: người đã tải file lên, hoặc người có `PRODUCT_IMPORT`.
+- Chỉ **người đã tải file lên** mới ghi hoặc huỷ được lần nhập đó (người khác có quyền cũng nhận 403
+  `ACCESS_DENIED`), để một lần kiểm tra không bị người khác ghi hộ khi chưa xem lại.
+
+## 13. Giai đoạn 10: quyền voucher
+
+Chi tiết nghiệp vụ: [nghiep-vu-voucher.md](nghiep-vu-voucher.md) mục 4.
+
+- Hai quyền mới, nhóm **Khuyến mãi**, **theo cửa hàng**: `VOUCHER_MANAGE` và `VOUCHER_EXPORT`. V12 thêm
+  `VOUCHER_MANAGE` cho vai trò mẫu Cửa hàng trưởng; Quản trị có mọi quyền. `VOUCHER_EXPORT` không giao cho vai trò mẫu
+  nào khác: mã đầy đủ dùng được ngay, rủi ro thật là nhân viên tự dùng mã vô danh chưa phát cho khách.
+- Như khuyến mãi: thao tác trên một đợt cần `VOUCHER_MANAGE` tại **mọi** cửa hàng đợt áp dụng (đợt toàn chuỗi: mọi
+  cửa hàng; thiếu thì 403 `ACCESS_DENIED` kèm `storeIds`). Cửa hàng trưởng chỉ làm được với đợt của cửa hàng mình.
+- Xem danh sách, chi tiết, lịch sử đợt: có `VOUCHER_MANAGE` hoặc `VOUCHER_EXPORT` tại ít nhất một cửa hàng của đợt
+  (đợt toàn chuỗi: ở bất kì cửa hàng nào). Tra mã: `VOUCHER_MANAGE`, cùng điều kiện xem đợt của mã. Đợt chỉ của cửa
+  hàng khác: 403.
+- Mã trong danh sách bị che (`TET26-****-**PA-R`) nếu người xem không có `VOUCHER_EXPORT` tại mọi cửa hàng của đợt.
+  Phát hành cho một khách thì trả mã đầy đủ cho người phát (để đưa khách). Tra mã: người tra đã gõ đúng mã nên thấy đủ.
+- Xuất toàn bộ mã cần `VOUCHER_EXPORT` tại mọi cửa hàng của đợt; mỗi lần xuất ghi nhật ký đợt.
+- Dùng mã khi bán: `SALE_CREATE` như bán hàng. Mở khoá ô voucher cho nhân viên nhập sai nhiều lần: `VOUCHER_MANAGE` tại
+  cửa hàng gốc của nhân viên và tại các cửa hàng nơi nhân viên đã nhập sai.

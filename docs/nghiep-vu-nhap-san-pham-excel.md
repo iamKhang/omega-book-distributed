@@ -33,7 +33,7 @@ Bối cảnh đã chốt trước giai đoạn này:
 |---|---|---|
 | 1 | Chỉ client có thư viện Apache POI | Muốn kiểm tra ở server thì server phải thêm POI |
 | 2 | Chưa có API nhận file (multipart); Spring mặc định giới hạn 1 MB một file, 10 MB một yêu cầu | File Excel có ảnh dễ vượt các mức này |
-| 3 | Client chờ tối đa 20 giây mỗi yêu cầu, và chưa có mẫu thanh tiến độ | File 1.000 dòng có ảnh có thể quá giờ |
+| 3 | Client chờ tối đa 20 giây mỗi yêu cầu, và chưa có mẫu thanh tiến độ | File 1.000 dòng có ảnh có thể quá giờ. Đã làm: tải file lên và ghi chờ tối đa 5 phút, có thanh tiến độ |
 | 4 | Lỗi trả về chỉ mô tả **một** trường (`errors` là map tên trường → thông báo) | Không báo được lỗi theo từng dòng của file |
 | 5 | `ProductService.create` tự mở giao dịch riêng, có thử lại | Phải thiết kế rõ: nhập từng dòng, hay cả file hoặc không gì |
 | 6 | Thể loại sách, nguồn gốc, loại văn phòng phẩm là enum lưu theo số thứ tự | File phải dùng đúng tên hiển thị, nên cần danh sách chọn trong mẫu |
@@ -144,7 +144,7 @@ của V10.
 | Cột | Bắt buộc | Quy tắc |
 |---|---|---|
 | ISBN | Một trong hai | ISBN-10 hoặc ISBN-13 đúng số kiểm tra; ISBN-10 tự đổi sang 13; không trùng |
-| Mã vạch | Một trong hai | 8–14 chữ số (EAN/GTIN); không trùng |
+| Mã vạch | Một trong hai | 8, 12, 13 hoặc 14 chữ số (EAN-8, UPC-A, EAN-13, GTIN-14) đúng số kiểm tra; không trùng |
 | Tên sách * | Có | Không rỗng, tối đa 500 kí tự |
 | Tác giả * | Có | |
 | Nhà xuất bản * | Có | |
@@ -235,7 +235,7 @@ riêng: nhập file thành **phiếu tồn đầu kỳ nháp** của từng cử
 
 **Bảng mới:**
 - `ProductImport`: mã lần nhập, người nhập, tên file, SHA-256, thời điểm tải lên và ghi, trạng thái (Đã kiểm tra, Đã ghi,
-  Hết hạn), số dòng từng loại.
+  Hết hạn, Đã huỷ), số dòng từng loại.
 - `ProductImportRow`: số dòng trong file, dữ liệu đã chuẩn hoá (jsonb), kết quả, lỗi (jsonb, theo cột), mã sản phẩm sau
   khi ghi, danh sách ảnh tạm.
 
@@ -255,7 +255,7 @@ riêng: nhập file thành **phiếu tồn đầu kỳ nháp** của từng cử
 | GET | `/api/product-imports/template` | Tải file mẫu |
 | POST | `/api/product-imports` (multipart) | Tải file lên, nhận kết quả kiểm tra |
 | GET | `/api/product-imports/{id}` | Xem lại kết quả kiểm tra |
-| GET | `/api/product-imports/{id}/rows/{row}/images/{n}` | Ảnh thu nhỏ cho lưới xem trước |
+| GET | `/api/product-imports/{id}/rows/{sheet}/{row}/images/{n}?size=` | Ảnh thu nhỏ cho lưới xem trước |
 | POST | `/api/product-imports/{id}/commit` | Ghi các dòng hợp lệ |
 | GET | `/api/product-imports/{id}/errors.xlsx` | Tải file lỗi |
 | DELETE | `/api/product-imports/{id}` | Huỷ lần tải lên |
