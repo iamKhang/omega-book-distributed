@@ -11,8 +11,7 @@
 		- omega-book-server : REST API Spring Boot (thay server RMI cũ)
 		- omega-book-client : ứng dụng Swing, chỉ gọi REST
 
-		omega-book-source (server RMI cũ) KHÔNG nằm trong reactor, chỉ giữ để tham
-		khảo: từ giai đoạn 8 client không còn gọi RMI.
+		Server RMI cũ (omega-book-source) đã được xoá; xem lại trong lịch sử git nếu cần.
 
 		Chỉ omega-book-server import BOM của Spring Boot; client không dùng Spring.
 	-->

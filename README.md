@@ -41,7 +41,6 @@ Hệ thống được chuyển dần từ kiến trúc **Java RMI** cũ sang **R
 | `omega-book-common` | Hợp đồng API dùng chung cho client và server: DTO (record), enum, mã lỗi, đường dẫn API. Không phụ thuộc framework. |
 | `omega-book-server` | REST server Spring Boot 4: Spring Data JPA, Spring Security + JWT, Flyway. Mọi quy tắc nghiệp vụ và phân quyền nằm ở đây. |
 | `omega-book-client` | Ứng dụng Swing cho nhân viên cửa hàng. Mọi màn hình gọi REST. |
-| `omega-book-source` | RMI server cũ, **không** nằm trong Maven build mới, chỉ giữ để tham khảo. Từ giai đoạn 8 không cần chạy nữa. |
 
 ## Yêu cầu
 
@@ -181,7 +180,7 @@ java -jar target/omega-book-client.jar
 
 Hoặc chạy bằng Maven: `mvn -pl omega-book-client -am install -DskipTests`, sau đó `mvn -pl omega-book-client exec:exec`.
 
-Từ giai đoạn 8 client chỉ cần REST server; không cần chạy RMI server cũ (`omega-book-source`) nữa.
+Từ giai đoạn 8 client chỉ cần REST server. Mã RMI server cũ (`omega-book-source`) đã được xoá khỏi repo; nếu cần tham khảo, xem lại trong lịch sử git (trước commit xoá).
 
 Jar không có trên Maven Central (`swing-toast-notifications`) được lưu trong `omega-book-client/local-repo/`, Maven tự đọc từ đó.
 
