@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+	Màn hình đăng nhập: bên trái giới thiệu (màu nhấn), bên phải biểu mẫu. Có hai chế độ: đăng nhập và đổi mật khẩu
+	(như bản Swing). Mở được bằng Scene Builder. Màu lấy từ biến -ob-* trong app.css.
+-->
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+		fx:controller="com.omegabook.fx.screens.login.LoginController" fx:id="root" id="login">
+	<VBox fx:id="brand" styleClass="ob-login-brand" HBox.hgrow="ALWAYS" prefWidth="560" minWidth="380">
+		<StackPane fx:id="mark" styleClass="ob-login-mark" />
+		<Region VBox.vgrow="ALWAYS" />
+		<Label styleClass="ob-login-brand-title" text="Omega Book" />
+		<Label styleClass="ob-login-brand-text" maxWidth="420"
+				text="Quản lí nhà sách liền mạch: bán hàng, kho, quỹ tiền mặt và báo cáo cho cả chuỗi cửa hàng." />
+		<VBox fx:id="features" spacing="10" />
+		<Region VBox.vgrow="ALWAYS" />
+		<Label fx:id="version" styleClass="text-xs" />
+	</VBox>
+
+	<StackPane styleClass="ob-login-side" HBox.hgrow="ALWAYS" prefWidth="560" minWidth="420">
+		<!-- Đăng nhập -->
+		<VBox fx:id="loginForm" styleClass="ob-login-form" alignment="CENTER_LEFT" maxHeight="-Infinity">
+			<Label styleClass="ob-login-title" text="Đăng nhập" />
+			<Label styleClass="text-muted" text="Dùng mã nhân viên và mật khẩu được cấp." />
+			<Region minHeight="16" />
+			<Label fx:id="loginError" id="login-error" styleClass="ob-form-banner" maxWidth="Infinity" wrapText="true" />
+			<Label styleClass="ob-field-label" text="Mã nhân viên" labelFor="$employeeId" />
+			<TextField fx:id="employeeId" id="login-employee" promptText="Ví dụ: NV0001" />
+			<Label fx:id="employeeIdError" styleClass="ob-field-error" />
+			<Label styleClass="ob-field-label" text="Mật khẩu" labelFor="$password" />
+			<PasswordField fx:id="password" id="login-password" promptText="Mật khẩu" />
+			<Label fx:id="passwordError" styleClass="ob-field-error" />
+			<Region minHeight="8" />
+			<Button fx:id="loginButton" id="login-submit" text="Đăng nhập" maxWidth="Infinity"
+					onAction="#onLogin" />
+			<HBox alignment="CENTER_LEFT">
+				<Hyperlink fx:id="toChangePassword" id="login-to-change" text="Đổi mật khẩu" onAction="#showChangePassword" />
+				<Region HBox.hgrow="ALWAYS" />
+			</HBox>
+			<Region minHeight="24" />
+			<Label fx:id="server" id="login-server" styleClass="ob-login-server" wrapText="true" />
+		</VBox>
+
+		<!-- Đổi mật khẩu -->
+		<VBox fx:id="changeForm" styleClass="ob-login-form" alignment="CENTER_LEFT" maxHeight="-Infinity"
+				visible="false" managed="false">
+			<Label styleClass="ob-login-title" text="Đổi mật khẩu" />
+			<Label styleClass="text-muted" text="Nhập mật khẩu cũ và mật khẩu mới hai lần." />
+			<Region minHeight="16" />
+			<Label fx:id="changeError" id="change-error" styleClass="ob-form-banner" maxWidth="Infinity" wrapText="true" />
+			<Label styleClass="ob-field-label" text="Mã nhân viên" labelFor="$changeEmployeeId" />
+			<TextField fx:id="changeEmployeeId" id="change-employee" promptText="Mã nhân viên" />
+			<Label styleClass="ob-field-label" text="Mật khẩu cũ" labelFor="$oldPassword" />
+			<PasswordField fx:id="oldPassword" id="change-old" promptText="Mật khẩu hiện tại" />
+			<Label styleClass="ob-field-label" text="Mật khẩu mới" labelFor="$newPassword" />
+			<PasswordField fx:id="newPassword" id="change-new" promptText="Mật khẩu mới" />
+			<Label styleClass="ob-field-label" text="Nhập lại mật khẩu mới" labelFor="$confirmPassword" />
+			<PasswordField fx:id="confirmPassword" id="change-confirm" promptText="Nhập lại mật khẩu mới" />
+			<Region minHeight="12" />
+			<Button fx:id="changeButton" id="change-submit" text="Đổi mật khẩu" maxWidth="Infinity"
+					onAction="#onChangePassword" />
+			<Hyperlink id="change-to-login" text="Quay lại đăng nhập" onAction="#showLogin" />
+		</VBox>
+	</StackPane>
+</HBox>

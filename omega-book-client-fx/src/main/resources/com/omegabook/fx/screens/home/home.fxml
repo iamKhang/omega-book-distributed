@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+	Trang chủ (thay màn hình Chào mừng). Mở được bằng Scene Builder; ô số liệu và lối tắt do HomeController
+	thêm theo quyền của nhân viên. Màu lấy từ biến -ob-* (app.css), không đặt màu ở đây.
+-->
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+		fx:controller="com.omegabook.fx.screens.home.HomeController" fx:id="root" id="home"
+		fitToWidth="true" styleClass="ob-scroll">
+	<VBox styleClass="ob-page">
+		<HBox styleClass="ob-page-header">
+			<VBox styleClass="ob-hero">
+				<Label fx:id="greeting" styleClass="ob-page-title" text="Xin chào" />
+				<Label fx:id="today" styleClass="ob-page-subtitle" />
+			</VBox>
+			<Region HBox.hgrow="ALWAYS" />
+			<Label fx:id="storeName" styleClass="ob-badge, accent" />
+		</HBox>
+
+		<VBox fx:id="figuresSection" spacing="12">
+			<HBox spacing="8" alignment="CENTER_LEFT">
+				<Label styleClass="title-sm" text="Hôm nay" />
+				<Label fx:id="figuresNote" styleClass="text-muted, text-xs" />
+			</HBox>
+			<FlowPane fx:id="kpis" hgap="16" vgap="16" />
+		</VBox>
+
+		<VBox spacing="12">
+			<Label styleClass="title-sm" text="Lối tắt" />
+			<FlowPane fx:id="quickLinks" hgap="12" vgap="12" />
+		</VBox>
+
+		<VBox fx:id="notice" />
+	</VBox>
+</ScrollPane>

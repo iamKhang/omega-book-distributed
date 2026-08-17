@@ -1,5 +1,6 @@
 package com.omegabook.client.report;
 
+import com.omegabook.client.swing.ExcelChooser;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.nio.file.Path;
@@ -191,7 +192,7 @@ public abstract class ReportScreen<D> extends JPanel {
 			Toasts.info("Chưa có số liệu để xuất");
 			return;
 		}
-		Path file = ExcelFiles.chooseSaveFile(this, suggestedFileName());
+		Path file = ExcelChooser.chooseSaveFile(this, suggestedFileName());
 		if (file == null) {
 			return;
 		}

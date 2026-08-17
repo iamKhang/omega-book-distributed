@@ -1,5 +1,6 @@
 package ui;
 
+import com.omegabook.client.swing.ExcelChooser;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -439,7 +440,7 @@ public final class EmployeeManagement_GUI extends JPanel {
 	}
 
 	private void exportExcel() {
-		Path file = ExcelFiles.chooseSaveFile(this, "NhanVien.xlsx");
+		Path file = ExcelChooser.chooseSaveFile(this, "NhanVien.xlsx");
 		if (file == null) {
 			return;
 		}

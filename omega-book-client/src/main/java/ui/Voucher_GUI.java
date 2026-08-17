@@ -1,5 +1,6 @@
 package ui;
 
+import com.omegabook.client.swing.ExcelChooser;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.GridLayout;
@@ -690,7 +691,7 @@ public final class Voucher_GUI extends JPanel {
 	}
 
 	private void saveTemplate() {
-		Path file = ExcelFiles.chooseSaveFile(this, "MauNhapMaVoucher.xlsx");
+		Path file = ExcelChooser.chooseSaveFile(this, "MauNhapMaVoucher.xlsx");
 		if (file == null) {
 			return;
 		}
@@ -961,7 +962,7 @@ public final class Voucher_GUI extends JPanel {
 			return;
 		}
 		String id = detail.batch().batchId();
-		Path file = ExcelFiles.chooseSaveFile(this, VoucherExcel.fileName(id));
+		Path file = ExcelChooser.chooseSaveFile(this, VoucherExcel.fileName(id));
 		if (file == null) {
 			return;
 		}

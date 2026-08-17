@@ -1,5 +1,6 @@
 package ui;
 
+import com.omegabook.client.swing.ExcelChooser;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
@@ -303,7 +304,7 @@ public final class OrderManagement_GUI extends JPanel {
 
 	/** Xuất mọi hóa đơn khớp bộ lọc đang dùng (không chỉ trang đang xem). */
 	private void exportExcel() {
-		Path file = ExcelFiles.chooseSaveFile(this, "DanhSachHoaDon.xlsx");
+		Path file = ExcelChooser.chooseSaveFile(this, "DanhSachHoaDon.xlsx");
 		if (file == null) {
 			return;
 		}

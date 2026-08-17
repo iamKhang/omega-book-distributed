@@ -15,7 +15,9 @@ import com.omegabook.common.enums.VoucherBatchStatus;
 import com.omegabook.common.enums.VoucherCodeSource;
 import com.omegabook.common.enums.VoucherCodeStatus;
 
-/** Dữ liệu mẫu dùng chung cho các test voucher. */
+/** Bản sao của VoucherFixtures trong test của client-core (test của hai module không dùng chung classpath).
+ *
+ *  Dữ liệu mẫu dùng chung cho các test voucher. */
 public final class VoucherFixtures {
 
 	private VoucherFixtures() {

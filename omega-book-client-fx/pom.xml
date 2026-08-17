@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>com.omegabook</groupId>
+		<artifactId>omega-book-parent</artifactId>
+		<version>2.0.0-SNAPSHOT</version>
+	</parent>
+
+	<!--
+		Client JavaFX mới (docs/ke-hoach-chuyen-javafx.md), chạy song song với client Swing tới giai đoạn FX8.
+
+		Chạy:      mvn -pl omega-book-client-fx -am compile   (lần đầu, hoặc sau khi đổi client-core)
+		           mvn -pl omega-book-client-fx javafx:run
+		Đóng gói:  mvn -pl omega-book-client-fx -am package
+		           java -jar omega-book-client-fx/target/omega-book-client-fx.jar
+		Máy yếu, không có card đồ hoạ: thêm -Dprism.order=sw.
+		Bảng mẫu giao diện (chỉ khi phát triển): -Domega.dev=true.
+	-->
+	<artifactId>omega-book-client-fx</artifactId>
+	<name>Omega Book Client FX</name>
+	<description>Ứng dụng JavaFX cho nhân viên cửa hàng (thay dần client Swing)</description>
+
+	<properties>
+		<javafx.version>21.0.13</javafx.version>
+		<!-- 3.0.0 cần Java 25 + JavaFX 27; 2.1.0 là bản mới nhất chạy được trên JDK 21 + JavaFX 21 -->
+		<atlantafx.version>2.1.0</atlantafx.version>
+		<controlsfx.version>11.2.7</controlsfx.version>
+		<ikonli.version>12.4.0</ikonli.version>
+		<testfx.version>4.0.18</testfx.version>
+		<monocle.version>21.0.2</monocle.version>
+		<javafx-maven-plugin.version>0.0.8</javafx-maven-plugin.version>
+		<main.class>com.omegabook.fx.app.Launcher</main.class>
+	</properties>
+
+	<dependencies>
+		<!-- REST, cấu hình, phiên, quyền menu, Excel, PDF: dùng chung với client Swing -->
+		<dependency>
+			<groupId>com.omegabook</groupId>
+			<artifactId>omega-book-client-core</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.openjfx</groupId>
+			<artifactId>javafx-controls</artifactId>
+			<version>${javafx.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.openjfx</groupId>
+			<artifactId>javafx-fxml</artifactId>
+			<version>${javafx.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.github.mkpaz</groupId>
+			<artifactId>atlantafx-base</artifactId>
+			<version>${atlantafx.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.controlsfx</groupId>
+			<artifactId>controlsfx</artifactId>
+			<version>${controlsfx.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.kordamp.ikonli</groupId>
+			<artifactId>ikonli-javafx</artifactId>
+			<version>${ikonli.version}</version>
+		</dependency>
+		<!-- Bộ icon duy nhất: Material Design 2 (nét outlined/round) -->
+		<dependency>
+			<groupId>org.kordamp.ikonli</groupId>
+			<artifactId>ikonli-material2-pack</artifactId>
+			<version>${ikonli.version}</version>
+		</dependency>
+		<!-- Font Inter 4.1 (OFL 1.1, đủ dấu tiếng Việt) dạng file .otf trong jar; chỉ dùng file font, không dùng FlatLaf -->
+		<dependency>
+			<groupId>com.formdev</groupId>
+			<artifactId>flatlaf-fonts-inter</artifactId>
+			<version>4.1</version>
+			<exclusions>
+				<!-- Chỉ lấy file font; thư viện giao diện Swing FlatLaf không cần cho JavaFX -->
+				<exclusion>
+					<groupId>com.formdev</groupId>
+					<artifactId>flatlaf</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>${junit.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testfx</groupId>
+			<artifactId>testfx-junit5</artifactId>
+			<version>${testfx.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testfx</groupId>
+			<artifactId>openjfx-monocle</artifactId>
+			<version>${monocle.version}</version>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<finalName>omega-book-client-fx</finalName>
+		<plugins>
+			<!-- Test giao diện chạy không cần màn hình (Monocle, vẽ bằng phần mềm), không chụp màn hình -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<systemPropertyVariables>
+						<testfx.robot>glass</testfx.robot>
+						<testfx.headless>true</testfx.headless>
+						<glass.platform>Monocle</glass.platform>
+						<monocle.platform>Headless</monocle.platform>
+						<!-- Màn hình ảo đủ lớn cho cửa sổ 1366x800 -->
+						<headless.geometry>1600x1000-32</headless.geometry>
+						<prism.order>sw</prism.order>
+						<prism.text>t2k</prism.text>
+						<java.awt.headless>true</java.awt.headless>
+						<!-- Tắt hiệu ứng để test không phải chờ chuyển động -->
+						<omega.motion>false</omega.motion>
+						<!-- Không ghi Preferences thật của máy chạy test -->
+						<omega.prefs.node>omega-book-client-fx-test</omega.prefs.node>
+						<omega.theme.file>${project.build.directory}/test-theme.properties</omega.theme.file>
+					</systemPropertyVariables>
+					<!-- JavaFX nằm trên classpath (không phải module path) nên không cần add-exports -->
+					<argLine>-Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8</argLine>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<configuration>
+					<archive>
+						<manifest>
+							<mainClass>${main.class}</mainClass>
+							<addClasspath>true</addClasspath>
+							<classpathPrefix>lib/</classpathPrefix>
+						</manifest>
+					</archive>
+				</configuration>
+			</plugin>
+			<!-- package: chép thư viện vào target/lib để chạy bằng java -jar target/omega-book-client-fx.jar -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>copy-runtime-libs</id>
+						<phase>package</phase>
+						<goals>
+							<goal>copy-dependencies</goal>
+						</goals>
+						<configuration>
+							<includeScope>runtime</includeScope>
+							<outputDirectory>${project.build.directory}/lib</outputDirectory>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- mvn -pl omega-book-client-fx javafx:run -->
+			<plugin>
+				<groupId>org.openjfx</groupId>
+				<artifactId>javafx-maven-plugin</artifactId>
+				<version>${javafx-maven-plugin.version}</version>
+				<configuration>
+					<mainClass>${main.class}</mainClass>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+</project>

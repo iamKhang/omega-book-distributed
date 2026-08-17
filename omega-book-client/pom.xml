@@ -16,9 +16,7 @@
 
 	<properties>
 		<flatlaf.version>3.3</flatlaf.version>
-		<jackson.version>3.1.8</jackson.version>
 		<main.class>main.Application</main.class>
-		<junit.version>6.1.3</junit.version>
 	</properties>
 
 	<repositories>
@@ -37,14 +35,10 @@
 	</repositories>
 
 	<dependencies>
+		<!-- REST, cấu hình, phiên, quyền menu, Excel (POI), PDF (iText), mã vạch: dùng chung với client JavaFX -->
 		<dependency>
 			<groupId>com.omegabook</groupId>
-			<artifactId>omega-book-common</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>tools.jackson.core</groupId>
-			<artifactId>jackson-databind</artifactId>
-			<version>${jackson.version}</version>
+			<artifactId>omega-book-client-core</artifactId>
 		</dependency>
 
 		<!-- Giao diện -->
@@ -82,33 +76,6 @@
 			<groupId>com.omegabook.thirdparty</groupId>
 			<artifactId>swing-toast-notifications</artifactId>
 			<version>1.0.1</version>
-		</dependency>
-
-		<!-- Xuất file -->
-		<dependency>
-			<groupId>org.apache.poi</groupId>
-			<artifactId>poi</artifactId>
-			<version>${poi.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>org.apache.poi</groupId>
-			<artifactId>poi-ooxml</artifactId>
-			<version>${poi.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>org.apache.poi</groupId>
-			<artifactId>poi-ooxml-lite</artifactId>
-			<version>${poi.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>com.itextpdf</groupId>
-			<artifactId>itextpdf</artifactId>
-			<version>5.5.13.3</version>
-		</dependency>
-		<dependency>
-			<groupId>net.sourceforge.barbecue</groupId>
-			<artifactId>barbecue</artifactId>
-			<version>1.5-beta1</version>
 		</dependency>
 
 		<dependency>
@@ -155,7 +122,7 @@
 			</plugin>
 			<!--
 				mvn -pl omega-book-client exec:exec
-				Chạy với thư mục làm việc là omega-book-client vì ảnh/font được đọc từ resources/
+				Chạy với thư mục làm việc là omega-book-client vì ảnh, icon được đọc từ resources/ (font PDF nằm trong jar của client-core)
 			-->
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>

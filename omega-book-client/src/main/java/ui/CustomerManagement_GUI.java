@@ -1,5 +1,6 @@
 package ui;
 
+import com.omegabook.client.swing.ExcelChooser;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -633,7 +634,7 @@ public class CustomerManagement_GUI extends javax.swing.JPanel {
 			Toasts.warning("Danh sách khách hàng đang trống, không có gì để xuất");
 			return;
 		}
-		Path file = ExcelFiles.chooseSaveFile(this, "DanhSachKhachHang.xlsx");
+		Path file = ExcelChooser.chooseSaveFile(this, "DanhSachKhachHang.xlsx");
 		if (file == null) {
 			return;
 		}

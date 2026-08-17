@@ -1,5 +1,6 @@
 package ui;
 
+import com.omegabook.client.swing.ExcelChooser;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -196,7 +197,7 @@ public class RefundManagement_GUI extends JPanel {
 
 	/** Xuất danh sách đang xem (trạng thái đang chọn, mọi trang). */
 	private void exportExcel() {
-		Path file = ExcelFiles.chooseSaveFile(this,
+		Path file = ExcelChooser.chooseSaveFile(this,
 				status() == RefundStatus.PENDING ? "ChoHoanTien.xlsx" : "DaHoanTien.xlsx");
 		if (file == null) {
 			return;

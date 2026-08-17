@@ -1,7 +1,5 @@
 package gui.menu;
 
-import static com.omegabook.common.enums.Permission.*;
-
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
@@ -9,9 +7,7 @@ import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.io.File;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -25,7 +21,7 @@ import com.formdev.flatlaf.util.UIScale;
 
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.common.dto.auth.EmployeeDto;
-import com.omegabook.common.enums.Permission;
+import com.omegabook.client.menu.Feature;
 
 import raven.toast.Notifications;
 
@@ -66,45 +62,11 @@ public class Menu extends JPanel {
         return menuIndex >= 0 && menuIndex < menuIcons.length ? menuIcons[menuIndex] : Integer.toString(menuIndex);
     }
 
-    /**
-     * Quyền cần để mở từng mục (có một trong các quyền là được), theo "nhóm,mục". Mục không có trong bảng thì ai
-     * cũng mở được: danh mục sản phẩm, khách hàng, nhà cung cấp, thương hiệu, chương trình khuyến mãi xem được, sửa cần quyền
-     * riêng.
-     * Menu chỉ để dễ dùng, server luôn kiểm tra lại (docs/phan-quyen.md).
+    /*
+     * Quyền cần để mở từng mục "nhóm,mục" nằm trong bảng dùng chung com.omegabook.client.menu.Feature (client-core),
+     * để client Swing và JavaFX cùng một cách hiểu. Menu chỉ để dễ dùng, server luôn kiểm tra lại
+     * (docs/phan-quyen.md).
      */
-    private static final Map<String, Permission[]> requiredPermissions = new HashMap<>();
-
-    static {
-        require(0, 0, SALE_CREATE);
-        require(1, 1, BILL_VIEW);
-        require(2, 1, PURCHASE_ORDER_VIEW);
-        require(2, 2, GOODS_RECEIPT_VIEW);
-        require(2, 3, SUPPLIER_RETURN_VIEW);
-        require(2, 4, PAYABLE_VIEW);
-        require(3, 1, STOCK_VIEW);
-        require(3, 2, STOCK_VIEW);
-        require(3, 3, TRANSFER_VIEW);
-        require(3, 4, STOCKTAKE_VIEW);
-        require(3, 5, WRITE_OFF_VIEW);
-        require(4, 1, RETURN_CREATE);
-        require(4, 2, RETURN_VIEW);
-        require(4, 3, REFUND_PROCESS);
-        require(5, 2, VOUCHER_MANAGE, VOUCHER_EXPORT);
-        require(7, 1, EMPLOYEE_VIEW, ACCESS_ASSIGN);
-        require(7, 2, ROLE_MANAGE, ACCESS_ASSIGN);
-        require(7, 3, SHIFT_VIEW);
-        for (int i = 1; i <= 6; i++) {
-            require(9, i, REPORT_VIEW);
-        }
-        require(10, 1, CASH_VIEW);
-        require(10, 2, CASH_VIEW);
-        require(10, 3, CASH_VIEW);
-        require(10, 4, CASH_VIEW, CASH_MANAGE);
-    }
-
-    private static void require(int index, int subIndex, Permission... anyOf) {
-        requiredPermissions.put(index + "," + subIndex, anyOf);
-    }
 
     /** Mục bị khoá với nhân viên đang đăng nhập. Nhóm có mục con bị khoá khi mọi mục con đều bị khoá. */
     public static boolean isBan(int index, int subIndex) {
@@ -119,20 +81,13 @@ public class Menu extends JPanel {
             }
             return true;
         }
-        Permission[] required = requiredPermissions.get(index + "," + subIndex);
-        return required != null && !ClientContext.canAnywhere(required);
+        return Feature.at(index, subIndex).map(feature -> !feature.allowed()).orElse(false);
     }
 
     /** Màn hình mở đầu tiên sau khi đăng nhập: Bán hàng nếu được bán, không thì mục đầu tiên được mở. */
     public static int[] firstAllowed() {
-        for (int index = 0; index < menuItems.length - 1; index++) {
-            for (int subIndex = menuItems[index].length > 1 ? 1 : 0; subIndex < menuItems[index].length; subIndex++) {
-                if (!isBan(index, subIndex)) {
-                    return new int[] { index, subIndex };
-                }
-            }
-        }
-        return new int[] { 6, 0 };
+        Feature first = Feature.firstAllowed(Feature::allowed);
+        return new int[] { first.menuIndex(), first.subIndex() };
     }
 
     public boolean isMenuFull() {

@@ -1,5 +1,6 @@
 package ui;
 
+import com.omegabook.client.swing.ExcelChooser;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -146,7 +147,7 @@ final class ReportDocumentsDialog {
 		}
 		ReportExcel workbook = new ReportExcel("Chứng từ của số liệu thống kê", lines,
 				List.of(new ReportExcel.SheetData("Chứng từ", List.of(table.toExcel(null)))));
-		Path file = ExcelFiles.chooseSaveFile(dialog,
+		Path file = ExcelChooser.chooseSaveFile(dialog,
 				"ChungTu_" + current.header().from() + "_" + current.header().to() + ".xlsx");
 		if (file == null) {
 			return;

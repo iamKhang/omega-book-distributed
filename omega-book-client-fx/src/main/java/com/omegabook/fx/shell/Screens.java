@@ -1,0 +1,49 @@
+package com.omegabook.fx.shell;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Supplier;
+
+import com.omegabook.client.menu.Feature;
+
+import javafx.scene.Node;
+
+/**
+ * Bảng màn hình của client JavaFX theo chức năng. Mỗi giai đoạn FX1..FX7 đăng ký màn hình mới làm ở
+ * {@link #registerBuiltIn()}; chức năng chưa đăng ký mở trang "Đang chuyển sang giao diện mới".
+ */
+public final class Screens {
+
+	private static final Map<Feature, Supplier<Node>> FACTORIES = new EnumMap<>(Feature.class);
+
+	static {
+		registerBuiltIn();
+	}
+
+	private Screens() {
+	}
+
+	/** Các màn hình đã chuyển xong. FX0 chưa có màn hình nghiệp vụ nào. */
+	private static void registerBuiltIn() {
+		// Ví dụ (FX2): register(Feature.PRODUCTS, ProductsView::new);
+	}
+
+	/** Đăng ký (hoặc thay) màn hình của một chức năng; {@code factory} chạy trên luồng JavaFX mỗi lần mở. */
+	public static void register(Feature feature, Supplier<Node> factory) {
+		FACTORIES.put(feature, factory);
+	}
+
+	/** Bỏ đăng ký (cho test). */
+	public static void unregister(Feature feature) {
+		FACTORIES.remove(feature);
+	}
+
+	public static boolean isBuilt(Feature feature) {
+		return FACTORIES.containsKey(feature);
+	}
+
+	static Node create(Feature feature) {
+		Supplier<Node> factory = FACTORIES.get(feature);
+		return factory == null ? new PlaceholderPage(feature) : factory.get();
+	}
+}

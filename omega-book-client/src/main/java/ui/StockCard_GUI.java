@@ -1,5 +1,6 @@
 package ui;
 
+import com.omegabook.client.swing.ExcelChooser;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.nio.file.Path;
@@ -235,7 +236,7 @@ public final class StockCard_GUI extends JPanel {
 	}
 
 	private void exportCard() {
-		Path file = ExcelFiles.chooseSaveFile(this, "TheKho.xlsx");
+		Path file = ExcelChooser.chooseSaveFile(this, "TheKho.xlsx");
 		if (file == null) {
 			return;
 		}
@@ -304,7 +305,7 @@ public final class StockCard_GUI extends JPanel {
 			Toasts.info("Bấm \"Xem báo cáo\" trước khi xuất");
 			return;
 		}
-		Path file = ExcelFiles.chooseSaveFile(this, "NhapXuatTon.xlsx");
+		Path file = ExcelChooser.chooseSaveFile(this, "NhapXuatTon.xlsx");
 		if (file == null) {
 			return;
 		}

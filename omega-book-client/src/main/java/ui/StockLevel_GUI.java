@@ -1,5 +1,6 @@
 package ui;
 
+import com.omegabook.client.swing.ExcelChooser;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -284,7 +285,7 @@ public final class StockLevel_GUI extends JPanel {
 	}
 
 	private void exportExcel() {
-		Path file = ExcelFiles.chooseSaveFile(this, "TonKho.xlsx");
+		Path file = ExcelChooser.chooseSaveFile(this, "TonKho.xlsx");
 		if (file == null) {
 			return;
 		}

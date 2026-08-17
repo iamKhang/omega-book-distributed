@@ -1,5 +1,6 @@
 package ui;
 
+import com.omegabook.client.swing.ExcelChooser;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -368,7 +369,7 @@ final class ProductImportDialog {
 	}
 
 	private void downloadTemplate() {
-		Path file = ExcelFiles.chooseSaveFile(dialog, "MauNhapSanPham.xlsx");
+		Path file = ExcelChooser.chooseSaveFile(dialog, "MauNhapSanPham.xlsx");
 		if (file == null) {
 			return;
 		}
@@ -519,7 +520,7 @@ final class ProductImportDialog {
 			return;
 		}
 		String base = result.fileName() == null ? "nhap-san-pham" : result.fileName().replaceFirst("(?i)\\.xlsx$", "");
-		Path file = ExcelFiles.chooseSaveFile(dialog, base + "-loi.xlsx");
+		Path file = ExcelChooser.chooseSaveFile(dialog, base + "-loi.xlsx");
 		if (file == null) {
 			return;
 		}

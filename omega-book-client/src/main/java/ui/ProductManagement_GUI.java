@@ -1,5 +1,6 @@
 package ui;
 
+import com.omegabook.client.swing.ExcelChooser;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -2231,7 +2232,7 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 	private void btn_exportActionPerformed(java.awt.event.ActionEvent evt) {
 		ProductQuery exportQuery = queryOf(null, cbo_typeEx.getSelectedIndex(), cbo_categoryEx.getSelectedIndex(),
 				false);
-		Path file = ExcelFiles.chooseSaveFile(pnl_exportOption, switch (cbo_typeEx.getSelectedIndex()) {
+		Path file = ExcelChooser.chooseSaveFile(pnl_exportOption, switch (cbo_typeEx.getSelectedIndex()) {
 		case 1 -> "DanhSachSach.xlsx";
 		case 2 -> "DanhSachVanPhongPham.xlsx";
 		default -> "DanhSachSanPham.xlsx";
