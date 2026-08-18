@@ -38,13 +38,14 @@ Ngoài phạm vi: đổi nghiệp vụ, đổi API, thêm chức năng mới. N�
 | Việc | Chọn | Phiên bản (Maven Central, 12/2026) | Lý do |
 |---|---|---|---|
 | JavaFX | OpenJFX | **21.0.13** (LTS, chạy trên JDK 21 đang dùng) | Bản 25 LTS cần JDK mới hơn 21; xem quyết định Q1 |
-| Theme | AtlantaFX | 3.0.0 | Bộ theme phẳng giống FlatLaf (Primer, Nord, Cupertino; sáng/tối), thêm control: `Card`, `Tile`, `ModalPane`, `Notification`, `ToggleSwitch` |
+| Theme | AtlantaFX | **2.1.0** (bản 3.0.0 biên dịch cho Java 25 và cần OpenJFX 27, không chạy trên JDK 21) | Bộ theme phẳng giống FlatLaf (Primer, Nord, Cupertino; sáng/tối), thêm control: `Card`, `Tile`, `ModalPane`, `Notification`, `ToggleSwitch` |
 | Control bổ sung | ControlsFX | 11.2.7 | `SearchableComboBox`, `CheckComboBox`, `Notifications`, `ValidationSupport` |
 | Icon | Ikonli (`ikonli-javafx` + bộ Material Design 2) | 12.4.0 | Icon dạng font, đổi màu theo theme; thay 12 icon SVG và ảnh menu |
 | Biểu đồ | `javafx.scene.chart` có sẵn | | Thay XChart (Swing). Đủ cột ngang, cột nhóm, đường |
 | Chọn ngày | `DatePicker` có sẵn | | Thay JCalendar |
 | Excel, PDF, mã vạch | Giữ POI, iText 5, Barbecue | | Không dính giao diện |
-| Chạy, đóng gói | `javafx-maven-plugin` 0.0.8, `jpackage` | | `mvn javafx:run`; bản cài `.msi`/`.exe` |
+| Font | Inter 4.1 (OFL 1.1) | lấy từ `com.formdev:flatlaf-fonts-inter:4.1` (chỉ file `.otf`) | Đủ dấu tiếng Việt, nét hiện đại, dễ đọc ở cỡ nhỏ |
+| Chạy, đóng gói | `javafx-maven-plugin` 0.0.8, `jpackage` | | `java -jar` (jar + `lib/`), `mvn javafx:run`; bản cài `.msi`/`.exe` |
 | Test giao diện | TestFX 4.0.18 + Monocle 21.0.2 (headless) | | Tìm node, bấm, gõ phím, kiểm tra kết quả; không chụp màn hình |
 
 **Cách viết màn hình:** xem quyết định Q3. Đề xuất: **code Java** cho màn hình dựng từ khung chung (danh sách, chi tiết, chứng từ), **FXML + Scene Builder** cho màn hình có bố cục riêng (Đăng nhập, Bán hàng, Chào mừng) nếu bạn muốn chỉnh bằng kéo thả.
@@ -55,13 +56,20 @@ Không bám giao diện cũ. Mục tiêu: trông như một ứng dụng bán l�
 
 **Hệ thống thiết kế** (một file CSS biến + thành phần dùng chung, mọi màn hình dùng lại):
 
-- **Màu:** nền trung tính sáng (`#F6F7F9`) / tối (`#111418`), bề mặt thẻ trắng / `#1A1E23`; một màu nhấn chủ đạo (xanh chàm `#4F46E5` hoặc xanh ngọc, chốt khi làm FX0) trên nền AtlantaFX Primer; màu trạng thái thống nhất: thành công xanh lá, cảnh báo cam, lỗi đỏ, thông tin xanh dương, trung tính xám. Đủ tương phản WCAG AA ở cả hai chế độ.
+- **Màu:** nền trung tính sáng (`#F5F6F8`) / tối (`#111418`), bề mặt thẻ trắng / `#1A1E23`; màu nhấn **xanh chàm** (chốt ở FX0: `#4F46E5` chế độ sáng, `#818CF8` chế độ tối) trên nền AtlantaFX Primer; màu trạng thái thống nhất: thành công xanh lá, cảnh báo cam, lỗi đỏ, thông tin xanh dương, trung tính xám. Mặc định và bốn mẫu có sẵn đều đạt tương phản WCAG AA ở cả hai chế độ (có test kiểm tra).
 - **Màu cấu hình được, dễ thay đổi:** mọi màu (nền ứng dụng, thẻ, thanh bên, thanh trên, chữ, viền, màu nhấn, màu trạng thái; riêng cho sáng và tối) là biến thiết kế đặt tên, không viết cứng trong code. Mặc định nằm ở một file có chú thích trong module FX; người dùng ghi đè bằng file trong thư mục cấu hình người dùng (không cần build lại) hoặc ở trang **Giao diện** trong ứng dụng: chọn màu bằng bảng màu, vài mẫu có sẵn, xem trước ngay, Lưu, Khôi phục mặc định, cảnh báo khi chữ khó đọc trên nền đã chọn.
-- **Chữ:** một font có dấu tiếng Việt đẹp (Inter hoặc Be Vietnam Pro, nhúng trong jar); thang cỡ chữ cố định (12, 13, 14 nội dung, 16, 20, 24, 32 tiêu đề / số lớn); số tiền dùng chữ số đều (tabular).
+- **Chữ:** **Inter 4.1** (chốt ở FX0, nhúng trong jar); thang cỡ chữ cố định (12, 13, 14 nội dung, 16, 20, 24, 32 tiêu đề / số lớn). Chữ số đều (tabular) không bật được: JavaFX không hỗ trợ tính năng OpenType `tnum`; cột tiền căn phải để số vẫn thẳng hàng.
 - **Khoảng cách và bo góc:** lưới 4 px (4, 8, 12, 16, 24, 32); bo góc 8 (ô nhập, nút), 12 (thẻ), 16 (hộp thoại); bóng đổ nhẹ hai mức.
 - **Thành phần:** thẻ (card), ô số liệu (KPI tile có mũi tên tăng/giảm), nhãn trạng thái dạng viên thuốc (badge), bảng gọn có hàng sọc nhẹ + thanh công cụ trên bảng (tìm, lọc dạng chip, cột), trạng thái rỗng có hình minh hoạ và nút hành động, khung xương (skeleton) khi đang tải, toast góc màn hình, ngăn kéo bên phải (drawer) cho chi tiết/sửa nhanh, hộp thoại xác nhận rõ hậu quả.
 - **Icon:** một bộ duy nhất (Material Design 2 hoặc Feather qua Ikonli), cùng nét.
 - **Chuyển động:** ngắn (150–200 ms) cho mở drawer, toast, đổi trang; tắt được.
+
+**Đổi màu (đã làm ở FX0):**
+
+- Trong ứng dụng: menu người dùng (góc phải trên) → **Giao diện**. Chọn sáng/tối, mẫu màu (Mặc định, Ấm, Xanh dịu, Tối sâu), chỉnh từng màu bằng bảng màu; thay đổi hiện ngay. **Lưu** ghi file, **Bỏ thay đổi** đọc lại file, **Khôi phục mặc định** bỏ mọi màu tự chọn. Màu đang chỉnh là của chế độ đang dùng. Trang báo cặp chữ/nền nào chưa đạt WCAG AA.
+- Bằng file, không cần build lại: `~/.omegabook/theme.properties` (Windows: `%USERPROFILE%\.omegabook\theme.properties`; đổi chỗ bằng `-Domega.theme.file=...`). Mỗi dòng `<light|dark>.<tên màu>=#RRGGBB` (hoặc `#RRGGBBAA`, `rgb(...)`, tên màu CSS). Khoá hoặc màu sai bị bỏ qua (ghi cảnh báo vào log), ứng dụng vẫn chạy. Khởi động lại ứng dụng để nạp file sửa tay.
+- Màu mặc định và chú thích từng khoá: `omega-book-client-fx/src/main/resources/com/omegabook/fx/theme/theme-default.properties`. Tên màu: `app.background`, `surface`, `surface.muted`, `sidebar.background`, `sidebar.text`, `topbar.background`, `text.primary`, `text.secondary`, `border`, `accent`, `accent.text`, `accent.hover`, `accent.subtle`, `sidebar.selected`, `success`, `warning`, `danger`, `info`, `neutral`, `success.subtle`, `warning.subtle`, `danger.subtle`, `info.subtle`, `neutral.subtle`, `shadow`. Các khoá `accent.hover`, `accent.subtle`, `sidebar.selected`, `*.subtle` tự tính từ màu gốc nếu không ghi.
+- Trong code: CSS chỉ dùng biến `-ob-*` (và biến `-color-*` của AtlantaFX, được đặt theo cùng bảng màu); không viết mã màu trong Java hay CSS thành phần.
 
 **Khung ứng dụng:**
 
@@ -91,18 +99,22 @@ omega-book-client-fx       MỚI: JavaFX, dùng client-core
 
 Hai client chạy song song trong lúc chuyển, cùng server, cùng cấu hình. Người dùng thử được bản JavaFX từng phần mà vẫn có bản Swing để làm việc. Hết giai đoạn cuối thì xoá module Swing và đổi tên `omega-book-client-fx` thành `omega-book-client`.
 
-Trong `omega-book-client-fx`:
+Trong `omega-book-client-fx` (gói `com.omegabook.fx`, như đã làm ở FX0):
 
 ```
-app/          OmegaBookApp (Application), cửa sổ chính, điều hướng, đăng nhập/đăng xuất, đổi theme
-shell/        thanh menu bên trái theo quyền (đọc lại bảng quyền của Menu.java), thanh trên (cửa hàng, ca, người dùng)
-fx/           khung dùng chung: ListDetailView, DocumentView, FormDialog, LineEditor, ChoiceField,
-              CashCountEditor, MoneyField, Tasks (chạy nền + khoá thao tác), RequestQueue,
-              Toasts, Dialogs (xác nhận, lỗi theo ApiException), FileDialogs, Icons, Images (classpath)
-screens/      sales/ catalog/ orders/ returns/ purchasing/ inventory/ promotions/ vouchers/
-              staff/ cash/ reports/
-resources/    css/ (app.css + biến màu), icons/, images/, fxml/ (nếu chọn FXML)
+app/          Launcher (main), OmegaBookApp: đăng nhập ↔ cửa sổ chính, làm mới quyền, hết phiên, đăng xuất, đóng
+theme/        Theme (sáng/tối, áp màu lên mọi cửa sổ), Token (tên màu), ThemeColors, ThemeFile, ThemePreset, Colors, Fonts
+ui/           thành phần: Card, KpiTile, StatusBadge, EmptyState, Skeleton, Toasts, Dialogs, Drawer, Overlays,
+              MoneyField, DatePickers, FileDialogs, Icons, Images, Motion, Tone, Errors, Ui
+concurrent/   Tasks (chạy nền + khoá thao tác), RequestQueue (thay SerialRequestQueue), FxExecutor
+view/         khung: ListDetailView, DocumentView, FormDialog, Form, LineEditor, FilterChip, DateRangeFilter,
+              ChoiceField, Columns, Action, DetailGrid, EditingCell
+shell/        Shell (thanh bên theo quyền, thanh trên), Sidebar, CommandPalette (Ctrl+K), Screens, PlaceholderPage
+screens/      login/ home/ settings/ (Giao diện) dev/ (Mẫu giao diện); FX1.. thêm sales/ catalog/ ...
+resources/    theme/app.css, theme/theme-default.properties, screens/login/login.fxml, screens/home/home.fxml
 ```
+
+Bảng quyền của menu chuyển vào `omega-book-client-core` (`com.omegabook.client.menu.Feature`, `Area`), Swing và JavaFX dùng chung. Đăng ký màn hình mới: `Screens.register(Feature.X, () -> new XView())`; chức năng chưa đăng ký hiện trang "Đang chuyển sang giao diện mới — dùng bản cũ".
 
 ## 5. Ánh xạ thành phần Swing sang JavaFX
 
@@ -140,6 +152,8 @@ Mỗi giai đoạn: làm, viết test (TestFX headless + test logic), rà soát,
 | **FX7** | Thống kê: Doanh thu, Hàng hoá, Khuyến mãi, Voucher, Khách hàng, Nhân viên; biểu đồ JavaFX, ô KPI, chứng từ, xuất Excel | `*Report_GUI`, `ReportDocumentsDialog`, `report/*` phần giao diện | 2.000 |
 | **FX8** | Chuyển hẳn: xoá module Swing, đổi tên module FX, bỏ FlatLaf/JCalendar/XChart/toast Raven, `jpackage` bản cài Windows, README, hướng dẫn cài đặt | — | 500 |
 
+**Trạng thái:** FX0 **xong** (12/2026): xem mục 10. FX1..FX8 chưa làm.
+
 Thứ tự ưu tiên màn hình dùng nhiều nhất (Bán hàng, Sản phẩm) lên trước. Nhờ hai client chạy song song, có thể dừng ở bất kỳ giai đoạn nào mà hệ thống vẫn dùng được.
 
 Có thể làm **song song**: sau FX0, các nhóm FX2..FX7 độc lập nhau (mỗi nhóm chỉ dùng khung chung và client-core), nên chia cho nhiều agent làm cùng lúc, mỗi nhóm một bản sao như các giai đoạn 9, 10.
@@ -174,3 +188,17 @@ Có thể làm **song song**: sau FX0, các nhóm FX2..FX7 độc lập nhau (m�
 | Q4 | Theme | **AtlantaFX Primer** sáng/tối |
 | Q6 | Giao diện | **Thiết kế mới hoàn toàn**, không cần giống bản cũ, càng đẹp càng tốt (mục 3a) |
 | Q5 | Làm song song nhiều nhóm màn hình sau FX0 | Đề xuất **có** (chưa hỏi; mặc định theo đề xuất) |
+
+## 10. Kết quả FX0
+
+Đã làm đủ phạm vi FX0. Khác so với kế hoạch:
+
+- **AtlantaFX 2.1.0** thay cho 3.0.0 (3.0.0 cần Java 25 và OpenJFX 27). Đã dò mọi lớp/hàm JavaFX mà 2.1.0 gọi: đều có trong OpenJFX 21.
+- **Font Inter 4.1** lấy từ gói Maven `flatlaf-fonts-inter` (chỉ dùng file `.otf`, loại thư viện FlatLaf). Chữ số đều (tabular) không bật được trong JavaFX.
+- **Màu cấu hình được** (yêu cầu thêm trong lúc làm): trang Giao diện, file của người dùng, bốn mẫu có sẵn, cảnh báo tương phản (mục 3a).
+- **Trạng thái ca** trên thanh trên chỉ để xem (quầy của máy này: quầy đã chọn ở bản Swing hoặc quầy duy nhất); mở ca, nộp tiền, kết ca làm ở FX1. Chưa có ô "thông báo" trên thanh trên (chưa có nguồn dữ liệu).
+- **Tìm nhanh Ctrl+K** ở FX0 mở màn hình và lệnh; tìm sản phẩm, khách, hoá đơn theo mã thêm khi các màn hình đó được chuyển.
+- **Hết phiên**: quay về đăng nhập, cảnh báo hiện ngay trên biểu mẫu (và toast), không dùng hộp thoại chặn như bản Swing.
+- **`LineEditor`** thêm dòng theo mã sản phẩm bằng `productByCode` (gõ được mã, ISBN, mã vạch), bản Swing chỉ nhận mã sản phẩm.
+- **Font PDF** (`arial-unicode-ms.ttf`) chuyển vào jar của `omega-book-client-core` và nạp từ classpath: in PDF không còn phụ thuộc thư mục làm việc.
+- **`mvn javafx:run`** chỉ chạy được khi `omega-book-client-core` đã có trong kho Maven của máy (`mvn install`); cách chạy chắc chắn là `java -jar` (README).

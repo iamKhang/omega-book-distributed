@@ -32,15 +32,20 @@ Hệ thống được chuyển dần từ kiến trúc **Java RMI** cũ sang **R
 ## Kiến trúc
 
 ```
- omega-book-client ── REST/JSON + JWT ──► omega-book-server ──► PostgreSQL 18 (omegabook)
-   (Swing)                                  (Spring Boot, Flyway)
+ omega-book-client    ─┐
+   (Swing, bản cũ)     ├─ REST/JSON + JWT ──► omega-book-server ──► PostgreSQL 18 (omegabook)
+ omega-book-client-fx ─┘                        (Spring Boot, Flyway)
+   (JavaFX, bản mới)
+        └── cả hai dùng omega-book-client-core
 ```
 
 | Module | Vai trò |
 |---|---|
 | `omega-book-common` | Hợp đồng API dùng chung cho client và server: DTO (record), enum, mã lỗi, đường dẫn API. Không phụ thuộc framework. |
 | `omega-book-server` | REST server Spring Boot 4: Spring Data JPA, Spring Security + JWT, Flyway. Mọi quy tắc nghiệp vụ và phân quyền nằm ở đây. |
-| `omega-book-client` | Ứng dụng Swing cho nhân viên cửa hàng. Mọi màn hình gọi REST. |
+| `omega-book-client-core` | Phần client không dính giao diện, dùng chung cho Swing và JavaFX: gọi REST (`api`), cấu hình, phiên đăng nhập, bảng quyền của menu (`menu.Feature`), định dạng số tiền/ngày (`format.Formats`), Excel, PDF (kèm font tiếng Việt), phần tính của thống kê. Không phụ thuộc Swing hay JavaFX. |
+| `omega-book-client` | Ứng dụng Swing cho nhân viên cửa hàng (bản cũ, vẫn dùng đầy đủ cho tới khi chuyển xong, giai đoạn FX8). Mọi màn hình gọi REST. |
+| `omega-book-client-fx` | Ứng dụng JavaFX, giao diện mới (đang chuyển dần, xem [kế hoạch](docs/ke-hoach-chuyen-javafx.md)). Chạy song song với bản Swing, cùng server và cấu hình. |
 
 ## Yêu cầu
 
@@ -174,7 +179,7 @@ omega.server.url=http://localhost:8080
 
 ```bash
 mvn -pl omega-book-client -am package -DskipTests
-cd omega-book-client                     # bắt buộc: ảnh, font được đọc từ thư mục resources/
+cd omega-book-client                     # bắt buộc: ảnh, icon được đọc từ thư mục resources/
 java -jar target/omega-book-client.jar
 ```
 
@@ -184,11 +189,78 @@ Từ giai đoạn 8 client chỉ cần REST server. Mã RMI server cũ (`omega-b
 
 Jar không có trên Maven Central (`swing-toast-notifications`) được lưu trong `omega-book-client/local-repo/`, Maven tự đọc từ đó.
 
+Font in PDF (hoá đơn, phiếu quỹ, phiếu voucher, tem mã vạch) nằm trong jar của `omega-book-client-core` nên in được dù chạy ở thư mục nào; thư mục `resources/` của bản Swing giờ chỉ còn ảnh, icon.
+
+## Chạy client JavaFX (giao diện mới)
+
+Bản JavaFX chạy song song với bản Swing: cùng server, cùng file `omega-book-client.properties` (đọc ở thư mục làm việc), `-Domega.server.url=...` hoặc `OMEGA_SERVER_URL`. Màn hình nào chưa chuyển sẽ báo "Đang chuyển sang giao diện mới — dùng bản cũ"; khi đó dùng bản Swing. Bản Swing còn tới giai đoạn FX8.
+
+```bash
+mvn -pl omega-book-client-fx -am package -DskipTests
+java -jar omega-book-client-fx/target/omega-book-client-fx.jar
+```
+
+Jar cần thư mục `omega-book-client-fx/target/lib/` bên cạnh (Maven tự chép khi `package`). Có thể chạy bằng plugin JavaFX nếu đã `mvn install` các module trên máy của mình: `mvn -pl omega-book-client-fx javafx:run`.
+
+Tuỳ chọn khi chạy (`java <tuỳ chọn> -jar ...`):
+
+| Tuỳ chọn | Ý nghĩa |
+|---|---|
+| `-Domega.server.url=http://may-chu:8080` | Địa chỉ server (như bản Swing) |
+| `-Dprism.order=sw` | Vẽ bằng phần mềm: dùng khi máy không có card đồ hoạ hoặc màn hình bị đen/nhấp nháy |
+| `-Domega.dev=true` | Chế độ phát triển: thêm trang **Mẫu giao diện** (mọi thành phần ở cả sáng và tối) ở thanh bên và menu người dùng |
+| tham số `--gallery` | Mở thẳng trang Mẫu giao diện, không cần đăng nhập: `java -jar omega-book-client-fx/target/omega-book-client-fx.jar --gallery` |
+| `-Domega.theme.file=đường/dẫn.properties` | Dùng file màu khác (mặc định xem mục dưới) |
+| `-Domega.motion=false` | Tắt hiệu ứng chuyển động (cũng tắt được ở trang Giao diện) |
+
+Khi chạy, JavaFX có thể in `WARNING: Unsupported JavaFX configuration: classes were loaded from 'unnamed module'`: do chạy từ classpath, không ảnh hưởng gì.
+
+Những gì đã có ở giai đoạn FX0: đăng nhập (nhớ mã nhân viên, báo lỗi ngay trên biểu mẫu, đổi mật khẩu, hỏi trước khi đăng nhập đè máy khác), cửa sổ chính có thanh bên thu gọn được (`Ctrl+B`) chỉ hiện chức năng có quyền, tìm nhanh màn hình và lệnh (`Ctrl+K`, gõ không dấu được), trạng thái ca của quầy, đổi sáng/tối (nhớ trên máy), menu người dùng (Giao diện, Đăng xuất), Trang chủ có số liệu hôm nay theo quyền (doanh số, số hoá đơn, ca đang mở, hàng sắp hết, đơn đổi trả chờ duyệt; không có quyền thì không hiện ô đó) và lối tắt. Mỗi phút ứng dụng hỏi lại quyền: quyền đổi thì menu đổi theo và báo "Quyền của bạn vừa được thay đổi, menu đã được cập nhật". Phiên hết hạn hoặc tài khoản đăng nhập ở máy khác thì quay về màn hình đăng nhập kèm cảnh báo. Đóng cửa sổ thì hỏi lại, rồi báo server đóng ca (chờ tối đa 3 giây), như bản Swing.
+
+### Đổi màu giao diện
+
+Mọi màu của bản JavaFX là biến đặt tên, riêng cho chế độ sáng (`light.`) và tối (`dark.`). Có hai cách đổi, không cần build lại:
+
+1. **Trong ứng dụng:** bấm tên mình ở góc phải trên → **Giao diện** (hoặc `Ctrl+K`, gõ "giao dien"). Chọn sáng/tối, một mẫu có sẵn (Mặc định, Ấm, Xanh dịu, Tối sâu) hoặc chọn từng màu (nền ứng dụng, bề mặt thẻ, thanh bên, chữ thanh bên, thanh trên, chữ chính, chữ phụ, màu nhấn). Thay đổi hiện ngay cả ứng dụng. **Lưu** để giữ cho lần sau, **Bỏ thay đổi** để về bản đã lưu, **Khôi phục mặc định** để bỏ mọi màu tự chọn (rồi Lưu). Màu đang chỉnh là của chế độ đang dùng: muốn chỉnh màu tối thì chuyển sang tối trước. Trang báo khi chữ khó đọc trên nền đã chọn (chưa đạt chuẩn tương phản WCAG AA).
+2. **Sửa file** (tạo mới nếu chưa có), rồi mở lại ứng dụng:
+   - Linux, macOS: `~/.omegabook/theme.properties`
+   - Windows: `%USERPROFILE%\.omegabook\theme.properties` (ví dụ `C:\Users\ten-may\.omegabook\theme.properties`)
+
+   ```properties
+   # <light|dark>.<tên màu>=#RRGGBB (hoặc #RRGGBBAA, rgb(...), tên màu CSS)
+   light.app.background=#FAF6F0
+   light.accent=#C2410C
+   dark.sidebar.background=#0A0C10
+   ```
+
+   Khoá lạ hoặc màu viết sai bị bỏ qua (ghi cảnh báo vào log), ứng dụng vẫn mở với màu mặc định cho khoá đó. Xoá một dòng để về màu mặc định của khoá đó, xoá file để về mặc định hết.
+
+| Tên màu | Dùng cho |
+|---|---|
+| `app.background` | Nền ứng dụng (phía sau các thẻ) |
+| `surface` | Bề mặt thẻ, bảng, hộp thoại, ngăn kéo |
+| `surface.muted` | Bề mặt phụ: hàng sọc của bảng, ô đang tải |
+| `sidebar.background`, `sidebar.text` | Nền và chữ thanh bên |
+| `sidebar.selected` | Nền mục đang chọn ở thanh bên (tự tính từ màu nhấn nếu không ghi) |
+| `topbar.background` | Nền thanh trên |
+| `text.primary`, `text.secondary` | Chữ chính, chữ phụ (chú thích, nhãn ô) |
+| `border` | Viền, đường kẻ |
+| `accent`, `accent.text` | Màu nhấn (nút chính, mục đang chọn, liên kết) và chữ trên nền màu nhấn |
+| `accent.hover`, `accent.subtle` | Màu nhấn khi trỏ chuột, nền nhạt màu nhấn (tự tính nếu không ghi) |
+| `success`, `warning`, `danger`, `info`, `neutral` | Màu trạng thái: thành công, cảnh báo, lỗi, thông tin, trung tính |
+| `success.subtle`, `warning.subtle`, `danger.subtle`, `info.subtle`, `neutral.subtle` | Nền nhạt của nhãn trạng thái, thông báo (tự tính nếu không ghi) |
+| `shadow` | Màu bóng đổ (nên có độ trong, ví dụ `#1018281F`) |
+
+Màu mặc định có chú thích đầy đủ ở `omega-book-client-fx/src/main/resources/com/omegabook/fx/theme/theme-default.properties` (sửa file này là đổi mặc định cho mọi người, cần build lại). Lập trình viên: CSS (`theme/app.css`) chỉ dùng biến `-ob-*`, không viết mã màu trong Java hay CSS.
+
 ## Test
 
 ```bash
 mvn verify
 ```
+
+- **Client JavaFX:** test chạy không cần màn hình (TestFX + Monocle, vẽ bằng phần mềm; cấu hình sẵn trong `omega-book-client-fx/pom.xml`, không ghi vào Preferences và file màu thật của máy chạy test): đăng nhập với máy chủ giả (sai mật khẩu, đăng nhập đè máy khác, nhớ mã nhân viên), thanh bên chỉ hiện chức năng có quyền, Trang chủ không hiện số liệu khi không có quyền, `Ctrl+K` mở màn hình, đổi sáng/tối được nhớ, làm mới quyền, hết phiên, đăng xuất; danh sách – chi tiết với dữ liệu giả (chia trang, tìm, mở chi tiết, nút theo quyền); đổi màu (biến màu trên gốc cửa sổ, trang Giao diện: chọn màu, mẫu, lưu, khôi phục, cảnh báo tương phản), đọc file màu (khoá/màu sai bị bỏ qua), tính tương phản WCAG, chạy nền (khoá nút lồng nhau, lỗi), hàng đợi yêu cầu.
+- **Client core:** gọi REST với máy chủ HTTP giả, định dạng tiền/ngày, bảng quyền của menu, Excel, PDF, phần tính thống kê.
 
 - **Server:** unit test (tính giá, sinh mã, mật khẩu, escape chuỗi tìm kiếm, gấp chữ bỏ dấu, nhận diện lỗi chạy lại được) và test tích hợp chạy trên PostgreSQL thật bằng Testcontainers (image `postgres:18`, CSDL UTF8 collation ICU `vi-VN` như khuyên dùng ở mục Cơ sở dữ liệu; Flyway tạo schema từ `V1` cho mỗi lần chạy, Hibernate kiểm tra entity khớp schema). Có các kịch bản đồng thời:
   - nhiều quầy cùng bán một sản phẩm sắp hết hàng: không được bán vượt tồn kho;
@@ -256,7 +328,7 @@ mvn verify
   - tải lên, xem trước, ghi trên PostgreSQL thật: dòng hợp lệ, lỗi, cảnh báo, bỏ qua sản phẩm có sẵn, trùng trong file; ảnh thành ảnh sản phẩm thật (file và dòng `ProductImage` đúng thứ tự, đúng nội dung), ảnh dùng chung được chép riêng cho từng sản phẩm, dòng ghi lỗi sau khi đã chép ảnh thì không còn dòng `ProductImage` lẫn file; sản phẩm bị thêm ở nơi khác trước khi ghi, hai yêu cầu ghi cùng lúc thêm mỗi sản phẩm một lần; ghi lần hai, huỷ, hết hạn, dọn lần nhập cũ, file lỗi; cần `PRODUCT_IMPORT`, chỉ người tải lên được ghi, huỷ; 1.000 dòng có ảnh;
   - tìm theo ISBN, mã vạch (`/api/products/lookup`, tham số `id`), ISBN, mã vạch trùng khi thêm, sửa; V11 cấp `PRODUCT_IMPORT` cho cửa hàng trưởng.
 - **Server, phiên đăng nhập:** ghi cửa hàng, địa chỉ máy và từng cách kết thúc; phiên có token đã hết hạn tự đóng, đăng nhập lại không cần "đăng nhập ở máy khác"; quản lý xem phiên của cửa hàng mình và đăng xuất từ xa.
-- **Client:**
+- **Client (phần lớn nay nằm trong `omega-book-client-core`, phần màn hình Swing ở `omega-book-client`):**
   - `ApiClient` và API danh mục: đọc JSON, ghép tham số tìm kiếm, tải nhiều trang, ảnh, phân loại lỗi, xử lí hết phiên;
   - xuất Excel (đọc lại file để kiểm tra);
   - API hóa đơn, đổi trả, hoàn tiền (tham số lọc, nội dung gửi đi, mã lỗi);
