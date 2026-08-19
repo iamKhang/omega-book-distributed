@@ -147,7 +147,7 @@ public final class Shell extends BorderPane {
 		theme.setOnAction(e -> Theme.toggleMode());
 		MenuItem out = new MenuItem("Đăng xuất", Icons.of(Icons.LOGOUT));
 		out.setId("menu-logout");
-		out.setOnAction(e -> logout.run());
+		out.setOnAction(e -> requestLogout());
 		menu.getItems().addAll(appearance, theme);
 		if (dev) {
 			MenuItem gallery = new MenuItem("Mẫu giao diện", Icons.of(Icons.WIDGETS));
@@ -252,8 +252,34 @@ public final class Shell extends BorderPane {
 		if (dev) {
 			result.add(new Command("Mẫu giao diện", "Phát triển", Icons.WIDGETS, this::openGallery));
 		}
-		result.add(new Command("Đăng xuất", "Tài khoản", Icons.LOGOUT, logout));
+		result.add(new Command("Đăng xuất", "Tài khoản", Icons.LOGOUT, this::requestLogout));
 		return result;
+	}
+
+	// ---------------------------------------------------------------- nhắc trước khi đăng xuất (FX1)
+
+	private static final List<java.util.function.Supplier<String>> LOGOUT_WARNINGS =
+			new java.util.concurrent.CopyOnWriteArrayList<>();
+
+	/**
+	 * Đăng ký một lời nhắc trước khi đăng xuất (ví dụ quầy còn ca đang mở). {@code warning} trả về câu nhắc, hoặc
+	 * {@code null} nếu không có gì cần nhắc. Trả về việc gỡ lời nhắc.
+	 */
+	public static Runnable addLogoutWarning(java.util.function.Supplier<String> warning) {
+		LOGOUT_WARNINGS.add(warning);
+		return () -> LOGOUT_WARNINGS.remove(warning);
+	}
+
+	/** Đăng xuất từ menu người dùng hoặc Ctrl+K: có lời nhắc thì hỏi lại trước. Không có lời nhắc: như trước. */
+	private void requestLogout() {
+		for (java.util.function.Supplier<String> warning : LOGOUT_WARNINGS) {
+			String message = warning.get();
+			if (message != null && !com.omegabook.fx.ui.Dialogs.confirm(this, "Đăng xuất", message,
+					"Đăng xuất không kết ca: hãy kết ca trước nếu bạn hết ca làm việc.", "Vẫn đăng xuất")) {
+				return;
+			}
+		}
+		logout.run();
 	}
 
 	public Sidebar sidebar() {

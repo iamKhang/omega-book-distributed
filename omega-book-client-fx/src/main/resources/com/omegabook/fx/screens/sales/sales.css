@@ -1,0 +1,316 @@
+/*
+ * Màn hình Bán hàng (FX1). Nạp kèm theo màn hình (sales.fxml) và các hộp thoại của nó, đặt trên app.css.
+ * MÀU: chỉ dùng biến -ob-* của hệ thống thiết kế (theme-default.properties, trang "Giao diện"). Không ghi mã màu ở đây.
+ */
+
+.ob-sales { -fx-background-color: -ob-app-bg; }
+
+/* ------------------------------------------------------------------ hàng trên: đơn tạm dạng tab, ca thu ngân */
+.ob-sales-top {
+	-fx-padding: 10px 20px 0 20px;
+	-fx-spacing: 12px;
+	-fx-alignment: bottom-left;
+}
+.ob-draft-tabs { -fx-spacing: 4px; -fx-alignment: bottom-left; }
+.ob-draft-tab {
+	-fx-background-color: transparent;
+	-fx-border-color: transparent;
+	-fx-background-radius: 10px 10px 0 0;
+	-fx-border-radius: 10px 10px 0 0;
+	-fx-padding: 8px 10px 8px 14px;
+	-fx-spacing: 6px;
+	-fx-alignment: center-left;
+	-fx-cursor: hand;
+}
+.ob-draft-tab:hover { -fx-background-color: -ob-surface-muted; }
+.ob-draft-tab.active {
+	-fx-background-color: -ob-surface;
+	-fx-border-color: -ob-border -ob-border transparent -ob-border;
+}
+.ob-draft-tab.active .ob-draft-tab-title { -fx-text-fill: -ob-accent; }
+.ob-draft-tab-title { -fx-font-weight: bold; }
+.ob-draft-tab-meta { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-draft-tab .ob-icon-button { -fx-padding: 2px; }
+.ob-draft-tab .ob-icon-button .ikonli-font-icon { -fx-icon-size: 14px; -fx-icon-color: -ob-text-muted; }
+.ob-draft-count {
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+	-fx-background-color: -ob-accent-subtle;
+	-fx-text-fill: -ob-accent;
+	-fx-background-radius: 999px;
+	-fx-padding: 1px 7px;
+}
+
+.ob-cash-bar {
+	-fx-background-color: -ob-surface;
+	-fx-border-color: -ob-border;
+	-fx-background-radius: 10px;
+	-fx-border-radius: 10px;
+	-fx-padding: 6px 8px 6px 12px;
+	-fx-spacing: 8px;
+	-fx-alignment: center-left;
+}
+.ob-cash-bar .ob-cash-text { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-cash-bar .button { -fx-padding: 4px 10px; -fx-font-size: 12px; }
+
+/* ------------------------------------------------------------------ khung chính */
+.ob-sales-body { -fx-padding: 0 20px 0 20px; }
+.ob-sales-panel {
+	-fx-background-color: -ob-surface;
+	-fx-border-color: -ob-border;
+	-fx-background-radius: 0 12px 12px 12px;
+	-fx-border-radius: 0 12px 12px 12px;
+}
+.ob-sales-products { -fx-padding: 16px; -fx-spacing: 12px; }
+.ob-sales-cart {
+	-fx-padding: 16px 16px 12px 16px;
+	-fx-spacing: 10px;
+	-fx-border-color: -ob-border;
+	-fx-border-width: 0 0 0 1px;
+}
+
+.ob-sales-search {
+	-fx-font-size: 16px;
+	-fx-pref-height: 46px;
+	-fx-padding: 0 14px;
+}
+.ob-sales-search .ikonli-font-icon { -fx-icon-color: -ob-text-muted; -fx-icon-size: 20px; }
+.ob-scan-hint { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-scan-hint .ikonli-font-icon { -fx-icon-color: -ob-accent; -fx-icon-size: 16px; }
+
+/* ------------------------------------------------------------------ lưới sản phẩm */
+.ob-product-grid { -fx-hgap: 12px; -fx-vgap: 12px; -fx-padding: 2px 4px 12px 2px; }
+.ob-product-tile {
+	-fx-background-color: -ob-surface;
+	-fx-border-color: -ob-border;
+	-fx-background-radius: 12px;
+	-fx-border-radius: 12px;
+	-fx-padding: 8px;
+	-fx-pref-width: 156px;
+	-fx-min-width: 156px;
+	-fx-max-width: 156px;
+	-fx-alignment: top-left;
+	-fx-content-display: top;
+	-fx-cursor: hand;
+}
+.ob-product-tile:hover { -fx-border-color: -ob-accent; }
+.ob-product-tile:focused { -fx-border-color: -ob-accent; -fx-border-width: 2px; -fx-padding: 7px; }
+.ob-product-tile:armed { -fx-background-color: -ob-accent-subtle; }
+.ob-product-tile.out-of-stock { -fx-opacity: 0.6; }
+.ob-product-thumb {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 8px;
+	-fx-min-height: 120px; -fx-pref-height: 120px; -fx-max-height: 120px;
+	-fx-alignment: center;
+}
+.ob-product-thumb .ikonli-font-icon { -fx-icon-color: -ob-text-muted; -fx-icon-size: 34px; }
+.ob-product-thumb .ob-badge { -fx-font-size: 11px; -fx-padding: 1px 8px; }
+.ob-product-name { -fx-font-weight: bold; -fx-wrap-text: true; -fx-text-overrun: ellipsis; }
+.ob-product-code { -fx-font-size: 11px; -fx-text-fill: -ob-text-muted; }
+.ob-product-price { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -ob-accent; }
+
+/* ------------------------------------------------------------------ giỏ hàng */
+.ob-cart-title { -fx-font-size: 16px; -fx-font-weight: bold; }
+.ob-customer-card {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 12px;
+	-fx-padding: 10px 12px;
+	-fx-spacing: 10px;
+	-fx-alignment: center-left;
+}
+.ob-customer-card .ob-avatar { -fx-min-width: 38px; -fx-min-height: 38px; -fx-max-width: 38px; -fx-max-height: 38px; }
+.ob-customer-name { -fx-font-weight: bold; -fx-font-size: 14px; }
+.ob-customer-detail { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-phone-field { -fx-pref-width: 180px; }
+
+.ob-cart-list { -fx-spacing: 2px; }
+.ob-cart-row {
+	-fx-background-color: transparent;
+	-fx-background-radius: 10px;
+	-fx-padding: 8px 8px 8px 10px;
+	-fx-spacing: 10px;
+	-fx-alignment: center-left;
+}
+.ob-cart-row:hover { -fx-background-color: -ob-surface-muted; }
+.ob-cart-row:selected { -fx-background-color: -ob-accent-subtle; }
+.ob-cart-thumb {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 8px;
+	-fx-min-width: 44px; -fx-min-height: 44px; -fx-max-width: 44px; -fx-max-height: 44px;
+	-fx-alignment: center;
+}
+.ob-cart-thumb .ikonli-font-icon { -fx-icon-color: -ob-text-muted; -fx-icon-size: 20px; }
+.ob-cart-name { -fx-font-weight: bold; -fx-text-overrun: ellipsis; }
+.ob-cart-meta { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-strike .text { -fx-strikethrough: true; }
+.ob-cart-promo { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -ob-success; }
+.ob-cart-promo.locked { -fx-text-fill: -ob-warning; }
+.ob-cart-stock { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -ob-warning; }
+.ob-cart-total { -fx-font-weight: bold; -fx-font-size: 14px; -fx-min-width: 96px; -fx-alignment: center-right; }
+.ob-stepper {
+	-fx-background-color: -ob-surface;
+	-fx-border-color: -ob-border;
+	-fx-background-radius: 8px;
+	-fx-border-radius: 8px;
+	-fx-alignment: center;
+}
+.ob-stepper .button {
+	-fx-background-color: transparent;
+	-fx-border-color: transparent;
+	-fx-padding: 4px 7px;
+}
+.ob-stepper .button:hover { -fx-background-color: -ob-surface-muted; }
+.ob-stepper .button .ikonli-font-icon { -fx-icon-size: 14px; }
+.ob-qty-field {
+	-fx-background-color: transparent;
+	-fx-border-color: transparent;
+	-fx-pref-width: 46px;
+	-fx-alignment: center;
+	-fx-font-weight: bold;
+	-fx-padding: 4px 2px;
+}
+.ob-qty-field:focused { -fx-background-color: -ob-accent-subtle; }
+
+.ob-notice {
+	-fx-background-radius: 8px;
+	-fx-padding: 6px 10px;
+	-fx-spacing: 8px;
+	-fx-alignment: center-left;
+	-fx-background-color: -ob-neutral-subtle;
+}
+.ob-notice .label { -fx-font-size: 12px; -fx-wrap-text: true; }
+.ob-notice .ikonli-font-icon { -fx-icon-size: 15px; }
+.ob-notice.success { -fx-background-color: -ob-success-subtle; }
+.ob-notice.success .ikonli-font-icon { -fx-icon-color: -ob-success; }
+.ob-notice.info { -fx-background-color: -ob-info-subtle; }
+.ob-notice.info .ikonli-font-icon { -fx-icon-color: -ob-info; }
+.ob-notice.warning { -fx-background-color: -ob-warning-subtle; }
+.ob-notice.warning .ikonli-font-icon { -fx-icon-color: -ob-warning; }
+.ob-notice.danger { -fx-background-color: -ob-danger-subtle; }
+.ob-notice.danger .ikonli-font-icon { -fx-icon-color: -ob-danger; }
+
+/* Chip bấm được: khuyến mãi, voucher */
+.ob-sales-chip {
+	-fx-background-color: -ob-surface;
+	-fx-border-color: -ob-border;
+	-fx-background-radius: 999px;
+	-fx-border-radius: 999px;
+	-fx-padding: 5px 12px;
+	-fx-graphic-text-gap: 6px;
+	-fx-text-fill: -ob-text;
+}
+.ob-sales-chip:hover { -fx-background-color: -ob-surface-muted; }
+.ob-sales-chip.active { -fx-background-color: -ob-accent-subtle; -fx-border-color: -ob-accent; -fx-text-fill: -ob-accent; }
+.ob-sales-chip.active .ikonli-font-icon { -fx-icon-color: -ob-accent; }
+.ob-voucher-field { -fx-pref-width: 200px; -fx-font-family: "Inter", monospace; }
+
+/* Hoá đơn vừa thanh toán */
+.ob-last-sale {
+	-fx-background-color: -ob-success-subtle;
+	-fx-background-radius: 10px;
+	-fx-padding: 8px 10px 8px 12px;
+	-fx-spacing: 10px;
+	-fx-alignment: center-left;
+}
+.ob-last-sale .ikonli-font-icon { -fx-icon-color: -ob-success; }
+.ob-last-sale .label { -fx-font-size: 12px; }
+
+/* ------------------------------------------------------------------ thanh thanh toán dưới cùng */
+.ob-checkout-bar {
+	-fx-background-color: -ob-surface;
+	-fx-border-color: -ob-border;
+	-fx-border-width: 1px 0 0 0;
+	-fx-padding: 12px 20px;
+	-fx-spacing: 20px;
+	-fx-alignment: center-left;
+}
+.ob-summary-item { -fx-spacing: 0; }
+.ob-summary-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-summary-value { -fx-font-size: 15px; -fx-font-weight: bold; }
+.ob-summary-value.discount { -fx-text-fill: -ob-success; }
+.ob-total-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; -fx-alignment: center-right; }
+.ob-total-due { -fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+.ob-checkout-button {
+	-fx-font-size: 16px;
+	-fx-font-weight: bold;
+	-fx-padding: 14px 28px;
+	-fx-background-radius: 12px;
+	-fx-border-radius: 12px;
+}
+.ob-checkout-bar .ob-secondary { -fx-padding: 12px 16px; }
+.ob-key-hint { -fx-font-size: 11px; -fx-opacity: 0.8; }
+
+/* ------------------------------------------------------------------ bảng thanh toán (trượt từ phải) */
+.ob-pay { -fx-spacing: 14px; }
+.ob-pay-due-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-pay-due { -fx-font-size: 36px; -fx-font-weight: bold; -fx-text-fill: -ob-accent; }
+.ob-pay-method .toggle-button { -fx-padding: 10px 18px; -fx-font-weight: bold; }
+.ob-pay-cash {
+	-fx-font-size: 24px;
+	-fx-font-weight: bold;
+	-fx-pref-height: 56px;
+}
+.ob-denoms { -fx-hgap: 8px; -fx-vgap: 8px; }
+.ob-denom {
+	-fx-pref-width: 118px;
+	-fx-padding: 10px 8px;
+	-fx-font-weight: bold;
+	-fx-background-radius: 10px;
+	-fx-border-radius: 10px;
+}
+.ob-denom .ob-kbd { -fx-font-size: 10px; }
+.ob-change-box {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 12px;
+	-fx-padding: 12px 14px;
+	-fx-alignment: center-left;
+}
+.ob-change-label { -fx-font-size: 13px; -fx-text-fill: -ob-text-muted; }
+.ob-change { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: -ob-success; }
+.ob-change.short { -fx-text-fill: -ob-danger; }
+.ob-pay-lines { -fx-spacing: 4px; }
+.ob-pay-line .label { -fx-font-size: 13px; }
+.ob-pay-confirm { -fx-font-size: 16px; -fx-font-weight: bold; -fx-padding: 12px 24px; }
+
+/* ------------------------------------------------------------------ đếm tiền theo mệnh giá */
+.ob-cash-count { -fx-hgap: 12px; -fx-vgap: 6px; }
+.ob-cash-count .ob-denom-label { -fx-font-weight: bold; -fx-alignment: center-right; -fx-min-width: 90px; }
+.ob-cash-count .text-field { -fx-pref-width: 90px; -fx-alignment: center-right; }
+.ob-cash-count .ob-cash-amount { -fx-text-fill: -ob-text-muted; -fx-min-width: 110px; -fx-alignment: center-right; }
+.ob-cash-total { -fx-font-size: 16px; -fx-font-weight: bold; }
+.ob-cash-note { -fx-text-fill: -ob-text-muted; -fx-wrap-text: true; }
+.ob-cash-result .ob-detail-value { -fx-font-size: 15px; }
+
+/* ------------------------------------------------------------------ bảng phím tắt */
+.ob-shortcuts {
+	-fx-background-color: -ob-surface;
+	-fx-background-radius: 16px;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 16px;
+	-fx-padding: 20px 24px;
+	-fx-spacing: 14px;
+	-fx-max-width: 760px;
+	-fx-max-height: 620px;
+}
+.ob-shortcut-group { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -ob-text-muted; -fx-padding: 6px 0 0 0; }
+.ob-shortcut-row { -fx-spacing: 10px; -fx-alignment: center-left; }
+.ob-shortcut-row .ob-kbd { -fx-font-size: 12px; -fx-min-width: 64px; -fx-alignment: center; }
+
+/* ------------------------------------------------------------------ bổ sung: chip loại sản phẩm, khuyến mãi, lỗi thanh toán */
+.ob-kind-chip {
+	-fx-background-color: -ob-surface;
+	-fx-border-color: -ob-border;
+	-fx-background-radius: 999px;
+	-fx-border-radius: 999px;
+	-fx-padding: 4px 12px;
+	-fx-text-fill: -ob-text;
+}
+.ob-kind-chip:hover { -fx-background-color: -ob-surface-muted; }
+.ob-kind-chip:selected { -fx-background-color: -ob-accent-subtle; -fx-border-color: -ob-accent; -fx-text-fill: -ob-accent; }
+.ob-promo-amount { -fx-font-weight: bold; -fx-text-fill: -ob-success; }
+.ob-pay-problem {
+	-fx-background-color: -ob-danger-subtle;
+	-fx-text-fill: -ob-danger;
+	-fx-background-radius: 8px;
+	-fx-padding: 8px 10px;
+}

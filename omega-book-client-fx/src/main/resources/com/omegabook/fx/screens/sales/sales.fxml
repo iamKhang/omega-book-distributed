@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+	Màn hình Bán hàng (POS), mở được bằng Scene Builder. Ba vùng: lưới sản phẩm + tìm/quét bên trái, giỏ hàng bên
+	phải, thanh thanh toán dưới cùng; đơn tạm dạng tab và thanh ca thu ngân ở trên. Các phần có dữ liệu (lưới, dòng
+	giỏ, tab đơn tạm, thanh ca, chip khách/khuyến mãi/voucher) do SalesController thêm vào các ô chứa *Holder.
+	Màu lấy từ biến -ob-* (app.css, sales.css), không đặt màu ở đây.
+-->
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+		fx:controller="com.omegabook.fx.screens.sales.SalesController" fx:id="root" id="sales"
+		styleClass="ob-sales" stylesheets="@sales.css">
+
+	<top>
+		<HBox styleClass="ob-sales-top">
+			<HBox fx:id="draftTabsHolder" id="draft-tabs" styleClass="ob-draft-tabs" HBox.hgrow="ALWAYS" />
+			<VBox alignment="CENTER_RIGHT">
+				<padding><Insets bottom="8" /></padding>
+				<HBox fx:id="cashBarHolder" spacing="8" alignment="CENTER_RIGHT" />
+			</VBox>
+			<VBox alignment="CENTER_RIGHT">
+				<padding><Insets bottom="8" /></padding>
+				<Button fx:id="helpButton" id="sales-help" styleClass="ob-icon-button" />
+			</VBox>
+		</HBox>
+	</top>
+
+	<center>
+		<StackPane styleClass="ob-sales-body">
+			<SplitPane fx:id="split" styleClass="ob-split, ob-sales-panel" dividerPositions="0.56">
+				<!-- Trái: tìm/quét + lưới sản phẩm -->
+				<VBox styleClass="ob-sales-products" minWidth="360">
+					<TextField fx:id="search" id="sales-search" styleClass="ob-sales-search"
+							promptText="Quét mã vạch, gõ mã SP, ISBN hoặc tên sách rồi Enter" />
+					<HBox fx:id="filterRow" spacing="8" alignment="CENTER_LEFT">
+						<HBox fx:id="kindChips" spacing="6" alignment="CENTER_LEFT" />
+						<Region HBox.hgrow="ALWAYS" />
+						<Label fx:id="scanHint" styleClass="ob-scan-hint"
+								text="Máy quét dùng được ở mọi chỗ, trừ khi đang gõ trong ô nhập" />
+					</HBox>
+					<StackPane fx:id="gridHolder" VBox.vgrow="ALWAYS" />
+				</VBox>
+
+				<!-- Phải: khách hàng, giỏ hàng, khuyến mãi, voucher -->
+				<VBox styleClass="ob-sales-cart" minWidth="420">
+					<StackPane fx:id="customerHolder" />
+					<HBox spacing="8" alignment="CENTER_LEFT">
+						<Label styleClass="ob-cart-title" text="Giỏ hàng" />
+						<Label fx:id="cartCount" id="cart-count" styleClass="ob-draft-count" text="0" />
+						<Region HBox.hgrow="ALWAYS" />
+						<ProgressIndicator fx:id="busy" id="sales-busy" prefWidth="18" prefHeight="18" visible="false" />
+						<Label fx:id="orderInfo" id="order-info" styleClass="text-muted, text-xs" />
+					</HBox>
+					<StackPane fx:id="lastSaleHolder" />
+					<ScrollPane fx:id="cartScroll" fitToWidth="true" styleClass="ob-scroll" VBox.vgrow="ALWAYS">
+						<StackPane fx:id="cartHolder" />
+					</ScrollPane>
+					<VBox fx:id="notices" id="sales-notices" spacing="4" />
+					<FlowPane fx:id="chips" hgap="8" vgap="8" />
+				</VBox>
+			</SplitPane>
+		</StackPane>
+	</center>
+
+	<bottom>
+		<HBox styleClass="ob-checkout-bar">
+			<VBox styleClass="ob-summary-item">
+				<Label styleClass="ob-summary-label" text="Tạm tính" />
+				<Label fx:id="subTotal" id="sum-subtotal" styleClass="ob-summary-value" text="0 ₫" />
+			</VBox>
+			<VBox styleClass="ob-summary-item">
+				<Label styleClass="ob-summary-label" text="Giảm giá sản phẩm" />
+				<Label fx:id="lineDiscount" id="sum-line-discount" styleClass="ob-summary-value, discount" text="0 ₫" />
+			</VBox>
+			<VBox styleClass="ob-summary-item">
+				<Label styleClass="ob-summary-label" text="Chiết khấu đơn" />
+				<Label fx:id="orderDiscount" id="sum-order-discount" styleClass="ob-summary-value, discount" text="0 ₫" />
+			</VBox>
+			<VBox styleClass="ob-summary-item">
+				<Label styleClass="ob-summary-label" text="Giảm voucher" />
+				<Label fx:id="voucherDiscount" id="sum-voucher" styleClass="ob-summary-value, discount" text="0 ₫" />
+			</VBox>
+			<Region HBox.hgrow="ALWAYS" />
+			<VBox alignment="CENTER_RIGHT">
+				<Label styleClass="ob-total-label" text="Khách phải trả" />
+				<Label fx:id="totalDue" id="sum-total" styleClass="ob-total-due" text="0 ₫" />
+			</VBox>
+			<Button fx:id="cancelButton" id="sales-cancel" styleClass="ob-secondary" text="Huỷ đơn" />
+			<Button fx:id="saveButton" id="sales-save" styleClass="ob-secondary" text="Lưu tạm" />
+			<Button fx:id="checkoutButton" id="sales-checkout" styleClass="accent, ob-checkout-button" text="Thanh toán" />
+		</HBox>
+	</bottom>
+</BorderPane>
