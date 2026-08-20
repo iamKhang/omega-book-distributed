@@ -152,7 +152,7 @@ Mỗi giai đoạn: làm, viết test (TestFX headless + test logic), rà soát,
 | **FX7** | Thống kê: Doanh thu, Hàng hoá, Khuyến mãi, Voucher, Khách hàng, Nhân viên; biểu đồ JavaFX, ô KPI, chứng từ, xuất Excel | `*Report_GUI`, `ReportDocumentsDialog`, `report/*` phần giao diện | 2.000 |
 | **FX8** | Chuyển hẳn: xoá module Swing, đổi tên module FX, bỏ FlatLaf/JCalendar/XChart/toast Raven, `jpackage` bản cài Windows, README, hướng dẫn cài đặt | — | 500 |
 
-**Trạng thái:** FX0 **xong** (12/2026): xem mục 10. FX1..FX8 chưa làm.
+**Trạng thái:** FX0 **xong** (12/2026): xem mục 10. FX1 **xong** (12/2026): xem mục 11. FX2 **xong** (12/2026): xem mục 12. FX3..FX8 chưa làm.
 
 Thứ tự ưu tiên màn hình dùng nhiều nhất (Bán hàng, Sản phẩm) lên trước. Nhờ hai client chạy song song, có thể dừng ở bất kỳ giai đoạn nào mà hệ thống vẫn dùng được.
 
@@ -202,3 +202,108 @@ Có thể làm **song song**: sau FX0, các nhóm FX2..FX7 độc lập nhau (m�
 - **`LineEditor`** thêm dòng theo mã sản phẩm bằng `productByCode` (gõ được mã, ISBN, mã vạch), bản Swing chỉ nhận mã sản phẩm.
 - **Font PDF** (`arial-unicode-ms.ttf`) chuyển vào jar của `omega-book-client-core` và nạp từ classpath: in PDF không còn phụ thuộc thư mục làm việc.
 - **`mvn javafx:run`** chỉ chạy được khi `omega-book-client-core` đã có trong kho Maven của máy (`mvn install`); cách chạy chắc chắn là `java -jar` (README).
+
+## 11. Kết quả FX1 (Bán hàng, ca thu ngân)
+
+Gói `com.omegabook.fx.screens.sales` (bố cục `sales.fxml`, màu chỉ dùng biến `-ob-*` trong `sales.css`) và `sales.cash`. Đối chiếu với `Sales_GUI`, `CashSessionBar`, `CashDialogs`, `CashCountEditor`, `SalesKeyDispatcher` của bản Swing:
+
+**Khách hàng**
+- [x] Gõ số điện thoại: đủ 10 số (hoặc Enter) thì tra; "Không tìm thấy khách hàng có số điện thoại …", "Đã thêm khách hàng …"
+- [x] Khách lẻ (F6); khách lẻ không dùng khuyến mãi hoá đơn
+- [x] Phải có khách trước khi thêm hàng ("Bạn phải thêm thông tin khách hàng trước tiên")
+- [x] Mới: đổi khách khi giỏ còn trống; thêm khách mới ngay tại quầy (quyền Thêm, sửa khách hàng); hiện hạng và điểm
+
+**Giỏ hàng, báo giá**
+- [x] Thêm theo mã SP, ISBN, mã vạch (ô tìm + Enter, hoặc máy quét ở mọi chỗ trừ ô nhập chữ); hàng đợi chạy lần lượt nên quét liên tục vẫn đúng thứ tự
+- [x] Mới: lưới sản phẩm có ảnh, tìm theo tên/đầu mã, lọc loại, tải thêm, nhãn tồn kho; Enter ở ô tìm theo tên thêm sản phẩm đầu tiên
+- [x] Mọi số tiền do server tính; giỏ chỉ đổi khi server nhận; thiếu hàng, sai mã báo đúng câu bản cũ
+- [x] "Sản phẩm này được giảm … trên 1 sản phẩm" khi thêm dòng có khuyến mãi sản phẩm
+- [x] Sửa số lượng ngay trên dòng, nút +/− và phím +/−; số 0 hỏi "Xóa sản phẩm … ra khỏi giỏ hàng"; số âm bị chặn; nút bỏ dòng, phím Delete
+- [x] Dòng hiện mã, VAT, đơn giá sau giảm (giá cũ gạch ngang), thành tiền, khuyến mãi sản phẩm ("không đổi trả"); mới: nhắc tồn kho sau đơn
+- [x] Tạm tính, giảm giá sản phẩm, chiết khấu đơn, giảm voucher, khách phải trả
+- [x] Khuyến mãi hoá đơn: server chọn tốt nhất; F5 chọn khuyến mãi khác hoặc "Tự chọn tốt nhất"; "Đã áp dụng khuyến mãi và giảm được …"; khuyến mãi không còn hợp lệ thì về tự chọn
+- [x] Gợi ý "Mua thêm … để được giảm …", số hàng khuyến mãi không đổi trả, gợi ý bỏ voucher khi khuyến mãi hoá đơn có lợi hơn
+
+**Voucher**
+- [x] Kiểm tra định dạng tại máy (`VoucherCodes.checkInput`), mã "có thể gõ sai" vẫn gửi kèm cảnh báo; mỗi hoá đơn một mã; Áp dụng, Bỏ, xoá chữ chưa áp dụng
+- [x] Mã không còn dùng được khi đổi giỏ: báo lí do, bỏ mã, tính lại; mã gõ mà chưa áp dụng thì không cho thanh toán
+- [x] Chip mã đang áp dụng hiện số tiền giảm, di chuột xem đợt phát hành
+
+**Thanh toán**
+- [x] Tiền mặt / ATM; tiền khách đưa; 9 số tiền gợi ý (Alt+1..9); nhân 1000 (Alt+0); tiền thối (hoặc "khách còn thiếu") tính ngay; câu kiểm tra như bản cũ
+- [x] Gửi đúng khuyến mãi đang hiện, quầy của máy, mã voucher đang áp dụng, mã đơn tạm
+- [x] Không thu theo báo giá cũ: bảng nhớ phiên bản báo giá; báo giá đổi khi bảng đang mở thì số tiền cập nhật và tiền khách đưa bị xoá; voucher vừa bỏ mà chưa tính lại thì chặn (lỗi của giai đoạn 10 không quay lại); bấm nhiều lần chỉ gửi một lần
+- [x] Lỗi: thiếu hàng/sai mã, đơn tạm đã xử lí, khuyến mãi không hợp lệ, voucher bị từ chối (bỏ mã, tính lại, "Chưa thanh toán, đã bỏ mã voucher …"), chưa mở ca (mở hộp thoại mở ca, bảng thanh toán vẫn mở để xác nhận lại), chưa chọn quầy (chọn quầy)
+- [x] Thành công: "Đã tạo thành công đơn hàng … Tiền trả lại: …", đơn mới ngay; xuất PDF và mở (máy không mở được thì báo nơi lưu); lỗi xuất không ảnh hưởng đơn; mới: thanh "đơn vừa bán" có nút In lại hoá đơn, điểm tích luỹ
+
+**Đơn tạm, huỷ**
+- [x] Lưu tạm (F2) có hỏi; đơn tạm đang mở thì cập nhật; đơn đã bị xử lí nơi khác thì báo lưu lại như đơn mới
+- [x] Đơn tạm của cửa hàng là các tab (F3 mở danh sách); di chuột xem các dòng; mở đơn tạm tính lại theo giá hiện tại, nhớ voucher (bỏ kèm lí do nếu không còn dùng được); xoá một đơn; xoá toàn bộ đơn tạm của tôi; đơn bị xoá ở máy khác thì đơn đang mở thành đơn mới
+- [x] Khác: mở đơn tạm khi giỏ đang có hàng thì hỏi "Lưu tạm và chuyển" (bản cũ bắt huỷ hoặc thanh toán trước)
+- [x] Huỷ (F4) có hỏi; đơn tạm đang mở thì xoá trên server
+
+**Ca thu ngân**
+- [x] Thanh ca: chưa có quầy / chưa chọn quầy / chưa mở ca / đang mở ca (người mở, giờ mở); tải lại; cập nhật ô trạng thái ca trên thanh trên
+- [x] Chọn, đổi quầy, nhớ trên máy theo cửa hàng; cửa hàng có một quầy thì tự chọn
+- [x] Mở ca: đếm theo mệnh giá, ghi chú, cảnh báo lệch tiền đầu ca
+- [x] Nộp tiền giữa ca: đếm, quản lý xác nhận bằng mật khẩu
+- [x] Kết ca đếm mù: tiền để lại mặc định của cửa hàng, tiền nộp tính ngay, người đồng kiểm (không được là chính mình), hỏi lại, kết quả (chênh lệch, cần duyệt), giải trình chênh lệch, in phiếu PDF; kết ca hộ cho người có quyền quản lý quỹ
+- [x] F10 mở ca, hoặc menu nộp tiền / kết ca / đổi quầy
+
+**Chung**
+- [x] Phím tắt chỉ bắt khi màn hình Bán hàng đang hiện; hiện lại thì tải lại ca và đơn tạm
+- [x] Đơn đang lập giữ khi chuyển màn hình, mất khi đăng nhập lại; đăng xuất khi quầy còn ca đang mở thì nhắc (bản cũ nhắc trong câu hỏi đăng xuất)
+- [x] Bảng phím tắt (F1 hoặc ?)
+
+Khác hoặc chưa chuyển:
+- **Phím Thanh toán là F9** (Ctrl+Enter cũng được); F1 là bảng phím tắt theo yêu cầu thiết kế. Thu ngân quen bản cũ cần biết.
+- Thứ tự Tab tự đặt của bản cũ (tìm → SĐT → tiền khách đưa) không làm lại: ô tiền khách đưa nằm trong ngăn thanh toán và tự có con trỏ khi mở.
+- Đổi điểm tích luỹ lúc bán: bản cũ không có, FX1 giữ như cũ (chỉ hiện điểm của khách và điểm được cộng).
+- Thêm: các kết quả về muộn của đơn cũ (sau khi huỷ, thanh toán, đổi đơn) bị bỏ; bản Swing có thể áp nhầm báo giá đang chạy vào đơn mới sau khi huỷ.
+
+Thêm vào khung chung (chỉ thêm, không đổi hành vi cũ): `Shell.addLogoutWarning(Supplier<String>)` (đăng xuất từ menu người dùng và Ctrl+K hỏi lại khi có lời nhắc; không có lời nhắc thì như trước) và một dòng `Screens.register(Feature.SALES, SalesScreen::create)`.
+
+## 12. Kết quả FX2 (Danh mục)
+
+Màn hình: `screens.catalog.products.ProductsView` (+ `ProductEditor`, `ProductGallery`, `ProductExport`), `screens.catalog.importer.ImportWizard`, `customers.CustomersView`, `suppliers.SuppliersView`, `brands.BrandsView`; đăng ký trong `Screens`. Khung chung chỉ thêm `ListQuery.value(Filter)` (đọc giá trị của bộ lọc tự viết). Không sửa server.
+
+Đối chiếu với bản Swing (`[x]` đã có ở FX, `[ ]` chưa có, kèm lí do):
+
+**Sản phẩm** (`ProductManagement_GUI`)
+- [x] Tìm theo tên (chứa, không dấu) và theo mã sản phẩm/ISBN/mã vạch: gộp một ô, chữ trông như mã thì tìm theo mã
+- [x] Lọc loại → thể loại sách / loại văn phòng phẩm, hết hàng ở cửa hàng; thêm lọc thương hiệu (bản Swing không có)
+- [x] Chia trang 50 dòng; cột giá bán, giá vốn, tồn cửa hàng, toàn chuỗi; thêm ảnh chính thu nhỏ
+- [x] Thêm, sửa cần `PRODUCT_EDIT` (không quyền: không hiện nút); không đổi được loại của sản phẩm đã có
+- [x] Kiểm tra trên máy, cùng lời nhắn: tên, giá bán > 0 (giá bìa), VAT 0–100, tác giả, NXB, năm 1900..năm nay, ngôn ngữ, số trang > 0, xuất xứ, màu (≤ 255), chất liệu, trọng lượng > 0, chưa chọn thương hiệu
+- [x] ISBN, mã vạch: bỏ trống được; sai định dạng/số kiểm tra báo trên máy (dùng `ProductCodes` như server); lỗi server `errors.isbn`, `errors.barcode` (trùng sản phẩm khác) và các trường khác hiện dưới đúng ô
+- [x] Ảnh: tối đa 10, JPEG/PNG/GIF ≤ 5 MB, ≤ 40 triệu điểm ảnh, báo từng file bị từ chối; thêm (nút hoặc kéo thả), xoá, chuyển trái/phải, kéo để đổi chỗ, đặt ảnh chính; chỉ lưu khi bấm lưu; thứ tự lưu như Swing (xoá → tải lên → sắp xếp nếu cần; ảnh đã bị xoá ở nơi khác thì bỏ qua); lỗi ở bước ảnh: sản phẩm vẫn lưu, báo bước lỗi
+- [x] Thêm xong danh sách chỉ còn sản phẩm mới; sửa xong cập nhật chi tiết và dòng
+- [x] Tồn từng cửa hàng (bán được, hàng lỗi, tối thiểu): nằm luôn trong chi tiết thay cho hộp thoại riêng
+- [x] Xuất Excel theo loại/danh mục (mặc định theo bộ lọc), tên file DanhSachSach/DanhSachVanPhongPham/DanhSachSanPham, ghi người xuất, "Không có sản phẩm nào thuộc loại đã chọn"
+- [x] In tem mã vạch `MaVach_<mã>.pdf` rồi mở file; máy không mở được thì báo
+- [x] Nút Nhập từ Excel cần `PRODUCT_IMPORT`; nhập xong tải lại danh sách
+- [ ] Hỏi "ghi đè?" khi file đã có: hộp thoại lưu file của hệ điều hành đã hỏi
+
+**Nhập từ Excel** (`ProductImportDialog`)
+- [x] Tải file mẫu (ghi file tạm rồi đổi tên); chặn file > 50 MB trên máy (kèm gợi ý giảm ảnh); chỉ nhận `.xlsx`
+- [x] Tải lên có vòng chờ và chữ "Đang tải lên … và kiểm tra (file nhiều ảnh có thể mất vài phút)"; lần kiểm tra cũ chưa nhập bị huỷ sau khi tải file mới thành công (hỏi trước)
+- [x] File sai mẫu (`IMPORT_FILE_INVALID`) liệt kê từng vấn đề; `FILE_TOO_LARGE`
+- [x] Tóm tắt, hạn giữ kết quả, cảnh báo cùng file đã nhập ở lần trước; trạng thái lần nhập
+- [x] Hai sheet (số dòng trên thẻ), lọc Tất cả/Hợp lệ/Lỗi/Cảnh báo/Bỏ qua (thành các ô đếm bấm được), cột Dòng, Trạng thái (màu), Tên, ISBN/Mã vạch, Giá, Ảnh, Thông báo
+- [x] Thông báo của dòng chọn; ảnh của dòng tải nền (ảnh tạm đã xoá thì báo)
+- [x] "Nhập N dòng hợp lệ" hỏi lại đúng câu bản Swing; kết quả; `IMPORT_ALREADY_COMMITTED` (xem lại kết quả), `IMPORT_NOT_COMMITTABLE`, mất kết nối/hết 5 phút (tải lại trạng thái)
+- [x] Tải file lỗi `<tên>-loi.xlsx`; Huỷ lần nhập; đang chạy thì không đóng; còn dòng hợp lệ chưa nhập thì hỏi rồi huỷ ở nền
+
+**Khách hàng** (`CustomerManagement_GUI`)
+- [x] Tìm mã/số điện thoại/tên; lọc giới tính, hạng, độ tuổi; xuất Excel đúng danh sách đang lọc (trống thì báo)
+- [x] Thêm, sửa cần `CUSTOMER_EDIT`; khách vãng lai không sửa được (nút khoá kèm lí do)
+- [x] Số điện thoại `0[235789]` + 8 số (bỏ khoảng trắng); ngày sinh bắt buộc, không sau hôm nay; trùng số điện thoại (`PHONE_NUMBER_IN_USE`) hiện dưới ô
+- [x] Điểm, hạng; thêm thanh tiến độ và số điểm còn thiếu để lên hạng sau
+
+**Nhà cung cấp** (`SupplierManagement_GUI`), **Thương hiệu** (`BrandManagement_GUI`)
+- [x] Danh sách, tìm, thêm, sửa theo `SUPPLIER_EDIT` / `BRAND_EDIT`
+- [x] Chiết khấu sách mặc định 0–100, số ngày nợ (số nguyên 0–365), điện thoại, email, mã số thuế (bỏ trống được)
+- [x] Thương hiệu: tên, quốc gia; chi tiết có số văn phòng phẩm của thương hiệu
+
+Khác thêm: hộp thoại biểu mẫu của Danh mục tự cao lên khi hiện lời nhắn lỗi (`DialogFit`), vì cửa sổ hộp thoại của JavaFX không tự đổi cỡ và nút xác nhận có thể bị cắt; nên đưa vào `FormDialog` của khung chung.
+
