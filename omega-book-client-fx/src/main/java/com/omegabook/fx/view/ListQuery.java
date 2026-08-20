@@ -39,6 +39,11 @@ public final class ListQuery {
 		return (V) values.get(chip);
 	}
 
+	/** Giá trị đã chụp của một bộ lọc tự viết (không phải {@link FilterChip}, {@link DateRangeFilter}). */
+	public Object value(Filter filter) {
+		return values.get(filter);
+	}
+
 	public DateRangeFilter.Range range(DateRangeFilter filter) {
 		Object value = values.get(filter);
 		return value instanceof DateRangeFilter.Range range ? range : DateRangeFilter.Range.ALL;

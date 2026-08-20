@@ -142,7 +142,7 @@ class AppFlowTest {
 		robot.type(KeyCode.ENTER);
 		Fx.waitUntil("mở Khách hàng", () -> "CUSTOMERS".equals(shell().current()));
 		assertFalse(Fx.call(() -> shell().palette().isOpen()));
-		assertTrue(robot.lookup("#placeholder-CUSTOMERS").tryQuery().isPresent());
+		assertTrue(robot.lookup("#customers-view").tryQuery().isPresent(), "màn hình Khách hàng (FX2)");
 		// Không có quyền thì không có lệnh
 		assertTrue(Fx.call(() -> {
 			shell().openPalette();

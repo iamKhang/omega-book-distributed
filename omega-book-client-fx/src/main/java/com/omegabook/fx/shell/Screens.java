@@ -26,6 +26,11 @@ public final class Screens {
 	/** Các màn hình đã chuyển xong. FX0 chưa có màn hình nghiệp vụ nào. */
 	private static void registerBuiltIn() {
 		// Ví dụ (FX2): register(Feature.PRODUCTS, ProductsView::new);
+		register(Feature.SALES, com.omegabook.fx.screens.sales.SalesScreen::create);
+		register(Feature.PRODUCTS, com.omegabook.fx.screens.catalog.products.ProductsView::new);
+		register(Feature.CUSTOMERS, com.omegabook.fx.screens.catalog.customers.CustomersView::new);
+		register(Feature.SUPPLIERS, com.omegabook.fx.screens.catalog.suppliers.SuppliersView::new);
+		register(Feature.BRANDS, com.omegabook.fx.screens.catalog.brands.BrandsView::new);
 	}
 
 	/** Đăng ký (hoặc thay) màn hình của một chức năng; {@code factory} chạy trên luồng JavaFX mỗi lần mở. */

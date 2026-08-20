@@ -1,0 +1,184 @@
+/*
+ * Thành phần riêng của nhóm Danh mục (FX2): thư viện ảnh sản phẩm, vùng kéo thả, trình nhập Excel từng bước,
+ * thẻ khách hàng. Chỉ dùng biến màu -ob-* (đặt trên gốc cửa sổ bởi Theme.apply), không ghi mã màu.
+ * Nạp bằng CatalogStyles.apply(node).
+ */
+
+/* ------------------------------------------------------------------ chi tiết */
+.ob-detail-hero { -fx-spacing: 6px; }
+.ob-detail-name { -fx-font-size: 20px; -fx-font-weight: bold; -fx-wrap-text: true; }
+.ob-detail-price { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -ob-accent; }
+.ob-section { -fx-spacing: 10px; }
+.ob-section-title {
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -ob-text-muted;
+	-fx-padding: 8px 0 0 0;
+}
+.ob-badge-row { -fx-spacing: 6px; -fx-alignment: center-left; }
+.ob-mini-table { -fx-hgap: 20px; -fx-vgap: 6px; }
+.ob-mini-head { -fx-text-fill: -ob-text-muted; -fx-font-weight: bold; }
+.ob-low { -fx-text-fill: -ob-danger; -fx-font-weight: bold; }
+.ob-note { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; -fx-wrap-text: true; }
+.ob-stat-row { -fx-spacing: 10px; }
+.ob-stat {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 10px;
+	-fx-padding: 10px 14px;
+	-fx-spacing: 2px;
+}
+.ob-stat-value { -fx-font-size: 18px; -fx-font-weight: bold; }
+.ob-stat-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+
+/* Ảnh đại diện lớn (chữ cái đầu) của khách hàng, nhà cung cấp, thương hiệu */
+.ob-avatar-lg {
+	-fx-background-color: -ob-accent-subtle;
+	-fx-background-radius: 999px;
+	-fx-min-width: 56px; -fx-min-height: 56px; -fx-max-width: 56px; -fx-max-height: 56px;
+	-fx-alignment: center;
+	-fx-text-fill: -ob-accent;
+	-fx-font-size: 20px;
+	-fx-font-weight: bold;
+}
+.ob-rank-progress { -fx-accent: -ob-accent; }
+.ob-rank-progress > .bar { -fx-background-color: -ob-accent; -fx-background-radius: 999px; }
+.ob-rank-progress > .track { -fx-background-color: -ob-surface-muted; -fx-background-radius: 999px; }
+
+/* ------------------------------------------------------------------ ảnh sản phẩm */
+.ob-gallery { -fx-spacing: 10px; }
+.ob-gallery-preview {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 12px;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 12px;
+	-fx-alignment: center;
+}
+.ob-gallery-preview .ikonli-font-icon { -fx-icon-color: -ob-text-muted; -fx-icon-size: 40px; }
+.ob-gallery-caption { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-thumbs { -fx-hgap: 8px; -fx-vgap: 8px; }
+.ob-thumb {
+	-fx-background-color: -ob-surface;
+	-fx-background-radius: 8px;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 8px;
+	-fx-border-width: 1px;
+	-fx-padding: 2px;
+	-fx-cursor: hand;
+}
+.ob-thumb:hover { -fx-border-color: -ob-accent-hover; }
+.ob-thumb.selected { -fx-border-color: -ob-accent; -fx-border-width: 2px; -fx-padding: 1px; }
+.ob-thumb.drop-target { -fx-border-color: -ob-accent; -fx-border-style: segments(4, 3); -fx-border-width: 2px; }
+.ob-thumb .ikonli-font-icon { -fx-icon-color: -ob-text-muted; }
+.ob-thumb-badge {
+	-fx-font-size: 10px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -ob-on-accent;
+	-fx-background-color: -ob-accent;
+	-fx-background-radius: 999px;
+	-fx-padding: 0 6px;
+}
+.ob-thumb-badge.new { -fx-text-fill: -ob-info; -fx-background-color: -ob-info-subtle; }
+.ob-thumb-badge.problem { -fx-text-fill: -ob-danger; -fx-background-color: -ob-danger-subtle; }
+
+/* Vùng thả file (ảnh, Excel) */
+.ob-dropzone {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 12px;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 12px;
+	-fx-border-style: segments(6, 4);
+	-fx-border-width: 1.5px;
+	-fx-padding: 20px;
+	-fx-spacing: 6px;
+	-fx-alignment: center;
+}
+.ob-dropzone .ikonli-font-icon { -fx-icon-color: -ob-accent; -fx-icon-size: 32px; }
+.ob-dropzone.drag-over { -fx-border-color: -ob-accent; -fx-background-color: -ob-accent-subtle; }
+.ob-dropzone-title { -fx-font-weight: bold; }
+.ob-dropzone-text { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; -fx-wrap-text: true; -fx-text-alignment: center; }
+.ob-gallery.drag-over .ob-gallery-preview { -fx-border-color: -ob-accent; -fx-background-color: -ob-accent-subtle; }
+
+/* ------------------------------------------------------------------ biểu mẫu nhiều phần */
+.ob-editor { -fx-spacing: 16px; }
+.ob-editor-sections { -fx-spacing: 4px; }
+.ob-form-section-title { -fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 12px 0 0 0; }
+.ob-form-section-text { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-readonly-value {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 8px;
+	-fx-padding: 7px 10px;
+	-fx-text-fill: -ob-text-muted;
+}
+.ob-segment .toggle-button { -fx-padding: 6px 14px; }
+
+/* ------------------------------------------------------------------ trình nhập Excel từng bước */
+.ob-wizard { -fx-spacing: 16px; }
+.ob-steps { -fx-spacing: 8px; -fx-alignment: center-left; }
+.ob-step { -fx-spacing: 8px; -fx-alignment: center-left; }
+.ob-step-index {
+	-fx-min-width: 26px; -fx-min-height: 26px; -fx-max-width: 26px; -fx-max-height: 26px;
+	-fx-alignment: center;
+	-fx-background-radius: 999px;
+	-fx-background-color: -ob-surface-muted;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 999px;
+	-fx-text-fill: -ob-text-muted;
+	-fx-font-weight: bold;
+	-fx-font-size: 12px;
+}
+.ob-step-label { -fx-text-fill: -ob-text-muted; }
+.ob-step.active .ob-step-index { -fx-background-color: -ob-accent; -fx-border-color: -ob-accent; -fx-text-fill: -ob-on-accent; }
+.ob-step.active .ob-step-label { -fx-text-fill: -ob-text; -fx-font-weight: bold; }
+.ob-step.done .ob-step-index { -fx-background-color: -ob-success-subtle; -fx-border-color: -ob-success; -fx-text-fill: -ob-success; }
+.ob-step.done .ob-step-label { -fx-text-fill: -ob-text; }
+.ob-step-line { -fx-background-color: -ob-border; -fx-min-height: 1px; -fx-max-height: 1px; -fx-pref-width: 36px; }
+
+.ob-counters { -fx-spacing: 10px; }
+.ob-counter {
+	-fx-background-color: -ob-surface;
+	-fx-background-radius: 12px;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 12px;
+	-fx-padding: 10px 14px;
+	-fx-alignment: center-left;
+	-fx-content-display: top;
+	-fx-min-width: 120px;
+	-fx-cursor: hand;
+}
+.ob-counter:hover { -fx-border-color: -ob-accent-hover; }
+.ob-counter:selected { -fx-border-color: -ob-accent; -fx-background-color: -ob-accent-subtle; }
+.ob-counter-value { -fx-font-size: 22px; -fx-font-weight: bold; }
+.ob-counter-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-counter.tone-success .ob-counter-value { -fx-text-fill: -ob-success; }
+.ob-counter.tone-warning .ob-counter-value { -fx-text-fill: -ob-warning; }
+.ob-counter.tone-danger .ob-counter-value { -fx-text-fill: -ob-danger; }
+.ob-counter.tone-neutral .ob-counter-value { -fx-text-fill: -ob-neutral; }
+.ob-counter.tone-accent .ob-counter-value { -fx-text-fill: -ob-accent; }
+
+.ob-import-file { -fx-spacing: 2px; }
+.ob-import-file-name { -fx-font-weight: bold; -fx-font-size: 14px; }
+.ob-progress { -fx-spacing: 10px; -fx-alignment: center-left; }
+.ob-row-messages { -fx-spacing: 4px; }
+.ob-row-message.danger { -fx-text-fill: -ob-danger; -fx-wrap-text: true; }
+.ob-row-message.warning { -fx-text-fill: -ob-warning; -fx-wrap-text: true; }
+.ob-import-thumb {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 8px;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 8px;
+	-fx-alignment: center;
+	-fx-min-width: 96px; -fx-min-height: 96px; -fx-max-width: 96px; -fx-max-height: 96px;
+}
+.ob-callout {
+	-fx-background-color: -ob-info-subtle;
+	-fx-background-radius: 10px;
+	-fx-padding: 10px 12px;
+	-fx-spacing: 8px;
+	-fx-alignment: center-left;
+}
+.ob-callout .label { -fx-wrap-text: true; }
+.ob-callout .ikonli-font-icon { -fx-icon-color: -ob-info; }
+.ob-callout.warning { -fx-background-color: -ob-warning-subtle; }
+.ob-callout.warning .ikonli-font-icon { -fx-icon-color: -ob-warning; }
+.ob-callout.success { -fx-background-color: -ob-success-subtle; }
+.ob-callout.success .ikonli-font-icon { -fx-icon-color: -ob-success; }
