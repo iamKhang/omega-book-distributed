@@ -1,0 +1,135 @@
+/*
+ * Thành phần riêng của nhóm Đơn bán, Đổi trả, Hoàn tiền (FX3): khối số tiền lớn, bảng nhỏ trong chi tiết, trình tạo
+ * đơn đổi trả từng bước. Chỉ dùng biến màu -ob-* (đặt trên gốc cửa sổ bởi Theme.apply), không ghi mã màu.
+ * Nạp bằng OrdersStyles.apply(node).
+ */
+
+/* ------------------------------------------------------------------ chi tiết */
+.orders-hero { -fx-spacing: 6px; }
+.orders-hero-title { -fx-font-size: 20px; -fx-font-weight: bold; -fx-wrap-text: true; }
+.orders-hero-sub { -fx-text-fill: -ob-text-muted; }
+.orders-section { -fx-spacing: 10px; }
+.orders-section-title {
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -ob-text-muted;
+	-fx-padding: 8px 0 0 0;
+}
+.orders-badges { -fx-spacing: 6px; -fx-alignment: center-left; }
+.orders-note { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; -fx-wrap-text: true; }
+
+/* Khối số tiền lớn: hoàn cho khách, khách trả thêm, khách đã trả */
+.orders-money {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 12px;
+	-fx-padding: 14px 16px;
+	-fx-spacing: 2px;
+}
+.orders-money-label { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -ob-text-muted; }
+.orders-money-value { -fx-font-size: 30px; -fx-font-weight: bold; }
+.orders-money-caption { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; -fx-wrap-text: true; }
+.orders-money.success { -fx-background-color: -ob-success-subtle; }
+.orders-money.success .orders-money-value { -fx-text-fill: -ob-success; }
+.orders-money.warning { -fx-background-color: -ob-warning-subtle; }
+.orders-money.warning .orders-money-value { -fx-text-fill: -ob-warning; }
+.orders-money.accent { -fx-background-color: -ob-accent-subtle; }
+.orders-money.accent .orders-money-value { -fx-text-fill: -ob-accent; }
+.orders-money.danger { -fx-background-color: -ob-danger-subtle; }
+.orders-money.danger .orders-money-value { -fx-text-fill: -ob-danger; }
+
+.orders-breakdown { -fx-hgap: 16px; -fx-vgap: 6px; }
+.orders-breakdown-label { -fx-text-fill: -ob-text-muted; }
+.orders-breakdown-value { -fx-font-weight: bold; -fx-alignment: center-right; }
+
+/* Bảng nhỏ chỉ đọc trong ngăn kéo chi tiết */
+.orders-mini-table { -fx-hgap: 14px; -fx-vgap: 0; }
+.orders-mini-head {
+	-fx-text-fill: -ob-text-muted;
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+	-fx-padding: 0 0 6px 0;
+}
+.orders-mini-cell { -fx-padding: 6px 0; -fx-border-color: -ob-border; -fx-border-width: 1px 0 0 0; }
+.orders-mini-cell.number { -fx-alignment: center-right; }
+.orders-mini-sub { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+
+.orders-callout {
+	-fx-background-color: -ob-info-subtle;
+	-fx-background-radius: 10px;
+	-fx-padding: 10px 12px;
+	-fx-spacing: 8px;
+	-fx-alignment: center-left;
+}
+.orders-callout .label { -fx-wrap-text: true; }
+.orders-callout .ikonli-font-icon { -fx-icon-color: -ob-info; }
+.orders-callout.warning { -fx-background-color: -ob-warning-subtle; }
+.orders-callout.warning .ikonli-font-icon { -fx-icon-color: -ob-warning; }
+.orders-callout.success { -fx-background-color: -ob-success-subtle; }
+.orders-callout.success .ikonli-font-icon { -fx-icon-color: -ob-success; }
+.orders-callout.danger { -fx-background-color: -ob-danger-subtle; }
+.orders-callout.danger .ikonli-font-icon { -fx-icon-color: -ob-danger; }
+
+.orders-copy-row { -fx-spacing: 8px; -fx-alignment: center-left; }
+.orders-copy-value { -fx-font-size: 15px; -fx-font-weight: bold; }
+.orders-overdue { -fx-text-fill: -ob-danger; -fx-font-weight: bold; }
+.orders-kpis { -fx-spacing: 12px; }
+.orders-kpis .ob-kpi { -fx-min-width: 180px; }
+
+/* Bộ lọc chữ trên thanh công cụ */
+.orders-text-filter { -fx-pref-width: 220px; }
+
+/* ------------------------------------------------------------------ tạo đơn đổi trả từng bước */
+.orders-wizard { -fx-padding: 24px 28px; -fx-spacing: 16px; }
+.orders-steps { -fx-spacing: 8px; -fx-alignment: center-left; }
+.orders-step {
+	-fx-spacing: 8px;
+	-fx-alignment: center-left;
+	-fx-background-color: transparent;
+	-fx-border-color: transparent;
+	-fx-padding: 4px 8px;
+	-fx-background-radius: 999px;
+}
+.orders-step:hover { -fx-background-color: -ob-surface-muted; }
+.orders-step-index {
+	-fx-min-width: 26px; -fx-min-height: 26px; -fx-max-width: 26px; -fx-max-height: 26px;
+	-fx-alignment: center;
+	-fx-background-radius: 999px;
+	-fx-background-color: -ob-surface-muted;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 999px;
+	-fx-text-fill: -ob-text-muted;
+	-fx-font-weight: bold;
+	-fx-font-size: 12px;
+}
+.orders-step-label { -fx-text-fill: -ob-text-muted; }
+.orders-step.active .orders-step-index { -fx-background-color: -ob-accent; -fx-border-color: -ob-accent; -fx-text-fill: -ob-on-accent; }
+.orders-step.active .orders-step-label { -fx-text-fill: -ob-text; -fx-font-weight: bold; }
+.orders-step.done .orders-step-index { -fx-background-color: -ob-success-subtle; -fx-border-color: -ob-success; -fx-text-fill: -ob-success; }
+.orders-step.done .orders-step-label { -fx-text-fill: -ob-text; }
+.orders-step-line { -fx-background-color: -ob-border; -fx-min-height: 1px; -fx-max-height: 1px; -fx-pref-width: 32px; }
+
+.orders-bill-search .text-field { -fx-font-size: 16px; -fx-pref-width: 320px; }
+.orders-line {
+	-fx-background-color: -ob-surface;
+	-fx-background-radius: 12px;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 12px;
+	-fx-padding: 12px 14px;
+	-fx-spacing: 14px;
+	-fx-alignment: center-left;
+}
+.orders-line.selected { -fx-border-color: -ob-accent; -fx-background-color: -ob-accent-subtle; }
+.orders-line.disabled { -fx-opacity: 0.6; }
+.orders-line-name { -fx-font-weight: bold; -fx-font-size: 14px; -fx-wrap-text: true; }
+.orders-line-meta { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.orders-line-field { -fx-spacing: 2px; }
+.orders-line-field-label { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -ob-text-muted; }
+.orders-line .spinner { -fx-pref-width: 96px; }
+.orders-line-amount { -fx-font-weight: bold; -fx-min-width: 110px; -fx-alignment: center-right; }
+.orders-damaged { -fx-text-fill: -ob-warning; -fx-font-weight: bold; }
+
+.orders-segment .toggle-button { -fx-padding: 8px 18px; -fx-font-size: 14px; }
+.orders-summary { -fx-spacing: 12px; }
+.orders-done-title { -fx-font-size: 20px; -fx-font-weight: bold; }
+.orders-done-icon .ikonli-font-icon { -fx-icon-color: -ob-success; -fx-icon-size: 44px; }
+.orders-nav { -fx-spacing: 8px; -fx-alignment: center-right; }

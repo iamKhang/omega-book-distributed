@@ -117,7 +117,7 @@ class AppFlowTest {
 
 		robot.clickOn("#nav-BILLS");
 		Fx.waitUntil("mở Quản lí đơn bán", () -> "BILLS".equals(shell().current()));
-		assertTrue(robot.lookup("#placeholder-BILLS").tryQuery().isPresent());
+		Fx.waitUntil("màn hình Quản lí đơn bán", () -> robot.lookup("#bills-view").tryQuery().isPresent());
 	}
 
 	@Test
