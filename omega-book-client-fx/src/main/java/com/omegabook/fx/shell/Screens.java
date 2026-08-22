@@ -35,6 +35,15 @@ public final class Screens {
 		register(Feature.RETURN_CREATE, com.omegabook.fx.screens.orders.create.CreateReturnView::new);
 		register(Feature.RETURNS, com.omegabook.fx.screens.orders.returns.ReturnsView::new);
 		register(Feature.REFUNDS, com.omegabook.fx.screens.orders.refunds.RefundsView::new);
+		register(Feature.PURCHASE_ORDERS, com.omegabook.fx.screens.purchasing.PurchaseOrdersView::new);
+		register(Feature.GOODS_RECEIPTS, com.omegabook.fx.screens.purchasing.GoodsReceiptsView::new);
+		register(Feature.SUPPLIER_RETURNS, com.omegabook.fx.screens.purchasing.SupplierReturnsView::new);
+		register(Feature.PAYABLES, com.omegabook.fx.screens.purchasing.PayablesView::new);
+		register(Feature.STOCK_LEVELS, com.omegabook.fx.screens.inventory.StockLevelsView::new);
+		register(Feature.STOCK_CARD, com.omegabook.fx.screens.inventory.StockCardView::new);
+		register(Feature.TRANSFERS, com.omegabook.fx.screens.inventory.TransfersView::new);
+		register(Feature.STOCKTAKES, com.omegabook.fx.screens.inventory.StocktakesView::new);
+		register(Feature.WRITE_OFFS, com.omegabook.fx.screens.inventory.WriteOffsView::new);
 	}
 
 	/** Đăng ký (hoặc thay) màn hình của một chức năng; {@code factory} chạy trên luồng JavaFX mỗi lần mở. */

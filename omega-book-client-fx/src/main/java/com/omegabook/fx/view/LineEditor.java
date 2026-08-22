@@ -178,6 +178,7 @@ public final class LineEditor extends VBox {
 	private final Label total = Ui.label("", "text-strong");
 	private Consumer<Row> onAdded = row -> {
 	};
+	private StockBucket defaultBucket = StockBucket.SELLABLE;
 
 	public LineEditor(Option... options) {
 		super(Ui.SPACE_3);
@@ -300,7 +301,16 @@ public final class LineEditor extends VBox {
 
 	public void add(ProductDto product, int quantity) {
 		add(new Row(product.productId(), product.name(), product.kind(), product.price(), quantity)
-				.costPrice(product.costPrice()));
+				.costPrice(product.costPrice()).bucket(defaultBucket));
+	}
+
+	/**
+	 * Loại hàng của dòng thêm bằng mã (mặc định hàng bán được; xuất huỷ mặc định hàng lỗi). Đặt trước khi cộng dồn nên
+	 * quét lại cùng mã vẫn cộng vào đúng dòng.
+	 */
+	public LineEditor defaultBucket(StockBucket bucket) {
+		defaultBucket = bucket == null ? StockBucket.SELLABLE : bucket;
+		return this;
 	}
 
 	/** Lỗi đầu tiên để báo; {@code null} nếu mọi dòng hợp lệ. */

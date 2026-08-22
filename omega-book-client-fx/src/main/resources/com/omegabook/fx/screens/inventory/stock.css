@@ -1,0 +1,137 @@
+/*
+ * Thành phần riêng của nhóm Nhập hàng và Kho (FX4): dòng trạng thái chứng từ, tổng tiền lớn, bảng dòng hàng trong
+ * chi tiết, sổ thẻ kho, bảng đếm kiểm kê. Chỉ dùng biến màu -ob-* (đặt trên gốc cửa sổ bởi Theme.apply), không ghi
+ * mã màu. Nạp bằng StockStyles.apply(node).
+ */
+
+/* ------------------------------------------------------------------ chi tiết chứng từ */
+.ob-doc { -fx-spacing: 18px; }
+.ob-doc-hero { -fx-spacing: 6px; }
+.ob-doc-id { -fx-font-size: 22px; -fx-font-weight: bold; }
+.ob-doc-sub { -fx-text-fill: -ob-text-muted; -fx-wrap-text: true; }
+.ob-section { -fx-spacing: 10px; }
+.ob-section-title {
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -ob-text-muted;
+	-fx-padding: 4px 0 0 0;
+}
+.ob-badge-row { -fx-spacing: 6px; -fx-alignment: center-left; }
+.ob-note { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; -fx-wrap-text: true; }
+
+.ob-stat-row { -fx-spacing: 10px; }
+.ob-stat {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 10px;
+	-fx-padding: 10px 14px;
+	-fx-spacing: 2px;
+}
+.ob-stat-value { -fx-font-size: 18px; -fx-font-weight: bold; }
+.ob-stat-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-stat.success .ob-stat-value { -fx-text-fill: -ob-success; }
+.ob-stat.danger .ob-stat-value { -fx-text-fill: -ob-danger; }
+.ob-stat.warning .ob-stat-value { -fx-text-fill: -ob-warning; }
+.ob-stat.accent .ob-stat-value { -fx-text-fill: -ob-accent; }
+
+/* Tổng tiền cỡ lớn (đơn đặt hàng, nhận hàng, công nợ) */
+.ob-total-bar {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 12px;
+	-fx-padding: 12px 16px;
+	-fx-spacing: 24px;
+	-fx-alignment: center-left;
+}
+.ob-total { -fx-spacing: 0; }
+.ob-total-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-total-value { -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+.ob-total.accent .ob-total-value { -fx-text-fill: -ob-accent; }
+.ob-total.danger .ob-total-value { -fx-text-fill: -ob-danger; }
+.ob-total.success .ob-total-value { -fx-text-fill: -ob-success; }
+.ob-total.small .ob-total-value { -fx-font-size: 18px; }
+
+.ob-callout {
+	-fx-background-color: -ob-info-subtle;
+	-fx-background-radius: 10px;
+	-fx-padding: 10px 12px;
+	-fx-spacing: 8px;
+	-fx-alignment: center-left;
+}
+.ob-callout .label { -fx-wrap-text: true; }
+.ob-callout .ikonli-font-icon { -fx-icon-color: -ob-info; }
+.ob-callout.warning { -fx-background-color: -ob-warning-subtle; }
+.ob-callout.warning .ikonli-font-icon { -fx-icon-color: -ob-warning; }
+.ob-callout.success { -fx-background-color: -ob-success-subtle; }
+.ob-callout.success .ikonli-font-icon { -fx-icon-color: -ob-success; }
+.ob-callout.danger { -fx-background-color: -ob-danger-subtle; }
+.ob-callout.danger .ikonli-font-icon { -fx-icon-color: -ob-danger; }
+
+/* ------------------------------------------------------------------ dòng trạng thái */
+.ob-timeline { -fx-spacing: 0; -fx-alignment: top-left; }
+.ob-timeline-step { -fx-spacing: 4px; -fx-alignment: top-center; -fx-min-width: 92px; }
+.ob-timeline-dot {
+	-fx-min-width: 26px; -fx-min-height: 26px; -fx-max-width: 26px; -fx-max-height: 26px;
+	-fx-alignment: center;
+	-fx-background-radius: 999px;
+	-fx-background-color: -ob-surface-muted;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 999px;
+	-fx-border-width: 1.5px;
+	-fx-text-fill: -ob-text-muted;
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+}
+.ob-timeline-dot .ikonli-font-icon { -fx-icon-size: 14px; -fx-icon-color: -ob-text-muted; }
+.ob-timeline-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; -fx-text-alignment: center; }
+.ob-timeline-date { -fx-font-size: 11px; -fx-text-fill: -ob-text-muted; }
+.ob-timeline-line {
+	-fx-background-color: -ob-border;
+	-fx-min-height: 2px; -fx-max-height: 2px;
+	-fx-translate-y: 12px;
+	-fx-min-width: 16px;
+}
+.ob-timeline-line.done { -fx-background-color: -ob-success; }
+.ob-timeline-step.done .ob-timeline-dot { -fx-background-color: -ob-success-subtle; -fx-border-color: -ob-success; }
+.ob-timeline-step.done .ob-timeline-dot .ikonli-font-icon { -fx-icon-color: -ob-success; }
+.ob-timeline-step.done .ob-timeline-label { -fx-text-fill: -ob-text; }
+.ob-timeline-step.active .ob-timeline-dot { -fx-background-color: -ob-accent; -fx-border-color: -ob-accent; }
+.ob-timeline-step.active .ob-timeline-dot .ikonli-font-icon { -fx-icon-color: -ob-on-accent; }
+.ob-timeline-step.active .ob-timeline-label { -fx-text-fill: -ob-text; -fx-font-weight: bold; }
+.ob-timeline-step.stopped .ob-timeline-dot { -fx-background-color: -ob-danger-subtle; -fx-border-color: -ob-danger; }
+.ob-timeline-step.stopped .ob-timeline-dot .ikonli-font-icon { -fx-icon-color: -ob-danger; }
+.ob-timeline-step.stopped .ob-timeline-label { -fx-text-fill: -ob-danger; -fx-font-weight: bold; }
+.ob-timeline-step.closed .ob-timeline-dot { -fx-background-color: -ob-neutral-subtle; -fx-border-color: -ob-neutral; }
+.ob-timeline-step.closed .ob-timeline-dot .ikonli-font-icon { -fx-icon-color: -ob-neutral; }
+.ob-timeline-step.closed .ob-timeline-label { -fx-text-fill: -ob-text; -fx-font-weight: bold; }
+
+/* ------------------------------------------------------------------ bảng */
+.ob-lines { -fx-background-color: transparent; }
+.ob-table .table-row-cell:low .table-cell,
+.ob-table .table-row-cell:overdue .table-cell { -fx-text-fill: -ob-danger; }
+.ob-table .table-row-cell:low:selected .table-cell,
+.ob-table .table-row-cell:overdue:selected .table-cell { -fx-text-fill: -ob-danger; }
+.ob-table .table-cell.qty-in, .ob-qty-in { -fx-text-fill: -ob-success; -fx-font-weight: bold; }
+.ob-table .table-cell.qty-out, .ob-qty-out { -fx-text-fill: -ob-danger; -fx-font-weight: bold; }
+.ob-table .table-cell.balance { -fx-font-weight: bold; }
+.ob-table .table-cell.unsaved { -fx-text-fill: -ob-warning; -fx-font-style: italic; }
+.ob-table .table-row-cell:unsaved { -fx-background-color: -ob-warning-subtle; }
+.ob-table .table-cell.editable-cell { -fx-background-color: -ob-accent-subtle; -fx-background-insets: 3px 0; }
+.ob-table .table-row-cell:selected .table-cell.editable-cell { -fx-background-color: -ob-surface; }
+.ob-progress-cell { -fx-spacing: 8px; -fx-alignment: center-left; }
+.ob-progress-cell .progress-bar { -fx-pref-height: 6px; -fx-accent: -ob-accent; }
+.ob-progress-cell .progress-bar > .bar { -fx-background-color: -ob-accent; -fx-background-radius: 999px; -fx-background-insets: 0; -fx-padding: 3px; }
+.ob-progress-cell .progress-bar > .track { -fx-background-color: -ob-surface-muted; -fx-background-radius: 999px; -fx-background-insets: 0; }
+.ob-progress-cell.complete .progress-bar > .bar { -fx-background-color: -ob-success; }
+.ob-progress-text { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+
+/* ------------------------------------------------------------------ biểu mẫu, bảng đếm */
+.ob-doc-form { -fx-spacing: 14px; }
+.ob-form-row { -fx-spacing: 12px; -fx-alignment: bottom-left; }
+.ob-field { -fx-spacing: 2px; }
+.ob-field-caption { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -ob-text-muted; }
+.ob-terms { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; -fx-padding: 0 0 8px 0; }
+.ob-scope { -fx-spacing: 10px; }
+.ob-scan { -fx-spacing: 10px; -fx-alignment: center-left; }
+.ob-scan-field { -fx-font-size: 15px; }
+.ob-order-choice { -fx-spacing: 2px; -fx-padding: 4px 2px; }
+.ob-order-choice-title { -fx-font-weight: bold; }
+.ob-order-choice-text { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }

@@ -132,6 +132,11 @@ public abstract class ListDetailView<S, T> extends BorderPane {
 		return DetailMode.DRAWER;
 	}
 
+	/** Bề rộng ngăn kéo chi tiết (chứng từ nhiều cột cần rộng hơn mặc định). */
+	protected double drawerWidth() {
+		return Drawer.DEFAULT_WIDTH;
+	}
+
 	/** Có ô tìm theo chữ hay không. */
 	protected boolean textSearch() {
 		return true;
@@ -437,7 +442,7 @@ public abstract class ListDetailView<S, T> extends BorderPane {
 		}
 		StackPane slot = new StackPane();
 		detailSlot.getChildren().clear();
-		drawer = Drawer.open(title(), slot, footer.toArray(Node[]::new));
+		drawer = Drawer.open(title(), slot, drawerWidth(), footer.toArray(Node[]::new));
 		slot.getChildren().setAll(detailSlot);
 		drawer.setOnClosed(() -> {
 			detailRequest++;
