@@ -80,8 +80,13 @@ public abstract class IntegrationTest {
 				.content(json.writeValueAsString(body)));
 	}
 
-	protected ResultActions getWith(String token, String path) throws Exception {
-		return mvc.perform(withToken(get(path), token));
+	protected ResultActions putBytes(String token, String path, byte[] body, MediaType contentType) throws Exception {
+		return mvc.perform(withToken(put(path), token).contentType(contentType).content(body));
+	}
+
+	/** @param uriVariables giá trị cho các biến {@code {...}} trong path; MockMvc tự mã hóa, đừng mã hóa trước */
+	protected ResultActions getWith(String token, String path, Object... uriVariables) throws Exception {
+		return mvc.perform(withToken(get(path, uriVariables), token));
 	}
 
 	protected ResultActions deleteWith(String token, String path) throws Exception {
