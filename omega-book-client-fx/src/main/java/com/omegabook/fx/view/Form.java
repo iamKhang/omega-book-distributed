@@ -175,6 +175,18 @@ public final class Form extends GridPane {
 		return null;
 	}
 
+	/**
+	 * Báo lỗi cho một ô mà không chuyển con trỏ tới ô đó, để báo nhiều ô cùng lúc (mỗi lần {@link #invalid} chuyển con
+	 * trỏ, ô vừa mất con trỏ tự kiểm tra lại và xoá lời nhắn vừa đặt).
+	 */
+	public void mark(Control control, String message) {
+		for (Field<?> field : fields) {
+			if (field.control() == control) {
+				field.showError(message);
+			}
+		}
+	}
+
 	public void clearErrors() {
 		fields.forEach(Field::clearError);
 	}

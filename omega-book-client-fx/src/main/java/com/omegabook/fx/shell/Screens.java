@@ -44,6 +44,8 @@ public final class Screens {
 		register(Feature.TRANSFERS, com.omegabook.fx.screens.inventory.TransfersView::new);
 		register(Feature.STOCKTAKES, com.omegabook.fx.screens.inventory.StocktakesView::new);
 		register(Feature.WRITE_OFFS, com.omegabook.fx.screens.inventory.WriteOffsView::new);
+		register(Feature.PROMOTIONS, com.omegabook.fx.screens.promotions.program.PromotionsView::new);
+		register(Feature.VOUCHERS, com.omegabook.fx.screens.promotions.voucher.VouchersView::new);
 	}
 
 	/** Đăng ký (hoặc thay) màn hình của một chức năng; {@code factory} chạy trên luồng JavaFX mỗi lần mở. */

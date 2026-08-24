@@ -1,0 +1,157 @@
+/*
+ * Thành phần riêng của nhóm Khuyến mãi và Voucher (FX5): đầu chi tiết, khung xem trước "chương trình làm gì", ô số liệu,
+ * dòng thời gian lịch sử, thanh tiến độ mã voucher, mã voucher cỡ lớn. Chỉ dùng biến màu -ob-* (đặt trên gốc cửa sổ
+ * bởi Theme.apply), không ghi mã màu. Nạp bằng PromoStyles.apply(node).
+ */
+
+/* ------------------------------------------------------------------ chi tiết */
+.promo-detail { -fx-spacing: 18px; }
+.promo-hero { -fx-spacing: 6px; }
+.promo-hero-title { -fx-font-size: 22px; -fx-font-weight: bold; }
+.promo-hero-sub { -fx-text-fill: -ob-text-muted; }
+.promo-badges { -fx-spacing: 6px; -fx-alignment: center-left; }
+.promo-section { -fx-spacing: 10px; }
+.promo-section-title {
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -ob-text-muted;
+	-fx-padding: 4px 0 0 0;
+}
+.promo-note { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; -fx-wrap-text: true; }
+
+/* Khung xem trước: câu tóm tắt chương trình, đợt voucher */
+.promo-preview {
+	-fx-background-color: -ob-accent-subtle;
+	-fx-background-radius: 12px;
+	-fx-border-color: -ob-accent;
+	-fx-border-width: 0 0 0 4px;
+	-fx-border-radius: 12px;
+	-fx-padding: 14px 16px;
+	-fx-spacing: 6px;
+}
+.promo-preview-label { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -ob-accent; }
+.promo-preview-text { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+.promo-preview-sub { -fx-font-size: 13px; -fx-text-fill: -ob-text-muted; }
+.promo-preview-code {
+	-fx-font-size: 15px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -ob-accent;
+	-fx-background-color: -ob-surface;
+	-fx-background-radius: 6px;
+	-fx-padding: 4px 10px;
+}
+
+/* Ô số liệu */
+.promo-stats { -fx-spacing: 10px; }
+.promo-stat {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 10px;
+	-fx-padding: 10px 14px;
+	-fx-spacing: 2px;
+}
+.promo-stat-value { -fx-font-size: 18px; -fx-font-weight: bold; }
+.promo-stat-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.promo-stat.success .promo-stat-value { -fx-text-fill: -ob-success; }
+.promo-stat.danger .promo-stat-value { -fx-text-fill: -ob-danger; }
+.promo-stat.warning .promo-stat-value { -fx-text-fill: -ob-warning; }
+.promo-stat.info .promo-stat-value { -fx-text-fill: -ob-info; }
+.promo-stat.accent .promo-stat-value { -fx-text-fill: -ob-accent; }
+
+.promo-callout {
+	-fx-background-color: -ob-info-subtle;
+	-fx-background-radius: 10px;
+	-fx-padding: 10px 12px;
+	-fx-spacing: 8px;
+	-fx-alignment: center-left;
+}
+.promo-callout .label { -fx-wrap-text: true; }
+.promo-callout .ikonli-font-icon { -fx-icon-color: -ob-info; }
+.promo-callout.warning { -fx-background-color: -ob-warning-subtle; }
+.promo-callout.warning .ikonli-font-icon { -fx-icon-color: -ob-warning; }
+.promo-callout.success { -fx-background-color: -ob-success-subtle; }
+.promo-callout.success .ikonli-font-icon { -fx-icon-color: -ob-success; }
+.promo-callout.danger { -fx-background-color: -ob-danger-subtle; }
+.promo-callout.danger .ikonli-font-icon { -fx-icon-color: -ob-danger; }
+
+.ob-table .table-cell.promo-below-cost { -fx-text-fill: -ob-danger; -fx-font-weight: bold; }
+
+/* ------------------------------------------------------------------ dòng thời gian */
+.promo-timeline { -fx-spacing: 0; }
+.promo-event { -fx-spacing: 12px; }
+.promo-event-rail { -fx-min-width: 14px; -fx-max-width: 14px; -fx-spacing: 0; }
+.promo-event-dot {
+	-fx-min-width: 12px; -fx-min-height: 12px; -fx-max-width: 12px; -fx-max-height: 12px;
+	-fx-background-radius: 999px;
+	-fx-background-color: -ob-neutral;
+	-fx-translate-y: 4px;
+}
+.promo-event-line {
+	-fx-min-width: 2px; -fx-max-width: 2px; -fx-min-height: 18px;
+	-fx-background-color: -ob-border;
+	-fx-translate-y: 6px;
+}
+.promo-event.success .promo-event-dot { -fx-background-color: -ob-success; }
+.promo-event.info .promo-event-dot { -fx-background-color: -ob-info; }
+.promo-event.warning .promo-event-dot { -fx-background-color: -ob-warning; }
+.promo-event.danger .promo-event-dot { -fx-background-color: -ob-danger; }
+.promo-event.accent .promo-event-dot { -fx-background-color: -ob-accent; }
+.promo-event-body { -fx-padding: 0 0 14px 0; -fx-spacing: 2px; }
+.promo-event-title { -fx-font-weight: bold; }
+.promo-event-meta { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.promo-event-detail { -fx-font-size: 13px; }
+
+/* ------------------------------------------------------------------ biểu mẫu */
+.promo-editor { -fx-padding: 2px 4px 8px 2px; }
+.promo-store-picker { -fx-spacing: 8px; }
+.promo-stores { -fx-padding: 2px 0 0 2px; }
+.promo-mode { -fx-spacing: 6px; }
+.promo-mode-option {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 10px;
+	-fx-padding: 10px 12px;
+	-fx-spacing: 8px;
+}
+
+/* ------------------------------------------------------------------ voucher */
+.promo-progress {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 999px;
+	-fx-min-height: 8px; -fx-pref-height: 8px; -fx-max-height: 8px;
+}
+.promo-progress.large { -fx-min-height: 12px; -fx-pref-height: 12px; -fx-max-height: 12px; }
+.promo-seg { -fx-min-height: 8px; -fx-max-height: 12px; }
+.promo-seg.used { -fx-background-color: -ob-success; }
+.promo-seg.issued { -fx-background-color: -ob-info; }
+.promo-seg.expired { -fx-background-color: -ob-warning; }
+.promo-seg.cancelled { -fx-background-color: -ob-danger; }
+.promo-seg.first { -fx-background-radius: 999px 0 0 999px; }
+.promo-seg.last { -fx-background-radius: 0 999px 999px 0; }
+.promo-seg.first.last { -fx-background-radius: 999px; }
+.promo-progress-cell { -fx-spacing: 4px; -fx-alignment: center-left; }
+.promo-progress-text { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.promo-legend { -fx-spacing: 14px; -fx-alignment: center-left; }
+.promo-legend-item { -fx-spacing: 6px; -fx-alignment: center-left; }
+.promo-legend-dot { -fx-min-width: 10px; -fx-min-height: 10px; -fx-max-width: 10px; -fx-max-height: 10px; -fx-background-radius: 999px; -fx-background-color: -ob-surface-muted; -fx-border-color: -ob-border; -fx-border-radius: 999px; }
+.promo-legend-dot.used { -fx-background-color: -ob-success; -fx-border-color: -ob-success; }
+.promo-legend-dot.issued { -fx-background-color: -ob-info; -fx-border-color: -ob-info; }
+.promo-legend-dot.expired { -fx-background-color: -ob-warning; -fx-border-color: -ob-warning; }
+.promo-legend-dot.cancelled { -fx-background-color: -ob-danger; -fx-border-color: -ob-danger; }
+.promo-legend-text { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+
+.promo-tabs .tab-header-area { -fx-padding: 0 0 4px 0; }
+.promo-tab-body { -fx-spacing: 12px; -fx-padding: 12px 2px 4px 2px; }
+.promo-toolbar { -fx-spacing: 8px; -fx-alignment: center-left; }
+.promo-code-big {
+	-fx-font-size: 26px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -ob-accent;
+}
+.promo-code-card {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 12px;
+	-fx-padding: 14px 16px;
+	-fx-spacing: 6px;
+}
+.promo-problems { -fx-pref-height: 180px; }
+.promo-lookup-row { -fx-spacing: 8px; -fx-alignment: center-left; }
+.promo-lookup-field { -fx-font-size: 15px; -fx-pref-width: 320px; }
