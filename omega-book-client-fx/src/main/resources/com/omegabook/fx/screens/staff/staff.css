@@ -1,0 +1,189 @@
+/*
+ * Thành phần riêng của nhóm Nhân viên, phân quyền và Quỹ tiền mặt (FX6): ảnh đại diện chữ cái đầu, ma trận quyền
+ * theo nhóm, bảng quyền thực tế theo cửa hàng, mật khẩu tạm, tổng kết ngày có tô chênh lệch. Chỉ dùng biến màu
+ * -ob-* (đặt trên gốc cửa sổ bởi Theme.apply), không ghi mã màu. Nạp bằng StaffStyles.apply(node).
+ */
+
+/* ------------------------------------------------------------------ chi tiết */
+.ob-doc { -fx-spacing: 18px; }
+.ob-doc-hero { -fx-spacing: 6px; }
+.ob-doc-id { -fx-font-size: 22px; -fx-font-weight: bold; }
+.ob-doc-sub { -fx-text-fill: -ob-text-muted; -fx-wrap-text: true; }
+.ob-section { -fx-spacing: 10px; }
+.ob-section-title {
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -ob-text-muted;
+	-fx-padding: 4px 0 0 0;
+}
+.ob-note { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; -fx-wrap-text: true; }
+.ob-badge-row { -fx-spacing: 6px; -fx-alignment: center-left; }
+
+.ob-stat-row { -fx-spacing: 10px; }
+.ob-stat {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 10px;
+	-fx-padding: 10px 14px;
+	-fx-spacing: 2px;
+}
+.ob-stat-value { -fx-font-size: 18px; -fx-font-weight: bold; }
+.ob-stat-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-stat.success .ob-stat-value { -fx-text-fill: -ob-success; }
+.ob-stat.danger .ob-stat-value { -fx-text-fill: -ob-danger; }
+.ob-stat.warning .ob-stat-value { -fx-text-fill: -ob-warning; }
+.ob-stat.accent .ob-stat-value { -fx-text-fill: -ob-accent; }
+.ob-stat.info .ob-stat-value { -fx-text-fill: -ob-info; }
+
+.ob-callout {
+	-fx-background-color: -ob-info-subtle;
+	-fx-background-radius: 10px;
+	-fx-padding: 10px 12px;
+	-fx-spacing: 8px;
+	-fx-alignment: center-left;
+}
+.ob-callout .label { -fx-wrap-text: true; }
+.ob-callout .ikonli-font-icon { -fx-icon-color: -ob-info; }
+.ob-callout.warning { -fx-background-color: -ob-warning-subtle; }
+.ob-callout.warning .ikonli-font-icon { -fx-icon-color: -ob-warning; }
+.ob-callout.success { -fx-background-color: -ob-success-subtle; }
+.ob-callout.success .ikonli-font-icon { -fx-icon-color: -ob-success; }
+.ob-callout.danger { -fx-background-color: -ob-danger-subtle; }
+.ob-callout.danger .ikonli-font-icon { -fx-icon-color: -ob-danger; }
+
+.ob-lines { -fx-background-color: transparent; }
+.ob-tabs > .tab-header-area { -fx-padding: 0 0 6px 0; }
+
+/* ------------------------------------------------------------------ nhân viên */
+.ob-avatar-lg {
+	-fx-background-color: -ob-accent-subtle;
+	-fx-background-radius: 999px;
+	-fx-min-width: 56px; -fx-min-height: 56px; -fx-max-width: 56px; -fx-max-height: 56px;
+	-fx-alignment: center;
+	-fx-text-fill: -ob-accent;
+	-fx-font-size: 20px;
+	-fx-font-weight: bold;
+}
+.ob-avatar.inactive, .ob-avatar-lg.inactive { -fx-background-color: -ob-neutral-subtle; -fx-text-fill: -ob-neutral; }
+.ob-person-cell { -fx-spacing: 10px; -fx-alignment: center-left; }
+.ob-person-name { -fx-font-weight: bold; }
+.ob-person-sub { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-role-chips { -fx-hgap: 6px; -fx-vgap: 6px; }
+.ob-table .table-row-cell:inactive .table-cell { -fx-opacity: 0.7; }
+
+.ob-secret-box {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 12px;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 12px;
+	-fx-padding: 14px 16px;
+	-fx-spacing: 12px;
+	-fx-alignment: center-left;
+}
+.ob-secret {
+	-fx-font-family: "monospace";
+	-fx-font-size: 24px;
+	-fx-font-weight: bold;
+	-fx-background-color: transparent;
+	-fx-border-color: transparent;
+	-fx-text-fill: -ob-text;
+}
+
+/* ------------------------------------------------------------------ vai trò, ma trận quyền */
+.ob-role-list { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
+.ob-role-list .list-cell { -fx-background-color: transparent; -fx-padding: 2px 0; }
+.ob-role-item {
+	-fx-padding: 10px 12px;
+	-fx-background-radius: 10px;
+	-fx-spacing: 2px;
+}
+.ob-role-list .list-cell:hover .ob-role-item { -fx-background-color: -ob-surface-muted; }
+.ob-role-list .list-cell:selected .ob-role-item { -fx-background-color: -ob-accent-subtle; }
+.ob-role-name { -fx-font-weight: bold; }
+.ob-role-meta { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-role-item .ikonli-font-icon { -fx-icon-color: -ob-text-muted; -fx-icon-size: 14px; }
+
+.ob-matrix { -fx-spacing: 12px; }
+.ob-perm-group {
+	-fx-background-color: -ob-surface;
+	-fx-border-color: -ob-border;
+	-fx-background-radius: 12px;
+	-fx-border-radius: 12px;
+	-fx-padding: 4px 0 6px 0;
+	-fx-spacing: 0;
+}
+.ob-perm-group-header {
+	-fx-padding: 8px 14px;
+	-fx-spacing: 10px;
+	-fx-alignment: center-left;
+	-fx-border-color: transparent transparent -ob-border transparent;
+}
+.ob-perm-group-title { -fx-font-weight: bold; -fx-font-size: 14px; }
+.ob-perm-group-count { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-perm-row { -fx-padding: 6px 14px; -fx-spacing: 10px; -fx-alignment: center-left; }
+.ob-perm-row:hover { -fx-background-color: -ob-surface-muted; }
+.ob-perm-row.changed { -fx-background-color: -ob-warning-subtle; }
+.ob-perm-name { -fx-wrap-text: true; }
+.ob-perm-code { -fx-font-size: 11px; -fx-text-fill: -ob-text-muted; }
+.ob-perm-row.locked .ob-perm-name { -fx-text-fill: -ob-text-muted; }
+.ob-perm-flag { -fx-font-size: 11px; -fx-text-fill: -ob-text-muted; -fx-spacing: 4px; -fx-alignment: center-left; }
+.ob-perm-flag .ikonli-font-icon { -fx-icon-color: -ob-text-muted; -fx-icon-size: 13px; }
+.ob-perm-flag.not-held, .ob-perm-flag.not-held .label { -fx-text-fill: -ob-warning; }
+.ob-perm-flag.not-held .ikonli-font-icon { -fx-icon-color: -ob-warning; }
+.ob-scope-pill {
+	-fx-font-size: 11px;
+	-fx-padding: 1px 8px;
+	-fx-background-radius: 999px;
+	-fx-background-color: -ob-neutral-subtle;
+	-fx-text-fill: -ob-neutral;
+}
+.ob-scope-pill.chain { -fx-background-color: -ob-info-subtle; -fx-text-fill: -ob-info; }
+.ob-scope-pill.home { -fx-background-color: -ob-accent-subtle; -fx-text-fill: -ob-accent; }
+
+/* ------------------------------------------------------------------ quyền thực tế theo cửa hàng */
+.ob-eff-grid { -fx-hgap: 0; -fx-vgap: 0; }
+.ob-eff-head {
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -ob-text-muted;
+	-fx-padding: 6px 10px;
+	-fx-alignment: center;
+}
+.ob-eff-group {
+	-fx-font-weight: bold;
+	-fx-padding: 10px 10px 4px 10px;
+}
+.ob-eff-name { -fx-padding: 4px 10px; }
+.ob-eff-cell { -fx-padding: 4px 10px; -fx-alignment: center; }
+.ob-eff-cell .ikonli-font-icon { -fx-icon-color: -ob-success; -fx-icon-size: 16px; }
+.ob-eff-cell.no .label { -fx-text-fill: -ob-border; }
+.ob-eff-row-alt { -fx-background-color: -ob-surface-muted; }
+
+/* ------------------------------------------------------------------ quỹ tiền mặt */
+.ob-total-bar {
+	-fx-background-color: -ob-surface-muted;
+	-fx-background-radius: 12px;
+	-fx-padding: 12px 16px;
+	-fx-spacing: 24px;
+	-fx-alignment: center-left;
+}
+.ob-total { -fx-spacing: 0; }
+.ob-total-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-total-value { -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+.ob-total.accent .ob-total-value { -fx-text-fill: -ob-accent; }
+.ob-total.danger .ob-total-value { -fx-text-fill: -ob-danger; }
+.ob-total.success .ob-total-value { -fx-text-fill: -ob-success; }
+.ob-total.warning .ob-total-value { -fx-text-fill: -ob-warning; }
+.ob-total.small .ob-total-value { -fx-font-size: 18px; }
+
+.ob-summary-grid { -fx-hgap: 10px; -fx-vgap: 10px; }
+.ob-table .table-cell.variance-short { -fx-text-fill: -ob-danger; -fx-font-weight: bold; }
+.ob-table .table-cell.variance-over { -fx-text-fill: -ob-warning; -fx-font-weight: bold; }
+.ob-table .table-cell.variance-ok { -fx-text-fill: -ob-success; }
+.ob-table .table-row-cell:attention { -fx-background-color: -ob-warning-subtle; }
+.ob-blockers { -fx-spacing: 4px; }
+.ob-blockers .label { -fx-wrap-text: true; }
+.ob-money-hint { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-money-hint.danger { -fx-text-fill: -ob-danger; }
+.ob-money-hint.warning { -fx-text-fill: -ob-warning; }
+.ob-money-hint.success { -fx-text-fill: -ob-success; }
+.ob-settings-card { -fx-spacing: 12px; }
