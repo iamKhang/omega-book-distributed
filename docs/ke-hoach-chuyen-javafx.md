@@ -152,7 +152,7 @@ Mỗi giai đoạn: làm, viết test (TestFX headless + test logic), rà soát,
 | **FX7** | Thống kê: Doanh thu, Hàng hoá, Khuyến mãi, Voucher, Khách hàng, Nhân viên; biểu đồ JavaFX, ô KPI, chứng từ, xuất Excel | `*Report_GUI`, `ReportDocumentsDialog`, `report/*` phần giao diện | 2.000 |
 | **FX8** | Chuyển hẳn: xoá module Swing, đổi tên module FX, bỏ FlatLaf/JCalendar/XChart/toast Raven, `jpackage` bản cài Windows, README, hướng dẫn cài đặt | — | 500 |
 
-**Trạng thái:** FX0 **xong** (12/2026): xem mục 10. FX1 **xong** (12/2026): xem mục 11. FX2 **xong** (12/2026): xem mục 12. FX3..FX8 chưa làm.
+**Trạng thái:** FX0 **xong** (12/2026): xem mục 10. FX1 **xong** (12/2026): xem mục 11. FX2 **xong** (12/2026): xem mục 12. FX3 **xong** (12/2026): xem mục 13. FX4 **xong** (12/2026): xem mục 14. FX5 **xong** (12/2026): xem mục 15. FX6 **xong** (12/2026): xem mục 16. FX7, FX8 chưa làm.
 
 Thứ tự ưu tiên màn hình dùng nhiều nhất (Bán hàng, Sản phẩm) lên trước. Nhờ hai client chạy song song, có thể dừng ở bất kỳ giai đoạn nào mà hệ thống vẫn dùng được.
 
@@ -307,3 +307,195 @@ Màn hình: `screens.catalog.products.ProductsView` (+ `ProductEditor`, `Product
 
 Khác thêm: hộp thoại biểu mẫu của Danh mục tự cao lên khi hiện lời nhắn lỗi (`DialogFit`), vì cửa sổ hộp thoại của JavaFX không tự đổi cỡ và nút xác nhận có thể bị cắt; nên đưa vào `FormDialog` của khung chung.
 
+## 13. Kết quả FX3 (Đơn bán, đổi trả, hoàn tiền)
+
+Màn hình: `screens.orders.bills.BillsView`, `screens.orders.create.CreateReturnView` (+ `ReturnDraft`, `LineRow`), `screens.orders.returns.ReturnsView` (+ `ApproveDialog`), `screens.orders.refunds.RefundsView`; phần dùng chung của gói ở `screens.orders` (`OrderText`, `OrderParts`, `OrderExcel`, `OrderFiles`, `OrdersNav`, `TextFilter`, `orders.css`). Đăng ký trong `Screens` (bốn dòng). Khung chung không sửa gì khác. Không sửa server.
+
+Đối chiếu với bản Swing (`[x]` đã có ở FX, `[ ]` chưa có, kèm lí do):
+
+**Quản lí đơn bán** (`OrderManagement_GUI`)
+- [x] Danh sách hoá đơn mới nhất trước, chia trang ở server; cột mã, ngày mua, nhân viên, khách, SĐT, thanh toán, khách trả, số đơn đổi trả (nhãn "N đơn")
+- [x] Lọc mã hoá đơn (ô tìm), mã/tên/SĐT khách, khoảng ngày mua (ngày đầu sau ngày cuối thì báo), năm khoảng tổng tiền như bản Swing
+- [x] Chi tiết: cửa hàng, nhân viên, khách, thanh toán, tiền khách đưa/tiền thối, khuyến mãi hoá đơn, voucher (mã và tiền giảm), điểm tích luỹ, các dòng (đơn giá, giảm giá, thành tiền, khuyến mãi của dòng, "không đổi trả"), tạm tính → khách trả
+- [x] In lại hoá đơn PDF rồi mở; máy không mở được thì báo "Đã lưu hóa đơn tại …"; lỗi "Không thể xuất file hóa đơn: …"
+- [x] Xuất Excel mọi hoá đơn khớp bộ lọc (không chỉ trang đang xem), `DanhSachHoaDon.xlsx`, ghi người xuất; "Không có hóa đơn nào khớp điều kiện lọc"
+- [x] Thêm: nút "Tạo đổi trả" (quyền `RETURN_CREATE`) mở Tạo đơn đổi trả với hoá đơn đang xem được tìm sẵn
+- [ ] Nhấp đúp vào hoá đơn để in: bấm một dòng mở ngăn kéo chi tiết, nút "In lại hoá đơn" nằm trong đó
+- [ ] Không có hoá đơn khớp vẫn ghi file Excel rỗng: nay chỉ báo, không ghi file
+
+**Tạo đơn đổi trả** (`CreateReturnOrder_GUI`), thành bốn bước: Hoá đơn → Hàng trả → Hình thức → Xác nhận, cột bên phải luôn hiện số tiền
+- [x] Tìm hoá đơn theo mã (Enter hoặc nút Tìm); thẻ hoá đơn có khách, khách đã trả, hạn đổi trả (tính cả ngày đó), nhãn "Còn được đổi trả"/"Không đổi trả được" kèm lí do (quá 7 ngày, đã đổi trả hết) và không đi tiếp được
+- [x] Mỗi dòng: đã mua, đã đổi trả, còn lại, tiền hoàn/1 SP; "SL trả" 0..còn lại, "Nguyên vẹn" 0..SL trả (phần còn lại là hàng lỗi, hiện ngay số hàng lỗi), nguyên vẹn tự tăng theo SL trả như bản Swing; thêm nút "Trả hết"
+- [x] Hàng khuyến mãi không đổi trả: chỉ đổi hàng lỗi 1-1 (nguyên vẹn luôn 0), đơn tự chuyển "Đổi hàng", tự thêm hàng đổi cùng số lượng, không bỏ riêng được (đặt SL trả về 0); câu nhắc như bản Swing
+- [x] Trả hàng (hoàn tiền) / Đổi hàng; đổi hàng: nhập mã sản phẩm, ISBN hoặc mã vạch + số lượng, cộng dồn khi thêm lại cùng mã, chỉ thêm khi server tính được giá (đủ tồn), bỏ dòng; chuyển về Trả hàng thì bỏ hàng đã chọn
+- [x] Số tiền do server tính (`/api/returns/quote`) mỗi khi đổi lựa chọn (gom các lần bấm liên tục): tiền hàng trả, tiền hàng đổi, hoàn cho khách (xanh) hoặc khách trả thêm (cam) hoặc không phát sinh tiền; chưa tính xong thì không gửi được đơn
+- [x] Lí do bắt buộc (≤ 500 kí tự); tài khoản ngân hàng chỉ hiện và chỉ bắt buộc khi có tiền hoàn (ngân hàng, số tài khoản 6–20 chữ số bỏ khoảng trắng, chủ tài khoản); lỗi hiện dưới từng ô, lỗi kiểm tra của server cũng vậy
+- [x] Ghi chú voucher: trả hết hoá đơn thì mã được khôi phục khi đơn được xác nhận (nếu còn hạn), phần giảm voucher không hoàn bằng tiền
+- [x] Tạo xong: câu báo như bản Swing (hoàn qua chuyển khoản, khách trả thêm khi xác nhận, xác nhận tại "Quản lí đơn đổi trả"); thêm In phiếu, Mở danh sách đơn đổi trả, Lập đơn khác cho hoá đơn này, Hoá đơn khác
+- [x] Hoá đơn vừa hết hạn, quầy khác vừa trả hết số lượng, hoá đơn không còn: báo lỗi rồi tự tải lại hoá đơn
+- [ ] Tìm hàng đổi theo tên sản phẩm: chỉ theo mã/ISBN/mã vạch như bản Swing (máy quét dùng được ở ô mã)
+
+**Quản lí đơn đổi trả** (`ReturnOrderManagemant_GUI`)
+- [x] Tìm mã đơn, hoá đơn, SĐT, tên khách; lọc loại, trạng thái, hoàn tiền, khoảng ngày lập; cột hoàn cho khách / khách trả thêm để trống khi bằng 0; nhãn màu cho loại, trạng thái, hoàn tiền
+- [x] Chi tiết: hàng khách trả (SL, nhập lại kho, hàng lỗi, tiền hoàn), hàng khách nhận (đơn giá, giảm/SP, thành tiền), lí do, tài khoản hoàn, trạng thái hoàn tiền (hạn chót, người hoàn, mã giao dịch), người xử lí và lúc nào, điểm tích luỹ thay đổi; số tiền nổi bật (và đã thu bằng gì)
+- [x] Xác nhận / Từ chối cần `RETURN_APPROVE`, chỉ đơn đang chờ; đơn hệ thống cũ chỉ từ chối được (nút xác nhận khoá kèm lí do)
+- [x] Xác nhận: hộp thoại liệt kê việc sẽ xảy ra (nhập lại kho, xuất hàng đổi, thu thêm, chuyển kế toán hoàn); khách trả thêm thì chọn Tiền mặt/ATM; gửi quầy của máy này; chưa mở ca/chưa chọn quầy thì kèm gợi ý mở ca ở màn hình Bán hàng
+- [x] Từ chối hỏi lại ("Kho, điểm và tiền không thay đổi")
+- [x] Người khác vừa xử lí đơn (`RETURN_ORDER_NOT_PENDING`) hoặc lỗi khác: báo lỗi, tải lại danh sách và hiện trạng thái mới nhất của đơn (kể cả khi đơn không còn trong trang đang lọc)
+- [x] In phiếu đổi trả PDF ở mọi trạng thái; kế toán chỉ xem và in
+
+**Hoàn tiền** (`RefundManagement_GUI`, quyền `REFUND_PROCESS`)
+- [x] Chờ hoàn tiền (xếp theo hạn chót) / Đã hoàn tiền; cột như bản Swing; quá hạn tô đỏ kèm "Quá hạn"; dòng tóm tắt "N khoản chờ hoàn, M khoản quá hạn trong trang"; thêm ô số liệu (số khoản, quá hạn, tổng tiền trong trang)
+- [x] Chi tiết có số tiền lớn, tài khoản nhận tiền với nút chép từng ô; nút "Sao chép số tài khoản"
+- [x] "Đã chuyển khoản": hộp thoại có số tiền, tài khoản, mã giao dịch bắt buộc (≤ 100 kí tự); "Đã ghi nhận hoàn tiền cho đơn …"; khoản đã được người khác hoàn thì báo, đóng chi tiết cũ và tải lại
+- [x] Xuất Excel danh sách đang xem (mọi trang), `ChoHoanTien.xlsx`/`DaHoanTien.xlsx`
+
+Khác hoặc chưa chuyển:
+- Lối tắt tìm hoá đơn trong `Ctrl+K` chưa có (cần sửa bảng lệnh của khung chung); mở Tạo đổi trả từ Quản lí đơn bán dùng nút trong chi tiết.
+- Số liệu quá hạn và tổng tiền của Hoàn tiền tính trong trang đang xem như bản Swing (server chưa có API tổng).
+
+Thêm vào khung chung: không (chỉ đăng ký bốn màn hình trong `Screens`). `AppFlowTest` đổi chỗ kiểm tra màn hình chờ chuyển của Quản lí đơn bán thành kiểm tra màn hình thật.
+
+## 14. Kết quả FX4 (Nhập hàng và kho)
+
+Màn hình mới ở `com.omegabook.fx.screens.purchasing` (Đơn đặt hàng, Nhận hàng, Trả hàng NCC, Công nợ NCC) và `com.omegabook.fx.screens.inventory` (Tồn kho, Thẻ kho, Chuyển kho, Kiểm kê, Xuất huỷ, cùng các mảnh dùng chung: bộ lọc chứng từ, dòng các bước trạng thái, tổng tiền lớn, `stock.css` chỉ dùng biến màu `-ob-*`). Đối chiếu với bản Swing (`[x]` đã có ở FX, `[ ]` chưa có, kèm lí do):
+
+**Đơn đặt hàng** (`PurchaseOrderManagement_GUI`, `PurchaseOrderEditor`)
+- [x] Lọc trạng thái, nhà cung cấp, cửa hàng (khi xem được hơn một cửa hàng), khoảng ngày; tìm theo mã đơn/tên NCC
+- [x] Lập, sửa nháp (`PURCHASE_ORDER_MANAGE`, chỉ đơn của cửa hàng mình): chọn NCC (hiện chiết khấu, số ngày nợ), thêm dòng theo mã/ISBN/mã vạch, sách lấy chiết khấu mặc định, hàng khác lấy giá vốn; đổi NCC thì dòng đang theo chiết khấu cũ chuyển sang chiết khấu mới; sửa chiết khấu hoặc giá nhập trên dòng; tổng tiền dự kiến cỡ lớn
+- [x] "Thêm hàng sắp hết (gợi ý)" từ `reorderSuggestions`, bỏ dòng đã có, báo khi không có gì để thêm
+- [x] Sửa nháp tải lại đơn trước; đơn không còn là nháp thì báo và không mở
+- [x] Đặt hàng (hỏi lại, kèm tổng tiền), đóng đơn đang nhận (hỏi lí do, nói rõ số chưa giao), huỷ đơn nháp/đã đặt chưa nhận lần nào (hỏi lí do); nút khoá kèm lí do khi không đúng cửa hàng hoặc đã nhận hàng
+- [x] Chi tiết: dòng các bước, tổng tiền, giá trị đã nhận, còn chờ giao, tiến độ nhận từng dòng, các phiếu nhập kho của đơn; câu thông báo như bản Swing
+
+**Nhận hàng** (`GoodsReceipt_GUI`, `ReceiveGoodsDialog`)
+- [x] Danh sách phiếu nhập (lọc NCC, cửa hàng, ngày), chi tiết dòng nhận đạt, hỏng/thiếu, ghi chú
+- [x] "Nhận hàng theo đơn": chọn trong các đơn Đã đặt/Đang nhận của cửa hàng (cũ nhất trước); không có đơn thì báo; cũng mở được từ chi tiết đơn đặt hàng
+- [x] Bảng đặt – đã nhận – còn lại – nhận đạt – hỏng/thiếu – còn sau lần này, mặc định nhận đủ số còn lại; "Nhận đủ tất cả", "Xoá số nhận"; số hoá đơn NCC, ghi chú
+- [x] Kiểm tra như bản Swing: không âm, không nhận quá số còn lại (server cũng chặn `RECEIPT_QUANTITY_EXCEEDED`), hỏng/thiếu cần ghi chú, phải nhận ít nhất một sản phẩm; chỉ gửi dòng có số; luôn tải lại đơn trước khi mở
+
+**Trả hàng NCC** (`SupplierReturn_GUI`)
+- [x] Danh sách, chi tiết; lập phiếu (`SUPPLIER_RETURN_CREATE`): NCC, lí do, dòng hàng có cột "Lấy từ" (bán được/hàng lỗi); hỏi lại trước khi xuất kho và trừ công nợ; báo giá trị trừ công nợ
+
+**Công nợ NCC** (`SupplierPayable_GUI`)
+- [x] Danh sách toàn chuỗi, lọc "chỉ còn nợ"/tất cả, tìm; ba ô tổng (phải trả, quá hạn, số NCC còn nợ); dòng quá hạn tô đỏ, nhãn tình trạng
+- [x] Sổ chi tiết công nợ có chia trang, số tiền có dấu, số dư sau từng dòng
+- [x] Thanh toán (`PAYABLE_PAY`): mặc định phần quá hạn (không thì toàn bộ), nút "Trả phần quá hạn"/"Trả hết", giải thích trừ nợ cũ nhất trước, số tiền > 0 và không quá công nợ (báo dưới ô; lỗi `PAYMENT_EXCEEDS_BALANCE` của server cũng hiện dưới ô), chuyển khoản không có mã giao dịch thì hỏi lại
+
+**Tồn kho** (`StockLevel_GUI`)
+- [x] Cửa hàng mặc định (cửa hàng gốc nếu xem được), chọn cửa hàng khác khi có quyền; lọc loại, "chỉ hàng cần nhập thêm"; tìm mã/tên; dòng dưới tồn tối thiểu tô đỏ, thêm nhãn tình trạng
+- [x] Đặt tồn tối thiểu (`STOCK_LEVEL_EDIT`, chỉ ở cửa hàng mình; số nguyên 0–100.000); xem thẻ kho của sản phẩm ở cửa sổ riêng (không chặn); xuất Excel `TonKho.xlsx` đúng bộ lọc, cùng cột với bản Swing
+- [x] Thêm: chi tiết có các số tồn, giá trị tồn và 10 dòng thẻ kho gần nhất
+
+**Thẻ kho** (`StockCard_GUI`)
+- [x] Thẻ kho: lọc cửa hàng (thêm "Tất cả cửa hàng" khi xem được nhiều nơi), mã sản phẩm, nghiệp vụ, kho, mã chứng từ, khoảng ngày; số nhập/xuất có dấu và màu, tồn sau in đậm; xuất Excel `TheKho.xlsx`
+- [x] Nhập – xuất – tồn: cửa hàng, kho, từ ngày (mặc định đầu tháng) – đến ngày (hôm nay), kiểm tra ngày, "Không có phát sinh hay tồn kho trong kỳ", dòng tổng, xuất Excel `NhapXuatTon.xlsx` (phải xem báo cáo trước)
+
+**Chuyển kho** (`StockTransfer_GUI`)
+- [x] Lọc trạng thái, cửa hàng, ngày; dòng các bước; chi tiết thực nhận và lệch từng dòng
+- [x] Lập phiếu (`TRANSFER_CREATE`): chỉ chọn cửa hàng khác ("Không có cửa hàng nào khác để chuyển hàng tới"), xuất kho ngay
+- [x] Nhận hàng (`TRANSFER_RECEIVE`, chỉ cửa hàng nhận): số thực nhận mặc định bằng số chuyển, 0..số chuyển, nhận thiếu cần ghi chú, tổng thiếu; tải lại phiếu trước khi mở
+- [x] Huỷ phiếu đang chuyển (`TRANSFER_CANCEL` ở cửa hàng chuyển): hỏi lí do, hàng về lại kho cửa hàng chuyển
+
+**Kiểm kê** (`Stocktake_GUI`)
+- [x] Mở phiếu (`STOCKTAKE_OPEN`): toàn bộ, theo loại, hoặc danh sách mã (cách nhau bởi dấu phẩy, chấm phẩy, khoảng trắng, xuống dòng; bỏ trùng); ghi chú
+- [x] Đếm (`STOCKTAKE_COUNT`, chỉ cửa hàng gốc) trên bảng đếm riêng: quét/gõ mã rồi Enter để +1 (thêm: mã vạch/ISBN được hỏi server ra mã sản phẩm), sửa thực đếm (để trống: chưa đếm) và nguyên nhân, dòng sửa chưa lưu được tô và ghi "chưa lưu", lọc dòng chưa đếm/bị lệch/chưa lưu; lưu chỉ gửi dòng đã sửa, bảng vẫn mở để đếm tiếp; đóng khi còn dòng chưa lưu thì hỏi
+- [x] Cân bằng (`STOCKTAKE_BALANCE`, mọi cửa hàng có quyền): tải lại phiếu, lệch chưa ghi nguyên nhân thì liệt kê (tối đa 10 mã), chưa đếm sản phẩm nào thì báo, hỏi lại với số thừa/thiếu như bản Swing; huỷ phiếu hỏi lại
+- [x] Chi tiết: đã đếm x/y, thừa, thiếu (số lượng và tiền), chênh lệch tô xanh/đỏ, cảnh báo còn dòng lệch chưa ghi nguyên nhân
+- [ ] Lưu số đếm ngay trong chi tiết rồi cân bằng một lần (bản Swing hỏi "Lưu số đếm rồi cân bằng kho?"): ở FX số đếm chỉ sửa trong bảng đếm, đóng bảng đếm là đã lưu hoặc đã bỏ, nên không còn trường hợp này
+
+**Xuất huỷ** (`WriteOff_GUI`)
+- [x] Danh sách, chi tiết; lập phiếu (`WRITE_OFF_CREATE`): lí do, dòng hàng mặc định lấy từ hàng lỗi (quét lại cùng mã cộng vào đúng dòng), đổi được sang hàng bán được; hỏi lại "không khôi phục được"; báo giá trị
+
+Khác hoặc lưu ý:
+- Các thao tác mở hộp thoại (sửa nháp, nhận hàng, nhận chuyển kho, đếm, cân bằng) đều tải lại chứng từ trên luồng nền rồi mới mở, bấm nhiều lần chỉ mở một hộp thoại; thao tác trên chi tiết khoá nút khi đang gửi.
+- Thông báo (toast) của cửa sổ thẻ kho riêng hiện ở cửa sổ chính.
+
+Bổ sung vào khung chung (chỉ thêm, không đổi hành vi cũ): `ListDetailView.drawerWidth()` (chứng từ nhiều cột cần ngăn kéo rộng hơn 480), `LineEditor.defaultBucket(StockBucket)` (loại hàng mặc định của dòng thêm bằng mã, để xuất huỷ mặc định hàng lỗi mà quét lại vẫn cộng dồn đúng dòng); `Screens.registerBuiltIn()` thêm chín dòng đăng ký.
+
+## 15. Kết quả FX5 (Khuyến mãi, voucher)
+
+Màn hình mới ở `com.omegabook.fx.screens.promotions`: `program` (Chương trình khuyến mãi) và `voucher` (Voucher), cùng các mảnh dùng chung của nhóm (ô chọn cửa hàng theo quyền, nơi hiện lỗi theo tên trường cho cả lỗi trên máy và lỗi `VALIDATION_FAILED` của server, phần chi tiết, ô số liệu, khung xem trước, dòng thời gian, `promotions.css` chỉ dùng biến màu `-ob-*`). Đối chiếu với bản Swing (`[x]` đã có ở FX, `[ ]` chưa có, kèm lí do):
+
+**Chương trình khuyến mãi** (`Promotion_GUI`, `PromotionEditor`)
+- [x] Danh sách chung cho khuyến mãi sản phẩm và hoá đơn (bản Swing tách hai thẻ): lọc loại, trạng thái, cửa hàng; tìm mã/tên; cột mức giảm, điều kiện ngắn, khoảng ngày, nơi áp dụng, nhãn trạng thái màu
+- [x] Chi tiết trong ngăn kéo: câu tóm tắt chương trình làm gì, ô số liệu (mức giảm, số sản phẩm hoặc đơn tối thiểu, khoảng ngày và "còn bao lâu"), thông tin, cảnh báo (trùng chương trình, dưới giá vốn), bảng sản phẩm tô giá dưới giá vốn, lịch sử dạng dòng thời gian
+- [x] Thêm khuyến mãi sản phẩm / hoá đơn (`PROMOTION_MANAGE`): biểu mẫu chia phần Thông tin, Mức giảm, Điều kiện (hoá đơn) hoặc Đổi trả (sản phẩm), Thời gian, Nơi áp dụng; khung xem trước bên phải viết thành câu ("Giảm 10% tối đa 50.000 ₫ cho đơn từ 300.000 ₫ tại 3 cửa hàng") cập nhật khi gõ; mặc định hôm nay → 7 ngày, toàn chuỗi nếu có quyền mọi cửa hàng (không thì cửa hàng gốc, ô cửa hàng không có quyền bị khoá)
+- [x] Sản phẩm: thêm theo mã/ISBN/mã vạch (báo dưới ô khi trùng hoặc không thấy), "Thêm theo bộ lọc…" (loại, tên, thể loại, NXB, loại VPP, thương hiệu), bỏ dòng chọn, bỏ hết
+- [x] Kiểm tra trên máy cùng lời nhắn với bản Swing; lỗi server theo trường (`endedDate`, `discount`...) hiện dưới đúng ô, hộp thoại vẫn mở
+- [x] Sửa: tải lại chương trình trước; nháp/sắp diễn ra sửa hết, đang diễn ra chỉ sửa tên, mô tả, ngày kết thúc, cho đổi trả (các ô khác khoá, có lời giải thích); không còn sửa được thì báo
+- [x] Kích hoạt (hỏi lại kèm tối đa 8 cảnh báo), Dừng (hỏi lí do), Xoá nháp (hỏi lại); nút khoá kèm lí do khi thiếu quyền ở một cửa hàng của chương trình (toàn chuỗi cần quyền mọi cửa hàng)
+
+**Voucher** (`Voucher_GUI`, `VoucherBatchEditor`)
+- [x] Danh sách đợt: lọc trạng thái, cửa hàng; tìm mã/tên; cột mức giảm, đơn tối thiểu, hạn dùng, nơi áp dụng, thanh tiến độ mã xếp chồng (đã dùng, đã phát hành, hết hạn, đã huỷ trên tổng; chưa phát hành để nền) kèm dòng chữ, nhãn trạng thái
+- [x] Thêm, sửa đợt (`VOUCHER_MANAGE`): phần Thông tin, Mã voucher (tiền tố, ví dụ mã sinh ra hoặc lí do tiền tố sai ngay khi gõ), Mức giảm, Điều kiện (đối tượng, hạng, dùng cùng khuyến mãi hoá đơn, hàng đang giảm giá, mã gắn tên), Thời hạn (từ, đến, số ngày dùng), Nơi áp dụng; phiếu xem trước (mã mẫu, câu chính, hạn dùng); mặc định hôm nay → 30 ngày; kiểm tra như bản Swing, lỗi server dưới ô; cảnh báo sau khi lưu (giảm sâu...) hiện trong hộp thoại
+- [x] Đợt đã kích hoạt chỉ sửa tên, mô tả, ngày kết thúc (các trường khác gửi lại đúng như server đang lưu); đợt đã có mã không đổi tiền tố
+- [x] Kích hoạt (hỏi lại, nói rõ khi đợt chưa có mã, kèm cảnh báo), Dừng (hỏi lí do, "mọi mã chưa dùng mất hiệu lực"), Xoá nháp; quyền theo `manageable`/`exportable` của đợt
+- [x] Chi tiết đợt: tên, nhãn, câu tóm tắt, ô số liệu (mức giảm, tổng, chưa phát hành, đã phát hành, đã dùng), thanh tiến độ lớn có chú thích; thẻ **Mã**, **Phát hành**, **Điều kiện**, **Lịch sử**; khung chi tiết giữ nguyên sau mỗi thao tác (không mất thẻ đang mở, bộ lọc mã)
+- [x] Thẻ Mã: lọc trạng thái, tìm một phần của mã, chia trang 100 mã, chọn nhiều dòng; Sinh mã (1–10.000, báo dưới ô), Nhập mã (tải file mẫu, chọn file, liệt kê lỗi từng dòng trong file; lỗi server `codes[i]` đổi thành "Dòng n" trong danh sách lỗi; cả file hoặc không mã nào), Huỷ mã (mã đang chọn hoặc khoảng mã, lí do bắt buộc, hỏi lại), Xuất Excel (`Voucher_<mã đợt>.xlsx`, ghi người xuất), In phiếu (mã đang chọn còn dùng được hoặc mọi mã chưa dùng, hỏi số phiếu và số trang A4, lưu PDF rồi mở); nút khoá kèm dòng giải thích khi thiếu quyền quản lí hoặc xuất
+- [x] Thẻ Phát hành (bản Swing là hộp thoại): mọi mã chưa phát hành, các mã đang chọn ở thẻ Mã, khoảng mã (điền sẵn từ mã chọn nếu thấy được mã đầy đủ), hoặc một mã cho khách tìm theo số điện thoại (không phát hành cho khách lẻ); ghi chú; hỏi lại; đợt gắn tên khách chỉ cho phát hành theo khách; mã vừa phát hành cho khách hiện lớn kèm hạn dùng (bị che nếu không có quyền xem); nút "Phát hành…" ở thẻ Mã mở sẵn thẻ này
+- [x] Thẻ Điều kiện: điều kiện in trên phiếu, cảnh báo, thông tin đợt (tiền tố, khuyến mãi hoá đơn, hàng đang giảm giá, số mã, mô tả); thẻ Lịch sử: dòng thời gian thao tác trên đợt, chia trang
+- [x] Tra mã (người quản lí voucher): gõ hoặc quét; chuỗi chắc chắn không phải mã thì báo ngay (dạng mã sản phẩm, sai định dạng); kết quả: mã lớn, nhãn trạng thái mã và đợt, thông tin, dòng thời gian gộp lịch sử mã và các lần dùng/khôi phục; tra liên tiếp nhiều mã trong một hộp thoại
+- [x] Mở khoá nhập voucher: danh sách nhân viên đang bị đếm lần sai (lần sai gần nhất, đang khoá, tự mở lúc), chọn rồi mở khoá (hỏi lại), danh sách tải lại ngay
+- [ ] Lấy cảnh báo của đợt đang soạn trước khi lưu (`voucherBatchWarnings`): bản Swing cũng chưa dùng, cảnh báo hiện sau khi lưu như bản Swing
+
+Khác hoặc lưu ý:
+- Mở biểu mẫu sửa luôn tải lại chương trình/đợt trên luồng nền; bấm nhiều lần chỉ mở một hộp thoại. Xuất Excel, in phiếu, phát hành khoá các nút thao tác mã khi đang chạy. Kết quả đến muộn (đổi trang mã, tra mã, tìm khách) bị bỏ qua nếu đã có yêu cầu mới hơn.
+- Báo cáo khuyến mãi, báo cáo voucher không thuộc chặng này (nhóm báo cáo).
+- Kích hoạt, dừng đợt voucher không dùng `ListDetailView.act()`: `act()` tải lại danh sách rồi mở lại chi tiết, và kết quả lần mở lại đó có thể về sau một thao tác mã ngay sau đó (phát hành, huỷ) và đè số mã mới bằng số cũ. Màn hình Voucher chỉ hiện đợt server trả về rồi tải lại danh sách (không mở lại chi tiết). Các màn hình khác dùng `act()` vẫn có khả năng này nếu thao tác tiếp ngay khi chi tiết đang tải lại.
+
+Thêm vào khung chung (chỉ thêm, không đổi hành vi cũ): `Form.mark(Control, String)` báo lỗi một ô mà không chuyển con trỏ. Lí do: `Form.invalid` chuyển con trỏ tới ô lỗi, nên khi báo lỗi nhiều ô liên tiếp, ô vừa mất con trỏ tự kiểm tra lại và mất lời nhắn vừa đặt (chỉ còn lỗi của ô cuối, ô `required()` đổi sang lời nhắn chung "… không được để trống"). Nhóm Khuyến mãi báo mọi ô bằng `mark` rồi chỉ đưa con trỏ tới ô lỗi đầu tiên. `Screens.registerBuiltIn()` thêm hai dòng đăng ký.
+
+## 16. Kết quả FX6 (Nhân viên, phân quyền, phiên, quỹ tiền mặt)
+
+Màn hình mới ở `com.omegabook.fx.screens.staff` (Nhân viên, Vai trò và quyền, Phiên đăng nhập, cùng hộp thoại hồ sơ, mật khẩu tạm, phân quyền, `staff.css` chỉ dùng biến màu `-ob-*`) và `com.omegabook.fx.screens.cash` (Ca thu ngân, Kết toán ngày, Phiếu hệ thống cũ, Quầy thu ngân). Kết ca, giải trình, in phiếu ca dùng lại nguyên `screens.sales.cash.CashDialogs` của FX1, không đổi hành vi. Đối chiếu với bản Swing (`[x]` đã có ở FX, `[ ]` chưa có, kèm lí do):
+
+**Nhân viên** (`EmployeeManagement_GUI`)
+- [x] Tìm mã/họ tên/SĐT, lọc cửa hàng (khi xem được hơn một cửa hàng), trạng thái Đang làm việc (mặc định)/Đã nghỉ việc/Tất cả, chia trang 50; cột như bản Swing, vai trò "(chưa phân công)"; thêm ảnh đại diện chữ cái đầu, nhãn trạng thái
+- [x] Chi tiết trong ngăn kéo ba thẻ: Thông tin (hồ sơ, vai trò), Phân quyền (vai trò được phân công, quyền lẻ, lưới quyền thực tế theo cửa hàng), Nhật ký (30 thay đổi gần nhất, cần "Quản lý vai trò")
+- [x] Thêm (`EMPLOYEE_MANAGE`): kiểm tra như Swing (họ tên, "Vui lòng chọn ngày sinh", "Nhân viên phải đủ 15 tuổi", SĐT 10 số bắt đầu bằng 0, CCCD 12 số, cửa hàng gốc là nơi mình có quyền); mật khẩu tạm hiện một lần trong hộp riêng (ô chỉ đọc, nút chép, xoá khỏi ô khi đóng, không ghi log) kèm câu "Nhân viên chưa có vai trò nào…"
+- [x] Sửa hồ sơ (chỉ khi có quyền tại cửa hàng của nhân viên), hồ sơ của mình không đổi được cửa hàng gốc
+- [x] Đặt lại mật khẩu (hỏi lại như Swing, không cho chính mình), mật khẩu mới hiện một lần
+- [x] Cho thôi việc / cho làm việc lại: thành hai nút riêng có hỏi lại (bản Swing là ô "Đang làm việc" trong biểu mẫu sửa); không tự cho mình thôi việc
+- [x] Xuất Excel `NhanVien.xlsx` mọi trang theo bộ lọc, tiêu đề "Danh sách nhân viên"
+- [x] Lỗi chốt chặn của server (`EMPLOYEE_OUTRANKS`, `SELF_ACCESS_CHANGE`…) hiện hộp thoại có câu gợi ý cách làm tiếp
+
+**Phân quyền một nhân viên** (`EmployeeAccessDialog`, `AccessViews`)
+- [x] Vai trò được phân công (thêm theo phạm vi toàn chuỗi/cửa hàng, gỡ; Quản trị chỉ toàn chuỗi; trùng thì báo), quyền lẻ Cộng/Trừ (quyền toàn chuỗi chỉ ở phạm vi toàn chuỗi; trùng thì báo), quyền thực tế; sửa được khi có "Phân công" và không phải chính mình, còn lại chỉ xem
+- [x] Thêm: một hộp thoại hai cột thay ba thẻ; quyền thực tế xem trước ngay khi sửa (tính trên máy theo đúng quy tắc server, nhãn "Xem trước, chưa lưu"; server vẫn quyết định khi lưu), lọc "Chỉ hiện quyền đang có"
+- [x] Lưu: lỗi `SELF_ACCESS_CHANGE`, `EMPLOYEE_OUTRANKS`, `PERMISSION_NOT_HELD`, `LAST_ADMIN`, `ADMIN_ROLE_LOCKED` hiện ngay trong hộp thoại kèm gợi ý, bản đang sửa giữ nguyên để sửa tiếp; lưu xong hiện kết quả server trả về; đóng khi chưa lưu thì hỏi
+
+**Vai trò và quyền** (`RoleManagement_GUI`)
+- [x] Danh sách vai trò (số quyền, số phân công, dấu "chưa lưu", Quản trị có khoá) và ma trận quyền của vai trò đang chọn, chia theo nhóm, tìm không dấu theo tên/nhóm/mã, chọn cả nhóm (ô ba trạng thái), nhãn phạm vi từng quyền
+- [x] Ô khoá hiện rõ lí do: vai trò Quản trị (luôn đủ quyền), chỉ xem (không có `ROLE_MANAGE`), "Bạn chưa có ở mọi cửa hàng" (chỉ thêm được quyền mình có ở mọi nơi; quyền vai trò đã có vẫn bỏ được); chọn cả nhóm bỏ qua ô khoá và báo số ô bỏ qua
+- [x] Sửa nhiều vai trò rồi "Lưu thay đổi" lần lượt từng vai trò; lỗi báo "Vai trò "X": … (đã lưu: …)" kèm gợi ý; bỏ thay đổi, tải lại hỏi khi còn thay đổi chưa lưu; dòng trạng thái "Có N vai trò thay đổi chưa lưu"
+- [x] Thêm vai trò (tên bắt buộc, mô tả, chép quyền từ vai trò khác), sửa tên/mô tả (giữ thay đổi quyền chưa lưu), xoá (chặn khi còn phân công với câu như Swing, hỏi lại), vai trò Quản trị không sửa/xoá được
+- [x] Thẻ Nhật ký phân quyền (chỉ khi có `ROLE_MANAGE`): tìm mã nhân viên, lọc hành động, khoảng ngày, chia trang; "(hệ thống)" cho bản ghi tự sinh; chi tiết trong ngăn kéo
+- [ ] Ma trận mọi vai trò × mọi quyền trên một bảng như Swing: FX hiện từng vai trò một (dễ đọc hơn khi có nhiều quyền); so sánh nhiều vai trò cùng lúc phải chuyển qua lại
+- [x] Khác: chép quyền khi thêm vai trò chỉ chép những quyền mình có ở mọi cửa hàng (bản Swing gửi hết rồi server từ chối) và báo số quyền bỏ qua
+
+**Phiên đăng nhập** (`LoginSession_GUI`)
+- [x] Tìm mã nhân viên, lọc cửa hàng, "Đang đăng nhập", khoảng ngày; cột và chữ trạng thái như Swing ("Đang đăng nhập (phiên của bạn)", cách kết thúc); chi tiết lấy từ dòng (server không có API một phiên)
+- [x] Đăng xuất từ xa (`EMPLOYEE_MANAGE` tại cửa hàng của phiên, không phải phiên đang dùng), hỏi lại như Swing
+
+**Ca thu ngân** (`CashSession_GUI`)
+- [x] Lọc cửa hàng, trạng thái Đang mở/Đã kết ca/Chờ quản lý xác nhận, khoảng ngày; cột Chênh lệch tô màu (khớp/thừa/thiếu), Xử lí chênh lệch là nhãn màu; dòng lệch chưa xử lí được tô
+- [x] Chi tiết: tổng tiền phải có/đếm được/chênh lệch cỡ lớn, thông tin như Swing (tiền đầu ca kèm "(ca trước để lại …)", kết hộ, đồng kiểm, tổng thu, để lại/nộp, lí do, quản lý xác nhận), bảng các bước Mở ca – Nộp tiền – Kết ca theo mệnh giá
+- [x] Giải trình (có lệch, người trong ca hoặc `CASH_MANAGE` tại cửa hàng), xác nhận chênh lệch (ý kiến bắt buộc; chỉ khi đã có lí do, không phải người mở ca), kết ca / kết ca hộ (tải lại ca trước khi mở), in phiếu
+- [ ] Chữ nút đổi thành "Sửa giải trình"/"Kết ca hộ" theo ca: khung `Action` có chữ cố định; hộp thoại vẫn mở sẵn lí do cũ và ghi rõ "Kết ca hộ"
+
+**Kết toán ngày** (`DayClose_GUI`)
+- [x] Danh sách (lọc cửa hàng, ngày), cột như Swing, chênh lệch các ca và lệch máy POS tô màu; chi tiết là bản tóm tắt: tiền phải nộp, chênh lệch các ca, lệch POS cỡ lớn, các khoản thu, bảng các ca (dòng cần chú ý tô màu); in phiếu
+- [x] Xem số liệu ngày (`CASH_VIEW`) và Kết toán ngày (`CASH_MANAGE`, chỉ cửa hàng có quyền): đổi cửa hàng/ngày tải lại (kết quả cũ về muộn bị bỏ), điều còn chặn/đã kết toán/đủ điều kiện, tiền POS với chênh lệch so với hệ thống tính ngay khi gõ, các kiểm tra và câu hỏi lại như Swing, xong thì hỏi in phiếu
+
+**Phiếu hệ thống cũ** (`LegacyCash_GUI`)
+- [x] Hai thẻ Phiếu kiểm tiền / Phiếu kết toán, chỉ xem, lọc khoảng ngày, cột và chi tiết như Swing, bảng mệnh giá, câu ghi chú về cách tính cũ
+
+**Quầy thu ngân** (`Register_GUI`)
+- [x] Chọn cửa hàng (nơi có quyền xem hoặc quản lý quỹ, mặc định cửa hàng gốc), bảng quầy với ca đang mở; thêm/sửa quầy (tên bắt buộc, ngừng dùng) khi có `CASH_MANAGE` tại cửa hàng; cài đặt tiền lẻ đầu ca và ngưỡng chênh lệch, kiểm tra như Swing; lưu quầy không đè ô cài đặt đang sửa
+
+Khác hoặc lưu ý:
+- Thao tác mở hộp thoại đều chống bấm hai lần; lỗi chốt chặn phân quyền luôn kèm câu gợi ý (`AccessErrors`).
+- Server không đổi.
+
+Bổ sung vào khung chung (chỉ thêm, không đổi hành vi cũ): `Screens.registerBuiltIn()` thêm bảy dòng đăng ký.
