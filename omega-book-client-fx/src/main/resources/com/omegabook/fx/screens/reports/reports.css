@@ -1,0 +1,124 @@
+/*
+ * Màn hình thống kê (FX7). Chỉ dùng biến -ob-* của theme (theme/Token.java), kể cả màu biểu đồ: đổi sáng/tối hoặc
+ * file theme.properties thì biểu đồ đổi theo.
+ */
+
+/* ---------------------------------------------------------------- trang */
+
+.ob-report-page { -fx-spacing: 14px; }
+
+.ob-report-mark {
+    -fx-min-width: 44px; -fx-min-height: 44px; -fx-max-width: 44px; -fx-max-height: 44px;
+    -fx-background-color: -ob-accent-subtle;
+    -fx-background-radius: 12px;
+}
+.ob-report-mark .ikonli-font-icon { -fx-icon-color: -ob-accent; }
+
+.ob-report-filter-card { -fx-padding: 12px 16px; }
+.ob-report-filters { -fx-spacing: 8px; }
+.ob-report-filter-row { -fx-spacing: 8px; -fx-alignment: center-left; }
+.ob-report-status { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-report-status.text-danger { -fx-text-fill: -ob-danger; }
+
+.ob-segmented .toggle-button { -fx-padding: 5px 12px; }
+.ob-segmented .toggle-button:selected {
+    -fx-background-color: -ob-accent;
+    -fx-text-fill: -ob-on-accent;
+    -fx-border-color: -ob-accent;
+}
+
+.ob-report-progress { -fx-pref-height: 4px; -fx-max-height: 4px; }
+.ob-report-progress > .bar { -fx-background-color: -ob-accent; -fx-background-insets: 0; -fx-padding: 2px; }
+.ob-report-progress > .track { -fx-background-color: -ob-accent-subtle; -fx-background-insets: 0; }
+
+.ob-report-banner {
+    -fx-padding: 10px 14px;
+    -fx-background-color: -ob-info-subtle;
+    -fx-background-radius: 8px;
+    -fx-text-fill: -ob-text;
+    -fx-graphic-text-gap: 10px;
+}
+.ob-report-banner .ikonli-font-icon { -fx-icon-color: -ob-info; }
+
+.ob-report-warning {
+    -fx-padding: 8px 12px;
+    -fx-background-color: -ob-warning-subtle;
+    -fx-background-radius: 8px;
+    -fx-text-fill: -ob-text;
+    -fx-graphic-text-gap: 10px;
+}
+.ob-report-warning .ikonli-font-icon { -fx-icon-color: -ob-warning; }
+
+.ob-report-note { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-report-section-title { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+
+/* ---------------------------------------------------------------- ô số */
+
+.ob-report-tiles { -fx-hgap: 12px; -fx-vgap: 12px; }
+.ob-report-tile { -fx-spacing: 6px; -fx-padding: 14px 16px; }
+.ob-report-tile-value { -fx-font-size: 22px; }
+
+/* ---------------------------------------------------------------- bảng */
+
+.ob-report-table { -fx-pref-height: 320px; }
+.ob-report-table.short { -fx-pref-height: 220px; }
+.ob-report-table .ob-total-row .table-cell { -fx-font-weight: bold; }
+.ob-report-table .ob-total-row { -fx-background-color: -ob-surface-muted; }
+
+.ob-report-tabs > .tab-content-area { -fx-padding: 10px 0 0 0; }
+
+/* ---------------------------------------------------------------- biểu đồ */
+
+.ob-chart-box { -fx-min-height: 120px; }
+.ob-chart { -fx-padding: 4px; }
+.ob-chart-columns { -fx-pref-height: 300px; }
+.ob-chart-pie { -fx-pref-height: 260px; -fx-pref-width: 320px; }
+.ob-chart-empty { -fx-text-fill: -ob-text-muted; -fx-font-size: 13px; }
+
+.ob-chart .chart-plot-background { -fx-background-color: transparent; }
+.ob-chart .chart-vertical-grid-lines,
+.ob-chart .chart-horizontal-grid-lines { -fx-stroke: -ob-border; -fx-stroke-dash-array: 3 4; }
+.ob-chart .chart-vertical-zero-line,
+.ob-chart .chart-horizontal-zero-line { -fx-stroke: -ob-border; }
+.ob-chart .axis { -fx-tick-label-fill: -ob-text-muted; -fx-tick-label-font-size: 11px; }
+.ob-chart .axis-tick-mark,
+.ob-chart .axis-minor-tick-mark { -fx-stroke: -ob-border; }
+.ob-chart .chart-legend { -fx-background-color: transparent; -fx-padding: 4px; }
+.ob-chart .chart-legend-item { -fx-text-fill: -ob-text-muted; }
+.ob-chart .chart-pie-label { -fx-fill: -ob-text-muted; }
+.ob-chart .chart-pie { -fx-border-color: -ob-surface; -fx-border-width: 1px; }
+
+/* Màu chuỗi (cột, thanh) và phần tròn; chú thích dùng cùng lớp nên cùng màu */
+.ob-chart .default-color0.chart-bar, .ob-chart .default-color0.chart-legend-item-symbol.chart-bar { -fx-bar-fill: -ob-chart-1; }
+.ob-chart .default-color1.chart-bar, .ob-chart .default-color1.chart-legend-item-symbol.chart-bar { -fx-bar-fill: -ob-chart-2; }
+.ob-chart .default-color2.chart-bar, .ob-chart .default-color2.chart-legend-item-symbol.chart-bar { -fx-bar-fill: -ob-chart-3; }
+.ob-chart .default-color3.chart-bar, .ob-chart .default-color3.chart-legend-item-symbol.chart-bar { -fx-bar-fill: -ob-chart-4; }
+.ob-chart .default-color4.chart-bar, .ob-chart .default-color4.chart-legend-item-symbol.chart-bar { -fx-bar-fill: -ob-chart-5; }
+.ob-chart .default-color5.chart-bar, .ob-chart .default-color5.chart-legend-item-symbol.chart-bar { -fx-bar-fill: -ob-chart-6; }
+.ob-chart .default-color6.chart-bar, .ob-chart .default-color6.chart-legend-item-symbol.chart-bar { -fx-bar-fill: -ob-chart-3; }
+.ob-chart .default-color7.chart-bar, .ob-chart .default-color7.chart-legend-item-symbol.chart-bar { -fx-bar-fill: -ob-chart-4; }
+
+.ob-chart .default-color0.chart-pie { -fx-pie-color: -ob-chart-1; }
+.ob-chart .default-color1.chart-pie { -fx-pie-color: -ob-chart-2; }
+.ob-chart .default-color2.chart-pie { -fx-pie-color: -ob-chart-3; }
+.ob-chart .default-color3.chart-pie { -fx-pie-color: -ob-chart-4; }
+.ob-chart .default-color4.chart-pie { -fx-pie-color: -ob-chart-5; }
+.ob-chart .default-color5.chart-pie { -fx-pie-color: -ob-chart-6; }
+.ob-chart .default-color6.chart-pie { -fx-pie-color: -ob-chart-3; }
+.ob-chart .default-color7.chart-pie { -fx-pie-color: -ob-chart-4; }
+.ob-chart .default-color0.chart-legend-item-symbol.pie-legend-symbol { -fx-background-color: -ob-chart-1; }
+.ob-chart .default-color1.chart-legend-item-symbol.pie-legend-symbol { -fx-background-color: -ob-chart-2; }
+.ob-chart .default-color2.chart-legend-item-symbol.pie-legend-symbol { -fx-background-color: -ob-chart-3; }
+.ob-chart .default-color3.chart-legend-item-symbol.pie-legend-symbol { -fx-background-color: -ob-chart-4; }
+.ob-chart .default-color4.chart-legend-item-symbol.pie-legend-symbol { -fx-background-color: -ob-chart-5; }
+.ob-chart .default-color5.chart-legend-item-symbol.pie-legend-symbol { -fx-background-color: -ob-chart-6; }
+
+/* Chuỗi kỳ so sánh (chuỗi thứ hai của biểu đồ theo thời gian) */
+.ob-compare-chart .default-color1.chart-bar,
+.ob-compare-chart .default-color1.chart-legend-item-symbol.chart-bar { -fx-bar-fill: -ob-chart-compare; }
+
+.ob-chart .chart-bar { -fx-background-radius: 3px 3px 0 0; }
+.ob-chart-bars .chart-bar, .ob-chart-stacked-bars .chart-bar { -fx-background-radius: 0 3px 3px 0; }
+.ob-chart.clickable .chart-bar { -fx-cursor: hand; }
+.ob-chart.clickable .chart-bar:hover { -fx-opacity: 0.8; }
+.ob-chart-pie .chart-pie:hover { -fx-opacity: 0.85; }

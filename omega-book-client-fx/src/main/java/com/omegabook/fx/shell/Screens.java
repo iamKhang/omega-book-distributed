@@ -53,6 +53,12 @@ public final class Screens {
 		register(Feature.DAY_CLOSE, com.omegabook.fx.screens.cash.DayCloseView::new);
 		register(Feature.LEGACY_CASH, com.omegabook.fx.screens.cash.LegacyCashView::new);
 		register(Feature.REGISTERS, com.omegabook.fx.screens.cash.RegistersView::new);
+		register(Feature.SALES_REPORT, com.omegabook.fx.screens.reports.SalesReportView::new);
+		register(Feature.PRODUCT_REPORT, com.omegabook.fx.screens.reports.ProductReportView::new);
+		register(Feature.PROMOTION_REPORT, com.omegabook.fx.screens.reports.PromotionReportView::new);
+		register(Feature.VOUCHER_REPORT, com.omegabook.fx.screens.reports.VoucherReportView::new);
+		register(Feature.CUSTOMER_REPORT, com.omegabook.fx.screens.reports.CustomerReportView::new);
+		register(Feature.EMPLOYEE_REPORT, com.omegabook.fx.screens.reports.EmployeeReportView::new);
 	}
 
 	/** Đăng ký (hoặc thay) màn hình của một chức năng; {@code factory} chạy trên luồng JavaFX mỗi lần mở. */

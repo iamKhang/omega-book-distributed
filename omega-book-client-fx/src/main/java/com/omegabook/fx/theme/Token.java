@@ -39,7 +39,14 @@ public enum Token {
 	INFO_SUBTLE("info.subtle", "-ob-info-subtle", "Nền nhạt thông tin", false, "info", "surface", 0.16),
 	NEUTRAL("neutral", "-ob-neutral", "Trung tính", false),
 	NEUTRAL_SUBTLE("neutral.subtle", "-ob-neutral-subtle", "Nền nhạt trung tính", false, "neutral", "surface", 0.16),
-	SHADOW("shadow", "-ob-shadow", "Bóng đổ", false);
+	SHADOW("shadow", "-ob-shadow", "Bóng đổ", false),
+	CHART_1("chart.1", "-ob-chart-1", "Biểu đồ: chuỗi số liệu 1 (kỳ này)", false),
+	CHART_2("chart.2", "-ob-chart-2", "Biểu đồ: chuỗi số liệu 2", false),
+	CHART_3("chart.3", "-ob-chart-3", "Biểu đồ: chuỗi số liệu 3", false),
+	CHART_4("chart.4", "-ob-chart-4", "Biểu đồ: chuỗi số liệu 4", false),
+	CHART_5("chart.5", "-ob-chart-5", "Biểu đồ: chuỗi số liệu 5", false),
+	CHART_6("chart.6", "-ob-chart-6", "Biểu đồ: chuỗi số liệu 6", false),
+	CHART_COMPARE("chart.compare", "-ob-chart-compare", "Biểu đồ: kỳ so sánh", false);
 
 	/** Cách tự tính: trộn {@code from} và {@code with}, {@code weight} là tỉ lệ của {@code from}. */
 	public record Derivation(String from, String with, double weight) {
