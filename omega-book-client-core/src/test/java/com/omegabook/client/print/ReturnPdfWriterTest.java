@@ -28,13 +28,7 @@ class ReturnPdfWriterTest {
 
 	@Test
 	void writesSlipForApprovedExchangeWithRefundByTransfer() throws Exception {
-		LocalDateTime now = LocalDateTime.of(2026, 12, 14, 15, 4);
-		ReturnOrderDto order = new ReturnOrderDto("HDT141220260000", "HD141220260001", now, "NV1", "Trần Thị Bán",
-				CUSTOMER, ReturnType.EXCHANGE, ReturnStatus.APPROVED, "Sách bị lỗi in",
-				List.of(new ReturnLineDto("SP1", "Sách", 1, 0, 65_000)),
-				List.of(new ExchangeLineDto("SP2", "Bút", 1, 20_000, 0, 20_000)), 65_000, 20_000, 45_000, 0, null,
-				new BankAccount("Vietcombank", "0123456789", "NGUYEN VAN A"), RefundStatus.PENDING, now.plusDays(7),
-				"NV2", "Lê Hoàng Khang", now, null, null, null, null, -450, false);
+		ReturnOrderDto order = approvedExchange();
 
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		ReturnPdfWriter.write(order, out);
@@ -54,5 +48,15 @@ class ReturnPdfWriterTest {
 		ReturnPdfWriter.write(order, out);
 
 		assertEquals("%PDF", new String(out.toByteArray(), 0, 4, StandardCharsets.US_ASCII));
+	}
+
+	static ReturnOrderDto approvedExchange() {
+		LocalDateTime now = LocalDateTime.of(2026, 12, 14, 15, 4);
+		return new ReturnOrderDto("HDT141220260000", "HD141220260001", now, "NV1", "Trần Thị Bán",
+				CUSTOMER, ReturnType.EXCHANGE, ReturnStatus.APPROVED, "Sách bị lỗi in",
+				List.of(new ReturnLineDto("SP1", "Sách", 1, 0, 65_000)),
+				List.of(new ExchangeLineDto("SP2", "Bút", 1, 20_000, 0, 20_000)), 65_000, 20_000, 45_000, 0, null,
+				new BankAccount("Vietcombank", "0123456789", "NGUYEN VAN A"), RefundStatus.PENDING, now.plusDays(7),
+				"NV2", "Lê Hoàng Khang", now, null, null, null, null, -450, false);
 	}
 }

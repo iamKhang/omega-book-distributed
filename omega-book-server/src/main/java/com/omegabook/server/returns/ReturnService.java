@@ -49,7 +49,7 @@ import com.omegabook.server.common.Likes;
 import com.omegabook.server.common.Paging;
 import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
-import com.omegabook.server.config.OmegaProperties;
+import com.omegabook.server.admin.SystemSettings;
 import com.omegabook.server.domain.Bill;
 import com.omegabook.server.domain.CashSession;
 import com.omegabook.server.domain.Customer;
@@ -115,7 +115,7 @@ public class ReturnService {
 	private final ReturnOrderIds returnOrderIds;
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
-	private final OmegaProperties.Returns settings;
+	private final SystemSettings settings;
 	private final Clock clock;
 	private final AccessService accessService;
 	private final CashSessionService cashSessionService;
@@ -125,7 +125,7 @@ public class ReturnService {
 			StockService stockService, StoreContext storeContext, CustomerRepository customerRepository,
 			EmployeeRepository employeeRepository, PricingService pricingService, CatalogMapper catalogMapper,
 			ReturnMapper mapper, ReturnOrderIds returnOrderIds, TransactionRetry transactionRetry,
-			EntityManager entityManager, OmegaProperties properties, Clock clock, AccessService accessService,
+			EntityManager entityManager, SystemSettings settings, Clock clock, AccessService accessService,
 			CashSessionService cashSessionService, VoucherUsage voucherUsage) {
 		this.voucherUsage = voucherUsage;
 		this.accessService = accessService;
@@ -142,7 +142,7 @@ public class ReturnService {
 		this.returnOrderIds = returnOrderIds;
 		this.transactionRetry = transactionRetry;
 		this.entityManager = entityManager;
-		this.settings = properties.returns();
+		this.settings = settings;
 		this.clock = clock;
 	}
 
@@ -193,7 +193,7 @@ public class ReturnService {
 
 	private ReturnOrderDto doCreate(CurrentEmployee current, ReturnRequest request) {
 		Employee employee = storeContext.employee(current);
-		Store store = storeContext.storeOf(employee);
+		Store store = storeContext.lockActive(storeContext.storeOf(employee));
 		String storeId = store.getStoreId();
 		Bill bill = billRepository.findPaidForUpdate(normalize(request.orderId()))
 				.orElseThrow(() -> billNotFound(request.orderId()));
@@ -513,7 +513,7 @@ public class ReturnService {
 	}
 
 	private LocalDate deadline(Bill bill) {
-		return bill.getOrderAt().toLocalDate().plusDays(settings.windowDays());
+		return bill.getOrderAt().toLocalDate().plusDays(settings.returnWindowDays());
 	}
 
 	private Employee employee(CurrentEmployee current) {

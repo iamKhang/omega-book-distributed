@@ -38,11 +38,11 @@ public final class CashPdfWriter {
 	}
 
 	public static Path write(CashSessionDto session) throws IOException, DocumentException {
-		return write(session.sessionId(), out -> write(session, out));
+		return write(session.sessionId(), out -> write(session, Letterhead.current(), out));
 	}
 
 	public static Path write(DayCloseDto dayClose) throws IOException, DocumentException {
-		return write(dayClose.dayCloseId(), out -> write(dayClose, out));
+		return write(dayClose.dayCloseId(), out -> write(dayClose, Letterhead.current(), out));
 	}
 
 	private interface Body {
@@ -60,10 +60,15 @@ public final class CashPdfWriter {
 	}
 
 	static void write(CashSessionDto session, OutputStream out) throws IOException, DocumentException {
+		write(session, Letterhead.current(), out);
+	}
+
+	static void write(CashSessionDto session, Letterhead company, OutputStream out)
+			throws IOException, DocumentException {
 		Fonts fonts = new Fonts();
 		Document document = open(out);
 		try {
-			title(document, fonts, "PHIẾU KẾT CA THU NGÂN", session.sessionId());
+			title(document, fonts, company, "PHIẾU KẾT CA THU NGÂN", session.sessionId());
 			document.add(new Paragraph("Cửa hàng:  " + session.storeName() + "    Quầy:  " + session.registerName(),
 					fonts.normal));
 			document.add(new Paragraph("Ngày làm việc:  " + DATE.format(session.businessDate()), fonts.normal));
@@ -135,10 +140,15 @@ public final class CashPdfWriter {
 	}
 
 	static void write(DayCloseDto dayClose, OutputStream out) throws IOException, DocumentException {
+		write(dayClose, Letterhead.current(), out);
+	}
+
+	static void write(DayCloseDto dayClose, Letterhead company, OutputStream out)
+			throws IOException, DocumentException {
 		Fonts fonts = new Fonts();
 		Document document = open(out);
 		try {
-			title(document, fonts, "PHIẾU KẾT TOÁN NGÀY", dayClose.dayCloseId());
+			title(document, fonts, company, "PHIẾU KẾT TOÁN NGÀY", dayClose.dayCloseId());
 			document.add(new Paragraph("Cửa hàng:  " + dayClose.storeName(), fonts.normal));
 			document.add(new Paragraph("Ngày làm việc:  " + DATE.format(dayClose.businessDate()), fonts.normal));
 			document.add(new Paragraph("Người lập:  " + dayClose.createdByName() + " lúc "
@@ -226,8 +236,9 @@ public final class CashPdfWriter {
 		return document;
 	}
 
-	private static void title(Document document, Fonts fonts, String title, String id) throws DocumentException {
-		document.add(centered(new Paragraph("OMEGA BOOK", fonts.heading)));
+	private static void title(Document document, Fonts fonts, Letterhead company, String title, String id)
+			throws DocumentException {
+		document.add(centered(new Paragraph(company.heading(), fonts.heading)));
 		document.add(centered(new Paragraph(title, fonts.subHeading)));
 		document.add(centered(new Paragraph("Số: " + id, fonts.italic)));
 		document.add(fonts.separator());

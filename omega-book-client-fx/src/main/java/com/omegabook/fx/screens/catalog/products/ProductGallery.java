@@ -332,9 +332,9 @@ final class ProductGallery extends VBox {
 		if (!editable || files.isEmpty()) {
 			return;
 		}
-		int room = ImageCheck.MAX_IMAGES - items.size();
+		int room = ImageCheck.maxImages() - items.size();
 		if (room <= 0) {
-			showNotice("Mỗi sản phẩm có tối đa " + ImageCheck.MAX_IMAGES + " ảnh, hãy xoá bớt ảnh trước khi thêm");
+			showNotice("Mỗi sản phẩm có tối đa " + ImageCheck.maxImages() + " ảnh, hãy xoá bớt ảnh trước khi thêm");
 			return;
 		}
 		List<Path> copy = List.copyOf(files);
@@ -358,7 +358,7 @@ final class ProductGallery extends VBox {
 			try {
 				if (!Files.isRegularFile(file)) {
 					problem = "không phải file";
-				} else if (Files.size(file) > ImageCheck.MAX_BYTES) {
+				} else if (Files.size(file) > ImageCheck.maxBytes()) {
 					problem = ImageCheck.tooLarge();
 				} else {
 					data = Files.readAllBytes(file);
@@ -384,7 +384,7 @@ final class ProductGallery extends VBox {
 	}
 
 	private void added(ReadResult result) {
-		int room = Math.max(0, ImageCheck.MAX_IMAGES - items.size());
+		int room = Math.max(0, ImageCheck.maxImages() - items.size());
 		List<Item> accepted = result.accepted().subList(0, Math.min(room, result.accepted().size()));
 		int skipped = result.skipped() + result.accepted().size() - accepted.size();
 		List<String> messages = new ArrayList<>();
@@ -392,7 +392,7 @@ final class ProductGallery extends VBox {
 			messages.add("Không thêm được " + result.rejected().size() + " ảnh. " + String.join("; ", result.rejected()));
 		}
 		if (skipped > 0) {
-			messages.add("Mỗi sản phẩm có tối đa " + ImageCheck.MAX_IMAGES + " ảnh, đã bỏ qua " + skipped + " ảnh");
+			messages.add("Mỗi sản phẩm có tối đa " + ImageCheck.maxImages() + " ảnh, đã bỏ qua " + skipped + " ảnh");
 		}
 		if (!accepted.isEmpty()) {
 			selected = items.size();
@@ -504,8 +504,8 @@ final class ProductGallery extends VBox {
 				return empty;
 			}
 			Label title = Ui.label("Kéo thả ảnh vào đây", "ob-dropzone-title");
-			Label text = Ui.label("hoặc bấm \"Thêm ảnh\" · JPEG, PNG, GIF tối đa " + ImageCheck.MAX_BYTES / (1024 * 1024)
-					+ " MB · tối đa " + ImageCheck.MAX_IMAGES + " ảnh, ảnh đầu là ảnh chính", "ob-dropzone-text");
+			Label text = Ui.label("hoặc bấm \"Thêm ảnh\" · JPEG, PNG, GIF tối đa " + ImageCheck.maxBytes() / (1024 * 1024)
+					+ " MB · tối đa " + ImageCheck.maxImages() + " ảnh, ảnh đầu là ảnh chính", "ob-dropzone-text");
 			text.setWrapText(true);
 			VBox zone = new VBox(Icons.of(Material2OutlinedAL.ADD_PHOTO_ALTERNATE, 28), title, text);
 			zone.getStyleClass().add("ob-dropzone");

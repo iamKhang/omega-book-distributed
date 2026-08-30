@@ -124,6 +124,22 @@ public class AccessService {
 		}
 	}
 
+	/**
+	 * Nhân viên có phân công (hoặc quyền lẻ cộng) ở phạm vi toàn chuỗi hoặc tại một cửa hàng đang hoạt động khác cửa hàng
+	 * gốc: người như vậy vẫn đăng nhập được khi cửa hàng gốc ngừng hoạt động.
+	 */
+	public boolean worksOutsideHome(Employee employee) {
+		String home = employee.getStoreId();
+		Set<String> active = storeRepository.findAll().stream().filter(Store::isActive).map(Store::getStoreId)
+				.collect(Collectors.toSet());
+		java.util.function.Predicate<String> elsewhere = storeId -> storeId == null
+				|| !storeId.equals(home) && active.contains(storeId);
+		String employeeId = employee.getEmployeeId();
+		return assignmentRepository.findByEmployee(employeeId).stream().anyMatch(a -> elsewhere.test(a.getStoreId()))
+				|| overrideRepository.findByEmployee(employeeId).stream()
+						.anyMatch(o -> o.isGrant() && elsewhere.test(o.getStoreId()));
+	}
+
 	// ---------------------------------------------------------------- kiểm tra
 
 	/** Có ít nhất một trong các quyền, ở nơi dùng được (dùng cho {@link RequiresPermission}). */

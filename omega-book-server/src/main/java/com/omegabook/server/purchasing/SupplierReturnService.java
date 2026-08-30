@@ -87,7 +87,7 @@ public class SupplierReturnService {
 	public SupplierReturnDto create(CurrentEmployee current, SupplierReturnRequest request) {
 		return transactionRetry.execute(() -> {
 			Employee employee = storeContext.employee(current);
-			Store store = storeContext.storeOf(employee);
+			Store store = storeContext.operatingStoreOf(employee);
 			String supplierId = Texts.normalizeId(request.supplierId());
 			supplierRepository.findById(supplierId).orElseThrow(
 					() -> FieldErrors.invalid("supplierId", "Không tìm thấy nhà cung cấp có mã " + supplierId));

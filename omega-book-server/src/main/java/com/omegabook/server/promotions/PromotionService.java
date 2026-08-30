@@ -53,6 +53,7 @@ import com.omegabook.server.domain.ProductPromotionDetail;
 import com.omegabook.server.domain.Promotion;
 import com.omegabook.server.domain.PromotionLog;
 import com.omegabook.server.domain.Store;
+import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.EmployeeRepository;
 import com.omegabook.server.repository.ProductPromotionDetailRepository;
 import com.omegabook.server.repository.ProductRepository;
@@ -180,6 +181,7 @@ public class PromotionService {
 			terms.validate(today);
 			List<Store> stores = stores(request.storeIds());
 			requireManage(current, stores);
+			StoreContext.requireActive(stores, java.util.Set.of());
 			List<Product> products = terms.kind() == PromotionKind.PRODUCT ? products(request.productIds())
 					: List.of();
 
@@ -221,6 +223,7 @@ public class PromotionService {
 				terms.validate(today);
 				List<Store> stores = stores(request.storeIds());
 				requireManage(current, stores);
+				StoreContext.requireActive(stores, promotion.getStores().stream().map(Store::getStoreId).toList());
 				List<Product> products = terms.kind() == PromotionKind.PRODUCT ? products(request.productIds())
 						: List.of();
 				terms.applyTo(promotion, request);
@@ -462,7 +465,7 @@ public class PromotionService {
 		return new PromotionDetailDto(catalogMapper.toDto(promotion), promotion.getDescription(), status,
 				promotion.isAllStores(),
 				promotion.getStores().stream()
-						.map(store -> new StoreDto(store.getStoreId(), store.getName(), store.getAddress())).toList(),
+						.map(store -> new StoreDto(store.getStoreId(), store.getName(), store.getAddress(), store.getPhoneNumber(), store.isActive())).toList(),
 				products, promotion.getStoppedAt(), stoppedBy == null ? null : stoppedBy.getName(),
 				promotion.getStopReason(), warnings, history);
 	}

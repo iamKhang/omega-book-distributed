@@ -66,6 +66,6 @@ public class BillMapper {
 				store == null ? null : store.getName(), store == null ? null : store.getAddress(),
 				catalogMapper.toDto(bill.getCustomer()), lines, bill.getSubTotal(), promotion, orderDiscount,
 				bill.getTotalDue(), bill.getPaymentMethod(), bill.getMoneyGiven(), change, points, voucherCode(bill),
-				bill.getVoucherDiscount());
+				bill.getVoucherDiscount(), store == null ? null : store.getPhoneNumber());
 	}
 }

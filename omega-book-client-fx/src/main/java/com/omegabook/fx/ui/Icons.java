@@ -109,6 +109,9 @@ public final class Icons {
 		case EMPLOYEES -> Material2OutlinedMZ.PEOPLE;
 		case ROLES -> Material2OutlinedAL.ADMIN_PANEL_SETTINGS;
 		case LOGIN_SESSIONS -> Material2OutlinedMZ.VPN_KEY;
+		case STORES -> Material2OutlinedMZ.STORE;
+		case SYSTEM_SETTINGS -> Material2OutlinedMZ.TUNE;
+		case COMPANY_INFO -> Material2OutlinedAL.DOMAIN;
 		};
 	}
 
@@ -121,6 +124,7 @@ public final class Icons {
 		case CASH -> Material2OutlinedMZ.PAYMENTS;
 		case REPORTS -> Material2OutlinedAL.INSIGHTS;
 		case STAFF -> Material2OutlinedMZ.PEOPLE;
+		case SYSTEM -> Material2OutlinedMZ.SETTINGS;
 		};
 	}
 }

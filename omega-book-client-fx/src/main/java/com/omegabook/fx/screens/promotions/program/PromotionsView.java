@@ -312,7 +312,8 @@ public final class PromotionsView extends ListDetailView<PromotionSummaryDto, Pr
 	private void create(PromotionKind newKind) {
 		opener.run(this, () -> api().stores(), loaded -> {
 			stores = List.copyOf(loaded);
-			PromotionEditor.open(this, api(), newKind, null, loaded).ifPresent(created -> {
+			PromotionEditor.open(this, api(), newKind, null, com.omegabook.fx.screens.staff.Staff.operating(loaded, null))
+					.ifPresent(created -> {
 				String id = created.promotion().promotionId();
 				Toasts.success("Đã lưu nháp chương trình " + id + ". Bấm \"Kích hoạt\" để áp dụng");
 				reloadFirstPage(id);
@@ -331,7 +332,9 @@ public final class PromotionsView extends ListDetailView<PromotionSummaryDto, Pr
 				reload(id);
 				return;
 			}
-			PromotionEditor.open(this, api(), fresh.detail().promotion().kind(), fresh.detail(), fresh.stores())
+			PromotionEditor.open(this, api(), fresh.detail().promotion().kind(), fresh.detail(),
+					com.omegabook.fx.screens.staff.Staff.operating(fresh.stores(),
+							fresh.detail().stores().stream().map(s -> s.storeId()).toList()))
 					.ifPresent(updated -> {
 						Toasts.success("Đã lưu chương trình " + id);
 						display(updated);

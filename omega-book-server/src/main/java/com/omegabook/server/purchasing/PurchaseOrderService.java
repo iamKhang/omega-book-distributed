@@ -145,7 +145,7 @@ public class PurchaseOrderService {
 			LocalDateTime now = LocalDateTime.now(clock);
 			Supplier supplier = supplier(request.supplierId());
 			PurchaseOrder order = PurchaseOrder.draft(documentIds.next(DocumentIds.Type.PURCHASE_ORDER, now),
-					supplier, storeContext.storeOf(employee), employee, now);
+					supplier, storeContext.lockActive(storeContext.storeOf(employee)), employee, now);
 			order.updateDraft(supplier, blankToNull(request.note()), lines(supplier, request.lines()));
 			entityManager.persist(order);
 			entityManager.flush();

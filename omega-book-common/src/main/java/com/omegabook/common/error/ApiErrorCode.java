@@ -72,6 +72,10 @@ public enum ApiErrorCode {
 
 	// Nhập hàng & kho
 	STORE_NOT_FOUND("Không tìm thấy cửa hàng"),
+	/** Cửa hàng đã ngừng hoạt động: không bán, mở ca, nhận hàng hay chọn cho chứng từ, chương trình mới. */
+	STORE_INACTIVE("Cửa hàng đã ngừng hoạt động"),
+	/** Còn việc dở ở cửa hàng (ca chưa kết, phiếu chuyển đang đi...): xem {@code GET /api/admin/stores/{id}/deactivation}. */
+	STORE_DEACTIVATION_BLOCKED("Cửa hàng còn việc chưa xong, chưa ngừng hoạt động được"),
 	NO_STORE_ASSIGNED("Tài khoản chưa thuộc cửa hàng nào"),
 	OTHER_STORE("Chứng từ thuộc cửa hàng khác"),
 	INVALID_DOCUMENT_STATUS("Chứng từ không ở trạng thái cho phép thao tác này"),

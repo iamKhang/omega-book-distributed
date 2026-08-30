@@ -79,7 +79,7 @@ public class VoucherMapper {
 		Employee createdBy = batch.getCreatedBy();
 		Employee stoppedBy = batch.getStoppedBy();
 		return new VoucherBatchDetailDto(toDto(batch), batch.getDescription(), status, batch.isAllStores(),
-				stores.stream().map(store -> new StoreDto(store.getStoreId(), store.getName(), store.getAddress()))
+				stores.stream().map(store -> new StoreDto(store.getStoreId(), store.getName(), store.getAddress(), store.getPhoneNumber(), store.isActive()))
 						.toList(),
 				counts, terms.lines(stores.stream().map(Store::getName).toList()), batch.getCreatedAt(),
 				createdBy == null ? null : createdBy.getEmployeeId(), createdBy == null ? null : createdBy.getName(),

@@ -10,7 +10,8 @@ public enum PermissionGroup {
 	INVENTORY("Kho"),
 	CASH("Quỹ tiền mặt"),
 	REPORTS("Thống kê"),
-	STAFF("Nhân sự, phân quyền");
+	STAFF("Nhân sự, phân quyền"),
+	SYSTEM("Quản trị hệ thống");
 
 	private final String displayName;
 

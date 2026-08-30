@@ -37,12 +37,17 @@ public final class ReturnPdfWriter {
 		Files.createDirectories(directory);
 		Path file = directory.resolve(order.returnOrderId() + ".pdf");
 		try (OutputStream out = Files.newOutputStream(file)) {
-			write(order, out);
+			write(order, Letterhead.current(), out);
 		}
 		return file;
 	}
 
 	static void write(ReturnOrderDto order, OutputStream out) throws IOException, DocumentException {
+		write(order, Letterhead.current(), out);
+	}
+
+	static void write(ReturnOrderDto order, Letterhead company, OutputStream out)
+			throws IOException, DocumentException {
 		Document document = new Document();
 		document.setMargins(16, 16, 32, 24);
 		PdfWriter writer = PdfWriter.getInstance(document, out);
@@ -56,7 +61,8 @@ public final class ReturnPdfWriter {
 			Font font = new Font(bf, 13);
 			LineSeparator separator = new LineSeparator(font);
 
-			document.add(centered(new Paragraph("OMEGA BOOK", heading)));
+			document.add(centered(new Paragraph(company.heading(), heading)));
+			BillPdfWriter.addCentered(document, company.legalLine(), font);
 			document.add(centered(new Paragraph("PHIẾU " + order.type().displayName().toUpperCase(), subHeading)));
 			document.add(separator);
 			document.add(new Paragraph("Số phiếu:  " + order.returnOrderId(), font));
@@ -110,28 +116,29 @@ public final class ReturnPdfWriter {
 					document.add(new Paragraph("Chuyển khoản tới: " + bank.accountHolder() + " - "
 							+ bank.accountNumber() + " - " + bank.bankName(), font));
 				}
-				document.add(new Paragraph(refundNote(order), italic));
+				document.add(new Paragraph(refundNote(order, company.name()), italic));
 			}
 			if (order.pointsChange() != 0) {
 				document.add(new Paragraph("Điểm tích lũy: " + (order.pointsChange() > 0 ? "+" : "")
 						+ order.pointsChange(), font));
 			}
 			document.add(separator);
-			document.add(centered(new Paragraph("Tổng đài góp ý/khiếu nại: 1800 0000", font)));
+			BillPdfWriter.addCentered(document, company.hotlineLine(), font);
 		} finally {
 			document.close();
 		}
 	}
 
-	private static String refundNote(ReturnOrderDto order) {
+	/** Hạn chuyển khoản do server tính theo cài đặt "Hạn hoàn tiền chuyển khoản", không ghi cứng số ngày. */
+	static String refundNote(ReturnOrderDto order, String companyName) {
 		if (order.refundStatus() == RefundStatus.REFUNDED) {
 			return "Đã chuyển khoản ngày " + DATE_TIME.format(order.refundedAt()) + ", mã giao dịch "
 					+ text(order.refundReference());
 		}
 		if (order.status() == ReturnStatus.APPROVED && order.refundDueAt() != null) {
-			return "OmegaBook sẽ chuyển khoản trước " + DATE_TIME.format(order.refundDueAt()) + ".";
+			return companyName + " sẽ chuyển khoản trước " + DATE_TIME.format(order.refundDueAt()) + ".";
 		}
-		return "OmegaBook chuyển khoản trong 7 ngày sau khi phiếu được xác nhận.";
+		return companyName + " chuyển khoản sau khi phiếu được xác nhận, hạn chuyển khoản ghi trên phiếu đã xác nhận.";
 	}
 
 	private static PdfPTable table(Font font, Font header, String... titles) throws DocumentException {

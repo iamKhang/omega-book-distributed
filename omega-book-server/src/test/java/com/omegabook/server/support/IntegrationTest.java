@@ -32,6 +32,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import com.omegabook.common.dto.auth.LoginRequest;
 import com.omegabook.common.dto.auth.LoginResponse;
 import com.omegabook.server.access.AccessService;
+import com.omegabook.server.admin.SystemSettings;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -99,10 +100,14 @@ public abstract class IntegrationTest {
 	@Autowired
 	protected AccessService accessService;
 
-	/** Dữ liệu được nạp lại trước mỗi test nên quyền trong bộ nhớ đệm phải bỏ. */
+	@Autowired
+	protected SystemSettings systemSettings;
+
+	/** Dữ liệu được nạp lại trước mỗi test nên quyền, cài đặt hệ thống trong bộ nhớ đệm phải bỏ. */
 	@BeforeEach
 	void resetAccessCache() {
 		accessService.invalidate();
+		systemSettings.invalidate();
 	}
 
 	protected String login(String employeeId) throws Exception {

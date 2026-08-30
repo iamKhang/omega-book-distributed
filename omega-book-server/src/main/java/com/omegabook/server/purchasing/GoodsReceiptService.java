@@ -92,6 +92,7 @@ public class GoodsReceiptService {
 			PurchaseOrder order = orderRepository.findForUpdate(PurchaseOrderService.normalize(request.purchaseOrderId()))
 					.orElseThrow(() -> PurchaseOrderService.notFound(request.purchaseOrderId()));
 			accessService.requireHome(current, Permission.GOODS_RECEIPT_CREATE, order.getStore());
+			StoreContext.requireActive(order.getStore());
 			if (!order.getStatus().awaitingDelivery()) {
 				throw PurchaseOrderService.statusError(order, "Đơn " + order.getPurchaseOrderId()
 						+ " đang ở trạng thái \"" + order.getStatus().displayName() + "\", không nhận hàng được");

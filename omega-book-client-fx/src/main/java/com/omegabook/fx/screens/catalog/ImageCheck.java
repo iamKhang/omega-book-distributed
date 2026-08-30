@@ -1,5 +1,6 @@
 package com.omegabook.fx.screens.catalog;
 
+import com.omegabook.common.dto.admin.CatalogLimitsDto;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -19,15 +20,18 @@ import javafx.scene.image.WritableImage;
 
 /**
  * Kiểm tra ảnh sản phẩm trước khi gửi lên server (cùng điều kiện server kiểm tra: JPEG, PNG, GIF theo nội dung, tối
- * đa 5 MB và 40 triệu điểm ảnh) và giải mã ảnh thu nhỏ để hiển thị. Ảnh lớn được đọc lấy mẫu thưa ngay khi giải mã nên
+ * đa dung lượng theo Cài đặt hệ thống, mặc định 5 MB, và 40 triệu điểm ảnh) và giải mã ảnh thu nhỏ để hiển thị. Ảnh lớn được đọc lấy mẫu thưa ngay khi giải mã nên
  * không tốn bộ nhớ cho cả ảnh gốc. Chạy được trên mọi luồng; nên gọi ở luồng nền.
  */
 public final class ImageCheck {
 
-	/** Dung lượng tối đa của một ảnh (mặc định của server: omega.catalog.max-image-bytes). */
-	public static final int MAX_BYTES = 5 * 1024 * 1024;
-	/** Số ảnh tối đa của một sản phẩm (mặc định của server: omega.catalog.max-images-per-product). */
-	public static final int MAX_IMAGES = 10;
+	/** Dung lượng tối đa mặc định của một ảnh (khi chưa lấy được giới hạn từ server). */
+	public static final int MAX_BYTES = (int) CatalogLimitsDto.DEFAULT.maxImageBytes();
+	/** Số ảnh tối đa mặc định của một sản phẩm (khi chưa lấy được giới hạn từ server). */
+	public static final int MAX_IMAGES = CatalogLimitsDto.DEFAULT.maxImagesPerProduct();
+
+	/** Giới hạn hiện hành (Quản trị hệ thống › Cài đặt hệ thống), lấy lại mỗi lần mở biểu mẫu sản phẩm. */
+	private static volatile CatalogLimitsDto limits = CatalogLimitsDto.DEFAULT;
 	/** Số điểm ảnh tối đa (rộng × cao) server chấp nhận. */
 	public static final long MAX_PIXELS = 40_000_000L;
 
@@ -36,6 +40,29 @@ public final class ImageCheck {
 	}
 
 	private ImageCheck() {
+	}
+
+	/** Dung lượng tối đa của một ảnh theo cài đặt hệ thống. */
+	public static int maxBytes() {
+		return (int) Math.min(Integer.MAX_VALUE, limits.maxImageBytes());
+	}
+
+	/** Số ảnh tối đa của một sản phẩm theo cài đặt hệ thống. */
+	public static int maxImages() {
+		return limits.maxImagesPerProduct();
+	}
+
+	/** Lấy lại giới hạn từ server trên luồng nền; lỗi thì giữ giới hạn đang có (server vẫn kiểm tra lại). */
+	public static void refreshLimits(com.omegabook.client.api.OmegaBookApi api) {
+		com.omegabook.fx.concurrent.Tasks.call(api::catalogLimits).onSuccess(ImageCheck::useLimits).onError(error -> {
+		}).start();
+	}
+
+	/** Ghi nhận giới hạn server trả về ({@code null}: giữ nguyên). */
+	public static void useLimits(CatalogLimitsDto value) {
+		if (value != null && value.maxImageBytes() > 0 && value.maxImagesPerProduct() > 0) {
+			limits = value;
+		}
 	}
 
 	/** Nội dung là ảnh JPEG, PNG hoặc GIF (theo các byte đầu, không theo đuôi file). */
@@ -49,7 +76,7 @@ public final class ImageCheck {
 		if (data == null || data.length == 0) {
 			return "file rỗng";
 		}
-		if (data.length > MAX_BYTES) {
+		if (data.length > maxBytes()) {
 			return tooLarge();
 		}
 		if (!isSupported(data)) {
@@ -67,7 +94,7 @@ public final class ImageCheck {
 	}
 
 	public static String tooLarge() {
-		return "lớn hơn " + MAX_BYTES / (1024 * 1024) + " MB";
+		return "lớn hơn " + maxBytes() / (1024 * 1024) + " MB";
 	}
 
 	/** Kích thước ảnh (không giải mã cả ảnh), {@code null} nếu không đọc được. */

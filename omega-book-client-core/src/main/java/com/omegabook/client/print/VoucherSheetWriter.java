@@ -62,7 +62,7 @@ public final class VoucherSheetWriter {
 		Path temp = Files.createTempFile(absolute.getParent(), ".omega-voucher-", ".pdf");
 		try {
 			try (OutputStream out = Files.newOutputStream(temp)) {
-				write(batch, codes, out);
+				write(batch, codes, Letterhead.current(), out);
 			}
 			Files.move(temp, absolute, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 		} finally {
@@ -76,6 +76,12 @@ public final class VoucherSheetWriter {
 	 */
 	public static void write(VoucherBatchDetailDto batch, List<VoucherCodeDto> codes, OutputStream out)
 			throws IOException, DocumentException {
+		write(batch, codes, Letterhead.current(), out);
+	}
+
+	/** Như {@link #write(VoucherBatchDetailDto, List, OutputStream)}, tên doanh nghiệp lấy từ {@code company}. */
+	public static void write(VoucherBatchDetailDto batch, List<VoucherCodeDto> codes, Letterhead company,
+			OutputStream out) throws IOException, DocumentException {
 		if (codes.isEmpty()) {
 			throw new IllegalArgumentException("Không có mã nào để in");
 		}
@@ -90,12 +96,12 @@ public final class VoucherSheetWriter {
 			BaseFont bf = PdfFonts.unicode();
 			Fonts fonts = new Fonts(bf);
 			float cellHeight = (PageSize.A4.getHeight() - 2 * MARGIN) / ROWS - 1;
-			List<String> terms = terms(batch);
+			List<String> terms = terms(batch, company);
 			PdfPTable table = new PdfPTable(COLUMNS);
 			table.setWidthPercentage(100);
 			table.setSplitRows(false);
 			for (VoucherCodeDto code : codes) {
-				table.addCell(voucherCell(batch.batch(), code, terms, fonts, cellHeight));
+				table.addCell(voucherCell(batch.batch(), code, terms, company, fonts, cellHeight));
 			}
 			// Lấp ô trống của hàng cuối để bảng đủ cột
 			for (int i = codes.size() % COLUMNS; i != 0 && i < COLUMNS; i++) {
@@ -117,6 +123,10 @@ public final class VoucherSheetWriter {
 
 	/** Điều kiện in trên phiếu: của server (nếu có), luôn kết thúc bằng câu {@link #NO_CASH}. */
 	static List<String> terms(VoucherBatchDetailDto batch) {
+		return terms(batch, new Letterhead(null));
+	}
+
+	static List<String> terms(VoucherBatchDetailDto batch, Letterhead company) {
 		List<String> lines = new java.util.ArrayList<>(batch.terms() == null ? List.of() : batch.terms());
 		lines.removeIf(line -> line == null || line.isBlank());
 		if (lines.isEmpty()) {
@@ -127,7 +137,7 @@ public final class VoucherSheetWriter {
 			}
 			lines.add("Đối tượng: " + VoucherText.audience(b));
 			lines.add("Hạn dùng: " + VoucherText.validity(b));
-			lines.add("Áp dụng tại: " + (batch.allStores() ? "mọi cửa hàng Omega Book"
+			lines.add("Áp dụng tại: " + (batch.allStores() ? "mọi cửa hàng " + company.name()
 					: String.join(", ", batch.stores().stream().map(store -> store.name()).toList())));
 		}
 		boolean hasNoCash = lines.stream()
@@ -145,15 +155,15 @@ public final class VoucherSheetWriter {
 		}
 	}
 
-	private static PdfPCell voucherCell(VoucherBatchDto batch, VoucherCodeDto code, List<String> terms, Fonts fonts,
-			float height) throws IOException, DocumentException {
+	private static PdfPCell voucherCell(VoucherBatchDto batch, VoucherCodeDto code, List<String> terms,
+			Letterhead company, Fonts fonts, float height) throws IOException, DocumentException {
 		PdfPCell cell = new PdfPCell();
 		cell.setFixedHeight(height);
 		cell.setPadding(8);
 		cell.setBorderColor(BaseColor.LIGHT_GRAY);
 		cell.setBorderWidth(0.6f);
 
-		cell.addElement(centered(new Paragraph("OMEGA BOOK - VOUCHER", fonts.brand())));
+		cell.addElement(centered(new Paragraph(company.heading() + " - VOUCHER", fonts.brand())));
 		cell.addElement(centered(new Paragraph(batch.name(), fonts.name())));
 		cell.addElement(centered(new Paragraph(VoucherText.headline(batch), fonts.headline())));
 

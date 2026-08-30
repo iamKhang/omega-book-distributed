@@ -12,6 +12,17 @@ import java.util.Map;
 import java.util.function.IntFunction;
 
 import com.omegabook.common.api.ApiPaths;
+import com.omegabook.common.dto.admin.CatalogLimitsDto;
+import com.omegabook.common.dto.admin.CompanyInfoDto;
+import com.omegabook.common.dto.admin.CompanyInfoRequest;
+import com.omegabook.common.dto.admin.StoreAdminDto;
+import com.omegabook.common.dto.admin.StoreAuditDto;
+import com.omegabook.common.dto.admin.StoreDeactivationDto;
+import com.omegabook.common.dto.admin.StoreRequest;
+import com.omegabook.common.dto.admin.StoreStatusRequest;
+import com.omegabook.common.dto.admin.SystemSettingAuditDto;
+import com.omegabook.common.dto.admin.SystemSettingDto;
+import com.omegabook.common.dto.admin.SystemSettingsRequest;
 import com.omegabook.common.dto.auth.ChangePasswordRequest;
 import com.omegabook.common.dto.auth.LoginRequest;
 import com.omegabook.common.dto.auth.LoginResponse;
@@ -1138,6 +1149,80 @@ public final class OmegaBookApi {
 	public VoucherReportDto voucherReport(String storeId, LocalDate from, LocalDate to) {
 		return client.get(new QueryString().add("storeId", storeId).add("from", from).add("to", to)
 				.appendTo(ApiPaths.REPORTS_VOUCHERS), VoucherReportDto.class);
+	}
+
+	// ---------------------------------------------------------------- quản trị hệ thống
+
+	/** Danh sách cửa hàng kèm trạng thái, số quầy, ca đang mở (quyền {@code STORE_MANAGE}). */
+	public List<StoreAdminDto> adminStores() {
+		return client.get(ApiPaths.ADMIN_STORES, new TypeReference<List<StoreAdminDto>>() {
+		});
+	}
+
+	public StoreAdminDto adminStore(String storeId) {
+		return client.get(adminStorePath(storeId), StoreAdminDto.class);
+	}
+
+	/** Thêm cửa hàng; mã để trống thì server tự cấp mã STxxx kế tiếp. */
+	public StoreAdminDto createStore(StoreRequest request) {
+		return client.post(ApiPaths.ADMIN_STORES, request, StoreAdminDto.class);
+	}
+
+	public StoreAdminDto updateStore(String storeId, StoreRequest request) {
+		return client.put(adminStorePath(storeId), request, StoreAdminDto.class);
+	}
+
+	/** Ngừng hoạt động hoặc cho hoạt động lại; server từ chối ngừng khi còn việc dở (STORE_DEACTIVATION_BLOCKED). */
+	public StoreAdminDto setStoreActive(String storeId, boolean active, String reason) {
+		return client.put(adminStorePath(storeId) + ApiPaths.STATUS, new StoreStatusRequest(active, reason),
+				StoreAdminDto.class);
+	}
+
+	/** Xem trước khi ngừng hoạt động: việc đang dở chặn lại, số nhân viên ảnh hưởng. */
+	public StoreDeactivationDto storeDeactivation(String storeId) {
+		return client.get(adminStorePath(storeId) + ApiPaths.DEACTIVATION, StoreDeactivationDto.class);
+	}
+
+	public List<StoreAuditDto> storeHistory(String storeId) {
+		return client.get(adminStorePath(storeId) + ApiPaths.HISTORY, new TypeReference<List<StoreAuditDto>>() {
+		});
+	}
+
+	public List<SystemSettingDto> systemSettings() {
+		return client.get(ApiPaths.ADMIN_SETTINGS, new TypeReference<List<SystemSettingDto>>() {
+		});
+	}
+
+	/** Lưu các giá trị đã đổi; trả về toàn bộ cài đặt sau khi lưu. */
+	public List<SystemSettingDto> updateSystemSettings(SystemSettingsRequest request) {
+		return client.put(ApiPaths.ADMIN_SETTINGS, request, new TypeReference<List<SystemSettingDto>>() {
+		});
+	}
+
+	/** Lịch sử thay đổi cài đặt và thông tin doanh nghiệp, mới nhất trước. */
+	public PageResponse<SystemSettingAuditDto> settingsHistory(int page, int size) {
+		return client.get(new QueryString().add("page", page).add("size", size)
+				.appendTo(ApiPaths.ADMIN_SETTINGS + ApiPaths.HISTORY),
+				new TypeReference<PageResponse<SystemSettingAuditDto>>() {
+				});
+	}
+
+	/** Thông tin doanh nghiệp in trên hoá đơn, phiếu (ai đăng nhập cũng đọc được). */
+	public CompanyInfoDto company() {
+		return client.get(ApiPaths.COMPANY, CompanyInfoDto.class);
+	}
+
+	public CompanyInfoDto updateCompany(CompanyInfoRequest request) {
+		return client.put(ApiPaths.COMPANY, request, CompanyInfoDto.class);
+	}
+
+	/** Giới hạn ảnh sản phẩm hiện hành (số ảnh, dung lượng mỗi ảnh). */
+	public CatalogLimitsDto catalogLimits() {
+		return client.get(ApiPaths.CATALOG_LIMITS, CatalogLimitsDto.class);
+	}
+
+	private static String adminStorePath(String storeId) {
+		return ApiPaths.ADMIN_STORES + "/" + encode(storeId);
 	}
 
 	private static String voucherBatchPath(String batchId) {

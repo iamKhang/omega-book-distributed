@@ -64,7 +64,8 @@ class SalesMapper {
 				store == null ? null : store.getName(), store == null ? null : store.getAddress(),
 				catalogMapper.toDto(bill.getCustomer()), lines, bill.getSubTotal(), toOption(cart.appliedPromotion()),
 				cart.orderDiscount(), bill.getTotalDue(), bill.getPaymentMethod(), bill.getMoneyGiven(), change,
-				pointsEarned, BillMapper.voucherCode(bill), bill.getVoucherDiscount());
+				pointsEarned, BillMapper.voucherCode(bill), bill.getVoucherDiscount(),
+				store == null ? null : store.getPhoneNumber());
 	}
 
 	DraftSummaryDto toSummary(Bill draft) {

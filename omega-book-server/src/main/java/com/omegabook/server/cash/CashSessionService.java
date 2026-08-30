@@ -106,6 +106,8 @@ public class CashSessionService {
 			String storeId = accessService.requireHome(current, Permission.SALE_CREATE);
 			// Khoá cửa hàng: không mở ca chen ngang lúc đang kết toán ngày.
 			Store store = storeRepository.findForUpdate(storeId).orElseThrow(() -> storeNotFound(storeId));
+			// Đọc lại sau khi khoá (cửa hàng có thể đã nạp trước đó trong transaction này, khi tính quyền).
+			storeContext.lockActive(store, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
 			Register register = registerRepository.findForUpdate(request.registerId().trim())
 					.orElseThrow(() -> RegisterService.notFound(request.registerId()));
 			if (!register.getStore().getStoreId().equals(storeId)) {

@@ -87,6 +87,12 @@ public class AuthService {
 		if (!employee.isActive()) {
 			throw new ApiException(ApiErrorCode.ACCOUNT_DISABLED);
 		}
+		if (employee.getStore() != null && !employee.getStore().isActive()
+				&& !accessService.worksOutsideHome(employee)) {
+			throw new ApiException(ApiErrorCode.STORE_INACTIVE, "Cửa hàng " + employee.getStore().getName()
+					+ " đã ngừng hoạt động. Nhờ quản lý chuyển bạn sang cửa hàng khác để đăng nhập",
+					java.util.Map.of("storeId", employee.getStore().getStoreId()));
+		}
 
 		LocalDateTime now = LocalDateTime.now(clock);
 		List<Shift> openShifts = shiftRepository.findByAccountIdAndEndedAtIsNull(employeeId);

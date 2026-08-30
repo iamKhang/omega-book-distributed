@@ -197,7 +197,8 @@ public final class TransfersView extends DocumentView<TransferDto> {
 
 	private void create() {
 		opener.run(this, () -> api().stores(), stores -> {
-			List<StoreDto> others = stores.stream().filter(s -> !Stores.isHome(s.storeId())).toList();
+			List<StoreDto> others = com.omegabook.fx.screens.staff.Staff.operating(stores, null).stream()
+					.filter(s -> !Stores.isHome(s.storeId())).toList();
 			if (others.isEmpty()) {
 				Toasts.warning("Không có cửa hàng nào khác để chuyển hàng tới");
 				return;

@@ -7,6 +7,7 @@ import java.util.Set;
 import com.omegabook.client.api.ApiClient;
 import com.omegabook.client.api.OmegaBookApi;
 import com.omegabook.client.config.ClientConfig;
+import com.omegabook.common.dto.admin.CompanyInfoDto;
 import com.omegabook.common.dto.auth.AccessDto;
 import com.omegabook.common.dto.auth.EmployeeDto;
 import com.omegabook.common.dto.auth.LoginResponse;
@@ -21,6 +22,7 @@ public final class ClientContext {
 	private static OmegaBookApi api;
 	private static volatile LoginResponse session;
 	private static volatile AccessDto access = AccessDto.none();
+	private static volatile CompanyInfoDto company;
 
 	private ClientContext() {
 	}
@@ -41,6 +43,7 @@ public final class ClientContext {
 	public static void startSession(LoginResponse loginResponse) {
 		session = Objects.requireNonNull(loginResponse);
 		access = loginResponse.access() == null ? AccessDto.none() : loginResponse.access();
+		company = null;
 	}
 
 	/** Cập nhật quyền (lấy lại từ server sau khi quyền thay đổi). */
@@ -53,6 +56,7 @@ public final class ClientContext {
 	public static void endSession() {
 		session = null;
 		access = AccessDto.none();
+		company = null;
 		if (api != null) {
 			api.client().setAccessToken(null);
 		}
@@ -103,6 +107,46 @@ public final class ClientContext {
 	/** Các cửa hàng có quyền (theo thứ tự mã). */
 	public static Set<String> storesWith(Permission permission) {
 		return isLoggedIn() ? access.storesWith(permission) : Set.of();
+	}
+
+	/**
+	 * Thông tin doanh nghiệp in trên hoá đơn, phiếu. Lấy từ server một lần mỗi phiên đăng nhập rồi giữ lại; chưa đăng
+	 * nhập hoặc không gọi được server thì dùng {@link CompanyInfoDto#DEFAULT} (không giữ lại, lần sau thử lại). Có thể
+	 * gọi server: không gọi trên luồng giao diện, dùng {@link #cachedCompany()} ở đó.
+	 */
+	public static CompanyInfoDto company() {
+		CompanyInfoDto cached = company;
+		if (cached != null) {
+			return cached;
+		}
+		if (!isLoggedIn() || api == null) {
+			return CompanyInfoDto.DEFAULT;
+		}
+		try {
+			CompanyInfoDto loaded = api.company();
+			if (loaded == null) {
+				return CompanyInfoDto.DEFAULT;
+			}
+			if (isLoggedIn()) {
+				company = loaded;
+			}
+			return loaded;
+		} catch (RuntimeException e) {
+			return CompanyInfoDto.DEFAULT;
+		}
+	}
+
+	/** Thông tin doanh nghiệp đã lấy trong phiên, không gọi server; chưa có thì {@link CompanyInfoDto#DEFAULT}. */
+	public static CompanyInfoDto cachedCompany() {
+		CompanyInfoDto cached = company;
+		return cached == null ? CompanyInfoDto.DEFAULT : cached;
+	}
+
+	/** Ghi nhận thông tin doanh nghiệp vừa lưu (để bản in sau đó dùng ngay, không chờ đăng nhập lại). */
+	public static void updateCompany(CompanyInfoDto saved) {
+		if (isLoggedIn() && saved != null) {
+			company = saved;
+		}
 	}
 
 	public static boolean isAdmin() {

@@ -390,7 +390,7 @@ public final class EmployeesView extends ListDetailView<EmployeeSummaryDto, Empl
 	private void create() {
 		opener.run(this, () -> api().stores(), loaded -> {
 			stores = loaded;
-			EmployeeForm.create(this, loaded).ifPresent(created -> {
+			EmployeeForm.create(this, Staff.operating(loaded, null)).ifPresent(created -> {
 				EmployeeDetailDto employee = created.employee();
 				Toasts.success("Đã thêm nhân viên " + employee.name() + " (" + employee.employeeId() + ")");
 				PasswordDialog.show(this, employee.employeeId(), employee.name(), created.temporaryPassword(),
@@ -406,7 +406,7 @@ public final class EmployeesView extends ListDetailView<EmployeeSummaryDto, Empl
 			@SuppressWarnings("unchecked")
 			List<StoreDto> loaded = (List<StoreDto>) result[1];
 			stores = loaded;
-			EmployeeForm.edit(this, latest, loaded).ifPresent(saved -> {
+			EmployeeForm.edit(this, latest, Staff.operating(loaded, java.util.Set.of(latest.storeId()))).ifPresent(saved -> {
 				Toasts.success("Đã lưu hồ sơ " + saved.name());
 				display(new Card(summaryOf(card.summary(), saved), saved));
 				reload(saved.employeeId());

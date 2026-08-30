@@ -198,7 +198,7 @@ final class ProductEditor {
 		HBox.setHgrow(scroll, Priority.ALWAYS);
 
 		VBox left = new VBox(Ui.SPACE_2, Parts.formSection("Hình ảnh",
-				"Tối đa " + ImageCheck.MAX_IMAGES + " ảnh, ảnh đầu tiên là ảnh chính"), gallery);
+				"Tối đa " + ImageCheck.maxImages() + " ảnh, ảnh đầu tiên là ảnh chính"), gallery);
 		root = new HBox(Ui.SPACE_6, left, scroll);
 		root.getStyleClass().add("ob-editor");
 		root.setId("product-editor");
@@ -426,6 +426,7 @@ final class ProductEditor {
 	 */
 	static Optional<ProductSaver.Result> open(Node owner, OmegaBookApi api, ProductDto product, List<BrandDto> brands,
 			ProductKind initialKind) {
+		ImageCheck.refreshLimits(api);
 		ProductEditor editor = new ProductEditor(product, brands, initialKind);
 		FormDialog<ProductSaver.Result>[] holder = new FormDialog[1];
 		holder[0] = FormDialog.create(owner,

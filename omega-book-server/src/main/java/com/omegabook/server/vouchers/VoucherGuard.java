@@ -25,7 +25,7 @@ import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.Texts;
-import com.omegabook.server.config.OmegaProperties;
+import com.omegabook.server.admin.SystemSettings;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.VoucherFailedAttempt;
 import com.omegabook.server.repository.EmployeeRepository;
@@ -53,17 +53,15 @@ public class VoucherGuard {
 	private final EmployeeRepository employeeRepository;
 	private final VoucherAccess voucherAccess;
 	private final Clock clock;
-	private final int maxAttempts;
-	private final Duration window;
+	private final SystemSettings settings;
 
 	VoucherGuard(VoucherFailedAttemptRepository attemptRepository, EmployeeRepository employeeRepository,
-			VoucherAccess voucherAccess, Clock clock, OmegaProperties properties) {
+			VoucherAccess voucherAccess, Clock clock, SystemSettings settings) {
 		this.attemptRepository = attemptRepository;
 		this.employeeRepository = employeeRepository;
 		this.voucherAccess = voucherAccess;
 		this.clock = clock;
-		this.maxAttempts = Math.max(1, properties.vouchers().maxFailedAttempts());
-		this.window = properties.vouchers().failedAttemptWindow();
+		this.settings = settings;
 	}
 
 	/**
@@ -80,9 +78,11 @@ public class VoucherGuard {
 	public long reserve(String employeeId, String storeId, String input) {
 		attemptRepository.lockAdvisory(LOCK_PREFIX + employeeId);
 		LocalDateTime now = LocalDateTime.now(clock);
+		int maxAttempts = settings.voucherMaxFailedAttempts();
+		Duration window = settings.voucherFailedAttemptWindow();
 		List<VoucherFailedAttempt> attempts = attemptRepository.findRecent(employeeId, now.minus(window));
 		if (attempts.size() >= maxAttempts) {
-			LocalDateTime until = lockedUntil(attempts);
+			LocalDateTime until = lockedUntil(attempts, maxAttempts, window);
 			throw new ApiException(ApiErrorCode.VOUCHER_ENTRY_LOCKED,
 					"Bạn đã nhập sai mã voucher " + attempts.size() + " lần trong " + window.toMinutes()
 							+ " phút nên ô voucher bị khoá tới " + TIME.format(until)
@@ -97,7 +97,9 @@ public class VoucherGuard {
 	/** Nhân viên đang bị khoá ô voucher. */
 	@Transactional(readOnly = true)
 	public boolean isLocked(String employeeId) {
-		return attemptRepository.findRecent(employeeId, LocalDateTime.now(clock).minus(window)).size() >= maxAttempts;
+		return attemptRepository.findRecent(employeeId,
+				LocalDateTime.now(clock).minus(settings.voucherFailedAttemptWindow())).size() >= settings
+						.voucherMaxFailedAttempts();
 	}
 
 	/**
@@ -143,6 +145,8 @@ public class VoucherGuard {
 	@Transactional(readOnly = true)
 	public List<VoucherEntryLockDto> locks(CurrentEmployee current, String storeId) {
 		LocalDateTime now = LocalDateTime.now(clock);
+		int maxAttempts = settings.voucherMaxFailedAttempts();
+		Duration window = settings.voucherFailedAttemptWindow();
 		Map<String, List<VoucherFailedAttempt>> byEmployee = new LinkedHashMap<>();
 		for (VoucherFailedAttempt attempt : attemptRepository.findAllRecent(now.minus(window))) {
 			byEmployee.computeIfAbsent(attempt.getEmployeeId(), key -> new ArrayList<>()).add(attempt);
@@ -163,7 +167,7 @@ public class VoucherGuard {
 			}
 			boolean locked = attempts.size() >= maxAttempts;
 			result.add(new VoucherEntryLockDto(employeeId, employee == null ? null : employee.getName(), home,
-					attempts.size(), locked, locked ? lockedUntil(attempts) : null,
+					attempts.size(), locked, locked ? lockedUntil(attempts, maxAttempts, window) : null,
 					attempts.stream().map(a -> new VoucherFailedAttemptDto(a.getAttemptedAt(), a.getStoreId(),
 							a.getInput(), a.getReason())).toList()));
 		});
@@ -176,7 +180,7 @@ public class VoucherGuard {
 	 *
 	 * @param attempts các lần sai đang tính, mới nhất trước
 	 */
-	private LocalDateTime lockedUntil(List<VoucherFailedAttempt> attempts) {
+	private static LocalDateTime lockedUntil(List<VoucherFailedAttempt> attempts, int maxAttempts, Duration window) {
 		return attempts.get(maxAttempts - 1).getAttemptedAt().plus(window);
 	}
 }

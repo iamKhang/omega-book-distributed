@@ -320,6 +320,13 @@ class TransferIntegrationTest {
 	private static final Map<String, String> ADDED_AFTER_V8 = Map.of("rolepermission",
 			"permission IN ('PRODUCT_IMPORT', 'VOUCHER_MANAGE')");
 
+	/**
+	 * Cột mà migration sau V8 thêm vào bảng đã chép (không có ở nguồn), giá trị lấy mặc định của migration: V13 thêm
+	 * số điện thoại, trạng thái, mốc thời gian cho cửa hàng.
+	 */
+	private static final Map<String, java.util.Set<String>> COLUMNS_ADDED_AFTER_V8 = Map.of("store",
+			java.util.Set.of("phonenumber", "active", "createdat", "updatedat", "deactivatedat"));
+
 	/** Bộ lọc bỏ các dòng của {@link #ADDED_AFTER_V8}. */
 	private static String copiedOnly(String table) {
 		String added = ADDED_AFTER_V8.get(table.toLowerCase());
@@ -338,7 +345,12 @@ class TransferIntegrationTest {
 	 */
 	private static List<String> targetRows(Connection c, String table) throws SQLException {
 		List<String> rows = new ArrayList<>();
+		java.util.Set<String> added = COLUMNS_ADDED_AFTER_V8.getOrDefault(table.toLowerCase(), java.util.Set.of());
 		for (Map<String, Object> row : TargetDatabases.rows(c, "select * from " + table + copiedOnly(table))) {
+			if (added.contains("active")) {
+				assertThat(row.get("active")).as(table + ": cửa hàng chép sang đang hoạt động").isEqualTo(Boolean.TRUE);
+			}
+			row.keySet().removeAll(added);
 			rows.add(render(row, false));
 		}
 		rows.sort(null);

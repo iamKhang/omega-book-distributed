@@ -91,7 +91,7 @@ public class StocktakeService {
 	public StocktakeDto open(CurrentEmployee current, StocktakeRequest request) {
 		return transactionRetry.execute(() -> {
 			Employee employee = storeContext.employee(current);
-			Store store = storeContext.storeOf(employee);
+			Store store = storeContext.lockActive(storeContext.storeOf(employee));
 			if (stocktakeRepository.existsByStoreStoreIdAndStatus(store.getStoreId(), StocktakeStatus.OPEN)) {
 				throw new ApiException(ApiErrorCode.INVALID_DOCUMENT_STATUS,
 						"Cửa hàng đang có phiếu kiểm kê chưa hoàn tất, hãy cân bằng hoặc huỷ phiếu đó trước",

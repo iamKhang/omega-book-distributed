@@ -229,7 +229,8 @@ public final class VouchersView extends ListDetailView<VoucherBatchSummaryDto, V
 	}
 
 	private void create() {
-		opener.run(this, () -> api().stores(), loaded -> VoucherBatchEditor.open(this, api(), null, loaded)
+		opener.run(this, () -> api().stores(), loaded -> VoucherBatchEditor.open(this, api(), null,
+				com.omegabook.fx.screens.staff.Staff.operating(loaded, null))
 				.ifPresent(created -> {
 					String id = created.batch().batchId();
 					Toasts.success("Đã lưu nháp đợt " + id + ". Sinh hoặc nhập mã, rồi bấm \"Kích hoạt\"");
@@ -247,7 +248,8 @@ public final class VouchersView extends ListDetailView<VoucherBatchSummaryDto, V
 				reload(null);
 				return;
 			}
-			VoucherBatchEditor.open(this, api(), fresh.detail(), fresh.stores()).ifPresent(updated -> {
+			VoucherBatchEditor.open(this, api(), fresh.detail(), com.omegabook.fx.screens.staff.Staff.operating(
+					fresh.stores(), fresh.detail().stores().stream().map(StoreDto::storeId).toList())).ifPresent(updated -> {
 				Toasts.success("Đã lưu đợt " + id);
 				showIfCurrent(++refreshRequest, updated);
 				reload(null);

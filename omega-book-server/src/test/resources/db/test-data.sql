@@ -3,6 +3,16 @@
 -- để không phụ thuộc lệch múi giờ giữa JVM và container.
 -- DELETE không đặt lại identity (như bản SQL Server): mã tự tăng tiếp tục tăng qua các test.
 
+-- V13: quản trị hệ thống. Cài đặt về mặc định (không có dòng = giá trị application.yml), thông tin doanh nghiệp như
+-- lúc migrate, nhật ký cửa hàng xoá trước Store.
+DELETE FROM StoreAudit;
+DELETE FROM SystemSetting;
+DELETE FROM SystemSettingAudit;
+DELETE FROM CompanyInfo;
+INSERT INTO CompanyInfo (companyID, name, slogan, address, hotline, receiptFooter) VALUES
+	(1, 'Omega Book', 'Hãy xem sách như là một loại Vitamin', '12 Nguyễn Văn Bảo, Phường 4, Gò Vấp, Hồ Chí Minh',
+	 '1800 0000', 'Cảm ơn quý khách. Hẹn gặp lại');
+
 -- Giai đoạn 9: lần nhập sản phẩm từ Excel (tham chiếu Employee, Product).
 DELETE FROM ProductImportRow;
 DELETE FROM ProductImport;

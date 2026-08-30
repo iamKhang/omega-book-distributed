@@ -21,6 +21,7 @@ import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
+import com.omegabook.server.admin.SystemSettings;
 import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.domain.Bill;
 import com.omegabook.server.domain.Employee;
@@ -55,11 +56,12 @@ public class DraftService {
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final OmegaProperties.Sales settings;
+	private final SystemSettings systemSettings;
 	private final Clock clock;
 
 	DraftService(PricingService pricingService, SalesMapper mapper, BillIds billIds, BillRepository billRepository,
 			EmployeeRepository employeeRepository, StoreContext storeContext, TransactionRetry transactionRetry,
-			EntityManager entityManager, OmegaProperties properties, Clock clock) {
+			EntityManager entityManager, OmegaProperties properties, SystemSettings systemSettings, Clock clock) {
 		this.pricingService = pricingService;
 		this.mapper = mapper;
 		this.billIds = billIds;
@@ -69,6 +71,7 @@ public class DraftService {
 		this.transactionRetry = transactionRetry;
 		this.entityManager = entityManager;
 		this.settings = properties.sales();
+		this.systemSettings = systemSettings;
 		this.clock = clock;
 	}
 
@@ -138,7 +141,7 @@ public class DraftService {
 		if (!cleanup.enabled()) {
 			return;
 		}
-		LocalDateTime before = LocalDateTime.now(clock).minus(cleanup.maxAge());
+		LocalDateTime before = LocalDateTime.now(clock).minus(systemSettings.draftMaxAge());
 		List<Bill> expired = billRepository.findDraftsCreatedBefore(before);
 		if (!expired.isEmpty()) {
 			billRepository.deleteAll(expired);
@@ -147,7 +150,7 @@ public class DraftService {
 	}
 
 	private PricedCart priceDraft(Employee employee, DraftRequest request) {
-		PricedCart cart = pricingService.price(storeContext.storeOf(employee).getStoreId(), request.customerId(),
+		PricedCart cart = pricingService.price(storeContext.operatingStoreOf(employee).getStoreId(), request.customerId(),
 				request.items(), null, false);
 		if (cart.items().isEmpty()) {
 			throw new ApiException(ApiErrorCode.EMPTY_CART);
@@ -182,9 +185,10 @@ public class DraftService {
 	}
 
 	private void ensureBelowLimit(Employee employee) {
-		if (billRepository.countDraftsOf(employee.getEmployeeId()) >= settings.maxDraftsPerEmployee()) {
+		int maxDrafts = systemSettings.maxDraftsPerEmployee();
+		if (billRepository.countDraftsOf(employee.getEmployeeId()) >= maxDrafts) {
 			throw new ApiException(ApiErrorCode.DRAFT_LIMIT_REACHED, "Bạn đã lưu tối đa "
-					+ settings.maxDraftsPerEmployee() + " đơn tạm, vui lòng xử lí các đơn lưu tạm trước đó");
+					+ maxDrafts + " đơn tạm, vui lòng xử lí các đơn lưu tạm trước đó");
 		}
 	}
 

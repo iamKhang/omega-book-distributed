@@ -32,7 +32,7 @@ import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
-import com.omegabook.server.config.OmegaProperties;
+import com.omegabook.server.admin.SystemSettings;
 import com.omegabook.server.domain.Product;
 import com.omegabook.server.domain.ProductImage;
 import com.omegabook.server.repository.ProductImageRepository;
@@ -79,12 +79,11 @@ public class ProductImageService {
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final Clock clock;
-	private final int maxImagesPerProduct;
-	private final int maxImageBytes;
+	private final SystemSettings settings;
 
 	public ProductImageService(ProductImageRepository imageRepository, ProductRepository productRepository,
 			ProductImageFiles files, CatalogMapper mapper, TransactionRetry transactionRetry,
-			EntityManager entityManager, Clock clock, OmegaProperties properties) {
+			EntityManager entityManager, Clock clock, SystemSettings settings) {
 		this.imageRepository = imageRepository;
 		this.productRepository = productRepository;
 		this.files = files;
@@ -92,19 +91,18 @@ public class ProductImageService {
 		this.transactionRetry = transactionRetry;
 		this.entityManager = entityManager;
 		this.clock = clock;
-		this.maxImagesPerProduct = properties.catalog().maxImagesPerProduct();
-		this.maxImageBytes = (int) Math.min(Integer.MAX_VALUE - 8, properties.catalog().maxImageBytes().toBytes());
+		this.settings = settings;
 	}
 
 	/** Dung lượng tối đa của một ảnh (byte). */
 	public int maxImageBytes() {
-		return maxImageBytes;
+		return (int) Math.min(Integer.MAX_VALUE - 8, settings.maxImageBytes());
 	}
 
 	/** Thông báo khi ảnh vượt dung lượng cho phép. */
 	public ApiException tooLarge() {
 		return new ApiException(ApiErrorCode.INVALID_IMAGE,
-				"Hình ảnh không được lớn hơn " + formatSize(maxImageBytes));
+				"Hình ảnh không được lớn hơn " + formatSize(maxImageBytes()));
 	}
 
 	// ------------------------------------------------------------------------------------------------ Đọc
@@ -165,6 +163,7 @@ public class ProductImageService {
 			Product product = lock(productId);
 			String id = product.getProductId();
 			long count = imageRepository.countByProductId(id);
+			int maxImagesPerProduct = settings.maxImagesPerProduct();
 			if (count >= maxImagesPerProduct) {
 				throw new ApiException(ApiErrorCode.TOO_MANY_IMAGES,
 						"Mỗi sản phẩm có tối đa " + maxImagesPerProduct + " ảnh",
@@ -204,6 +203,7 @@ public class ProductImageService {
 		Product product = lock(productId);
 		String id = product.getProductId();
 		long count = imageRepository.countByProductId(id);
+		int maxImagesPerProduct = settings.maxImagesPerProduct();
 		if (count + images.size() > maxImagesPerProduct) {
 			throw new ApiException(ApiErrorCode.TOO_MANY_IMAGES,
 					"Mỗi sản phẩm có tối đa " + maxImagesPerProduct + " ảnh",
@@ -236,7 +236,7 @@ public class ProductImageService {
 	/** Đọc file ảnh nguồn, không đọc quá dung lượng tối đa của một ảnh. */
 	private byte[] readSource(Path file) {
 		try {
-			if (Files.size(file) > maxImageBytes) {
+			if (Files.size(file) > maxImageBytes()) {
 				throw tooLarge();
 			}
 			return Files.readAllBytes(file);
@@ -300,7 +300,7 @@ public class ProductImageService {
 		if (data == null || data.length == 0) {
 			throw new ApiException(ApiErrorCode.INVALID_IMAGE, "Chưa có nội dung hình ảnh");
 		}
-		if (data.length > maxImageBytes) {
+		if (data.length > maxImageBytes()) {
 			throw tooLarge();
 		}
 		MediaType type = ImageFormats.detect(data);

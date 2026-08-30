@@ -130,10 +130,18 @@ public class EmployeeService {
 		return toDetail(employee);
 	}
 
+	/** Cửa hàng gốc mới phải đang hoạt động (người đã ở cửa hàng ngừng hoạt động thì sửa hồ sơ vẫn được). */
+	private static void requireActiveHome(Store store) {
+		if (!store.isActive()) {
+			throw FieldErrors.invalid("storeId", "Cửa hàng " + store.getName() + " đã ngừng hoạt động, hãy chọn cửa hàng khác");
+		}
+	}
+
 	public EmployeeCreatedDto create(CurrentEmployee current, EmployeeRequest request) {
 		return transactionRetry.execute(() -> {
 			Store store = storeContext.find(request.storeId());
 			guard.requireFor(current, Permission.EMPLOYEE_MANAGE, store.getStoreId());
+			requireActiveHome(store);
 			Employee.Profile profile = profile(request);
 			Employee employee = Employee.create(nextId(profile), profile, store);
 			employee.setActive(Boolean.TRUE.equals(request.active()));
@@ -158,6 +166,9 @@ public class EmployeeService {
 			boolean reactivating = !employee.isActive() && Boolean.TRUE.equals(request.active());
 			if (self && (storeChanged || deactivating || reactivating)) {
 				throw new ApiException(ApiErrorCode.SELF_ACCESS_CHANGE);
+			}
+			if (storeChanged) {
+				requireActiveHome(store);
 			}
 			guard.requireFor(current, Permission.EMPLOYEE_MANAGE, employee.getStoreId());
 			if (!self) {

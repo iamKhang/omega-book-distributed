@@ -40,6 +40,7 @@ import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.Store;
+import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.domain.VoucherBatch;
 import com.omegabook.server.domain.VoucherEvent;
 import com.omegabook.server.repository.EmployeeRepository;
@@ -183,6 +184,7 @@ public class VoucherBatchService {
 			terms.validate(today);
 			List<Store> stores = stores(request.storeIds());
 			access.requireManage(current, stores);
+			StoreContext.requireActive(stores, java.util.Set.of());
 
 			LocalDateTime now = now();
 			VoucherBatch batch = VoucherBatch.draft(documentIds.next(DocumentIds.Type.VOUCHER_BATCH, now),
@@ -222,6 +224,7 @@ public class VoucherBatchService {
 				}
 				List<Store> stores = stores(request.storeIds());
 				access.requireManage(current, stores);
+				StoreContext.requireActive(stores, batch.getStores().stream().map(Store::getStoreId).toList());
 				terms.applyTo(batch, request);
 				batch.setStores(stores);
 			} else {

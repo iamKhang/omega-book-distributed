@@ -8,7 +8,8 @@ public enum Area {
 	INVENTORY("Kho"),
 	CASH("Quỹ tiền mặt"),
 	REPORTS("Thống kê"),
-	STAFF("Nhân sự");
+	STAFF("Nhân sự"),
+	SYSTEM("Quản trị hệ thống");
 
 	private final String displayName;
 

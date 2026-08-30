@@ -70,7 +70,7 @@ public class WriteOffService {
 	public WriteOffDto create(CurrentEmployee current, WriteOffRequest request) {
 		return transactionRetry.execute(() -> {
 			Employee employee = storeContext.employee(current);
-			Store store = storeContext.storeOf(employee);
+			Store store = storeContext.operatingStoreOf(employee);
 			List<StockLineRequest> lines = request.lines();
 			DocumentAccess.requireDistinct(lines, line -> Texts.normalizeId(line.productId()) + "/" + line.bucket(), "lines");
 			LocalDateTime now = LocalDateTime.now(clock);

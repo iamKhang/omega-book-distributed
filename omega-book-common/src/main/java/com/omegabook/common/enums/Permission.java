@@ -9,6 +9,7 @@ import static com.omegabook.common.enums.PermissionGroup.PURCHASING;
 import static com.omegabook.common.enums.PermissionGroup.REPORTS;
 import static com.omegabook.common.enums.PermissionGroup.SALES;
 import static com.omegabook.common.enums.PermissionGroup.STAFF;
+import static com.omegabook.common.enums.PermissionGroup.SYSTEM;
 import static com.omegabook.common.enums.PermissionScope.CHAIN;
 import static com.omegabook.common.enums.PermissionScope.HOME;
 import static com.omegabook.common.enums.PermissionScope.STORE;
@@ -76,7 +77,12 @@ public enum Permission {
 	EMPLOYEE_MANAGE(STAFF, STORE, "Thêm, sửa, cho thôi việc, đặt lại mật khẩu nhân viên"),
 	ACCESS_ASSIGN(STAFF, STORE, "Phân công vai trò, quyền lẻ"),
 	ROLE_MANAGE(STAFF, CHAIN, "Tạo, sửa, xoá vai trò; xem nhật ký phân quyền"),
-	SHIFT_VIEW(STAFF, STORE, "Xem phiên đăng nhập");
+	SHIFT_VIEW(STAFF, STORE, "Xem phiên đăng nhập"),
+
+	/** Thêm, sửa, ngừng hoạt động, mở lại cửa hàng (xem danh sách cửa hàng không cần quyền). */
+	STORE_MANAGE(SYSTEM, CHAIN, "Thêm, sửa, ngừng hoạt động cửa hàng"),
+	/** Cài đặt hệ thống (hạn đổi trả, đơn tạm, voucher, ảnh sản phẩm) và thông tin doanh nghiệp in trên hoá đơn. */
+	SYSTEM_SETTINGS(SYSTEM, CHAIN, "Cài đặt hệ thống, thông tin doanh nghiệp");
 
 	private final PermissionGroup group;
 	private final PermissionScope scope;

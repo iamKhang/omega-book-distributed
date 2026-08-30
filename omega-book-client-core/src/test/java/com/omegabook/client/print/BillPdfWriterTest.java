@@ -69,7 +69,7 @@ class BillPdfWriterTest {
 		assertEquals("%PDF", new String(out.toByteArray(), 0, 4, StandardCharsets.US_ASCII));
 	}
 
-	private static BillDto bill(String voucherCode, double voucherDiscount) {
+	static BillDto bill(String voucherCode, double voucherDiscount) {
 		return new BillDto("HD151220260001", LocalDateTime.of(2026, 12, 15, 9, 0), "NV1", "Lê Hoàng Khang",
 				"OmegaBook", null,
 				new CustomerDto("KH0", "Khách lẻ", null, 0, CustomerRank.NOTHING, true, Gender.MALE, null, null),

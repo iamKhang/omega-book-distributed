@@ -191,6 +191,20 @@ public final class ApiPaths {
 	public static final String REPORTS_EMPLOYEES = REPORTS + "/employees";
 	public static final String REPORTS_VOUCHERS = REPORTS + "/vouchers";
 
+	/**
+	 * Quản trị hệ thống: cửa hàng ({@code /api/admin/stores}, {@code /{id}/status}, {@code /{id}/deactivation},
+	 * {@code /{id}/history}), cài đặt hệ thống ({@code /api/admin/settings}, {@code /history}).
+	 */
+	public static final String ADMIN_STORES = API + "/admin/stores";
+	public static final String STATUS = "/status";
+	public static final String DEACTIVATION = "/deactivation";
+	public static final String HISTORY = "/history";
+	public static final String ADMIN_SETTINGS = API + "/admin/settings";
+	/** Thông tin doanh nghiệp: ai đăng nhập cũng đọc được (để in hoá đơn, phiếu); sửa cần quyền cài đặt hệ thống. */
+	public static final String COMPANY = API + "/company";
+	/** Giới hạn ảnh sản phẩm đang áp dụng (ai đăng nhập cũng đọc được), để máy quầy kiểm tra trước khi gửi ảnh. */
+	public static final String CATALOG_LIMITS = API + "/catalog-limits";
+
 	private ApiPaths() {
 	}
 }

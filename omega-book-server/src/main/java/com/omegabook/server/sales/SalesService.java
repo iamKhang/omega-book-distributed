@@ -96,7 +96,7 @@ public class SalesService {
 
 	private BillDto doCheckout(CurrentEmployee current, CheckoutRequest request) {
 		Employee employee = storeContext.employee(current);
-		Store store = storeContext.storeOf(employee);
+		Store store = storeContext.operatingStoreOf(employee);
 		String storeId = store.getStoreId();
 		// Chưa mở ca thì báo ngay (màn hình bán hàng mở hộp thoại mở ca); ca bị khoá tới hết transaction.
 		CashSession cashSession = cashSessionService.sessionForPayment(store, request.registerId());

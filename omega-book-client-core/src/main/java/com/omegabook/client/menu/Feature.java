@@ -19,7 +19,8 @@ import com.omegabook.common.enums.Permission;
  * Đây là bảng quyền dùng chung của client Swing ({@code gui.menu.Menu}, theo vị trí "nhóm, mục" của menu cũ) và client
  * JavaFX (thanh menu theo {@link Area}). Menu chỉ để dễ dùng, server luôn kiểm tra lại (docs/phan-quyen.md).
  * <p>
- * Thứ tự khai báo là thứ tự menu Swing; {@link #firstAllowed} dựa vào thứ tự này.
+ * Thứ tự khai báo là thứ tự menu Swing; {@link #firstAllowed} dựa vào thứ tự này. Chức năng mới chỉ có ở client
+ * JavaFX (Quản trị hệ thống) không có vị trí trên menu Swing ({@link #NOT_IN_SWING}).
  */
 public enum Feature {
 	SALES(Area.SALES, "Bán hàng", 0, 0, SALE_CREATE),
@@ -54,7 +55,13 @@ public enum Feature {
 	LEGACY_CASH(Area.CASH, "Phiếu hệ thống cũ", 10, 3, CASH_VIEW),
 	REGISTERS(Area.CASH, "Quầy thu ngân", 10, 4, CASH_VIEW, CASH_MANAGE),
 	SUPPLIERS(Area.CATALOG, "Nhà cung cấp", 11, 1),
-	BRANDS(Area.CATALOG, "Thương hiệu", 11, 2);
+	BRANDS(Area.CATALOG, "Thương hiệu", 11, 2),
+	STORES(Area.SYSTEM, "Cửa hàng", Feature.NOT_IN_SWING, Feature.NOT_IN_SWING, STORE_MANAGE),
+	SYSTEM_SETTINGS(Area.SYSTEM, "Cài đặt hệ thống", Feature.NOT_IN_SWING, Feature.NOT_IN_SWING, Permission.SYSTEM_SETTINGS),
+	COMPANY_INFO(Area.SYSTEM, "Thông tin doanh nghiệp", Feature.NOT_IN_SWING, Feature.NOT_IN_SWING, Permission.SYSTEM_SETTINGS);
+
+	/** Vị trí menu của chức năng không có trên client Swing. */
+	public static final int NOT_IN_SWING = -1;
 
 	private final Area area;
 	private final String title;
@@ -82,6 +89,11 @@ public enum Feature {
 	/** Tên kèm nhóm khi tên ngắn dễ nhầm, ví dụ "Thống kê · Khách hàng". */
 	public String fullTitle() {
 		return area == Area.REPORTS ? area.displayName() + " · " + title : title;
+	}
+
+	/** Có trên menu client Swing (client cũ không có màn hình Quản trị hệ thống). */
+	public boolean inSwingMenu() {
+		return menuIndex != NOT_IN_SWING;
 	}
 
 	/** Vị trí trên menu Swing: nhóm. */
@@ -124,9 +136,12 @@ public enum Feature {
 		return Arrays.stream(values()).filter(allowed).toList();
 	}
 
-	/** Chức năng mở đầu tiên của client Swing: Bán hàng nếu được bán, không thì chức năng đầu tiên được mở. */
+	/**
+	 * Chức năng mở đầu tiên của client Swing: Bán hàng nếu được bán, không thì chức năng đầu tiên được mở có trên menu
+	 * Swing.
+	 */
 	public static Feature firstAllowed(Predicate<Feature> allowed) {
-		return Arrays.stream(values()).filter(allowed).findFirst().orElse(PRODUCTS);
+		return Arrays.stream(values()).filter(Feature::inSwingMenu).filter(allowed).findFirst().orElse(PRODUCTS);
 	}
 
 	/** Thứ tự trên thanh menu JavaFX (việc hay làm lên trước). */
@@ -144,6 +159,6 @@ public enum Feature {
 				PROMOTIONS, VOUCHERS, SUPPLIERS, BRANDS, PURCHASE_ORDERS, GOODS_RECEIPTS, SUPPLIER_RETURNS, PAYABLES,
 				STOCK_LEVELS, STOCK_CARD, TRANSFERS, STOCKTAKES, WRITE_OFFS, CASH_SESSIONS, DAY_CLOSE, REGISTERS,
 				LEGACY_CASH, SALES_REPORT, PRODUCT_REPORT, PROMOTION_REPORT, VOUCHER_REPORT, CUSTOMER_REPORT,
-				EMPLOYEE_REPORT, EMPLOYEES, ROLES, LOGIN_SESSIONS);
+				EMPLOYEE_REPORT, EMPLOYEES, ROLES, LOGIN_SESSIONS, STORES, SYSTEM_SETTINGS, COMPANY_INFO);
 	}
 }

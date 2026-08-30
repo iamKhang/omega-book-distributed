@@ -45,7 +45,6 @@ import net.sourceforge.barbecue.BarcodeImageHandler;
  */
 public final class BillPdfWriter {
 
-	private static final String FALLBACK_ADDRESS = "12 Nguyễn Văn Bảo, Phường 4, Gò Vấp, Hồ Chí Minh";
 	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
 	private BillPdfWriter() {
@@ -61,7 +60,7 @@ public final class BillPdfWriter {
 		Files.createDirectories(directory);
 		Path file = directory.resolve(bill.orderId() + ".pdf");
 		try (OutputStream out = Files.newOutputStream(file)) {
-			write(bill, out);
+			write(bill, Letterhead.current(), out);
 		}
 		return file;
 	}
@@ -76,6 +75,14 @@ public final class BillPdfWriter {
 	}
 
 	static void write(BillDto bill, OutputStream out) throws IOException, DocumentException {
+		write(bill, Letterhead.current(), out);
+	}
+
+	/**
+	 * Đầu hoá đơn: tên, khẩu hiệu, MST của doanh nghiệp; tên, địa chỉ, điện thoại của cửa hàng bán (cửa hàng chưa có
+	 * địa chỉ thì in địa chỉ trụ sở). Cuối hoá đơn: hotline, lời chào của doanh nghiệp.
+	 */
+	static void write(BillDto bill, Letterhead company, OutputStream out) throws IOException, DocumentException {
 		Document document = new Document();
 		document.setMargins(16, 16, 32, 24);
 		PdfWriter writer = PdfWriter.getInstance(document, out);
@@ -91,11 +98,13 @@ public final class BillPdfWriter {
 			Font strikeThrough = new Font(bf, 16, Font.STRIKETHRU);
 			LineSeparator separator = new LineSeparator(font);
 
-			document.add(centered(new Paragraph("OMEGA BOOK", headingFont)));
-			document.add(centered(new Paragraph("\"Hãy xem sách như là một loại Vitamin\"", italic)));
-			String address = bill.storeAddress() == null || bill.storeAddress().isBlank() ? FALLBACK_ADDRESS
-					: bill.storeAddress();
-			document.add(centered(new Paragraph(address, bold)));
+			document.add(centered(new Paragraph(company.heading(), headingFont)));
+			addCentered(document, company.slogan(), italic);
+			addCentered(document, company.legalLine(), font);
+			addCentered(document, Letterhead.blank(bill.storeName()) ? null : bill.storeName(), bold);
+			addCentered(document, Letterhead.blank(bill.storeAddress()) ? company.address() : bill.storeAddress(),
+					bold);
+			addCentered(document, Letterhead.blank(bill.storePhone()) ? null : "Điện thoại: " + bill.storePhone(), font);
 			document.add(separator);
 
 			document.add(centered(new Paragraph("HÓA ĐƠN THANH TOÁN", subHeadingFont)));
@@ -169,9 +178,9 @@ public final class BillPdfWriter {
 			}
 
 			document.add(separator);
-			document.add(centered(new Paragraph("Tổng đài góp ý/khiếu nại: 1800 0000", bold)));
+			addCentered(document, company.hotlineLine(), bold);
 			Paragraph note = centered(new Paragraph(
-					"Lưu ý: OmegaBook chỉ xuất hóa đơn trong ngày, Quý khách vui lòng liên hệ thu ngân để được hỗ trợ nếu cần in lại hóa đơn."
+					"Lưu ý: " + company.name() + " chỉ xuất hóa đơn trong ngày, Quý khách vui lòng liên hệ thu ngân để được hỗ trợ nếu cần in lại hóa đơn."
 							+ (bill.lines().stream().anyMatch(line -> !line.returnable())
 									? " Hàng khuyến mãi ghi \"không đổi trả\" chỉ được đổi khi lỗi, đổi đúng sản phẩm đó."
 									: ""),
@@ -179,7 +188,7 @@ public final class BillPdfWriter {
 			note.setIndentationLeft(50);
 			note.setIndentationRight(50);
 			document.add(note);
-			document.add(centered(new Paragraph("Cảm ơn quý khách. Hẹn gặp lại", font)));
+			addCentered(document, company.footer(), font);
 
 			Image barcode = Image.getInstance(barcodePng(bill.orderId(), 500, 200));
 			barcode.setAlignment(Element.ALIGN_CENTER);
@@ -236,5 +245,12 @@ public final class BillPdfWriter {
 		}
 		String code = bill.voucherCode() == null ? "" : " " + bill.voucherCode();
 		return "Voucher" + code + ": -" + Money.vnd(bill.voucherDiscount());
+	}
+
+	/** Thêm một dòng căn giữa; bỏ qua nếu {@code text} trống. */
+	static void addCentered(Document document, String text, Font font) throws DocumentException {
+		if (text != null && !text.isBlank()) {
+			document.add(centered(new Paragraph(text, font)));
+		}
 	}
 }

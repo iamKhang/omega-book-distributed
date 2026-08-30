@@ -87,6 +87,10 @@ public class TransferService {
 			if (from.getStoreId().equals(to.getStoreId())) {
 				throw FieldErrors.invalid("toStoreId", "Cửa hàng nhận phải khác cửa hàng gửi");
 			}
+			// Khoá theo thứ tự mã để hai phiếu ngược chiều không khoá chéo nhau.
+			boolean fromFirst = from.getStoreId().compareTo(to.getStoreId()) < 0;
+			storeContext.lockActive(fromFirst ? from : to);
+			storeContext.lockActive(fromFirst ? to : from);
 			List<StockLineRequest> lines = request.lines();
 			DocumentAccess.requireDistinct(lines, line -> Texts.normalizeId(line.productId()), "lines");
 			for (int i = 0; i < lines.size(); i++) {
@@ -119,6 +123,7 @@ public class TransferService {
 			Employee employee = storeContext.employee(current);
 			StockTransfer transfer = lockInTransit(transferId);
 			accessService.requireHome(current, Permission.TRANSFER_RECEIVE, transfer.getToStore());
+			StoreContext.requireActive(transfer.getToStore());
 			Map<String, StockTransferDetail> details = new HashMap<>();
 			transfer.getDetails().forEach(detail -> details.put(detail.getProductId(), detail));
 			List<ReceiveLineRequest> lines = request.lines();

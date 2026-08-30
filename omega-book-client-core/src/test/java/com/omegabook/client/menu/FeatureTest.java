@@ -66,4 +66,19 @@ class FeatureTest {
 		assertEquals(Feature.PRODUCTS, Feature.firstAllowed(feature -> false));
 		assertFalse(Feature.SALES.allowedFor(AccessDto.none()));
 	}
+
+	@Test
+	void systemAdministrationNeedsItsOwnPermissionsAndIsNotOnTheSwingMenu() {
+		AccessDto settingsOnly = access(Set.of(Permission.SYSTEM_SETTINGS), Map.of());
+		assertTrue(Feature.SYSTEM_SETTINGS.allowedFor(settingsOnly));
+		assertTrue(Feature.COMPANY_INFO.allowedFor(settingsOnly));
+		assertFalse(Feature.STORES.allowedFor(settingsOnly));
+		assertTrue(Feature.STORES.allowedFor(access(Set.of(Permission.STORE_MANAGE), Map.of())));
+		assertEquals(List.of(Feature.STORES, Feature.SYSTEM_SETTINGS, Feature.COMPANY_INFO), Feature.of(Area.SYSTEM));
+		for (Feature feature : Feature.of(Area.SYSTEM)) {
+			assertFalse(feature.inSwingMenu(), feature.name());
+		}
+		assertEquals(Feature.PRODUCTS, Feature.firstAllowed(feature -> feature.area() == Area.SYSTEM),
+				"Client Swing không mở màn hình mà nó không có");
+	}
 }

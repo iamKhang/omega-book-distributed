@@ -62,6 +62,7 @@ import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.GlobalExceptionHandler;
 import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
+import com.omegabook.server.admin.SystemSettings;
 import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.domain.Brand;
 import com.omegabook.server.domain.Employee;
@@ -131,9 +132,7 @@ public class ProductImportService {
 	private final Validator validator;
 	private final ImportRows json;
 	private final OmegaProperties.ProductImport settings;
-	private final ImportPictures pictures;
-	private final long maxImageBytes;
-	private final int maxImagesPerProduct;
+	private final SystemSettings systemSettings;
 	private final Clock clock;
 
 	public ProductImportService(ProductImportRepository importRepository, ProductImportRowRepository rowRepository,
@@ -142,7 +141,7 @@ public class ProductImportService {
 			ImportStaging staging, ImportedImageSink imageSink, DocumentIds documentIds,
 			TransactionRetry transactionRetry, PlatformTransactionManager transactionManager,
 			EntityManager entityManager, Validator validator, JsonMapper jsonMapper, OmegaProperties properties,
-			Clock clock) {
+			SystemSettings systemSettings, Clock clock) {
 		this.importRepository = importRepository;
 		this.rowRepository = rowRepository;
 		this.productRepository = productRepository;
@@ -159,10 +158,21 @@ public class ProductImportService {
 		this.validator = validator;
 		this.json = new ImportRows(jsonMapper);
 		this.settings = properties.productImport();
-		this.maxImageBytes = properties.catalog().maxImageBytes().toBytes();
-		this.pictures = new ImportPictures(maxImageBytes, settings.maxImageEdge(), settings.jpegQuality());
-		this.maxImagesPerProduct = properties.catalog().maxImagesPerProduct();
+		this.systemSettings = systemSettings;
 		this.clock = clock;
+	}
+
+	/** Giới hạn ảnh đọc từ Cài đặt hệ thống mỗi lần dùng (đổi trên màn hình có hiệu lực ngay). */
+	private long maxImageBytes() {
+		return systemSettings.maxImageBytes();
+	}
+
+	private int maxImagesPerProduct() {
+		return systemSettings.maxImagesPerProduct();
+	}
+
+	private ImportPictures pictures() {
+		return new ImportPictures(maxImageBytes(), settings.maxImageEdge(), settings.jpegQuality());
 	}
 
 	// ------------------------------------------------------------------------------------------------ file mẫu
@@ -194,7 +204,7 @@ public class ProductImportService {
 			String sha256 = copy(file, source, maxBytes);
 			List<RawRow> raw;
 			try {
-				raw = ImportWorkbookReader.read(source, settings.maxRows(), maxImageBytes, maxImagesPerProduct);
+				raw = ImportWorkbookReader.read(source, settings.maxRows(), maxImageBytes(), maxImagesPerProduct());
 			} finally {
 				Files.deleteIfExists(source);
 			}
@@ -347,9 +357,10 @@ public class ProductImportService {
 	private void checkPictures(Row row, Map<String, Object> checkedParts) {
 		List<Picture> list = row.raw.pictures();
 		String imagesKey = ImportWorkbookReader.imageColumn(row.raw.kind()).key();
-		boolean tooMany = list.size() > maxImagesPerProduct;
+		int maxImages = maxImagesPerProduct();
+		boolean tooMany = list.size() > maxImages;
 		if (tooMany) {
-			ImportRows.add(row.errors, imagesKey, "Có " + list.size() + " ảnh, tối đa " + maxImagesPerProduct
+			ImportRows.add(row.errors, imagesKey, "Có " + list.size() + " ảnh, tối đa " + maxImages
 					+ " ảnh mỗi sản phẩm; hãy xoá bớt ảnh");
 		}
 		for (int i = 0; i < list.size(); i++) {
@@ -381,7 +392,7 @@ public class ProductImportService {
 	/** @return {@link ImportPictures.Checked} hoặc thông báo lỗi */
 	private Object checkPicture(Row row, Picture picture) {
 		try {
-			return pictures.check(picture.data(), picture.extension());
+			return pictures().check(picture.data(), picture.extension());
 		} catch (IllegalArgumentException e) {
 			return e.getMessage();
 		} catch (RuntimeException e) {

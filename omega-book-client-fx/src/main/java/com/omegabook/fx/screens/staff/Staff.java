@@ -54,6 +54,14 @@ public final class Staff {
 		return choices;
 	}
 
+	/**
+	 * Cửa hàng chọn được cho chứng từ, chương trình, hồ sơ mới: bỏ cửa hàng đã ngừng hoạt động, trừ cửa hàng trong
+	 * {@code keep} (đã gắn sẵn với thứ đang sửa, để vẫn hiện và giữ nguyên được).
+	 */
+	public static List<StoreDto> operating(List<StoreDto> stores, java.util.Collection<String> keep) {
+		return stores.stream().filter(s -> s.operating() || keep != null && keep.contains(s.storeId())).toList();
+	}
+
 	/** Mã các cửa hàng (để tính quyền "ở mọi cửa hàng"). */
 	public static List<String> ids(List<StoreDto> stores) {
 		return stores.stream().map(StoreDto::storeId).toList();

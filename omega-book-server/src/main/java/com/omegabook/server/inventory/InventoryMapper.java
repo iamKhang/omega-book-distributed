@@ -25,7 +25,7 @@ import com.omegabook.server.purchasing.PurchasingMapper;
 public class InventoryMapper {
 
 	public StoreDto toDto(Store store) {
-		return new StoreDto(store.getStoreId(), store.getName(), store.getAddress());
+		return new StoreDto(store.getStoreId(), store.getName(), store.getAddress(), store.getPhoneNumber(), store.isActive());
 	}
 
 	public StockMovementDto toDto(StockMovement movement) {

@@ -1,0 +1,38 @@
+/*
+ * Quản trị hệ thống: nhóm cài đặt, ô có đơn vị, nhật ký cửa hàng, bản xem trước đầu hoá đơn. Chỉ dùng biến màu -ob-*
+ * (đặt trên gốc cửa sổ bởi Theme.apply), không ghi mã màu. Nạp bằng AdminStyles.apply(node).
+ */
+
+.ob-settings-group { -fx-spacing: 12px; }
+.ob-setting-row { -fx-padding: 0 0 12px 0; -fx-border-color: transparent transparent -ob-border transparent; }
+.ob-setting-side { -fx-padding: 22px 0 0 0; }
+.ob-unit { -fx-text-fill: -ob-text-muted; -fx-padding: 0 8px 0 4px; }
+.ob-settings-bar {
+	-fx-padding: 10px 4px 0 4px;
+	-fx-border-color: -ob-border transparent transparent transparent;
+}
+
+.ob-audit-head { -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+
+.ob-receipt-preview {
+	-fx-background-color: -ob-surface;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 6px;
+	-fx-background-radius: 6px;
+	-fx-padding: 16px 14px;
+	-fx-spacing: 4px;
+}
+.ob-receipt-heading { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+.ob-receipt-title { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+.ob-receipt-store { -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+.ob-receipt-strong { -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+.ob-receipt-slogan { -fx-font-style: italic; -fx-text-fill: -ob-text-muted; }
+.ob-receipt-line { -fx-text-fill: -ob-text; -fx-font-size: 12px; }
+.ob-receipt-note { -fx-text-fill: -ob-text-muted; -fx-font-size: 11px; -fx-font-style: italic; }
+.ob-receipt-rule {
+	-fx-min-height: 1px;
+	-fx-pref-height: 1px;
+	-fx-border-color: -ob-border;
+	-fx-border-style: segments(4, 3);
+	-fx-border-width: 1px 0 0 0;
+}
