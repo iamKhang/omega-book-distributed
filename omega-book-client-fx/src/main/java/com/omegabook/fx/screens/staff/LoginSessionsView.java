@@ -120,6 +120,7 @@ public final class LoginSessionsView extends ListDetailView<LoginSessionDto, Log
 				Columns.dateTime("Đăng nhập lúc", LoginSessionDto::startedAt),
 				Columns.dateTime("Kết thúc lúc", LoginSessionDto::endedAt),
 				Columns.text("Địa chỉ máy", s -> StaffParts.text(s.clientAddress()), 130),
+				Columns.text("Phiên bản máy", LoginSessionsView::clientText, 150),
 				Columns.badge("Trạng thái", s -> new StateLabel(stateText(s), stateTone(s)), StateLabel::tone, 220));
 	}
 
@@ -159,6 +160,7 @@ public final class LoginSessionsView extends ListDetailView<LoginSessionDto, Log
 						s.employeeId() + " · " + StaffParts.text(s.storeName())),
 				grid().field("Mã phiên", s.sessionId()).field("Nhân viên", AuditView.person(s.employeeId(), s.employeeName()))
 						.field("Cửa hàng", s.storeName()).field("Địa chỉ máy", s.clientAddress())
+						.field("Phiên bản máy", clientText(s))
 						.field("Đăng nhập lúc", Formats.dateTime(s.startedAt()))
 						.field("Kết thúc lúc", s.endedAt() == null ? "—" : Formats.dateTime(s.endedAt()))
 						.field("Cách kết thúc", s.endReason() == null ? "—" : s.endReason().displayName())
@@ -193,5 +195,28 @@ public final class LoginSessionsView extends ListDetailView<LoginSessionDto, Log
 		}
 		act(() -> api().endLoginSession(s.sessionId()), "Đã đăng xuất phiên " + s.sessionId(),
 				"Không đăng xuất được: ");
+	}
+
+	/** Ứng dụng, phiên bản, nền tảng của máy lúc đăng nhập (phiên trước khi có tính năng cập nhật: trống). */
+	static String clientText(LoginSessionDto s) {
+		if (s.clientApp() == null && s.clientVersion() == null) {
+			return "";
+		}
+		String app = s.clientApp() == null ? "" : switch (s.clientApp()) {
+		case "fx" -> "JavaFX";
+		case "swing" -> "Swing";
+		default -> s.clientApp();
+		};
+		String platform = s.clientPlatform() == null ? ""
+				: com.omegabook.common.release.ReleasePlatform.fromId(s.clientPlatform())
+						.map(com.omegabook.common.release.ReleasePlatform::displayName).orElse(s.clientPlatform());
+		StringBuilder text = new StringBuilder(app);
+		if (s.clientVersion() != null) {
+			text.append(text.isEmpty() ? "" : " ").append(s.clientVersion());
+		}
+		if (!platform.isEmpty()) {
+			text.append(" · ").append(platform);
+		}
+		return text.toString();
 	}
 }

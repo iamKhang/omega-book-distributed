@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>com.omegabook</groupId>
+		<artifactId>omega-book-parent</artifactId>
+		<version>2.0.0-SNAPSHOT</version>
+	</parent>
+
+	<!--
+		Trình cập nhật máy quầy (Java thuần, không JavaFX): hỏi máy chủ bản mới, tải file vào versions/<phiên bản>/,
+		kiểm tra SHA-256 và chữ ký Ed25519 bằng khoá đã cài sẵn, đổi bản đang dùng, rồi mở client JavaFX.
+		Cũng là công cụ của người phát hành: keygen, release-bundle, release-verify (docs/phat-trien.md).
+
+		Đóng gói:  mvn -B -pl omega-book-launcher -am package   (target/omega-book-launcher.jar + target/lib/)
+		Bản cài:   packaging/jpackage.sh (Linux, macOS) hoặc packaging/jpackage.ps1 (Windows)
+	-->
+	<artifactId>omega-book-launcher</artifactId>
+	<name>Omega Book Launcher</name>
+	<description>Trình cập nhật và mở ứng dụng máy quầy; công cụ ký bản phát hành</description>
+
+	<properties>
+		<main.class>com.omegabook.launcher.Main</main.class>
+	</properties>
+
+	<dependencies>
+		<!-- Chỉ dùng gói com.omegabook.common.release (bản kê, chữ ký, phiên bản); không kéo thêm thư viện nào -->
+		<dependency>
+			<groupId>com.omegabook</groupId>
+			<artifactId>omega-book-common</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>${junit.version}</version>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<finalName>omega-book-launcher</finalName>
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>true</filtering>
+			</resource>
+		</resources>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<systemPropertyVariables>
+						<java.awt.headless>true</java.awt.headless>
+					</systemPropertyVariables>
+					<argLine>-Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8</argLine>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<configuration>
+					<archive>
+						<manifest>
+							<mainClass>${main.class}</mainClass>
+							<addClasspath>true</addClasspath>
+							<classpathPrefix>lib/</classpathPrefix>
+						</manifest>
+						<manifestEntries>
+							<Implementation-Title>Omega Book Launcher</Implementation-Title>
+							<Implementation-Version>${project.version}</Implementation-Version>
+						</manifestEntries>
+					</archive>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>copy-runtime-libs</id>
+						<phase>package</phase>
+						<goals>
+							<goal>copy-dependencies</goal>
+						</goals>
+						<configuration>
+							<includeScope>runtime</includeScope>
+							<excludeTransitive>false</excludeTransitive>
+							<outputDirectory>${project.build.directory}/lib</outputDirectory>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+</project>

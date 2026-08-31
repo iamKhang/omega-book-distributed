@@ -19,6 +19,8 @@ import com.omegabook.common.dto.auth.SessionDto;
 import com.omegabook.common.enums.SessionEndReason;
 import com.omegabook.common.error.ApiErrorCode;
 import com.omegabook.server.access.AccessService;
+import com.omegabook.server.releases.ClientIdentity;
+import com.omegabook.server.releases.ClientUpdateService;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.SequentialIds;
 import com.omegabook.server.common.Texts;
@@ -54,11 +56,13 @@ public class AuthService {
 	private final Clock clock;
 	private final AccessService accessService;
 	private final Duration tokenTtl;
+	private final ClientUpdateService clientUpdates;
 
 	public AuthService(AccountRepository accountRepository, EmployeeRepository employeeRepository,
 			ShiftRepository shiftRepository, PasswordEncoder passwordEncoder, JwtTokenService tokenService,
 			TransactionRetry transactionRetry, EntityManager entityManager, Clock clock, AccessService accessService,
-			OmegaProperties properties) {
+			OmegaProperties properties, ClientUpdateService clientUpdates) {
+		this.clientUpdates = clientUpdates;
 		this.accountRepository = accountRepository;
 		this.employeeRepository = employeeRepository;
 		this.shiftRepository = shiftRepository;
@@ -75,13 +79,23 @@ public class AuthService {
 	 * @param clientAddress địa chỉ máy đăng nhập (lưu vào phiên để quản lí xem phiên đang mở ở đâu)
 	 */
 	public LoginResponse login(LoginRequest request, String clientAddress) {
-		return transactionRetry.execute(() -> doLogin(request, clientAddress));
+		return login(request, clientAddress, ClientIdentity.NONE);
 	}
 
-	private LoginResponse doLogin(LoginRequest request, String clientAddress) {
+	/**
+	 * @param client ứng dụng, phiên bản, nền tảng máy đăng nhập (header {@code X-Omega-Client-*}); máy quầy JavaFX cũ
+	 *               hơn phiên bản tối thiểu bị từ chối ({@code CLIENT_UPDATE_REQUIRED})
+	 */
+	public LoginResponse login(LoginRequest request, String clientAddress, ClientIdentity client) {
+		return transactionRetry.execute(() -> doLogin(request, clientAddress, client));
+	}
+
+	private LoginResponse doLogin(LoginRequest request, String clientAddress, ClientIdentity client) {
 		// Mã nhân viên gõ tay không phân biệt hoa thường (SQL Server cũ so sánh không phân biệt; mọi mã là chữ hoa).
 		String employeeId = Texts.normalizeId(request.employeeId());
 		Account account = authenticate(employeeId, request.password());
+		// Sau khi đúng mật khẩu (người lạ không dò được chính sách), trước mọi thay đổi.
+		clientUpdates.checkLogin(client);
 		Employee employee = employeeRepository.findWithStore(employeeId)
 				.orElseThrow(() -> new ApiException(ApiErrorCode.INVALID_CREDENTIALS));
 		if (!employee.isActive()) {
@@ -116,6 +130,7 @@ public class AuthService {
 		}
 
 		Shift shift = Shift.open(nextShiftId(now), employeeId, employee.getStore(), clientAddress(clientAddress), now);
+		shift.recordClient(client.app(), client.version(), client.platform() == null ? null : client.platform().id());
 		entityManager.persist(shift);
 		entityManager.flush();
 

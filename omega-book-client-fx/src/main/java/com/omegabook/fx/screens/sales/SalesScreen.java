@@ -11,13 +11,14 @@ import javafx.scene.Node;
 /**
  * Lối vào màn hình Bán hàng cho {@code Screens}. Giữ một màn hình cho mỗi phiên đăng nhập (như bản Swing): chuyển sang
  * màn hình khác rồi quay lại thì giỏ hàng, khách, voucher vẫn còn; đăng nhập lại thì có màn hình mới. Đăng ký một lời
- * nhắc trước khi đăng xuất khi quầy còn ca đang mở.
+ * nhắc trước khi đăng xuất khi quầy còn ca đang mở, và chặn khởi động lại để cập nhật khi đang bán dở.
  */
 public final class SalesScreen {
 
 	private static SalesController controller;
 	private static List<Object> key;
 	private static Runnable removeWarning;
+	private static Runnable removeUpdateBlocker;
 
 	private SalesScreen() {
 	}
@@ -31,7 +32,16 @@ public final class SalesScreen {
 		if (removeWarning == null) {
 			removeWarning = Shell.addLogoutWarning(SalesScreen::logoutWarning);
 		}
+		if (removeUpdateBlocker == null) {
+			removeUpdateBlocker = Shell.addUpdateBlocker(SalesScreen::updateBlocker);
+		}
 		return controller.view();
+	}
+
+	/** Đang thanh toán hoặc giỏ còn hàng thì chưa khởi động lại để cập nhật được. */
+	private static String updateBlocker() {
+		SalesController current = controller;
+		return current == null || !sessionKey().equals(key) ? null : current.updateBlocker();
 	}
 
 	private static String logoutWarning() {

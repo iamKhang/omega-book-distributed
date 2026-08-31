@@ -322,10 +322,12 @@ class TransferIntegrationTest {
 
 	/**
 	 * Cột mà migration sau V8 thêm vào bảng đã chép (không có ở nguồn), giá trị lấy mặc định của migration: V13 thêm
-	 * số điện thoại, trạng thái, mốc thời gian cho cửa hàng.
+	 * số điện thoại, trạng thái, mốc thời gian cho cửa hàng; V14 thêm ứng dụng, phiên bản, nền tảng của máy cho phiên
+	 * đăng nhập (trống).
 	 */
 	private static final Map<String, java.util.Set<String>> COLUMNS_ADDED_AFTER_V8 = Map.of("store",
-			java.util.Set.of("phonenumber", "active", "createdat", "updatedat", "deactivatedat"));
+			java.util.Set.of("phonenumber", "active", "createdat", "updatedat", "deactivatedat"), "shift",
+			java.util.Set.of("clientapp", "clientversion", "clientplatform"));
 
 	/** Bộ lọc bỏ các dòng của {@link #ADDED_AFTER_V8}. */
 	private static String copiedOnly(String table) {

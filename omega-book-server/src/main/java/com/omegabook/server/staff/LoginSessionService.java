@@ -134,7 +134,8 @@ public class LoginSessionService {
 					employee == null ? null : employee.getName(), store == null ? null : store.getStoreId(),
 					store == null ? null : store.getName(), shift.getStartedAt(), shift.getEndedAt(),
 					shift.getClientAddress(), shift.getEndReason(), DocumentAccess.name(shift.getEndedBy()),
-					shift.getShiftId().equals(current.shiftId()));
+					shift.getShiftId().equals(current.shiftId()), shift.getClientApp(), shift.getClientVersion(),
+					shift.getClientPlatform());
 		}).toList();
 	}
 }

@@ -25,6 +25,9 @@ public final class FileDialogs {
 	private static final FileChooser.ExtensionFilter IMAGES = new FileChooser.ExtensionFilter(
 			"Ảnh (*.jpg, *.png, *.gif)", "*.jpg", "*.jpeg", "*.png", "*.gif");
 
+	private static final FileChooser.ExtensionFilter ZIP = new FileChooser.ExtensionFilter("Gói phát hành (*.zip)",
+			"*.zip");
+
 	private FileDialogs() {
 	}
 
@@ -48,6 +51,12 @@ public final class FileDialogs {
 		FileChooser chooser = chooser("Chọn file Excel", EXCEL, "excel");
 		File file = chooser.showOpenDialog(Ui.window(owner));
 		return remember(file, "excel");
+	}
+
+	/** Chọn một gói phát hành máy quầy (.zip). */
+	public static Path openZip(Node owner) {
+		FileChooser chooser = chooser("Chọn gói phát hành", ZIP, "releases");
+		return remember(chooser.showOpenDialog(Ui.window(owner)), "releases");
 	}
 
 	/** Chọn một hoặc nhiều ảnh. */

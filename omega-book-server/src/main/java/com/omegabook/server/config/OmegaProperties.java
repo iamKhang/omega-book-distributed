@@ -12,7 +12,8 @@ import org.springframework.util.unit.DataSize;
 @ConfigurationProperties("omega")
 public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone, @DefaultValue Security security,
 		@DefaultValue Sales sales, @DefaultValue Returns returns, @DefaultValue Storage storage,
-		@DefaultValue Catalog catalog, @DefaultValue Vouchers vouchers, @DefaultValue ProductImport productImport) {
+		@DefaultValue Catalog catalog, @DefaultValue Vouchers vouchers, @DefaultValue ProductImport productImport,
+		@DefaultValue ClientUpdates clientUpdates) {
 
 	/**
 	 * @param bootstrapAdmin mã nhân viên được gán Quản trị hệ thống khi chưa có ai giữ vai trò này (lần đầu chạy
@@ -79,6 +80,21 @@ public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone,
 			@DefaultValue("24h") Duration ttl, @DefaultValue("24h") Duration keepFiles,
 			@DefaultValue("1600") int maxImageEdge, @DefaultValue("0.85") float jpegQuality,
 			@DefaultValue("true") boolean cleanupEnabled, @DefaultValue("0 0 * * * *") String cleanupCron) {
+	}
+
+	/**
+	 * Máy chủ phát bản cập nhật máy quầy (V14).
+	 *
+	 * @param publicKey       khoá công khai phát hành (Base64 một dòng, hoặc đường dẫn tới file
+	 *                        {@code release-public-key.txt}); có thì gói tải lên phải có chữ ký đúng, trống thì máy chủ
+	 *                        không kiểm tra chữ ký (máy quầy vẫn luôn kiểm tra bằng khoá ghim trong bộ cài)
+	 * @param allowDevClients bản build từ mã nguồn (phiên bản {@code dev}) được đăng nhập khi nền tảng có phiên bản tối
+	 *                        thiểu; chưa đặt phiên bản tối thiểu thì mọi bản đều đăng nhập được
+	 * @param maxBundleSize   dung lượng tối đa của gói tải lên; giới hạn multipart ({@code spring.servlet.multipart.*})
+	 *                        phải lớn hơn hoặc bằng
+	 */
+	public record ClientUpdates(String publicKey, @DefaultValue("false") boolean allowDevClients,
+			@DefaultValue("300MB") DataSize maxBundleSize) {
 	}
 
 	public record DraftCleanup(@DefaultValue("true") boolean enabled, @DefaultValue("24h") Duration maxAge,

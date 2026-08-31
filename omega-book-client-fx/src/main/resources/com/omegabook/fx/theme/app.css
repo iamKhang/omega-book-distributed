@@ -234,6 +234,29 @@
 .ob-sidebar.collapsed .ob-sidebar-section { -fx-text-fill: transparent; -fx-padding: 6px 0 2px 0; -fx-font-size: 4px; }
 .ob-sidebar-footer { -fx-padding: 10px; -fx-border-color: -ob-border; -fx-border-width: 1px 0 0 0; }
 
+/* Dải báo có phiên bản mới (dưới thanh trên) và trang bắt buộc cập nhật */
+.ob-update-banner {
+	-fx-background-color: -ob-info-subtle;
+	-fx-border-color: -ob-border;
+	-fx-border-width: 0 0 1px 0;
+	-fx-padding: 8px 20px;
+	-fx-spacing: 12px;
+	-fx-alignment: center-left;
+}
+.ob-update-banner > .ikonli-font-icon { -fx-icon-color: -ob-info; }
+.ob-update-message { -fx-text-fill: -ob-text; -fx-font-weight: bold; }
+.ob-update-reason { -fx-text-fill: -ob-text-muted; -fx-font-size: 12px; }
+.ob-update-required { -fx-background-color: -ob-app-bg; -fx-padding: 32px; }
+.ob-update-required-card {
+	-fx-background-color: -ob-surface;
+	-fx-background-radius: 16px;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 16px;
+	-fx-padding: 32px;
+}
+.ob-update-required-card > .ikonli-font-icon { -fx-icon-color: -ob-warning; }
+.ob-update-required-title { -fx-font-size: 20px; -fx-font-weight: bold; }
+
 .ob-topbar {
 	-fx-background-color: -ob-topbar-bg;
 	-fx-border-color: -ob-border;

@@ -34,6 +34,13 @@
 		<monocle.version>21.0.2</monocle.version>
 		<javafx-maven-plugin.version>0.0.8</javafx-maven-plugin.version>
 		<main.class>com.omegabook.fx.app.Launcher</main.class>
+		<!--
+			Phiên bản ghi vào jar (manifest Implementation-Version, resource com/omegabook/fx/build.properties). Bản
+			build thường là "dev"; bản phát hành đặt số thật và nền tảng (docs/phat-trien.md, "Phát hành bản máy quầy"):
+			mvn -B -pl omega-book-client-fx -am package -Domega.release.version=2.1.0 -Domega.release.platform=win -Djavafx.platform=win
+		-->
+		<omega.release.version>dev</omega.release.version>
+		<omega.release.platform></omega.release.platform>
 	</properties>
 
 	<dependencies>
@@ -110,6 +117,23 @@
 
 	<build>
 		<finalName>omega-book-client-fx</finalName>
+		<resources>
+			<!-- Chỉ file phiên bản được thay biến; font, ảnh, css giữ nguyên byte -->
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>true</filtering>
+				<includes>
+					<include>com/omegabook/fx/build.properties</include>
+				</includes>
+			</resource>
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>false</filtering>
+				<excludes>
+					<exclude>com/omegabook/fx/build.properties</exclude>
+				</excludes>
+			</resource>
+		</resources>
 		<plugins>
 			<!-- Test giao diện chạy không cần màn hình (Monocle, vẽ bằng phần mềm), không chụp màn hình -->
 			<plugin>
@@ -146,6 +170,11 @@
 							<addClasspath>true</addClasspath>
 							<classpathPrefix>lib/</classpathPrefix>
 						</manifest>
+						<manifestEntries>
+							<Implementation-Title>Omega Book</Implementation-Title>
+							<Implementation-Version>${omega.release.version}</Implementation-Version>
+							<Omega-Release-Platform>${omega.release.platform}</Omega-Release-Platform>
+						</manifestEntries>
 					</archive>
 				</configuration>
 			</plugin>

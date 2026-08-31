@@ -47,6 +47,16 @@ public class Shift {
 	@Column(name = "endReason", length = 20)
 	private SessionEndReason endReason;
 
+	/** Ứng dụng, phiên bản, nền tảng của máy lúc đăng nhập (từ V14; header X-Omega-Client-*). */
+	@Column(name = "clientApp", length = 10)
+	private String clientApp;
+
+	@Column(name = "clientVersion", length = 40)
+	private String clientVersion;
+
+	@Column(name = "clientPlatform", length = 20)
+	private String clientPlatform;
+
 	/** Người đăng xuất từ xa. */
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "endedBy")
@@ -63,6 +73,25 @@ public class Shift {
 		shift.clientAddress = clientAddress;
 		shift.startedAt = now;
 		return shift;
+	}
+
+	/** Ghi ứng dụng máy quầy đã đăng nhập (giá trị đã được làm sạch). */
+	public void recordClient(String app, String version, String platform) {
+		this.clientApp = app;
+		this.clientVersion = version;
+		this.clientPlatform = platform;
+	}
+
+	public String getClientApp() {
+		return clientApp;
+	}
+
+	public String getClientVersion() {
+		return clientVersion;
+	}
+
+	public String getClientPlatform() {
+		return clientPlatform;
 	}
 
 	public void close(LocalDateTime now, SessionEndReason reason) {

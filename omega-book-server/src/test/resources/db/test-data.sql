@@ -3,6 +3,12 @@
 -- để không phụ thuộc lệch múi giờ giữa JVM và container.
 -- DELETE không đặt lại identity (như bản SQL Server): mã tự tăng tiếp tục tăng qua các test.
 
+-- V14: bản phát hành máy quầy (tham chiếu Employee). File của bản phát hành nằm trong thư mục tạm của Spring context
+-- test; ClientReleaseIntegrationTest tự dọn thư mục phiên bản nó tạo.
+DELETE FROM ClientReleaseAudit;
+DELETE FROM ClientRelease;
+UPDATE ClientUpdatePolicy SET minimumVersion = NULL, updatedAt = NULL, updatedBy = NULL;
+
 -- V13: quản trị hệ thống. Cài đặt về mặc định (không có dòng = giá trị application.yml), thông tin doanh nghiệp như
 -- lúc migrate, nhật ký cửa hàng xoá trước Store.
 DELETE FROM StoreAudit;

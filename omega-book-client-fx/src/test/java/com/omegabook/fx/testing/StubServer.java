@@ -39,6 +39,9 @@ public final class StubServer implements AutoCloseable {
 	private volatile AccessDto access = access();
 	private volatile boolean alreadyLoggedIn;
 	private volatile boolean sessionExpired;
+	private volatile String requiredVersion;
+	private volatile String latestVersion;
+	private final List<String> clientHeaders = new CopyOnWriteArrayList<>();
 
 	public StubServer() throws IOException {
 		server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -81,6 +84,21 @@ public final class StubServer implements AutoCloseable {
 		sessionExpired = value;
 	}
 
+	/** Đăng nhập trả CLIENT_UPDATE_REQUIRED (máy quầy cũ hơn {@code version}); {@code null}: bình thường. */
+	public void setUpdateRequired(String version) {
+		requiredVersion = version;
+	}
+
+	/** Bản mới nhất máy chủ báo cho máy quầy ({@code null}: chưa có bản nào). */
+	public void setLatestVersion(String version) {
+		latestVersion = version;
+	}
+
+	/** Header X-Omega-Client-App/Version/Platform của từng yêu cầu, dạng {@code app/version/platform}. */
+	public List<String> clientHeaders() {
+		return clientHeaders;
+	}
+
 	public List<String> requests() {
 		return requests;
 	}
@@ -98,9 +116,22 @@ public final class StubServer implements AutoCloseable {
 		String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 		String path = exchange.getRequestURI().getPath();
 		requests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI() + " " + body);
+		var headers = exchange.getRequestHeaders();
+		clientHeaders.add(headers.getFirst("X-Omega-Client-App") + "/" + headers.getFirst("X-Omega-Client-Version")
+				+ "/" + headers.getFirst("X-Omega-Client-Platform"));
 		try {
-			if (path.equals(ApiPaths.AUTH_LOGIN)) {
-				if (!body.contains(PASSWORD)) {
+			if (path.startsWith(ApiPaths.CLIENT_UPDATES + "/")) {
+				String platform = path.substring(ApiPaths.CLIENT_UPDATES.length() + 1);
+				write(exchange, 200, "{\"platform\":\"" + platform + "\",\"latestVersion\":"
+						+ (latestVersion == null ? "null" : "\"" + latestVersion + "\"")
+						+ ",\"notes\":\"Sửa lỗi in\",\"minimumVersion\":null}");
+			} else if (path.equals(ApiPaths.AUTH_LOGIN)) {
+				if (requiredVersion != null && body.contains(PASSWORD)) {
+					write(exchange, 426, "{\"title\":\"Upgrade Required\",\"status\":426,\"code\":"
+							+ "\"CLIENT_UPDATE_REQUIRED\",\"detail\":\"Máy quầy cần cập nhật lên " + requiredVersion
+							+ " trở lên trước khi đăng nhập\",\"errors\":{\"requiredVersion\":\"" + requiredVersion
+							+ "\",\"latestVersion\":\"" + requiredVersion + "\"}}");
+				} else if (!body.contains(PASSWORD)) {
 					problem(exchange, 401, "INVALID_CREDENTIALS", "Mã nhân viên hoặc mật khẩu không chính xác");
 				} else if (alreadyLoggedIn && !body.contains("\"force\":true")) {
 					problem(exchange, 409, "ALREADY_LOGGED_IN", "Tài khoản đang đăng nhập ở thiết bị khác");

@@ -261,5 +261,36 @@ Thay đổi ở API đã có:
 - Thao tác tại cửa hàng đã ngừng hoạt động trả 422 `STORE_INACTIVE` kèm `storeId`: mở ca, thanh toán, lưu tạm và tính tiền đơn tạm, lập đổi trả, chuyển kho tới hoặc từ, nhận hàng chuyển tới, kiểm kê, xuất huỷ, đơn đặt hàng, nhận hàng nhà cung cấp, trả hàng nhà cung cấp; khuyến mãi, đợt voucher mới (hoặc thêm cửa hàng khi sửa); đăng nhập của nhân viên chỉ có phân công ở cửa hàng đó. Thêm nhân viên hoặc chuyển nhân viên sang cửa hàng đã ngừng: 400 `errors.storeId`.
 - Hạn đổi trả, hạn hoàn tiền, số đơn tạm, thời gian giữ đơn tạm, khoá voucher, giới hạn ảnh (kể cả khi nhập Excel) đọc từ Cài đặt hệ thống thay vì application.yml.
 
+## Phiên bản máy quầy
+
+Thiết kế: [phat-trien.md, Phát hành bản máy quầy](phat-trien.md#phát-hành-bản-máy-quầy). Nền tảng (`{platform}`): `win`, `mac`, `mac-aarch64`, `linux`, `linux-aarch64`; sai: 404 `NOT_FOUND`.
+
+Mọi yêu cầu của ứng dụng máy quầy gửi kèm `X-Omega-Client-App` (`fx` hoặc `swing`), `X-Omega-Client-Version` (`2.1.0`, `dev`), `X-Omega-Client-Platform`. `POST /api/auth/login` của bản JavaFX thấp hơn phiên bản tối thiểu của nền tảng (hoặc bản `dev` khi server không bật `allow-dev-clients`, hoặc không gửi header khi đã có phiên bản tối thiểu ở bất kì nền tảng nào) trả **426** `CLIENT_UPDATE_REQUIRED` kèm `errors.requiredVersion` và (nếu có) `errors.latestVersion`; bản Swing không bị kiểm tra. Phiên đăng nhập (`/api/login-sessions`) thêm `clientApp`, `clientVersion`, `clientPlatform`.
+
+Công khai (không cần token, GET và HEAD), chỉ bản **đã phát hành**:
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/client-updates/{platform}` | `platform`, `latestVersion`, `publishedAt`, `notes`, `minimumVersion` (`null` nếu chưa có) |
+| GET | `/api/client-updates/{platform}/latest` | Phiên bản mới nhất dạng chữ một dòng; chưa có bản nào: 204 |
+| GET | `/api/client-updates/{platform}/{version}/release.manifest` | Bản kê đã ký, nguyên văn từng byte |
+| GET | `/api/client-updates/{platform}/{version}/release.sig` | Chữ ký Ed25519 (Base64) |
+| GET | `/api/client-updates/{platform}/{version}/files/{đường dẫn}` | Một file có trong bản kê (hỗ trợ `Range`, `ETag` = SHA-256, cache vĩnh viễn); đường dẫn ngoài bản kê, bản nháp, bản thu hồi: 404 |
+
+Quản trị (quyền `CLIENT_RELEASE_MANAGE`):
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/admin/client-releases?platform=` | Các bản phát hành, mới nhất trước: `releaseId`, `version`, `platform`, `status` (`DRAFT`, `PUBLISHED`, `WITHDRAWN`), `notes`, `builtAt`, `fileCount`, `totalBytes`, `signature` (`VERIFIED` hoặc `NOT_CHECKED`), `rollback`, người và lúc tải lên/phát hành/thu hồi, `withdrawReason` |
+| GET | `/api/admin/client-releases/{id}` | Một bản kèm `mainJar`, `rollbackFrom`, `files` (`path`, `size`, `sha256`), `publicKeyFingerprint`; không có: 404 `CLIENT_RELEASE_NOT_FOUND` |
+| POST | `/api/admin/client-releases` | Multipart, phần `file`: gói `.zip` do `release-bundle` tạo (tối đa `omega.client-updates.max-bundle-size`, mặc định 300 MB; quá: 413 `FILE_TOO_LARGE`). Sai bản kê, SHA-256, đường dẫn, chữ ký (khi server có khoá công khai), không phải zip: 422 `CLIENT_RELEASE_INVALID` với lí do trong `detail`; trùng nền tảng + phiên bản (kể cả bản đã xoá nháp hay thu hồi): 409 `CLIENT_RELEASE_EXISTS`. Trả 201 bản nháp |
+| POST | `/api/admin/client-releases/{id}/publish` | Phát hành bản nháp: kiểm tra lại chữ ký và mọi file trên đĩa (server chưa có khoá công khai, file trên đĩa bị đổi: 422 `CLIENT_RELEASE_INVALID`); không phải bản nháp, hoặc phiên bản không mới hơn bản mới nhất đã phát hành (trừ gói ký `rollback-from` bản đó): 409 `CLIENT_RELEASE_NOT_EDITABLE` |
+| POST | `/api/admin/client-releases/{id}/withdraw` | `{"reason"}` (bắt buộc). Chỉ bản đã phát hành; bản còn lại mới nhất thấp hơn phiên bản tối thiểu (hạ phiên bản tối thiểu trước): 409 `CLIENT_RELEASE_NOT_EDITABLE` |
+| DELETE | `/api/admin/client-releases/{id}` | Xoá bản nháp chưa từng phát hành (cả file); khác: 409 `CLIENT_RELEASE_NOT_EDITABLE`. Trả 204 |
+| GET | `/api/admin/client-releases/policy` | `publicKeyFingerprint` (`null`: chưa cấu hình), `allowDevClients`, `maxBundleBytes`, `platforms` (`platform`, `platformName`, `minimumVersion`, `latestVersion`, người và lúc đổi) |
+| PUT | `/api/admin/client-releases/minimum/{platform}` | `{"minimumVersion": "2.1.0"}` hoặc `null`/trống để bỏ. Sai dạng hoặc cao hơn bản mới nhất đã phát hành: 400 `VALIDATION_FAILED` kèm `errors.minimumVersion` |
+| GET | `/api/admin/client-releases/usage` | Phiên đăng nhập đang mở theo `app`, `platform`, `version`: `openSessions`, `lastLoginAt` |
+| GET | `/api/admin/client-releases/history?page=&size=` | Nhật ký (`UPLOADED`, `PUBLISHED`, `WITHDRAWN`, `DELETED`, `MINIMUM_CHANGED`), mới nhất trước |
+
 Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiErrorCode`) và thông báo tiếng Việt trong `detail`.
 

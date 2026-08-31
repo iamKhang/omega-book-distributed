@@ -16,6 +16,7 @@ import com.omegabook.fx.screens.settings.AppearancePage;
 import com.omegabook.fx.theme.Theme;
 import com.omegabook.fx.theme.ThemeMode;
 import com.omegabook.fx.ui.Icons;
+import com.omegabook.fx.update.UpdateBanner;
 import com.omegabook.fx.ui.Motion;
 import com.omegabook.fx.ui.Toasts;
 import com.omegabook.fx.ui.Ui;
@@ -53,6 +54,7 @@ public final class Shell extends BorderPane {
 	private final CommandPalette palette;
 	private final Label cashStatus = new Label("Ca thu ngân");
 	private final HBox cashChip;
+	private final UpdateBanner updateBanner = new UpdateBanner();
 	private final Button themeToggle = Ui.iconButton(Icons.DARK, "Đổi sáng/tối");
 	private final ChangeListener<ThemeMode> modeListener = (obs, old, mode) -> updateThemeIcon();
 	private final ChangeListener<Scene> sceneListener = (obs, old, scene) -> {
@@ -79,7 +81,7 @@ public final class Shell extends BorderPane {
 		content.getStyleClass().add("ob-content");
 		content.setId("content");
 		setLeft(sidebar);
-		setTop(topBar());
+		setTop(new VBox(topBar(), updateBanner));
 		setCenter(content);
 		Theme.modeProperty().addListener(modeListener);
 		sceneProperty().addListener(sceneListener);
@@ -270,6 +272,41 @@ public final class Shell extends BorderPane {
 		return () -> LOGOUT_WARNINGS.remove(warning);
 	}
 
+	private static final List<java.util.function.Supplier<String>> UPDATE_BLOCKERS =
+			new java.util.concurrent.CopyOnWriteArrayList<>();
+
+	/**
+	 * Đăng ký một điều kiện chặn khởi động lại để cập nhật (ví dụ đang thanh toán, giỏ hàng chưa lưu tạm).
+	 * {@code blocker} trả về lí do, hoặc {@code null} nếu không chặn. Trả về việc gỡ điều kiện.
+	 */
+	public static Runnable addUpdateBlocker(java.util.function.Supplier<String> blocker) {
+		UPDATE_BLOCKERS.add(blocker);
+		return () -> UPDATE_BLOCKERS.remove(blocker);
+	}
+
+	/** Lí do đầu tiên chưa khởi động lại để cập nhật được, {@code null} nếu được. */
+	public static String updateBlocker() {
+		for (java.util.function.Supplier<String> blocker : UPDATE_BLOCKERS) {
+			String reason = blocker.get();
+			if (reason != null) {
+				return reason;
+			}
+		}
+		return null;
+	}
+
+	/** Các lời nhắc trước khi đăng xuất đang có (ví dụ quầy còn ca đang mở). */
+	public static List<String> logoutWarnings() {
+		List<String> result = new java.util.ArrayList<>();
+		for (java.util.function.Supplier<String> warning : LOGOUT_WARNINGS) {
+			String message = warning.get();
+			if (message != null) {
+				result.add(message);
+			}
+		}
+		return result;
+	}
+
 	/** Đăng xuất từ menu người dùng hoặc Ctrl+K: có lời nhắc thì hỏi lại trước. Không có lời nhắc: như trước. */
 	private void requestLogout() {
 		for (java.util.function.Supplier<String> warning : LOGOUT_WARNINGS) {
@@ -280,6 +317,11 @@ public final class Shell extends BorderPane {
 			}
 		}
 		logout.run();
+	}
+
+	/** Dải báo có phiên bản mới (ẩn khi không có). */
+	public UpdateBanner updateBanner() {
+		return updateBanner;
 	}
 
 	public Sidebar sidebar() {
@@ -334,6 +376,7 @@ public final class Shell extends BorderPane {
 			getScene().getAccelerators().remove(SIDEBAR_KEY);
 		}
 		sceneProperty().removeListener(sceneListener);
+		updateBanner.dispose();
 		content.getChildren().clear();
 	}
 }

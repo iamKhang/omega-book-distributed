@@ -62,6 +62,7 @@ public final class Screens {
 		register(Feature.STORES, com.omegabook.fx.screens.admin.StoresView::new);
 		register(Feature.SYSTEM_SETTINGS, com.omegabook.fx.screens.admin.SystemSettingsView::new);
 		register(Feature.COMPANY_INFO, com.omegabook.fx.screens.admin.CompanyInfoView::new);
+		register(Feature.CLIENT_RELEASES, com.omegabook.fx.screens.admin.ClientReleasesView::new);
 	}
 
 	/** Đăng ký (hoặc thay) màn hình của một chức năng; {@code factory} chạy trên luồng JavaFX mỗi lần mở. */

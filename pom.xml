@@ -29,6 +29,7 @@
 		<module>omega-book-client-core</module>
 		<module>omega-book-client</module>
 		<module>omega-book-client-fx</module>
+		<module>omega-book-launcher</module>
 	</modules>
 
 	<properties>

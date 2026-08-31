@@ -19,6 +19,7 @@ import java.util.logging.Logger;
 
 import com.omegabook.common.error.ApiError;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.common.release.ReleaseProtocol;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -39,6 +40,9 @@ public final class ApiClient {
 	private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(20);
 	private static final String JSON_ACCEPT = "application/json, application/problem+json";
 
+	/** Ứng dụng, phiên bản, nền tảng gửi kèm mọi yêu cầu (header {@code X-Omega-Client-*}); đặt một lần lúc khởi động. */
+	private static volatile ClientIdentity identity = ClientIdentity.UNKNOWN;
+
 	private final URI baseUri;
 	private final HttpClient http;
 	private final JsonMapper json;
@@ -50,6 +54,15 @@ public final class ApiClient {
 		this.baseUri = Objects.requireNonNull(baseUri);
 		this.http = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
 		this.json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
+	}
+
+	/** Đặt ứng dụng, phiên bản, nền tảng của máy này cho mọi {@link ApiClient} (máy chủ ghi vào phiên đăng nhập). */
+	public static void setClientIdentity(ClientIdentity value) {
+		identity = value == null ? ClientIdentity.UNKNOWN : value;
+	}
+
+	public static ClientIdentity clientIdentity() {
+		return identity;
 	}
 
 	public URI baseUri() {
@@ -87,6 +100,14 @@ public final class ApiClient {
 
 	public <T> T get(String path, TypeReference<T> type) {
 		return send("GET", path, null, json.getTypeFactory().constructType(type), accessToken.get());
+	}
+
+	/**
+	 * GET không gửi token (endpoint công khai, ví dụ hỏi bản cập nhật): token hết hạn không làm hỏng yêu cầu và không
+	 * báo hết phiên.
+	 */
+	public <T> T getPublic(String path, Class<T> type) {
+		return send("GET", path, null, json.constructType(type), null);
 	}
 
 	public <T> T post(String path, Object body, Class<T> type) {
@@ -212,6 +233,16 @@ public final class ApiClient {
 			String accept, String token, Duration timeout) {
 		HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve(path)).timeout(timeout)
 				.header("Accept", accept).method(method, body);
+		ClientIdentity client = identity;
+		if (client.app() != null) {
+			request.header(ReleaseProtocol.HEADER_CLIENT_APP, client.app());
+		}
+		if (client.version() != null) {
+			request.header(ReleaseProtocol.HEADER_CLIENT_VERSION, client.version());
+		}
+		if (client.platform() != null) {
+			request.header(ReleaseProtocol.HEADER_CLIENT_PLATFORM, client.platform());
+		}
 		if (token != null) {
 			request.header("Authorization", "Bearer " + token);
 		}

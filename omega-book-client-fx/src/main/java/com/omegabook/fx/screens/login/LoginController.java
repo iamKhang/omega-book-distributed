@@ -6,6 +6,7 @@ import com.omegabook.client.api.ApiException;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.common.dto.auth.LoginResponse;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.fx.app.ClientBuild;
 import com.omegabook.fx.app.Fxml;
 import com.omegabook.fx.concurrent.Tasks;
 import com.omegabook.fx.theme.Theme;
@@ -77,6 +78,7 @@ public final class LoginController {
 	private Button changeButton;
 
 	private final Consumer<LoginResponse> onLoggedIn;
+	private Consumer<ApiException> onUpdateRequired;
 	private Parent view;
 
 	private LoginController(Consumer<LoginResponse> onLoggedIn) {
@@ -90,6 +92,14 @@ public final class LoginController {
 		return controller;
 	}
 
+	/**
+	 * Máy chủ từ chối vì máy quầy cũ hơn phiên bản tối thiểu ({@code CLIENT_UPDATE_REQUIRED}): chạy {@code action}
+	 * thay vì báo lỗi trên biểu mẫu.
+	 */
+	public void setOnUpdateRequired(Consumer<ApiException> action) {
+		this.onUpdateRequired = action;
+	}
+
 	public Parent view() {
 		return view;
 	}
@@ -100,8 +110,7 @@ public final class LoginController {
 		features.getChildren().addAll(feature(Icons.REGISTER, "Bán hàng nhanh, in hoá đơn ngay tại quầy"),
 				feature(Icons.STORE, "Tồn kho, chuyển kho, kiểm kê theo từng cửa hàng"),
 				feature(Icons.UP, "Báo cáo doanh thu, quỹ tiền mặt cho cả chuỗi"));
-		String implementation = LoginController.class.getPackage().getImplementationVersion();
-		version.setText("Giao diện mới" + (implementation == null ? "" : " · " + implementation));
+		version.setText("Giao diện mới · phiên bản " + ClientBuild.version());
 		server.setText("Máy chủ: " + ClientContext.config().serverUrl());
 		hideError(loginError);
 		hideError(changeError);
@@ -171,6 +180,12 @@ public final class LoginController {
 								"Đăng nhập tại đây sẽ đăng xuất thiết bị đó.", "Đăng nhập tại đây")) {
 							login(id, secret, true);
 						}
+						return;
+					}
+					if (error instanceof ApiException api && api.is(ApiErrorCode.CLIENT_UPDATE_REQUIRED)
+							&& onUpdateRequired != null) {
+						password.clear();
+						onUpdateRequired.accept(api);
 						return;
 					}
 					showError(loginError, message(error));

@@ -56,6 +56,15 @@ import com.omegabook.common.dto.catalog.ProductRequest;
 import com.omegabook.common.dto.catalog.SupplierDto;
 import com.omegabook.common.dto.catalog.SupplierRequest;
 import com.omegabook.common.dto.common.PageResponse;
+import com.omegabook.common.dto.release.ClientPlatformPolicyDto;
+import com.omegabook.common.dto.release.ClientReleaseAuditDto;
+import com.omegabook.common.dto.release.ClientReleaseDetailDto;
+import com.omegabook.common.dto.release.ClientReleaseDto;
+import com.omegabook.common.dto.release.ClientReleaseOverviewDto;
+import com.omegabook.common.dto.release.ClientUpdateInfoDto;
+import com.omegabook.common.dto.release.ClientUsageDto;
+import com.omegabook.common.dto.release.MinimumVersionRequest;
+import com.omegabook.common.dto.release.WithdrawReleaseRequest;
 import com.omegabook.common.dto.inventory.CountRequest;
 import com.omegabook.common.dto.inventory.MinQuantityRequest;
 import com.omegabook.common.dto.inventory.ProductStockDto;
@@ -1219,6 +1228,76 @@ public final class OmegaBookApi {
 	/** Giới hạn ảnh sản phẩm hiện hành (số ảnh, dung lượng mỗi ảnh). */
 	public CatalogLimitsDto catalogLimits() {
 		return client.get(ApiPaths.CATALOG_LIMITS, CatalogLimitsDto.class);
+	}
+
+	// ---------------------------------------------------------------- phiên bản máy quầy
+
+	/** Gói phát hành lớn (cả trăm MB qua mạng cửa hàng): chờ lâu hơn bình thường. */
+	public static final Duration RELEASE_UPLOAD_TIMEOUT = Duration.ofMinutes(15);
+
+	/** Bản mới nhất, phiên bản tối thiểu của một nền tảng (endpoint công khai, không gửi token). */
+	public ClientUpdateInfoDto clientUpdateInfo(String platform) {
+		return client.getPublic(ApiPaths.CLIENT_UPDATES + "/" + encode(platform), ClientUpdateInfoDto.class);
+	}
+
+	/** Mọi bản phát hành ({@code platform = null}: mọi nền tảng), mới nhất trước trong từng nền tảng. */
+	public List<ClientReleaseDto> clientReleases(String platform) {
+		return client.get(new QueryString().add("platform", platform).appendTo(ApiPaths.ADMIN_CLIENT_RELEASES),
+				new TypeReference<List<ClientReleaseDto>>() {
+				});
+	}
+
+	public ClientReleaseDetailDto clientRelease(long releaseId) {
+		return client.get(clientReleasePath(releaseId), ClientReleaseDetailDto.class);
+	}
+
+	/** Tải gói phát hành (zip do lệnh {@code release-bundle} tạo) lên; máy chủ lưu thành bản nháp. */
+	public ClientReleaseDetailDto uploadClientRelease(Path bundle) {
+		return client.postMultipart(ApiPaths.ADMIN_CLIENT_RELEASES, "file", bundle, bundle.getFileName().toString(),
+				"application/zip", ClientReleaseDetailDto.class, RELEASE_UPLOAD_TIMEOUT);
+	}
+
+	public ClientReleaseDetailDto publishClientRelease(long releaseId) {
+		// Máy chủ đọc lại mọi file để kiểm tra SHA-256 trước khi phát hành.
+		return client.post(clientReleasePath(releaseId) + ApiPaths.PUBLISH, null, ClientReleaseDetailDto.class,
+				Duration.ofMinutes(5));
+	}
+
+	public ClientReleaseDetailDto withdrawClientRelease(long releaseId, String reason) {
+		return client.post(clientReleasePath(releaseId) + ApiPaths.WITHDRAW, new WithdrawReleaseRequest(reason),
+				ClientReleaseDetailDto.class);
+	}
+
+	/** Xoá bản nháp chưa từng phát hành. */
+	public void deleteClientRelease(long releaseId) {
+		client.delete(clientReleasePath(releaseId), Void.class);
+	}
+
+	/** Khoá công khai máy chủ dùng, phiên bản tối thiểu và bản mới nhất của từng nền tảng. */
+	public ClientReleaseOverviewDto clientReleaseOverview() {
+		return client.get(ApiPaths.CLIENT_RELEASE_POLICY, ClientReleaseOverviewDto.class);
+	}
+
+	/** Đặt phiên bản tối thiểu được đăng nhập ({@code null}: bỏ giới hạn). */
+	public ClientPlatformPolicyDto setClientMinimumVersion(String platform, String minimumVersion) {
+		return client.put(ApiPaths.CLIENT_RELEASE_MINIMUM + "/" + encode(platform),
+				new MinimumVersionRequest(minimumVersion), ClientPlatformPolicyDto.class);
+	}
+
+	/** Số máy đang đăng nhập theo ứng dụng, nền tảng, phiên bản. */
+	public List<ClientUsageDto> clientUsage() {
+		return client.get(ApiPaths.CLIENT_RELEASE_USAGE, new TypeReference<List<ClientUsageDto>>() {
+		});
+	}
+
+	public PageResponse<ClientReleaseAuditDto> clientReleaseHistory(int page, int size) {
+		return client.get(new QueryString().add("page", page).add("size", size)
+				.appendTo(ApiPaths.CLIENT_RELEASE_HISTORY), new TypeReference<PageResponse<ClientReleaseAuditDto>>() {
+				});
+	}
+
+	private static String clientReleasePath(long releaseId) {
+		return ApiPaths.ADMIN_CLIENT_RELEASES + "/" + releaseId;
 	}
 
 	private static String adminStorePath(String storeId) {

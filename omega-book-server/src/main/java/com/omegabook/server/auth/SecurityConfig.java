@@ -45,6 +45,9 @@ public class SecurityConfig {
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(HttpMethod.POST, ApiPaths.AUTH_LOGIN, ApiPaths.AUTH_CHANGE_PASSWORD).permitAll()
+						// Trình cập nhật máy quầy hỏi bản mới, tải file trước khi đăng nhập (file đã ký, chỉ bản phát hành).
+						.requestMatchers(HttpMethod.GET, ApiPaths.CLIENT_UPDATES + "/**").permitAll()
+						.requestMatchers(HttpMethod.HEAD, ApiPaths.CLIENT_UPDATES + "/**").permitAll()
 						.requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
 						// Quyền chi tiết khai báo trên từng endpoint (@RequiresPermission), kiểm tra ở
 						// PermissionInterceptor; ở đây chỉ yêu cầu đăng nhập.

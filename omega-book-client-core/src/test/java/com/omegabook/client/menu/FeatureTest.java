@@ -74,7 +74,10 @@ class FeatureTest {
 		assertTrue(Feature.COMPANY_INFO.allowedFor(settingsOnly));
 		assertFalse(Feature.STORES.allowedFor(settingsOnly));
 		assertTrue(Feature.STORES.allowedFor(access(Set.of(Permission.STORE_MANAGE), Map.of())));
-		assertEquals(List.of(Feature.STORES, Feature.SYSTEM_SETTINGS, Feature.COMPANY_INFO), Feature.of(Area.SYSTEM));
+		assertFalse(Feature.CLIENT_RELEASES.allowedFor(settingsOnly));
+		assertTrue(Feature.CLIENT_RELEASES.allowedFor(access(Set.of(Permission.CLIENT_RELEASE_MANAGE), Map.of())));
+		assertEquals(List.of(Feature.STORES, Feature.SYSTEM_SETTINGS, Feature.COMPANY_INFO, Feature.CLIENT_RELEASES),
+				Feature.of(Area.SYSTEM));
 		for (Feature feature : Feature.of(Area.SYSTEM)) {
 			assertFalse(feature.inSwingMenu(), feature.name());
 		}

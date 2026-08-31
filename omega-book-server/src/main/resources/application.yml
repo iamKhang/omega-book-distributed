@@ -16,7 +16,7 @@ server:
   tomcat:
     # File tải lên vượt giới hạn multipart: Tomcat đọc bỏ phần còn lại (tới mức này) để client nhận được lỗi 413 rõ
     # ràng thay vì bị ngắt kết nối giữa chừng (mặc định chỉ 2 MB).
-    max-swallow-size: 64MB
+    max-swallow-size: 310MB
   error:
     include-message: never
     include-stacktrace: never
@@ -26,9 +26,11 @@ spring:
     name: omega-book-server
   servlet:
     multipart:
-      # Nhập sản phẩm từ Excel: file .xlsx có ảnh tối đa 50 MB (khớp omega.product-import.max-file-size).
-      max-file-size: 50MB
-      max-request-size: 52MB
+      # Giới hạn chung của mọi file tải lên = giới hạn lớn nhất của các chức năng: gói phát hành máy quầy 300 MB
+      # (omega.client-updates.max-bundle-size). Từng chức năng tự kiểm tra giới hạn riêng nhỏ hơn: nhập sản phẩm từ
+      # Excel 50 MB (omega.product-import.max-file-size).
+      max-file-size: 300MB
+      max-request-size: 301MB
   datasource:
     url: ${OMEGA_DB_URL:jdbc:postgresql://localhost:5432/omegabook}
     username: ${OMEGA_DB_USERNAME:omega}
@@ -106,6 +108,16 @@ omega:
     # Chống dò mã: nhập sai 5 lần trong 10 phút thì khoá ô voucher của nhân viên, quản lí mở khoá.
     max-failed-attempts: 5
     failed-attempt-window: 10m
+  client-updates:
+    # Máy chủ phát bản cập nhật máy quầy (Quản trị hệ thống > Phiên bản máy quầy). File của từng bản nằm ở
+    # {storage.dir}/client-releases/{nền tảng}/{phiên bản}/ (sao lưu cùng thư mục lưu trữ).
+    # Khoá công khai phát hành (Base64 một dòng hoặc đường dẫn file release-public-key.txt): máy chủ từ chối gói có
+    # chữ ký sai. Để trống: tải gói lên được (chưa kiểm tra) nhưng không phát hành được. Máy quầy luôn tự kiểm tra chữ
+    # ký bằng khoá ghim trong bộ cài.
+    public-key: ${OMEGA_RELEASE_PUBLIC_KEY:}
+    # Bản build từ mã nguồn (phiên bản "dev") có được đăng nhập khi nền tảng đã đặt phiên bản tối thiểu không.
+    allow-dev-clients: ${OMEGA_ALLOW_DEV_CLIENTS:false}
+    max-bundle-size: 300MB
   product-import:
     # Nhập sản phẩm từ Excel: file gốc và ảnh tạm nằm ở {storage.dir}/imports/{mã lần nhập}/.
     max-rows: 1000

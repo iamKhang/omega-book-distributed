@@ -325,3 +325,16 @@ Chi tiết nghiệp vụ: [nghiep-vu-voucher.md](nghiep-vu-voucher.md) mục 4.
 - Cửa hàng ngừng hoạt động (422 `STORE_INACTIVE` khi thao tác): không còn là nơi tác nghiệp, nhưng quyền xem theo cửa
   hàng (hoá đơn, chứng từ, thống kê) vẫn dùng được. Nhân viên có cửa hàng gốc ở đó chỉ đăng nhập được nếu còn phân
   công toàn chuỗi hoặc ở cửa hàng khác đang hoạt động. Vai trò Quản trị phân công toàn chuỗi nên luôn đăng nhập được.
+
+## 15. Phiên bản máy quầy
+
+- Quyền mới `CLIENT_RELEASE_MANAGE` ("Phát hành phiên bản máy quầy"), nhóm **Quản trị hệ thống**, **toàn chuỗi**: tải
+  gói phát hành lên, phát hành, thu hồi, xoá bản nháp, đặt phiên bản tối thiểu theo nền tảng, xem số máy đang đăng nhập
+  theo phiên bản và nhật ký. V14 **không** cấp cho vai trò mẫu nào (như mục 14): chỉ Quản trị có sẵn; giao cho người
+  khác bằng vai trò tự tạo hoặc quyền lẻ cộng.
+- Thiếu quyền: 403 `ACCESS_DENIED` ở mọi endpoint `/api/admin/client-releases/**`; chưa đăng nhập: 401.
+- Công khai (không cần đăng nhập, chỉ GET/HEAD): `/api/client-updates/**`, vì trình cập nhật chạy trước khi có ai đăng
+  nhập. Chỉ trả bản **đã phát hành** và chỉ đúng các file có trong bản kê đã ký; bản nháp, bản thu hồi không lộ ra.
+- Quyền không thay cho chữ ký: người có quyền (hay kẻ chiếm được server) cũng không đưa được mã lạ xuống máy quầy, vì
+  máy quầy chỉ chạy bản có chữ ký đúng khoá công khai ghim lúc cài. Khoá bí mật không bao giờ nằm trên server.
+- Phiên bản tối thiểu là kiểm tra tương thích, không phải lớp bảo mật (máy quầy tự khai phiên bản qua header).

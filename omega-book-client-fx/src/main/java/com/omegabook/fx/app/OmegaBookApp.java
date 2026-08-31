@@ -6,9 +6,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import com.omegabook.client.api.ApiClient;
+import com.omegabook.client.api.ApiException;
 import com.omegabook.client.config.ClientConfig;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.common.dto.auth.LoginResponse;
+import com.omegabook.common.release.ReleaseProtocol;
 import com.omegabook.fx.concurrent.Tasks;
 import com.omegabook.fx.screens.dev.GalleryPage;
 import com.omegabook.fx.screens.login.LoginController;
@@ -17,6 +20,8 @@ import com.omegabook.fx.theme.Theme;
 import com.omegabook.fx.ui.Dialogs;
 import com.omegabook.fx.ui.Overlays;
 import com.omegabook.fx.ui.Toasts;
+import com.omegabook.fx.update.UpdateRequiredPage;
+import com.omegabook.fx.update.UpdateStatus;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -34,7 +39,8 @@ import javafx.util.Duration;
  * đóng ứng dụng như bản Swing.
  * <p>
  * Thuộc tính hệ thống: {@code omega.server.url} (địa chỉ máy chủ, xem {@link ClientConfig}), {@code omega.dev=true}
- * (hiện trang "Mẫu giao diện"), {@code omega.theme.file} (file màu thay cho {@code ~/.omegabook/theme.properties}).
+ * (hiện trang "Mẫu giao diện"), {@code omega.theme.file} (file màu thay cho {@code ~/.omegabook/theme.properties}),
+ * {@code omega.update.checkMinutes} (phút giữa hai lần hỏi bản mới, mặc định 30).
  */
 public class OmegaBookApp extends Application {
 
@@ -42,16 +48,33 @@ public class OmegaBookApp extends Application {
 	/** Như bản Swing: một phút hỏi lại quyền một lần. */
 	static final int ACCESS_REFRESH_MILLIS = 60_000;
 	public static final String DEV_PROPERTY = "omega.dev";
+	public static final String UPDATE_CHECK_PROPERTY = "omega.update.checkMinutes";
+	public static final String LAUNCHER_NOTICE_PROPERTY = "omega.launcher.notice";
 	static final String SESSION_ENDED = "Phiên đăng nhập đã kết thúc (hết hạn hoặc tài khoản vừa đăng nhập ở máy khác)."
 			+ " Vui lòng đăng nhập lại.";
 
 	private static OmegaBookApp current;
+
+	/** Trình khởi động mã hoá URL thông báo (UTF-8) để dấu tiếng Việt không hỏng qua dòng lệnh. */
+	static String decodeNotice(String raw) {
+		try {
+			return java.net.URLDecoder.decode(raw, java.nio.charset.StandardCharsets.UTF_8);
+		} catch (IllegalArgumentException e) {
+			return raw;
+		}
+	}
 
 	private final StackPane holder = new StackPane();
 	private Stage stage;
 	private LoginController login;
 	private Shell shell;
 	private Timeline accessRefresh;
+	private Timeline updateCheck;
+	private java.util.function.IntConsumer exitHandler = code -> {
+		Launcher.requestExit(code);
+		closing = true;
+		Platform.exit();
+	};
 	private boolean dev;
 	private boolean closing;
 
@@ -71,10 +94,12 @@ public class OmegaBookApp extends Application {
 		if (!initialized()) {
 			ClientContext.init(ClientConfig.load());
 		}
+		ApiClient.setClientIdentity(ClientBuild.identity());
 		Theme.install();
 		ClientContext.api().client().setSessionExpiredListener(() -> Platform.runLater(this::onSessionExpired));
 
 		login = LoginController.create(this::onLoggedIn);
+		login.setOnUpdateRequired(this::showUpdateRequired);
 		holder.setId("screen");
 		Scene scene = new Scene(Overlays.wrap(holder), 1366, 800);
 		Theme.apply(scene);
@@ -93,11 +118,18 @@ public class OmegaBookApp extends Application {
 
 		accessRefresh = new Timeline(new KeyFrame(Duration.millis(ACCESS_REFRESH_MILLIS), e -> refreshAccess()));
 		accessRefresh.setCycleCount(Timeline.INDEFINITE);
+		updateCheck = new Timeline(new KeyFrame(Duration.minutes(updateCheckMinutes()), e -> checkForUpdate()));
+		updateCheck.setCycleCount(Timeline.INDEFINITE);
 
 		if (gallery) {
 			holder.getChildren().setAll(new GalleryPage());
 		} else {
 			showLogin();
+			// Trình cập nhật không cập nhật được (mất mạng, bản mới không qua kiểm tra): báo lí do trên màn hình đăng nhập.
+			String notice = System.getProperty(LAUNCHER_NOTICE_PROPERTY);
+			if (notice != null && !notice.isBlank()) {
+				login.showWarning(decodeNotice(notice).strip());
+			}
 		}
 		stage.show();
 	}
@@ -120,6 +152,9 @@ public class OmegaBookApp extends Application {
 		shell = new Shell(this::logout, dev);
 		holder.getChildren().setAll(shell);
 		accessRefresh.playFromStart();
+		shell.updateBanner().setOnRestart(this::restartForUpdate);
+		checkForUpdate();
+		updateCheck.playFromStart();
 		Toasts.success("Đăng nhập vào hệ thống thành công");
 	}
 
@@ -147,6 +182,9 @@ public class OmegaBookApp extends Application {
 	private void showLogin() {
 		if (accessRefresh != null) {
 			accessRefresh.stop();
+		}
+		if (updateCheck != null) {
+			updateCheck.stop();
 		}
 		ClientContext.endSession();
 		disposeShell();
@@ -179,6 +217,64 @@ public class OmegaBookApp extends Application {
 		}).onError(error -> LOGGER.log(Level.FINE, "Không cập nhật được quyền", error)).start();
 	}
 
+	// ---------------------------------------------------------------- cập nhật máy quầy
+
+	/** Phút giữa hai lần hỏi bản mới ({@code -Domega.update.checkMinutes}, mặc định 30, ít nhất 1). */
+	static double updateCheckMinutes() {
+		try {
+			return Math.max(1, Double.parseDouble(System.getProperty(UPDATE_CHECK_PROPERTY, "30")));
+		} catch (NumberFormatException e) {
+			return 30;
+		}
+	}
+
+	/** Hỏi máy chủ có bản mới không (ở nền); có thì hiện dải báo. Không hỏi được thì thôi, lần sau hỏi lại. */
+	public void checkForUpdate() {
+		var platform = ClientBuild.platform();
+		if (!ClientContext.isLoggedIn() || shell == null || platform == null) {
+			return;
+		}
+		Shell target = shell;
+		Tasks.call(() -> ClientContext.api().clientUpdateInfo(platform.id())).onSuccess(info -> {
+			if (shell == target) {
+				target.updateBanner().show(UpdateStatus.of(ClientBuild.version(), info));
+			}
+		}).onError(error -> LOGGER.log(Level.FINE, "Không hỏi được bản cập nhật", error)).start();
+	}
+
+	/** Bấm "Khởi động lại để cập nhật": còn việc dở thì không; còn ca đang mở thì nhắc; rồi thoát để cập nhật. */
+	void restartForUpdate() {
+		String blocker = Shell.updateBlocker();
+		if (blocker != null) {
+			Dialogs.warning(holder, "Chưa khởi động lại được", blocker + ".");
+			return;
+		}
+		List<String> warnings = Shell.logoutWarnings();
+		String latest = shell == null ? null : shell.updateBanner().status().latest();
+		String consequence = (warnings.isEmpty() ? "" : String.join("\n", warnings) + "\n")
+				+ "Ca thu ngân (nếu có) vẫn mở trên máy chủ; đăng nhập lại để làm tiếp.";
+		if (!Dialogs.confirm(holder, "Khởi động lại để cập nhật?", "Ứng dụng sẽ đăng xuất, tải phiên bản "
+				+ (latest == null ? "mới" : latest) + " từ máy chủ rồi tự mở lại.", consequence, "Khởi động lại")) {
+			return;
+		}
+		exitForUpdate();
+	}
+
+	/** Đăng nhập bị từ chối vì máy cũ hơn phiên bản tối thiểu. */
+	void showUpdateRequired(ApiException error) {
+		holder.getChildren().setAll(
+				new UpdateRequiredPage(error, ClientBuild.underLauncher(), this::exitForUpdate, this::showLogin));
+	}
+
+	private void exitForUpdate() {
+		exitHandler.accept(ReleaseProtocol.UPDATE_EXIT_CODE);
+	}
+
+	/** Thay việc thoát ứng dụng (cho test). */
+	public void setExitHandler(java.util.function.IntConsumer handler) {
+		this.exitHandler = handler;
+	}
+
 	// ---------------------------------------------------------------- đóng ứng dụng
 
 	private void requestClose() {
@@ -196,6 +292,9 @@ public class OmegaBookApp extends Application {
 	public void stop() {
 		if (accessRefresh != null) {
 			accessRefresh.stop();
+		}
+		if (updateCheck != null) {
+			updateCheck.stop();
 		}
 		if (ClientContext.isLoggedIn()) {
 			try {

@@ -84,6 +84,7 @@ Mô tả từng màn hình: [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.m
 - **Ứng dụng máy quầy** có hai bản dùng chung server và cấu hình:
   - `omega-book-client-fx`: giao diện **JavaFX**, bản khuyên dùng;
   - `omega-book-client`: giao diện **Swing** cũ, vẫn đầy đủ chức năng và được giữ song song.
+- **Trình cập nhật** (`omega-book-launcher`, nằm trong bộ cài máy quầy): tải bản JavaFX mà quản trị đã phát hành trên server, kiểm tra chữ ký rồi mới chạy, giữ bản trước để quay lại khi lỗi (xem [Cài ứng dụng máy quầy](#6-cài-ứng-dụng-máy-quầy) và [Phát hành bản máy quầy](#phát-hành-bản-máy-quầy)).
 - Cấu trúc mã nguồn, build và test: [docs/phat-trien.md](docs/phat-trien.md). Danh sách API: [docs/api.md](docs/api.md).
 
 ## Cài đặt
@@ -93,7 +94,7 @@ Mô tả từng màn hình: [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.m
 | Thành phần | Yêu cầu |
 |---|---|
 | Máy chủ | JDK 21; PostgreSQL 18 (cùng máy hoặc máy khác) có tiện ích `unaccent` và `pg_trgm` (có sẵn trong bản cài chuẩn và image Docker `postgres:18`; một số bản Linux để trong gói `postgresql-contrib`) |
-| Máy quầy | Windows, macOS hoặc Linux; JDK 21 (hoặc JRE 21); kết nối mạng tới server; trình xem PDF để in hoá đơn |
+| Máy quầy | Windows 10+, macOS 12+ hoặc Linux 64-bit (Ubuntu 22.04+, Debian 12+); kết nối mạng tới server; trình xem PDF để in hoá đơn. Bộ cài có sẵn Java, không cần cài thêm |
 | Máy build | JDK 21, Maven 3.9+ |
 
 Build một lần trên máy build:
@@ -141,6 +142,8 @@ Server đọc cấu hình từ biến môi trường:
 | `OMEGA_JWT_SECRET` | (trống) | **Nên đặt**, tối thiểu 32 kí tự. Bỏ trống thì mỗi lần khởi động sinh khoá ngẫu nhiên, nên mọi máy quầy bị đăng xuất khi restart server. |
 | `OMEGA_SERVER_PORT` | `8080` | Cổng HTTP |
 | `OMEGA_STORAGE_DIR` | `./omega-data` | Thư mục lưu ảnh sản phẩm. Nên đặt đường dẫn tuyệt đối. Server tự tạo thư mục và **dừng ngay nếu không ghi được**. |
+| `OMEGA_RELEASE_PUBLIC_KEY` | (trống) | Khoá công khai phát hành bản máy quầy: đường dẫn file `release-public-key.txt` hoặc nội dung Base64 của nó (xem [Phát hành bản máy quầy](#phát-hành-bản-máy-quầy)). Chưa đặt thì tải gói lên được nhưng không phát hành được. Đặt sai (file hỏng) thì server dừng ngay. |
+| `OMEGA_ALLOW_DEV_CLIENTS` | `false` | `true`: bản JavaFX build từ mã nguồn (phiên bản `dev`) vẫn đăng nhập được khi đã đặt phiên bản tối thiểu. Chỉ bật trên server thử nghiệm. |
 | `OMEGA_BOOTSTRAP_ADMIN` | (trống) | Mã nhân viên được gán vai trò **Quản trị hệ thống** khi khởi động, **chỉ khi chưa ai có vai trò này**. Dùng cho lần chạy đầu (xem bước 5), sau đó bỏ được. |
 
 Các tham số khác nằm trong `omega-book-server/src/main/resources/application.yml`, nhóm `omega.*`. Muốn đổi mà không build lại, đặt file `application.yml` chứa các khoá cần đổi cạnh file jar, hoặc truyền `--omega.time-zone=...` khi chạy.
@@ -222,7 +225,24 @@ Khởi động lại server với `OMEGA_BOOTSTRAP_ADMIN=NV119902026001`. Ngư�
 
 ### 6. Cài ứng dụng máy quầy
 
-Chép `omega-book-client-fx.jar` và thư mục `lib/` (để cạnh nhau) vào máy quầy. Tạo file `omega-book-client.properties` trong thư mục chạy ứng dụng:
+**Cách khuyên dùng: bộ cài Omega Book** (trình cập nhật + Java thu gọn; client JavaFX tải từ server). Người quản trị đóng bộ cài một lần cho mỗi hệ điều hành ([Đóng bộ cài](#đóng-bộ-cài-máy-quầy)) và phát hành bản client trên server ([Phát hành bản máy quầy](#phát-hành-bản-máy-quầy)). Trên máy quầy:
+
+| Hệ điều hành | Cài | Dữ liệu của máy (bản đã tải, nhật kí, địa chỉ server) |
+|---|---|---|
+| macOS | Mở `OmegaBook-<phiên bản>.dmg`, kéo **OmegaBook** vào Applications (hoặc chạy `.pkg`) | `~/Library/Application Support/OmegaBook` |
+| Windows | Chạy `OmegaBook-<phiên bản>.msi` (cài cho người dùng hiện tại, không cần quyền quản trị) | `%LOCALAPPDATA%\OmegaBook` |
+| Linux | `sudo apt install ./omegabook_<phiên bản>_amd64.deb` | `~/.local/share/omegabook` |
+
+Bộ cài không hỏi gì. **Lần mở đầu tiên**:
+1. Trình cập nhật hỏi địa chỉ server (ví dụ `http://192.168.1.10:8080`), trừ khi bộ cài đã đóng kèm địa chỉ; địa chỉ được lưu vào thư mục dữ liệu.
+2. Ghim khoá công khai phát hành đi kèm bộ cài (hiện dấu vân tay trong nhật kí). Từ đó máy chỉ chạy bản có chữ ký đúng khoá này, kể cả khi sau này cài đè bộ cài khác khoá.
+3. Tải bản mới nhất đã phát hành cho hệ điều hành của máy, kiểm tra chữ ký và SHA-256 từng file, rồi mở ứng dụng. Server chưa phát hành bản nào thì báo rõ và không mở gì.
+
+Những lần sau: mỗi lần mở, trình cập nhật hỏi server có bản mới không; có thì tải (tải dở lần trước thì tải tiếp), kiểm tra rồi mới chuyển sang bản mới. Không kết nối được server, hoặc bản mới không qua kiểm tra: mở bản đã cài và báo lí do trên màn hình đăng nhập. Đổi địa chỉ server: sửa `omega.server.url` trong file `omega-book-client.properties` ở thư mục dữ liệu, hoặc xoá file đó để được hỏi lại. Nhật kí: `logs/launcher.log` (trình cập nhật) và `logs/client.log` (ứng dụng) trong thư mục dữ liệu.
+
+Tuỳ chọn thêm cho ứng dụng (ví dụ vẽ bằng phần mềm) đặt trong cùng file `omega-book-client.properties` ở thư mục dữ liệu: `client.jvm-options=-Dprism.order=sw -Xmx2g` (chỉ nhận `-D…` và `-X…`).
+
+**Cách thủ công** (máy dev, hoặc khi chưa có bộ cài): chép `omega-book-client-fx.jar` và thư mục `lib/` (để cạnh nhau) vào máy quầy, cần JDK/JRE 21. Tạo file `omega-book-client.properties` trong thư mục chạy ứng dụng:
 
 ```properties
 omega.server.url=http://<máy chủ>:8080
@@ -234,7 +254,7 @@ Chạy ứng dụng:
 java -jar omega-book-client-fx.jar
 ```
 
-Trên Windows nên tạo lối tắt (shortcut) với lệnh `javaw -jar omega-book-client-fx.jar` và ô "Start in" là thư mục chứa jar.
+Trên Windows nên tạo lối tắt (shortcut) với lệnh `javaw -jar omega-book-client-fx.jar` và ô "Start in" là thư mục chứa jar. Bản chạy thủ công không tự cập nhật: khi server đặt phiên bản tối thiểu, bản cũ bị chặn đăng nhập và màn hình đăng nhập hướng dẫn chép bản mới bằng tay. Bản build từ mã nguồn mang phiên bản `dev` (xem `OMEGA_ALLOW_DEV_CLIENTS`).
 
 Địa chỉ server cũng đặt được bằng `-Domega.server.url=...` hoặc biến môi trường `OMEGA_SERVER_URL`. Thứ tự ưu tiên là tham số `-D`, rồi biến môi trường, rồi file.
 
@@ -245,8 +265,9 @@ Trên Windows nên tạo lối tắt (shortcut) với lệnh `javaw -jar omega-b
 | `-Domega.scanner.maxGapMillis=150` | Khoảng cách tối đa giữa hai phím của máy quét mã vạch (xem [Máy quét](#máy-quét-mã-vạch)) |
 | `-Domega.theme.file=đường/dẫn.properties` | Dùng file màu khác (xem [Giao diện](#giao-diện-và-màu-sắc)) |
 | `-Domega.motion=false` | Tắt hiệu ứng chuyển động |
+| `-Domega.update.checkMinutes=30` | Bao lâu hỏi server có bản mới một lần khi đang chạy (phút, tối thiểu 1) |
 
-Bản Swing cũ chạy với cùng file cấu hình. Build bằng `mvn -pl omega-book-client -am package -DskipTests`, rồi chạy `java -jar target/omega-book-client.jar` trong thư mục `omega-book-client/`, vì bản này đọc ảnh và icon từ thư mục `resources/`.
+Bản Swing cũ chạy với cùng file cấu hình (không tự cập nhật, không bị chặn bởi phiên bản tối thiểu). Build bằng `mvn -pl omega-book-client -am package -DskipTests`, rồi chạy `java -jar target/omega-book-client.jar` trong thư mục `omega-book-client/`, vì bản này đọc ảnh và icon từ thư mục `resources/`.
 
 ## Cấu hình POS
 
@@ -289,12 +310,13 @@ Chi tiết nghiệp vụ: [docs/nghiep-vu-ca-va-quy-tien-mat.md](docs/nghiep-vu-
 
 ### Quản trị hệ thống
 
-Nhóm **Quản trị hệ thống** chỉ có trên ứng dụng JavaFX. Mỗi màn hình cần một quyền riêng; vai trò Quản trị hệ thống ngầm có cả hai, vai trò mẫu khác không có. Muốn giao cho một người khác (kể cả nhân viên bán hàng), **cộng quyền lẻ** cho người đó ở phần Phân quyền, không cần đổi vai trò.
+Nhóm **Quản trị hệ thống** chỉ có trên ứng dụng JavaFX. Mỗi màn hình cần một quyền riêng; vai trò Quản trị hệ thống ngầm có mọi quyền này, vai trò mẫu khác không có. Muốn giao cho một người khác (kể cả nhân viên bán hàng), **cộng quyền lẻ** cho người đó ở phần Phân quyền, không cần đổi vai trò.
 
 | Màn hình | Quyền | Làm gì |
 |---|---|---|
 | **Cửa hàng** | Thêm, sửa, ngừng hoạt động cửa hàng (`STORE_MANAGE`) | Thêm cửa hàng (mã để trống thì tự cấp `ST` + số kế tiếp); server tạo sẵn "Quầy 1" (`<mã>-Q1`), cài đặt quỹ mặc định (tiền lẻ đầu ca 1.765.000 đ, ngưỡng chênh lệch 0 đ) và dòng tồn kho, nên mở ca, bán được ngay sau khi chuyển hàng tới. Sửa tên, địa chỉ, số điện thoại (in trên hoá đơn). Ngừng hoạt động, cho hoạt động lại. Nhật ký thay đổi. |
 | **Cài đặt hệ thống** | Cài đặt hệ thống, thông tin doanh nghiệp (`SYSTEM_SETTINGS`) | Hạn đổi trả, hạn hoàn tiền, số đơn tạm và thời gian giữ đơn tạm, khoá ô voucher khi nhập sai, số ảnh và dung lượng ảnh sản phẩm. Mỗi ô có đơn vị, giới hạn, giá trị mặc định; lưu thì hỏi xác nhận các thay đổi, có hiệu lực ngay. Thẻ *Lịch sử thay đổi* ghi ai đổi gì, lúc nào. |
+| **Phiên bản máy quầy** | Phát hành phiên bản máy quầy (`CLIENT_RELEASE_MANAGE`) | Tải gói phát hành đã ký lên, xem kết quả kiểm tra (bản kê, SHA-256, chữ ký), phát hành, thu hồi, xoá bản nháp; đặt phiên bản tối thiểu cho từng hệ điều hành; xem số máy đang đăng nhập theo phiên bản; nhật kí. Xem [Phát hành bản máy quầy](#phát-hành-bản-máy-quầy). |
 | **Thông tin doanh nghiệp** | `SYSTEM_SETTINGS` | Tên, khẩu hiệu, mã số thuế, địa chỉ trụ sở, hotline, website, lời chào cuối hoá đơn; có bản xem trước. In trên hoá đơn, phiếu đổi trả, phiếu kết ca, phiếu kết toán, phiếu voucher. Tên, địa chỉ, điện thoại của cửa hàng bán lấy theo cửa hàng (cửa hàng chưa có địa chỉ thì in địa chỉ trụ sở). Máy quầy lấy thông tin này một lần mỗi lần đăng nhập. |
 
 **Ngừng hoạt động cửa hàng** (khi đóng cửa hàng; không xoá được cửa hàng vì còn chứng từ):
@@ -357,19 +379,70 @@ Các khoá `*.hover`, `*.subtle`, `sidebar.selected` không ghi thì tự tính 
 
 ## Vận hành
 
-**Sao lưu.** Ảnh sản phẩm không nằm trong CSDL, nên mỗi bản sao lưu phải gồm **cả CSDL lẫn thư mục `OMEGA_STORAGE_DIR`**, lấy cùng lúc:
+**Sao lưu.** Ảnh sản phẩm và file của các bản máy quầy đã tải lên (`OMEGA_STORAGE_DIR/client-releases/`) không nằm trong CSDL, nên mỗi bản sao lưu phải gồm **cả CSDL lẫn thư mục `OMEGA_STORAGE_DIR`**, lấy cùng lúc:
 
 ```bash
 pg_dump -U omega -Fc omegabook > omegabook-$(date +%F).dump
 tar czf omega-data-$(date +%F).tgz -C /srv omega-data
 ```
 
-Khôi phục CSDL mà thiếu thư mục ảnh thì sản phẩm báo ảnh "không còn trên máy chủ". Thư mục có thể còn vài file ảnh không thuộc sản phẩm nào, ví dụ khi server dừng đột ngột lúc đang lưu ảnh; chúng vô hại và xoá tay được.
+Khôi phục CSDL mà thiếu thư mục ảnh thì sản phẩm báo ảnh "không còn trên máy chủ"; thiếu `client-releases/` thì máy quầy không tải được bản đã phát hành (tải lại gói lên dưới phiên bản mới hơn). **Không** để khoá bí mật phát hành trong bản sao lưu của server: nó được sao lưu riêng, ngoại tuyến. Thư mục có thể còn vài file ảnh không thuộc sản phẩm nào, ví dụ khi server dừng đột ngột lúc đang lưu ảnh; chúng vô hại và xoá tay được.
 
 **Nâng cấp phiên bản.**
 1. Sao lưu.
 2. Thay file jar của server và khởi động lại; Flyway tự nâng schema.
-3. Chép bản ứng dụng máy quầy mới (jar và `lib/`) ra các máy.
+3. Phát hành bản ứng dụng máy quầy mới trên server (mục dưới); các máy có bộ cài tự cập nhật. Máy chạy thủ công thì chép jar và `lib/` mới.
+
+### Phát hành bản máy quầy
+
+Ý tưởng: người phát hành build và **ký** bản client trên máy của mình bằng khoá bí mật; server chỉ lưu và phát gói; máy quầy kiểm tra chữ ký bằng khoá công khai ghim lúc cài. Nên kẻ chiếm được server hay tài khoản quản trị cũng không đẩy được mã lạ xuống máy quầy.
+
+**Một lần: tạo cặp khoá** (trên máy của người phát hành, không phải server):
+
+```bash
+mvn -pl omega-book-launcher -am package -DskipTests
+java -jar omega-book-launcher/target/omega-book-launcher.jar keygen --out-dir ~/omega-release-keys
+```
+
+- `release-private-key.txt`: **khoá bí mật**. Giữ kín, sao lưu ngoại tuyến (USB cất riêng). Không chép lên server, không đưa vào git (đã có trong `.gitignore`). Mất khoá này thì phải đóng bộ cài mới và cài lại mọi máy quầy.
+- `release-public-key.txt`: khoá công khai. Đặt cho server (`OMEGA_RELEASE_PUBLIC_KEY=/srv/omega/release-public-key.txt`) và đóng kèm bộ cài.
+
+**Mỗi lần phát hành** (ví dụ 2.1.0), cho từng hệ điều hành đang dùng (`mac` = macOS Intel, `mac-aarch64` = macOS Apple Silicon, `win`, `linux`, `linux-aarch64`):
+
+```bash
+mvn -B -pl omega-book-client-fx -am package -DskipTests \
+    -Domega.release.version=2.1.0 -Domega.release.platform=mac-aarch64 -Djavafx.platform=mac-aarch64
+java -jar omega-book-launcher/target/omega-book-launcher.jar release-bundle \
+    --jar omega-book-client-fx/target/omega-book-client-fx.jar --lib omega-book-client-fx/target/lib \
+    --version 2.1.0 --platform mac-aarch64 --notes ghi-chu-2.1.0.txt \
+    --private-key ~/omega-release-keys/release-private-key.txt --out omega-2.1.0-mac-aarch64.zip
+java -jar omega-book-launcher/target/omega-book-launcher.jar release-verify \
+    --bundle omega-2.1.0-mac-aarch64.zip --public-key ~/omega-release-keys/release-public-key.txt
+```
+
+Build được cho mọi nền tảng trên cùng một máy (Maven tải thư viện JavaFX của nền tảng đó). `release-bundle` từ chối jar build sai phiên bản, sai nền tảng hoặc thư viện JavaFX của nền tảng khác.
+
+Rồi trên ứng dụng: **Quản trị hệ thống › Phiên bản máy quầy** › *Tải gói lên* › xem kết quả kiểm tra › **Phát hành**. Máy quầy đang mở thấy dải thông báo "Có bản mới" (hỏi server mỗi 30 phút và khi đăng nhập) với nút **Khởi động lại để cập nhật** (chỉ bấm được khi không có đơn đang bán dở hay đang thanh toán); máy đóng thì cập nhật ở lần mở kế tiếp.
+
+- **Bắt buộc cập nhật:** đặt *phiên bản tối thiểu* cho hệ điều hành. Máy chạy bản cũ hơn bị từ chối đăng nhập (`CLIENT_UPDATE_REQUIRED`), màn hình có nút **Cập nhật ngay**. Phiên bản tối thiểu không được cao hơn bản mới nhất đã phát hành.
+- **Thu hồi** bản lỗi: máy chưa cài thì không cài nữa (lấy bản đã phát hành trước đó), máy đã cài vẫn giữ. Muốn lùi các máy đã cài, phát hành bản sửa với số cao hơn, hoặc gói "quay lại" với `--rollback-from 2.1.0` (máy chỉ chấp nhận phiên bản thấp hơn khi chính gói đã ký ghi rõ).
+- Bản vừa cài mà ứng dụng thoát lỗi ngay (trong 30 giây đầu) thì máy tự quay về bản trước và bỏ qua bản lỗi.
+- Server không phục vụ bản chưa phát hành; máy quầy tải công khai (không cần đăng nhập) nhưng chỉ đúng các file có trong bản kê đã ký.
+
+### Đóng bộ cài máy quầy
+
+Mỗi bộ cài phải đóng **trên chính hệ điều hành đó** (giới hạn của `jpackage`), cần JDK 21 đầy đủ (có `jpackage`, `jlink`). Bộ cài gồm trình cập nhật, Java thu gọn và `release-public-key.txt`; không chứa client (tải từ server), nên chỉ cần đóng lại khi đổi khoá hoặc đổi trình cập nhật.
+
+```bash
+# macOS (.dmg hoặc .pkg; ký mã: đặt OMEGA_MAC_SIGNING_IDENTITY="Developer ID Application: …")
+packaging/build-installer.sh --public-key ~/omega-release-keys/release-public-key.txt --type dmg
+# Linux (.deb cần fakeroot; .rpm cần rpmbuild)
+packaging/build-installer.sh --public-key ~/omega-release-keys/release-public-key.txt --type deb
+# Windows (PowerShell; .msi/.exe cần WiX Toolset 3 trong PATH)
+powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1 -PublicKey C:\omega-keys\release-public-key.txt -Type msi
+```
+
+Thêm `--server-url http://192.168.1.10:8080` (`-ServerUrl` trên Windows) để bộ cài khỏi hỏi địa chỉ server. Kết quả nằm trong `omega-book-launcher/target/installer/`. macOS chưa ký mã thì lần mở đầu phải bấm chuột phải › Mở (Gatekeeper).
 
 **Chuyển từ hệ thống cũ** (RMI, SQL Server): [docs/nang-cap-tu-he-thong-cu.md](docs/nang-cap-tu-he-thong-cu.md). Tài liệu này cũng ghi các thay đổi hành vi và lỗi đã sửa so với bản cũ.
 

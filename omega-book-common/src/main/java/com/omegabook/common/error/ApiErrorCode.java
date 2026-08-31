@@ -21,6 +21,11 @@ public enum ApiErrorCode {
 	ALREADY_LOGGED_IN("Tài khoản đang đăng nhập ở thiết bị khác"),
 	WEAK_PASSWORD("Mật khẩu phải có ít nhất 8 kí tự, bao gồm chữ hoa, chữ thường và số"),
 	PASSWORD_UNCHANGED("Mật khẩu mới phải khác mật khẩu hiện tại"),
+	/**
+	 * Phiên bản ứng dụng máy quầy thấp hơn phiên bản tối thiểu máy chủ cho đăng nhập; {@code errors.requiredVersion} là
+	 * phiên bản tối thiểu, {@code errors.latestVersion} là bản mới nhất đã phát hành cho nền tảng đó (nếu có).
+	 */
+	CLIENT_UPDATE_REQUIRED("Phiên bản ứng dụng máy quầy đã cũ, cần cập nhật trước khi đăng nhập"),
 
 	// Danh mục
 	PRODUCT_NOT_FOUND("Không tìm thấy sản phẩm"),
@@ -113,7 +118,14 @@ public enum ApiErrorCode {
 	DAY_ALREADY_CLOSED("Ngày này đã kết toán"),
 	DAY_CLOSE_BLOCKED("Chưa kết toán được ngày này"),
 	DAY_CLOSE_NOT_FOUND("Không tìm thấy phiếu kết toán"),
-	LEGACY_CASH_DOCUMENT_NOT_FOUND("Không tìm thấy phiếu của hệ thống cũ");
+	LEGACY_CASH_DOCUMENT_NOT_FOUND("Không tìm thấy phiếu của hệ thống cũ"),
+
+	// Phiên bản máy quầy
+	CLIENT_RELEASE_NOT_FOUND("Không tìm thấy bản phát hành máy quầy"),
+	/** Gói tải lên sai: bản kê, chữ ký, SHA-256, đường dẫn file; chi tiết trong {@code detail}. */
+	CLIENT_RELEASE_INVALID("Gói phát hành máy quầy không hợp lệ"),
+	CLIENT_RELEASE_EXISTS("Phiên bản này đã được tải lên cho nền tảng này"),
+	CLIENT_RELEASE_NOT_EDITABLE("Bản phát hành không ở trạng thái cho phép thao tác này");
 
 	private final String defaultMessage;
 

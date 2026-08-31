@@ -29,6 +29,15 @@ public interface ShiftRepository extends JpaRepository<Shift, String>, JpaSpecif
 			+ "order by shiftID using ~>~ limit :limit", nativeQuery = true)
 	List<String> findIdsInRange(String prefix, String upper, int limit);
 
+	/**
+	 * Phiên đang mở bắt đầu sau {@code since} (token còn hạn), gom theo ứng dụng, nền tảng, phiên bản máy quầy: mỗi dòng
+	 * là {@code [clientApp, clientPlatform, clientVersion, số phiên, lần đăng nhập gần nhất]}.
+	 */
+	@Query("select s.clientApp, s.clientPlatform, s.clientVersion, count(s), max(s.startedAt) from Shift s "
+			+ "where s.endedAt is null and s.startedAt >= :since "
+			+ "group by s.clientApp, s.clientPlatform, s.clientVersion")
+	List<Object[]> countOpenByClient(java.time.LocalDateTime since);
+
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select s from Shift s where s.shiftId = :shiftId")
 	Optional<Shift> findForUpdate(String shiftId);

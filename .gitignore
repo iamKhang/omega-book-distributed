@@ -13,3 +13,7 @@ target/
 # Cấu hình máy cá nhân (có thể chứa mật khẩu)
 *.local.properties
 .env
+
+# Khoá bí mật phát hành bản máy quầy: không bao giờ đưa vào git
+release-private-key.txt
+*-private-key.txt

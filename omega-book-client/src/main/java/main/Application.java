@@ -214,6 +214,9 @@ public class Application extends javax.swing.JFrame {
 	public static void main(String args[]) {
 		ClientConfig config = ClientConfig.load();
 		ClientContext.init(config);
+		// Máy chủ ghi ứng dụng vào phiên đăng nhập; bản Swing không bị kiểm tra phiên bản tối thiểu.
+		com.omegabook.client.api.ApiClient.setClientIdentity(new com.omegabook.client.api.ClientIdentity(
+				com.omegabook.common.release.ReleaseProtocol.APP_SWING, null, null));
 		LOGGER.info(() -> "REST server: " + config.serverUrl());
 
 		FlatRobotoFont.install();

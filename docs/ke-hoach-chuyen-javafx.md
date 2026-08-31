@@ -152,7 +152,7 @@ Mỗi giai đoạn: làm, viết test (TestFX headless + test logic), rà soát,
 | **FX7** | Thống kê: Doanh thu, Hàng hoá, Khuyến mãi, Voucher, Khách hàng, Nhân viên; biểu đồ JavaFX, ô KPI, chứng từ, xuất Excel | `*Report_GUI`, `ReportDocumentsDialog`, `report/*` phần giao diện | 2.000 |
 | **FX8** | Chuyển hẳn: xoá module Swing, đổi tên module FX, bỏ FlatLaf/JCalendar/XChart/toast Raven, `jpackage` bản cài Windows, README, hướng dẫn cài đặt | — | 500 |
 
-**Trạng thái:** FX0 **xong** (12/2026): xem mục 10. FX1 **xong** (12/2026): xem mục 11. FX2 **xong** (12/2026): xem mục 12. FX3 **xong** (12/2026): xem mục 13. FX4 **xong** (12/2026): xem mục 14. FX5 **xong** (12/2026): xem mục 15. FX6 **xong** (12/2026): xem mục 16. FX7 **xong** (12/2026): xem mục 17. FX8 tạm hoãn: giữ client Swing.
+**Trạng thái:** FX0 **xong** (12/2026): xem mục 10. FX1 **xong** (12/2026): xem mục 11. FX2 **xong** (12/2026): xem mục 12. FX3 **xong** (12/2026): xem mục 13. FX4 **xong** (12/2026): xem mục 14. FX5 **xong** (12/2026): xem mục 15. FX6 **xong** (12/2026): xem mục 16. FX7 **xong** (12/2026): xem mục 17. FX8 **một phần** (12/2026): bộ cài `jpackage` cho macOS, Windows, Linux kèm trình cập nhật tự tải bản JavaFX đã ký từ server (`omega-book-launcher`, `packaging/`, README mục Cài ứng dụng máy quầy và Phát hành bản máy quầy); phần xoá module Swing tạm hoãn: vẫn giữ client Swing.
 
 Thứ tự ưu tiên màn hình dùng nhiều nhất (Bán hàng, Sản phẩm) lên trước. Nhờ hai client chạy song song, có thể dừng ở bất kỳ giai đoạn nào mà hệ thống vẫn dùng được.
 

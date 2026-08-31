@@ -369,6 +369,20 @@ public final class SalesController {
 	}
 
 	/** Quầy còn ca đang mở (nhắc trước khi đăng xuất), {@code null} nếu không. */
+	/**
+	 * Lí do chưa khởi động lại để cập nhật được (đang thanh toán, giỏ còn hàng chưa lưu tạm), {@code null} nếu không có
+	 * gì dở dang.
+	 */
+	String updateBlocker() {
+		if (checkoutPending || (checkout != null && checkout.isOpen())) {
+			return "Đang thanh toán: hãy hoàn tất hoặc huỷ thanh toán trước";
+		}
+		if (!order.isEmpty()) {
+			return "Giỏ hàng còn hàng: hãy lưu tạm (F2) hoặc hoàn tất đơn trước";
+		}
+		return null;
+	}
+
 	String logoutWarning() {
 		RegisterDto register = cashBar.openRegister();
 		return register == null ? null

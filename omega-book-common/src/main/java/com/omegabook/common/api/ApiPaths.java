@@ -205,6 +205,29 @@ public final class ApiPaths {
 	/** Giới hạn ảnh sản phẩm đang áp dụng (ai đăng nhập cũng đọc được), để máy quầy kiểm tra trước khi gửi ảnh. */
 	public static final String CATALOG_LIMITS = API + "/catalog-limits";
 
+	/**
+	 * Phiên bản máy quầy (quyền {@code CLIENT_RELEASE_MANAGE}): GET danh sách, POST (multipart, phần {@code file}) tải
+	 * gói lên; GET, DELETE {@code /{id}}; POST {@code /{id}}{@value #PUBLISH}, {@code /{id}}{@value #WITHDRAW}; GET
+	 * {@value #CLIENT_RELEASE_POLICY} tổng quan theo nền tảng, PUT {@value #CLIENT_RELEASE_MINIMUM}{@code /{platform}}
+	 * phiên bản tối thiểu, GET {@value #CLIENT_RELEASE_USAGE} số máy đang đăng nhập theo phiên bản, GET
+	 * {@value #CLIENT_RELEASE_HISTORY} nhật ký.
+	 */
+	public static final String ADMIN_CLIENT_RELEASES = API + "/admin/client-releases";
+	public static final String PUBLISH = "/publish";
+	public static final String WITHDRAW = "/withdraw";
+	public static final String CLIENT_RELEASE_POLICY = ADMIN_CLIENT_RELEASES + "/policy";
+	public static final String CLIENT_RELEASE_MINIMUM = ADMIN_CLIENT_RELEASES + "/minimum";
+	public static final String CLIENT_RELEASE_USAGE = ADMIN_CLIENT_RELEASES + "/usage";
+	public static final String CLIENT_RELEASE_HISTORY = ADMIN_CLIENT_RELEASES + "/history";
+	/**
+	 * Cập nhật máy quầy, <b>không cần đăng nhập</b> (trình cập nhật chạy trước khi đăng nhập; an toàn nhờ chữ ký
+	 * Ed25519 mà máy quầy tự kiểm tra): GET {@code /{platform}} thông tin JSON (bản mới nhất, phiên bản tối thiểu); GET
+	 * {@code /{platform}}{@value #LATEST} chỉ số phiên bản (text, 204 khi chưa có); GET
+	 * {@code /{platform}/{version}/release.manifest}, {@code /release.sig}, {@code /files/{đường dẫn}}.
+	 */
+	public static final String CLIENT_UPDATES = API + "/client-updates";
+	public static final String LATEST = "/latest";
+
 	private ApiPaths() {
 	}
 }

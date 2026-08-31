@@ -59,6 +59,8 @@ public final class Icons {
 	public static final Ikon RETURN = Material2OutlinedAL.ASSIGNMENT_RETURN;
 	public static final Ikon STOCK_LOW = Material2OutlinedAL.LOCAL_SHIPPING;
 	public static final Ikon IMAGE = Material2OutlinedAL.IMAGE;
+	public static final Ikon UPDATE = Material2OutlinedMZ.SYSTEM_UPDATE;
+	public static final Ikon UPLOAD = Material2OutlinedAL.CLOUD_UPLOAD;
 
 	private Icons() {
 	}
@@ -112,6 +114,7 @@ public final class Icons {
 		case STORES -> Material2OutlinedMZ.STORE;
 		case SYSTEM_SETTINGS -> Material2OutlinedMZ.TUNE;
 		case COMPANY_INFO -> Material2OutlinedAL.DOMAIN;
+		case CLIENT_RELEASES -> Material2OutlinedMZ.SYSTEM_UPDATE;
 		};
 	}
 

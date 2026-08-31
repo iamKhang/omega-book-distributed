@@ -82,7 +82,12 @@ public enum Permission {
 	/** Thêm, sửa, ngừng hoạt động, mở lại cửa hàng (xem danh sách cửa hàng không cần quyền). */
 	STORE_MANAGE(SYSTEM, CHAIN, "Thêm, sửa, ngừng hoạt động cửa hàng"),
 	/** Cài đặt hệ thống (hạn đổi trả, đơn tạm, voucher, ảnh sản phẩm) và thông tin doanh nghiệp in trên hoá đơn. */
-	SYSTEM_SETTINGS(SYSTEM, CHAIN, "Cài đặt hệ thống, thông tin doanh nghiệp");
+	SYSTEM_SETTINGS(SYSTEM, CHAIN, "Cài đặt hệ thống, thông tin doanh nghiệp"),
+	/**
+	 * Tải lên, phát hành, thu hồi bản cập nhật của ứng dụng máy quầy và đặt phiên bản tối thiểu được đăng nhập (máy quầy
+	 * tự tải bản đã phát hành về, không cần cài lại).
+	 */
+	CLIENT_RELEASE_MANAGE(SYSTEM, CHAIN, "Phát hành phiên bản máy quầy");
 
 	private final PermissionGroup group;
 	private final PermissionScope scope;
