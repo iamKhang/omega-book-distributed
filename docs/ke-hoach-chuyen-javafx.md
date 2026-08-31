@@ -68,7 +68,7 @@ Không bám giao diện cũ. Mục tiêu: trông như một ứng dụng bán l�
 
 - Trong ứng dụng: menu người dùng (góc phải trên) → **Giao diện**. Chọn sáng/tối, mẫu màu (Mặc định, Ấm, Xanh dịu, Tối sâu), chỉnh từng màu bằng bảng màu; thay đổi hiện ngay. **Lưu** ghi file, **Bỏ thay đổi** đọc lại file, **Khôi phục mặc định** bỏ mọi màu tự chọn. Màu đang chỉnh là của chế độ đang dùng. Trang báo cặp chữ/nền nào chưa đạt WCAG AA.
 - Bằng file, không cần build lại: `~/.omegabook/theme.properties` (Windows: `%USERPROFILE%\.omegabook\theme.properties`; đổi chỗ bằng `-Domega.theme.file=...`). Mỗi dòng `<light|dark>.<tên màu>=#RRGGBB` (hoặc `#RRGGBBAA`, `rgb(...)`, tên màu CSS). Khoá hoặc màu sai bị bỏ qua (ghi cảnh báo vào log), ứng dụng vẫn chạy. Khởi động lại ứng dụng để nạp file sửa tay.
-- Màu mặc định và chú thích từng khoá: `omega-book-client-fx/src/main/resources/com/omegabook/fx/theme/theme-default.properties`. Tên màu: `app.background`, `surface`, `surface.muted`, `sidebar.background`, `sidebar.text`, `topbar.background`, `text.primary`, `text.secondary`, `border`, `accent`, `accent.text`, `accent.hover`, `accent.subtle`, `sidebar.selected`, `success`, `warning`, `danger`, `info`, `neutral`, `success.subtle`, `warning.subtle`, `danger.subtle`, `info.subtle`, `neutral.subtle`, `shadow`. Các khoá `accent.hover`, `accent.subtle`, `sidebar.selected`, `*.subtle` tự tính từ màu gốc nếu không ghi.
+- Màu mặc định và chú thích từng khoá: `omega-book-client-fx/src/main/resources/com/omegabook/fx/theme/theme-default.properties`. Tên màu: `app.background`, `surface`, `surface.muted`, `sidebar.background`, `sidebar.text`, `topbar.background`, `text.primary`, `text.secondary`, `border`, `accent`, `accent.text`, `accent.hover`, `accent.subtle`, `sidebar.selected`, `success`, `warning`, `danger`, `info`, `neutral`, `success.subtle`, `warning.subtle`, `danger.subtle`, `info.subtle`, `neutral.subtle`, `shadow`, màu biểu đồ `chart.1` … `chart.6`, `chart.compare` (kỳ so sánh). Các khoá `accent.hover`, `accent.subtle`, `sidebar.selected`, `*.subtle` tự tính từ màu gốc nếu không ghi.
 - Trong code: CSS chỉ dùng biến `-ob-*` (và biến `-color-*` của AtlantaFX, được đặt theo cùng bảng màu); không viết mã màu trong Java hay CSS thành phần.
 
 **Khung ứng dụng:**
@@ -152,7 +152,7 @@ Mỗi giai đoạn: làm, viết test (TestFX headless + test logic), rà soát,
 | **FX7** | Thống kê: Doanh thu, Hàng hoá, Khuyến mãi, Voucher, Khách hàng, Nhân viên; biểu đồ JavaFX, ô KPI, chứng từ, xuất Excel | `*Report_GUI`, `ReportDocumentsDialog`, `report/*` phần giao diện | 2.000 |
 | **FX8** | Chuyển hẳn: xoá module Swing, đổi tên module FX, bỏ FlatLaf/JCalendar/XChart/toast Raven, `jpackage` bản cài Windows, README, hướng dẫn cài đặt | — | 500 |
 
-**Trạng thái:** FX0 **xong** (12/2026): xem mục 10. FX1 **xong** (12/2026): xem mục 11. FX2 **xong** (12/2026): xem mục 12. FX3 **xong** (12/2026): xem mục 13. FX4 **xong** (12/2026): xem mục 14. FX5 **xong** (12/2026): xem mục 15. FX6 **xong** (12/2026): xem mục 16. FX7, FX8 chưa làm.
+**Trạng thái:** FX0 **xong** (12/2026): xem mục 10. FX1 **xong** (12/2026): xem mục 11. FX2 **xong** (12/2026): xem mục 12. FX3 **xong** (12/2026): xem mục 13. FX4 **xong** (12/2026): xem mục 14. FX5 **xong** (12/2026): xem mục 15. FX6 **xong** (12/2026): xem mục 16. FX7 **xong** (12/2026): xem mục 17. FX8 tạm hoãn: giữ client Swing.
 
 Thứ tự ưu tiên màn hình dùng nhiều nhất (Bán hàng, Sản phẩm) lên trước. Nhờ hai client chạy song song, có thể dừng ở bất kỳ giai đoạn nào mà hệ thống vẫn dùng được.
 
@@ -499,3 +499,65 @@ Khác hoặc lưu ý:
 - Server không đổi.
 
 Bổ sung vào khung chung (chỉ thêm, không đổi hành vi cũ): `Screens.registerBuiltIn()` thêm bảy dòng đăng ký.
+
+## 17. Kết quả FX7 (Thống kê)
+
+Màn hình mới ở `com.omegabook.fx.screens.reports`: Doanh thu, Hàng hoá, Khuyến mãi, Voucher, Khách hàng, Nhân viên và cửa sổ Chứng từ. Khung chung của nhóm: `ReportPage` (tiêu đề, Làm mới / F5, Xuất Excel, bộ lọc, thanh tiến trình, dải "kỳ không có số liệu", trạng thái lỗi có nút Thử lại; chỉ hiện kết quả của lần tải mới nhất), `ReportFilterBar` (cửa hàng, kỳ chọn nhanh dạng nút liền, khoảng ngày, so sánh), `ReportTile` (ô số kèm viên thay đổi tô tốt/xấu và giá trị kỳ so sánh), `ReportTable` (sắp xếp được, dòng tổng luôn ở cuối và in đậm, xuất Excel đúng cột và thứ tự đang hiện), `ReportChart` (cột, thanh ngang, thanh xếp chồng, tròn trên `javafx.scene.chart`, có chú thích khi di chuột), `reports.css` chỉ dùng biến màu `-ob-*`. Chữ, kiểm tra kỳ, so sánh kỳ, lọc và gộp nhóm hàng hoá chép sang client-core (`ReportText`, `ReportDelta`, `ProductGroups`) để bản Swing giữ nguyên. Đối chiếu với bản Swing (`[x]` đã có ở FX, `[ ]` chưa có, kèm lí do):
+
+**Khung chung** (`ReportScreen`, `ReportFilterBar`, `KpiTile`, `ReportTable`, `CategoryBarChart`, `HorizontalBarChart`)
+- [x] Cửa hàng: "Tất cả cửa hàng được xem" và các cửa hàng có quyền xem thống kê (không tải được danh sách thì dùng mã cửa hàng trong quyền, báo lỗi); kỳ chọn nhanh Hôm nay, Hôm qua, 7 ngày, Tháng này (mặc định), Tháng trước, Năm nay, Tuỳ chọn; sửa ngày thì chuyển sang Tuỳ chọn; kỳ dài tối đa 366 ngày, ngày đầu sau ngày cuối thì báo ở dòng trạng thái, không gọi server và xoá số liệu cũ
+- [x] So sánh (Kỳ trước mặc định, Cùng kỳ năm trước, Không so sánh) ở Doanh thu và Khách hàng, là hai báo cáo server có kỳ so sánh; các báo cáo khác không có ô này
+- [x] Dòng trạng thái: cửa hàng, kỳ ("số liệu tới ..." khi kỳ chưa hết), kỳ so sánh server đã tính; lỗi tô đỏ
+- [x] Làm mới (và F5) tính lại kỳ chọn nhanh theo hôm nay rồi tải lại; kết quả về muộn của bộ lọc cũ bị bỏ; lỗi thì xoá hết số liệu cũ và hiện trạng thái lỗi kèm Thử lại (bản Swing chỉ báo ở dòng trạng thái)
+- [x] Ô số: viên thay đổi xanh khi tốt lên, đỏ khi xấu đi (hàng trả tăng là xấu), xám khi không đổi; tiền và số đếm so bằng %, tỉ lệ so bằng điểm % (45% lên 48% là "+3 điểm %"); kỳ trước bằng 0 thì chỉ ghi giá trị kỳ so sánh
+- [x] Xuất Excel: tiêu đề báo cáo, các dòng phạm vi số liệu, người xuất, giờ xuất; tên file `<Báo cáo>_<từ>_<đến>.xlsx`; các trang tính như bản Swing; chọn huỷ thì không ghi; ghi trên luồng nền, nút khoá khi đang ghi hoặc đang tải
+- [x] Quyền: menu chỉ hiện khi có "Xem thống kê"; cột, ô giá vốn / lợi nhuận chỉ hiện khi server báo `profitVisible`; ca thu ngân chỉ khi server trả (cần quyền xem quỹ); phạm vi cửa hàng do server kiểm tra như bản Swing
+- [x] Thêm: thanh tiến trình và khung xương ở ô số lần tải đầu; dải thông tin khi kỳ không có số liệu; bảng trống ghi rõ lí do; mọi bảng sắp xếp được (bản Swing khoá sắp xếp ở bảng có dòng tổng)
+
+**Doanh thu** (`SalesReport_GUI`)
+- [x] Sáu ô số: doanh thu thuần (gồm VAT ở dòng phụ), số hoá đơn (số đơn đổi trả), trung bình / hoá đơn, số lượng / hoá đơn, hàng bán bị trả lại (% doanh số), lợi nhuận gộp (tỉ suất; chỉ khi có quyền); cảnh báo doanh thu chưa có giá vốn
+- [x] Nhóm theo Ngày / Tuần / Tháng, tự chọn lại theo độ dài kỳ khi đổi kỳ (người dùng vẫn đổi được)
+- [x] Biểu đồ cột doanh thu thuần theo nhóm, cột kỳ so sánh cạnh bên (màu `chart.compare`), nhãn trục ngày/tháng (thêm năm khi kỳ qua hai năm), chú thích khoảng ngày, doanh thu, số hoá đơn; bấm cột mở chứng từ của khoảng ngày đó
+- [x] Bảng theo thời gian đủ chuỗi tiền hàng → giảm giá → hàng trả → VAT → doanh thu thuần → giá vốn → lợi nhuận, cột kỳ so sánh ("Không có ngày tương ứng"), % thay đổi, dòng tổng; mở một dòng (nhấp đúp, Enter) xem chứng từ
+- [x] Thẻ Theo cửa hàng (chỉ khi xem nhiều hơn một cửa hàng), Thuế GTGT theo thuế suất, Thanh toán (sáu khoản như bản Swing); thêm biểu đồ tròn tiền mặt / ATM
+- [x] Excel: Tổng quan (kỳ này, kỳ so sánh, % thay đổi), Theo thời gian, Theo cửa hàng (nếu có), Thuế GTGT, Thanh toán
+
+**Chứng từ** (`ReportDocumentsDialog`)
+- [x] Danh sách hoá đơn và đơn đổi trả đã duyệt của khoảng ngày (cột như bản Swing, lợi nhuận theo quyền, "Chưa có giá vốn"), dòng trạng thái (cửa hàng, số chứng từ, doanh thu thuần; báo đỏ khi bị cắt bớt), xuất Excel `ChungTu_<từ>_<đến>.xlsx`
+- [x] Chi tiết chứng từ ngay bên phải khi chọn dòng (bản Swing mở hộp thoại riêng khi nhấp đúp): hoá đơn (thời gian, cửa hàng, nhân viên, khách, thanh toán, tạm tính, giảm giá, voucher, tổng, các dòng hàng), đơn đổi trả (hoá đơn gốc, loại, trạng thái, người lập, duyệt, khách, giá trị, lí do, hàng trả, hàng giao); chọn nhanh nhiều dòng chỉ hiện dòng chọn sau cùng; lỗi (ví dụ không có quyền xem) hiện trong khung chi tiết
+- [ ] Mở hoá đơn / đơn đổi trả trong màn hình Quản lí đơn bán / Đổi trả của FX3: các màn hình đó chưa có cách mở sẵn một chứng từ từ màn hình khác, thêm vào là sửa file của nhóm FX3; chi tiết hiện ngay trong cửa sổ chứng từ (dùng lại `OrderParts`, `OrderText`, `orders.css`)
+
+**Hàng hoá** (`ProductReport_GUI`)
+- [x] Thẻ Bán hàng: ô số (số sản phẩm, SL thực bán, doanh thu thuần và lợi nhuận) theo bộ lọc; lọc trên máy theo mã/tên, loại, thể loại sách, loại VPP, nhà xuất bản, thương hiệu (danh sách lấy từ số liệu, gộp hoa thường và khoảng trắng, giữ lựa chọn khi tải lại), chọn sách thì khoá ô của văn phòng phẩm và ngược lại, Bỏ lọc; dòng tổng dưới bảng
+- [x] Theo sản phẩm (mặc định sắp SL thực bán giảm dần, giá vốn / lợi nhuận "Chưa có"), Theo nhóm (thể loại, NXB, loại VPP, thương hiệu; sắp theo doanh thu, SL hoặc lợi nhuận khi có quyền; biểu đồ thanh ngang; ghi chú như bản Swing)
+- [x] Thẻ Hàng chậm bán: không bán trong 30/60/90 (mặc định)/180/365 ngày, không phụ thuộc kỳ, tải khi mở thẻ (đổi bộ lọc thì tải lại nếu đang xem, không thì khi mở), kết quả muộn bị bỏ, dòng trạng thái và lỗi riêng, tổng tồn và giá trị tồn (theo quyền); Xuất Excel theo thẻ đang mở (`HangChamBan_<số ngày>ngay_<từ ngày>.xlsx`)
+- [x] Excel: Theo sản phẩm, Theo nhóm; đầu file ghi bộ lọc trên máy và dòng tổng
+- [ ] Biểu đồ nhóm vẽ đủ mọi nhóm như bản Swing: FX chỉ vẽ 15 nhóm đầu (biểu đồ JavaFX nhiều thanh khó đọc), ghi chú dưới biểu đồ, bảng ngay dưới vẫn đủ mọi nhóm
+
+**Khuyến mãi** (`PromotionReport_GUI`)
+- [x] Bảng hoá đơn có / không có khuyến mãi (tỉ lệ, doanh số, trung bình, dòng tổng), bảng chương trình sắp theo tiền giảm (số lượng trống với khuyến mãi hoá đơn), câu tổng số chương trình và tiền giảm, ghi chú về giai đoạn 6
+- [x] Thêm: ô số (hoá đơn có khuyến mãi, tổng tiền giảm, số chương trình), biểu đồ tròn có / không có, biểu đồ 10 chương trình giảm nhiều nhất
+- [x] Excel một trang hai bảng, thêm dòng "chỉ có số liệu từ giai đoạn 6"
+
+**Voucher** (`VoucherReport_GUI`)
+- [x] Bảng hoá đơn có / không có mã, tiền voucher đã giảm theo thuế suất (dòng tổng), các đợt (mã tạo, phát hành, đã dùng, tỉ lệ dùng, hết hạn, huỷ, tiền giảm, doanh số, trung bình) sắp theo tiền giảm; ghi chú như bản Swing
+- [x] Thêm: ô số (hoá đơn dùng mã, tiền đã giảm, mã đã dùng / phát hành), biểu đồ tròn, biểu đồ đợt giảm nhiều nhất
+- [x] Excel một trang ba bảng, dòng ghi chú giai đoạn 10
+
+**Khách hàng** (`CustomerReport_GUI`)
+- [x] Sáu ô số có so sánh: tỉ lệ hoá đơn có khách thành viên, khách mua, khách mới, khách quay lại, tỉ lệ mua lại (tỉ lệ so bằng điểm %), doanh thu / khách
+- [x] Theo hạng (theo thứ tự hạng, "Chưa có hạng", dòng tổng) kèm biểu đồ tròn tỉ trọng doanh thu; theo giới tính × nhóm tuổi đủ mọi nhóm kể cả "Không rõ", biểu đồ thanh xếp chồng (mỗi nhóm tuổi một thanh, mỗi giới tính một phần) chọn số khách hoặc doanh thu (vẽ lại, không tải lại); 20 khách mua nhiều nhất (số điện thoại đã che)
+- [x] Excel: Tổng quan, Theo hạng, Theo giới tính, tuổi, Khách mua nhiều nhất
+
+**Nhân viên** (`EmployeeReport_GUI`)
+- [x] Người bán sắp theo tên (không xếp hạng), cột như bản Swing, lợi nhuận theo quyền, dòng tổng; thẻ Ca thu ngân chỉ khi server trả số liệu ca
+- [x] Thêm: ô số (người bán, số hoá đơn, doanh thu thuần và lợi nhuận), biểu đồ doanh thu thuần từng người theo tên (xem nhiều cửa hàng thì ghi kèm cửa hàng)
+- [x] Excel: Người bán, Ca thu ngân (nếu có); đầu file ghi dòng tổng và "Không có số liệu ca thu ngân (cần quyền xem quỹ tiền mặt)"
+
+Khác hoặc lưu ý:
+- Màu biểu đồ là biến màu mới `chart.1` … `chart.6` và `chart.compare` (sáng và tối trong `theme-default.properties`; ghi đè được bằng `theme.properties`, không hiện ở trang Giao diện như các màu trạng thái), không dùng màu trạng thái. Biểu đồ không có hiệu ứng chuyển động; mỗi lần tải thay toàn bộ chuỗi số liệu (không dồn node cũ, có test).
+- Cửa sổ Chứng từ là cửa sổ riêng chặn cửa sổ chính (như bản Swing); đóng cửa sổ khi đang tải thì kết quả về sau bị bỏ.
+- Bảng có dòng tổng: bấm tiêu đề cột để sắp, dòng tổng luôn nằm cuối; bấm lần ba trở lại thứ tự server trả.
+- Server không đổi. Bản Swing không đổi (chữ dùng chung chỉ được chép sang client-core).
+
+Bổ sung vào khung chung (chỉ thêm, không đổi hành vi cũ): bảy biến màu biểu đồ trong `Token` và `theme-default.properties`; `Screens.registerBuiltIn()` thêm sáu dòng đăng ký; client-core thêm `ReportText`, `ReportDelta`, `ProductGroups`.

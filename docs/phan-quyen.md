@@ -89,6 +89,8 @@ Quyền của một người:
 | | `CASH_MANAGE` | Xác nhận nộp tiền giữa ca và chênh lệch vượt ngưỡng, kết ca hộ, kết toán ngày, quầy và cài đặt quỹ (giai đoạn 7) | Theo cửa hàng |
 | Thống kê | `REPORT_VIEW` | Xem các màn hình thống kê (năm màn hình giai đoạn 8, thống kê voucher giai đoạn 10), không có giá vốn, lợi nhuận | Theo cửa hàng |
 | | `REPORT_PROFIT_VIEW` | Thấy giá vốn, lợi nhuận gộp, giá trị tồn trong thống kê (giai đoạn 8) | Theo cửa hàng (cần cả `REPORT_VIEW` ở đó) |
+| Quản trị hệ thống | `STORE_MANAGE` | Thêm, sửa, ngừng hoạt động cửa hàng (mục 14) | Toàn chuỗi |
+| | `SYSTEM_SETTINGS` | Cài đặt hệ thống, thông tin doanh nghiệp (mục 14) | Toàn chuỗi |
 
 Xem danh mục (sản phẩm, khách hàng, nhà cung cấp, thương hiệu, danh sách cửa hàng, tồn của một sản phẩm ở các cửa
 hàng) không cần quyền riêng: đó là dữ liệu tra cứu mà màn hình nào cũng dùng. Từ giai đoạn 6, xem danh sách và chi
@@ -132,6 +134,7 @@ Từ giai đoạn 8 không còn màn hình nào gọi RMI server cũ, nên nhóm
 | Xác nhận nộp tiền, chênh lệch; kết ca hộ; kết toán ngày; quầy | ✓ | ✓ | | | | |
 | Thống kê (doanh thu, hàng hoá, khuyến mãi, voucher, khách hàng, nhân viên) | ✓ | ✓ | | ✓ | | ✓ |
 | Giá vốn, lợi nhuận trong thống kê | ✓ | ✓ | | ✓ | | |
+| Cửa hàng; cài đặt hệ thống, thông tin doanh nghiệp | ✓ | | | | | |
 
 Các vai trò mẫu (trừ Quản trị) sửa và xoá được như vai trò tự tạo.
 
@@ -191,6 +194,7 @@ Mục menu và quyền cần có (một trong các quyền):
 | Nhân viên › Quản lí nhân viên / Vai trò và quyền / Phiên đăng nhập | `EMPLOYEE_VIEW`, `ACCESS_ASSIGN` / `ROLE_MANAGE`, `ACCESS_ASSIGN` / `SHIFT_VIEW` |
 | Thống kê › Doanh thu / Hàng hoá / Khuyến mãi / Voucher / Khách hàng / Nhân viên | `REPORT_VIEW` (cột giá vốn, lợi nhuận theo `REPORT_PROFIT_VIEW`; bảng ca thu ngân theo `CASH_VIEW`) |
 | Quỹ tiền mặt › Ca thu ngân / Kết toán ngày / Phiếu hệ thống cũ / Quầy thu ngân | `CASH_VIEW` / `CASH_VIEW` / `CASH_VIEW` / `CASH_VIEW`, `CASH_MANAGE` |
+| Quản trị hệ thống › Cửa hàng / Cài đặt hệ thống / Thông tin doanh nghiệp (chỉ client JavaFX) | `STORE_MANAGE` / `SYSTEM_SETTINGS` / `SYSTEM_SETTINGS` |
 | Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu | mọi nhân viên (nút thêm, sửa theo quyền sửa tương ứng; nút "Nhập từ Excel" ở màn hình Sản phẩm theo `PRODUCT_IMPORT`, file mẫu tải trong cửa sổ nhập) |
 
 Sau khi đăng nhập, client mở Bán hàng nếu được bán; không thì mở mục đầu tiên dùng được (kế toán: Quản lí đơn bán).
@@ -305,3 +309,19 @@ Chi tiết nghiệp vụ: [nghiep-vu-voucher.md](nghiep-vu-voucher.md) mục 4.
 - Xuất toàn bộ mã cần `VOUCHER_EXPORT` tại mọi cửa hàng của đợt; mỗi lần xuất ghi nhật ký đợt.
 - Dùng mã khi bán: `SALE_CREATE` như bán hàng. Mở khoá ô voucher cho nhân viên nhập sai nhiều lần: `VOUCHER_MANAGE` tại
   cửa hàng gốc của nhân viên và tại các cửa hàng nơi nhân viên đã nhập sai.
+
+## 14. Quản trị hệ thống: cửa hàng, cài đặt, thông tin doanh nghiệp
+
+- Hai quyền mới, nhóm **Quản trị hệ thống**, **toàn chuỗi**: `STORE_MANAGE` (thêm, sửa, ngừng hoạt động và cho hoạt
+  động lại cửa hàng, xem nhật ký cửa hàng) và `SYSTEM_SETTINGS` (Cài đặt hệ thống và Thông tin doanh nghiệp, kèm lịch
+  sử thay đổi). V13 **không** cấp cho vai trò mẫu nào: chỉ Quản trị (ngầm có mọi quyền) có sẵn. Giao cho người khác
+  bằng vai trò tự tạo hoặc **quyền lẻ cộng** cho đúng người đó (kể cả một nhân viên bán hàng), không cần đổi vai trò.
+  Màn hình, menu chỉ xét quyền, không xét tên vai trò.
+- Thiếu quyền: 403 `ACCESS_DENIED` ở mọi endpoint `/api/admin/**` và `PUT /api/company`. Đọc thông tin doanh nghiệp
+  (`GET /api/company`, để in phiếu) và giới hạn ảnh (`GET /api/catalog-limits`) thì ai đăng nhập cũng được.
+- Chốt chặn: người có `STORE_MANAGE` không tự ngừng hoạt động được cửa hàng gốc của mình nếu mình không có phân công
+  (hoặc quyền lẻ cộng) toàn chuỗi hay ở cửa hàng khác đang hoạt động (403 `SELF_ACCESS_CHANGE`), vì sau đó không đăng
+  nhập lại được.
+- Cửa hàng ngừng hoạt động (422 `STORE_INACTIVE` khi thao tác): không còn là nơi tác nghiệp, nhưng quyền xem theo cửa
+  hàng (hoá đơn, chứng từ, thống kê) vẫn dùng được. Nhân viên có cửa hàng gốc ở đó chỉ đăng nhập được nếu còn phân
+  công toàn chuỗi hoặc ở cửa hàng khác đang hoạt động. Vai trò Quản trị phân công toàn chuỗi nên luôn đăng nhập được.

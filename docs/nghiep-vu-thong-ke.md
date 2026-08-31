@@ -35,7 +35,7 @@ ngờ nhưng không chứng minh được (lệch múi giờ giữa các máy, k
 
 | # | Lỗi | Hậu quả |
 |---|---|---|
-| 1 | Đếm đơn đổi trả gọi `getFirstResult()` (vị trí phân trang) thay vì lấy kết quả; câu truy vấn không bao giờ chạy (README, lỗi 12 giai đoạn 3) | "Tổng hoá đơn trả" luôn bằng 0 |
+| 1 | Đếm đơn đổi trả gọi `getFirstResult()` (vị trí phân trang) thay vì lấy kết quả; câu truy vấn không bao giờ chạy ([nâng cấp](nang-cap-tu-he-thong-cu.md), lỗi 12 giai đoạn 3) | "Tổng hoá đơn trả" luôn bằng 0 |
 | 2 | Tiền hoàn trừ vào **tháng của hoá đơn gốc** | Bán tháng 2, trả tháng 3 thì doanh thu tháng 2 bị giảm sau khi tháng 2 đã báo cáo; tháng 3 không giảm |
 | 3 | "Tổng doanh thu" đã trừ tiền hoàn, còn biểu đồ cột theo ngày và % chỉ tiêu thì không | Tháng có hàng trả: cộng các cột lớn hơn tổng doanh thu; % chỉ tiêu ≠ tổng doanh thu / 50 triệu |
 | 4 | Chỉ tiêu **50.000.000đ** viết cứng ở server, nhãn viết cứng ở client; ô "Chỉ tiêu" hiện % đạt, tháng không bán hiện ".00 %" | Mọi tháng, mọi cửa hàng, cả chuỗi chung một con số; muốn đổi phải sửa code |
@@ -357,7 +357,7 @@ Làm đủ năm màn hình a–e.
 - Dòng hoá đơn trước giai đoạn 6 không ghi chương trình khuyến mãi: không vào báo cáo khuyến mãi (vẫn có tiền giảm).
 - Đơn đổi trả trước giai đoạn 3: không có giá trị hàng trả, hàng giao, ngày duyệt. Dùng số tiền hoàn đã lưu, tính vào ngày
   lập đơn. Code cũ lưu tiền hoàn **của một đơn vị** cho mỗi dòng (trả 3 cuốn chỉ ghi tiền 1 cuốn), nên số trả hàng của các
-  tháng đó **thấp hơn thực tế**; đây là lỗi 3 của giai đoạn 3 trong README. Hệ thống cũ đổi hàng
+  tháng đó **thấp hơn thực tế**; đây là lỗi 3 của giai đoạn 3 trong [nang-cap-tu-he-thong-cu.md](nang-cap-tu-he-thong-cu.md). Hệ thống cũ đổi hàng
   là giao lại đúng sản phẩm khách trả (lỗi 14 giai đoạn 3), nên đơn đổi cũ được tính là trả và giao cùng sản phẩm, cùng số
   lượng, 0đ: số lượng thực bán không đổi.
 - Hoá đơn cũ không còn dòng nào: cả hoá đơn là một dòng "không gắn sản phẩm" (tiền hàng = tạm tính, không nhỏ hơn số
