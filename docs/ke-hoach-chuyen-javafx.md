@@ -56,7 +56,7 @@ Không bám giao diện cũ. Mục tiêu: trông như một ứng dụng bán l�
 
 **Hệ thống thiết kế** (một file CSS biến + thành phần dùng chung, mọi màn hình dùng lại):
 
-- **Màu:** nền trung tính sáng (`#F5F6F8`) / tối (`#111418`), bề mặt thẻ trắng / `#1A1E23`; màu nhấn **xanh chàm** (chốt ở FX0: `#4F46E5` chế độ sáng, `#818CF8` chế độ tối) trên nền AtlantaFX Primer; màu trạng thái thống nhất: thành công xanh lá, cảnh báo cam, lỗi đỏ, thông tin xanh dương, trung tính xám. Mặc định và bốn mẫu có sẵn đều đạt tương phản WCAG AA ở cả hai chế độ (có test kiểm tra).
+- **Màu:** nền trung tính sáng (`#F5F6F8`) / tối (`#111418`), bề mặt thẻ trắng / `#1A1E23`; màu nhấn **xanh lam đậm** (`#304B8E` chế độ sáng, `#8FA8E3` chế độ tối; FX0 dùng xanh chàm `#4F46E5`/`#818CF8`, đổi theo yêu cầu sau FX7) trên nền AtlantaFX Primer; màu trạng thái thống nhất: thành công xanh lá, cảnh báo cam, lỗi đỏ, thông tin xanh dương, trung tính xám. Mặc định và bốn mẫu có sẵn đều đạt tương phản WCAG AA ở cả hai chế độ (có test kiểm tra).
 - **Màu cấu hình được, dễ thay đổi:** mọi màu (nền ứng dụng, thẻ, thanh bên, thanh trên, chữ, viền, màu nhấn, màu trạng thái; riêng cho sáng và tối) là biến thiết kế đặt tên, không viết cứng trong code. Mặc định nằm ở một file có chú thích trong module FX; người dùng ghi đè bằng file trong thư mục cấu hình người dùng (không cần build lại) hoặc ở trang **Giao diện** trong ứng dụng: chọn màu bằng bảng màu, vài mẫu có sẵn, xem trước ngay, Lưu, Khôi phục mặc định, cảnh báo khi chữ khó đọc trên nền đã chọn.
 - **Chữ:** **Inter 4.1** (chốt ở FX0, nhúng trong jar); thang cỡ chữ cố định (12, 13, 14 nội dung, 16, 20, 24, 32 tiêu đề / số lớn). Chữ số đều (tabular) không bật được: JavaFX không hỗ trợ tính năng OpenType `tnum`; cột tiền căn phải để số vẫn thẳng hàng.
 - **Khoảng cách và bo góc:** lưới 4 px (4, 8, 12, 16, 24, 32); bo góc 8 (ô nhập, nút), 12 (thẻ), 16 (hộp thoại); bóng đổ nhẹ hai mức.
@@ -230,7 +230,7 @@ Gói `com.omegabook.fx.screens.sales` (bố cục `sales.fxml`, màu chỉ dùng
 - [x] Chip mã đang áp dụng hiện số tiền giảm, di chuột xem đợt phát hành
 
 **Thanh toán**
-- [x] Tiền mặt / ATM; tiền khách đưa; 9 số tiền gợi ý (Alt+1..9); nhân 1000 (Alt+0); tiền thối (hoặc "khách còn thiếu") tính ngay; câu kiểm tra như bản cũ
+- [x] Tiền mặt / ATM; tiền khách đưa; tiền thối (hoặc "khách còn thiếu") tính ngay; câu kiểm tra như bản cũ. Khác bản cũ (đổi sau FX7): bỏ số tiền gợi ý và ô gõ số tiền, thu ngân chọn số tờ của từng mệnh giá VND khách đưa (bấm tờ tiền hoặc Alt+1..9, Alt+0 để thêm; nút − hoặc Alt+Shift+số để bớt; Alt+Backspace xoá hết), kèm cách thối bằng ít tờ nhất
 - [x] Gửi đúng khuyến mãi đang hiện, quầy của máy, mã voucher đang áp dụng, mã đơn tạm
 - [x] Không thu theo báo giá cũ: bảng nhớ phiên bản báo giá; báo giá đổi khi bảng đang mở thì số tiền cập nhật và tiền khách đưa bị xoá; voucher vừa bỏ mà chưa tính lại thì chặn (lỗi của giai đoạn 10 không quay lại); bấm nhiều lần chỉ gửi một lần
 - [x] Lỗi: thiếu hàng/sai mã, đơn tạm đã xử lí, khuyến mãi không hợp lệ, voucher bị từ chối (bỏ mã, tính lại, "Chưa thanh toán, đã bỏ mã voucher …"), chưa mở ca (mở hộp thoại mở ca, bảng thanh toán vẫn mở để xác nhận lại), chưa chọn quầy (chọn quầy)

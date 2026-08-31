@@ -1,13 +1,13 @@
 package com.omegabook.fx.screens.sales;
 
-import java.util.ArrayList;
 import java.util.List;
+
+import com.omegabook.client.format.Formats;
 
 import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.fx.screens.sales.cash.CashDialogs;
 import com.omegabook.fx.ui.Drawer;
 import com.omegabook.fx.ui.Icons;
-import com.omegabook.fx.ui.MoneyField;
 import com.omegabook.fx.ui.Ui;
 
 import atlantafx.base.theme.Styles;
@@ -20,13 +20,16 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 /**
- * Bảng thanh toán trượt từ bên phải: số tiền phải trả, chọn tiền mặt/ATM, ô tiền khách đưa với các mệnh giá gợi ý
- * (Alt+1..9), nút ×1000 (Alt+0), tiền thối tính ngay. Enter hoặc "Xác nhận thanh toán" để gửi; Esc để quay lại.
+ * Bảng thanh toán trượt từ bên phải: số tiền phải trả, chọn tiền mặt/ATM. Tiền mặt: thu ngân chọn số tờ của từng
+ * mệnh giá VND khách đưa (bấm vào tờ tiền hoặc Alt+1..9, Alt+0 để thêm một tờ; nút − hoặc Alt+Shift+số để bớt;
+ * Alt+Backspace xoá hết), tổng tiền khách đưa, tiền thối và cách thối tính ngay. Enter hoặc "Xác nhận thanh toán" để
+ * gửi; Esc để quay lại.
  * <p>
  * Bảng nhớ đúng phiên bản báo giá đang hiện ({@link #quoteVersion()}); báo giá đổi khi bảng đang mở thì số tiền được
  * cập nhật, tiền khách đưa bị xoá để thu ngân nhập lại (không thu theo số cũ).
@@ -43,16 +46,19 @@ final class CheckoutPanel {
 	private final ToggleGroup methods = new ToggleGroup();
 	private final ToggleButton cash = new ToggleButton("Tiền mặt", Icons.of(SalesIcons.CASH, 18));
 	private final ToggleButton atm = new ToggleButton("Thẻ / ATM", Icons.of(SalesIcons.CARD, 18));
-	private final MoneyField given = new MoneyField();
-	private final FlowPane denominations = new FlowPane();
-	private final Button times1000 = new Button("×1000");
+	private final GridPane notes = new GridPane();
+	private final int[] counts = new int[CashNotes.VALUES.size()];
+	private final Label[] countLabels = new Label[CashNotes.VALUES.size()];
+	private final Button[] minusButtons = new Button[CashNotes.VALUES.size()];
+	private final Label givenTotal = Ui.label("0 ₫", "ob-given-total");
+	private final Button clearNotes = new Button("Xoá hết");
+	private final Label changeNotes = Ui.label("", "ob-change-notes");
 	private final Label change = Ui.label("0 ₫", "ob-change");
 	private final Label changeLabel = Ui.label("Tiền thối lại", "ob-change-label");
 	private final Label problem = Ui.label("", "ob-pay-problem");
 	private final VBox cashBox;
 	private final Button confirm = new Button("Xác nhận thanh toán");
 	private final Button back = new Button("Quay lại");
-	private final List<Double> suggestions = new ArrayList<>();
 	private final VBox body;
 	private Drawer drawer;
 	private double totalDue;
@@ -80,32 +86,36 @@ final class CheckoutPanel {
 		HBox method = new HBox(8, cash, atm);
 		method.getStyleClass().add("ob-pay-method");
 
-		given.setId("cash-given");
-		given.setPromptText("Tiền khách đưa");
-		given.getStyleClass().add(Styles.LARGE);
-		given.valueProperty().addListener((obs, old, value) -> renderChange());
-		denominations.getStyleClass().add("ob-denoms");
-		denominations.setId("cash-suggestions");
-		times1000.setId("cash-x1000");
-		times1000.setFocusTraversable(false);
-		times1000.setOnAction(e -> {
-			Double value = CashSuggestions.times1000(given.getValue());
-			if (value != null) {
-				given.setValue(value);
-			}
-			given.requestFocus();
-			given.end();
-		});
+		notes.getStyleClass().add("ob-notes");
+		notes.setId("cash-notes");
+		for (int i = 0; i < CashNotes.VALUES.size(); i++) {
+			notes.add(noteTile(i), i % 2, i / 2);
+		}
+		for (int c = 0; c < 2; c++) {
+			javafx.scene.layout.ColumnConstraints column = new javafx.scene.layout.ColumnConstraints();
+			column.setPercentWidth(50);
+			column.setHgrow(Priority.ALWAYS);
+			notes.getColumnConstraints().add(column);
+		}
+		givenTotal.setId("cash-given");
+		clearNotes.setId("cash-clear");
+		clearNotes.getStyleClass().addAll(Styles.FLAT, Styles.SMALL);
+		clearNotes.setFocusTraversable(false);
+		clearNotes.setOnAction(e -> clearCounts());
 		change.setId("checkout-change");
+		changeNotes.setId("checkout-change-notes");
+		changeNotes.setWrapText(true);
 		problem.setId("checkout-problem");
 		problem.setWrapText(true);
-		VBox changeBox = new VBox(2, changeLabel, change);
+		VBox changeBox = new VBox(2, changeLabel, change, changeNotes);
 		changeBox.getStyleClass().add("ob-change-box");
-		HBox givenRow = new HBox(8, given, times1000);
+		javafx.scene.layout.Region spacer = new javafx.scene.layout.Region();
+		HBox.setHgrow(spacer, Priority.ALWAYS);
+		HBox givenRow = new HBox(8, new VBox(2, Ui.label("Khách đưa", "ob-pay-due-label"), givenTotal), spacer,
+				clearNotes);
 		givenRow.setAlignment(Pos.CENTER_LEFT);
-		HBox.setHgrow(given, javafx.scene.layout.Priority.ALWAYS);
-		cashBox = new VBox(10, Ui.label("Khách đưa (Alt+1..9 chọn nhanh, Alt+0 nhân 1000)", "ob-pay-due-label"),
-				givenRow, denominations, changeBox);
+		cashBox = new VBox(10, Ui.label("Chọn số tờ khách đưa (bấm vào tờ tiền hoặc Alt+số để thêm, − để bớt)",
+				"ob-pay-due-label"), notes, givenRow, changeBox);
 		cashBox.getStyleClass().add("ob-pay-cash");
 
 		body = new VBox(Ui.label("Khách phải trả", "ob-pay-due-label"), due, lines, method, cashBox, problem);
@@ -124,25 +134,98 @@ final class CheckoutPanel {
 	/** Mở bảng cho báo giá đang hiện. */
 	void open(double totalDue, long version, List<String> summary) {
 		cash.setSelected(true);
-		given.setValue(null);
+		clearCounts();
 		problem.setText("");
 		Ui.show(false, problem);
 		submitting = false;
 		update(totalDue, version, summary, false);
 		drawer = Drawer.open("Thanh toán", body, 460, back, confirm);
-		focusGiven(20);
+		focusConfirm(20);
 	}
 
-	/** Đưa con trỏ vào ô tiền khách đưa khi ngăn kéo đã hiện (lớp phủ hiện sau một nhịp vẽ). */
-	private void focusGiven(int attempts) {
+	/**
+	 * Đưa con trỏ vào nút xác nhận khi ngăn kéo đã hiện (lớp phủ hiện sau một nhịp vẽ), để phím bấm đi vào bảng
+	 * thanh toán chứ không vào màn hình phía sau.
+	 */
+	private void focusConfirm(int attempts) {
 		if (!isOpen()) {
 			return;
 		}
-		given.requestFocus();
-		if (!given.isFocused() && attempts > 0) {
+		confirm.requestFocus();
+		if (!confirm.isFocused() && attempts > 0) {
 			PauseTransition retry = new PauseTransition(Duration.millis(25));
-			retry.setOnFinished(e -> focusGiven(attempts - 1));
+			retry.setOnFinished(e -> focusConfirm(attempts - 1));
 			retry.play();
+		}
+	}
+
+	/** Ô của một mệnh giá: bấm để thêm một tờ, nút − để bớt, số tờ hiện ở góc. */
+	private HBox noteTile(int index) {
+		int value = CashNotes.VALUES.get(index);
+		Label name = Ui.label(Formats.number(value), "ob-note-value");
+		Label key = Ui.label(CashNotes.shortcut(index), "ob-kbd");
+		Button add = new Button(null, new VBox(2, name, key));
+		add.getStyleClass().add("ob-note-add");
+		add.setId("note-" + value);
+		add.setFocusTraversable(false);
+		add.setMaxWidth(Double.MAX_VALUE);
+		add.setAccessibleText("Thêm một tờ " + Formats.money(value));
+		add.setOnAction(e -> addNote(index, 1));
+		HBox.setHgrow(add, Priority.ALWAYS);
+		Label count = Ui.label("", "ob-note-count");
+		count.setId("note-count-" + value);
+		Button minus = new Button("−");
+		minus.getStyleClass().addAll(Styles.FLAT, "ob-note-minus");
+		minus.setId("note-minus-" + value);
+		minus.setFocusTraversable(false);
+		minus.setAccessibleText("Bớt một tờ " + Formats.money(value));
+		minus.setOnAction(e -> addNote(index, -1));
+		countLabels[index] = count;
+		minusButtons[index] = minus;
+		HBox tile = new HBox(4, add, count, minus);
+		tile.setAlignment(Pos.CENTER_LEFT);
+		tile.getStyleClass().add("ob-note");
+		return tile;
+	}
+
+	private void addNote(int index, int delta) {
+		counts[index] = Math.max(0, Math.min(9999, counts[index] + delta));
+		renderCounts();
+	}
+
+	private void clearCounts() {
+		java.util.Arrays.fill(counts, 0);
+		renderCounts();
+	}
+
+	private void renderCounts() {
+		for (int i = 0; i < counts.length; i++) {
+			if (countLabels[i] == null) {
+				continue;
+			}
+			countLabels[i].setText(counts[i] == 0 ? "" : "× " + counts[i]);
+			countLabels[i].getParent().pseudoClassStateChanged(PICKED, counts[i] > 0);
+			minusButtons[i].setDisable(counts[i] == 0);
+		}
+		givenTotal.setText(SalesText.money(CashNotes.total(counts)));
+		clearNotes.setDisable(givenValue() == null);
+		renderChange();
+	}
+
+	private static final javafx.css.PseudoClass PICKED = javafx.css.PseudoClass.getPseudoClass("picked");
+
+	/** Tiền khách đưa theo số tờ đã chọn; {@code null} khi chưa chọn tờ nào. */
+	Double givenValue() {
+		double total = CashNotes.total(counts);
+		return total > 0 ? total : null;
+	}
+
+	/** Đặt số tờ của một mệnh giá (cho test). */
+	void setNotes(int denomination, int quantity) {
+		int index = CashNotes.VALUES.indexOf(denomination);
+		if (index >= 0) {
+			counts[index] = Math.max(0, quantity);
+			renderCounts();
 		}
 	}
 
@@ -162,34 +245,10 @@ final class CheckoutPanel {
 			lines.getChildren().add(line);
 		}
 		if (changed && notifyChange) {
-			given.setValue(null);
+			clearCounts();
 			showProblem("Số tiền phải trả vừa thay đổi, kiểm tra lại với khách trước khi thanh toán");
 		}
-		renderSuggestions();
 		renderMethod();
-	}
-
-	private void renderSuggestions() {
-		suggestions.clear();
-		suggestions.addAll(CashSuggestions.forAmount(totalDue));
-		denominations.getChildren().clear();
-		for (int i = 0; i < suggestions.size(); i++) {
-			double amount = suggestions.get(i);
-			Label key = Ui.label("Alt+" + (i + 1), "ob-kbd");
-			Button button = new Button(CashSuggestions.label(amount), key);
-			button.setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
-			button.getStyleClass().add("ob-denom");
-			button.setId("denom-" + (i + 1));
-			button.setFocusTraversable(false);
-			button.setOnAction(e -> pick(amount));
-			denominations.getChildren().add(button);
-		}
-	}
-
-	private void pick(double amount) {
-		given.setValue(amount);
-		given.requestFocus();
-		given.end();
 	}
 
 	private void renderMethod() {
@@ -202,10 +261,13 @@ final class CheckoutPanel {
 		if (method() != PaymentMethod.CASH) {
 			return;
 		}
-		Double value = given.getValue();
+		Double value = givenValue();
 		double amount = value == null ? 0 : SalesText.change(value, totalDue);
-		change.setText(value == null ? "—" : SalesText.money(amount));
+		change.setText(value == null ? "—" : SalesText.money(Math.abs(amount)));
 		changeLabel.setText(amount < 0 ? "Khách còn thiếu" : "Tiền thối lại");
+		String breakdown = amount > 0 ? CashNotes.changeBreakdown(amount) : "";
+		changeNotes.setText(breakdown.isEmpty() ? "" : "Thối: " + breakdown);
+		Ui.show(!breakdown.isEmpty(), changeNotes);
 		change.getStyleClass().remove("short");
 		if (amount < 0) {
 			change.getStyleClass().add("short");
@@ -220,8 +282,8 @@ final class CheckoutPanel {
 	}
 
 	/**
-	 * Phím khi bảng đang mở (màn hình chuyển mọi phím bấm tới đây, dù con trỏ ở đâu): Alt+1..9, Alt+0, Alt+T, Alt+A,
-	 * Enter.
+	 * Phím khi bảng đang mở (màn hình chuyển mọi phím bấm tới đây, dù con trỏ ở đâu): Alt+1..9, Alt+0 thêm một tờ
+	 * (Alt+Shift bớt một tờ), Alt+Backspace xoá hết, Alt+T, Alt+A, Enter.
 	 */
 	void handleKey(KeyEvent event) {
 		if (event.getEventType() != KeyEvent.KEY_PRESSED || event.isConsumed()) {
@@ -229,16 +291,16 @@ final class CheckoutPanel {
 		}
 		KeyCode code = event.getCode();
 		if (event.isAltDown() && code.isDigitKey()) {
-			int index = digit(code);
-			if (index == 0) {
-				times1000.fire();
-			} else if (index - 1 < suggestions.size() && method() == PaymentMethod.CASH) {
-				pick(suggestions.get(index - 1));
+			int index = CashNotes.indexOfDigit(digit(code));
+			if (index >= 0 && method() == PaymentMethod.CASH) {
+				addNote(index, event.isShiftDown() ? -1 : 1);
 			}
+			event.consume();
+		} else if (event.isAltDown() && code == KeyCode.BACK_SPACE) {
+			clearCounts();
 			event.consume();
 		} else if (event.isAltDown() && code == KeyCode.T) {
 			cash.setSelected(true);
-			given.requestFocus();
 			event.consume();
 		} else if (event.isAltDown() && code == KeyCode.A) {
 			atm.setSelected(true);
@@ -259,12 +321,11 @@ final class CheckoutPanel {
 		if (busy || submitting) {
 			return;
 		}
-		Double value = method() == PaymentMethod.CASH ? given.getValue() : null;
+		Double value = method() == PaymentMethod.CASH ? givenValue() : null;
 		if (method() == PaymentMethod.CASH) {
 			String error = SalesText.cashProblem(value, totalDue);
 			if (error != null) {
 				showProblem(error);
-				given.requestFocus();
 				return;
 			}
 		}
@@ -311,9 +372,5 @@ final class CheckoutPanel {
 		if (drawer != null) {
 			drawer.setOnClosed(action);
 		}
-	}
-
-	MoneyField given() {
-		return given;
 	}
 }

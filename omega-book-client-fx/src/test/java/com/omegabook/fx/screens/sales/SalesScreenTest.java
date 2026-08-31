@@ -281,8 +281,22 @@ class SalesScreenTest {
 		Fx.waitUntil("báo thiếu tiền", () -> text("#checkout-problem").equals("Vui lòng nhập số tiền khách đã đưa!"));
 		assertEquals(0, stub.count("POST /api/sales/checkout"));
 
+		// Alt+3 = thêm một tờ 100.000; thêm tờ 20.000 (Alt+5) rồi bớt (Alt+Shift+5); nút bấm của tờ tiền
 		robot.push(KeyCode.ALT, KeyCode.DIGIT3);
-		Fx.waitUntil("chọn 100k", () -> Double.valueOf(100_000).equals(controller.checkoutPanel().given().getValue()));
+		Fx.waitUntil("một tờ 100k", () -> Double.valueOf(100_000).equals(controller.checkoutPanel().givenValue()));
+		assertEquals("× 1", text("#note-count-100000"));
+		assertEquals(money(50_000), text("#checkout-change"));
+		assertEquals("Thối: 1 × 50.000", text("#checkout-change-notes"));
+		robot.press(KeyCode.ALT).press(KeyCode.DIGIT5).release(KeyCode.DIGIT5).release(KeyCode.ALT);
+		Fx.waitUntil("thêm tờ 20k", () -> Double.valueOf(120_000).equals(controller.checkoutPanel().givenValue()));
+		assertEquals("Thối: 1 × 50.000, 1 × 20.000", text("#checkout-change-notes"));
+		robot.press(KeyCode.ALT, KeyCode.SHIFT).press(KeyCode.DIGIT5).release(KeyCode.DIGIT5)
+				.release(KeyCode.SHIFT, KeyCode.ALT);
+		Fx.waitUntil("bớt tờ 20k", () -> Double.valueOf(100_000).equals(controller.checkoutPanel().givenValue()));
+		Fx.run(() -> ((javafx.scene.control.Button) robot.lookup("#note-10000").query()).fire());
+		Fx.waitUntil("nút tờ 10k", () -> Double.valueOf(110_000).equals(controller.checkoutPanel().givenValue()));
+		Fx.run(() -> ((javafx.scene.control.Button) robot.lookup("#note-minus-10000").query()).fire());
+		Fx.waitUntil("nút bớt 10k", () -> Double.valueOf(100_000).equals(controller.checkoutPanel().givenValue()));
 		assertEquals(money(50_000), text("#checkout-change"));
 		robot.push(KeyCode.ENTER);
 		waitToast("Đã tạo thành công đơn hàng HD0001. Tiền trả lại: " + money(50_000));
@@ -326,7 +340,9 @@ class SalesScreenTest {
 		robot.push(KeyCode.F9);
 		Fx.waitUntil("mở bảng thanh toán", () -> controller.checkoutPanel().isOpen());
 		assertEquals(money(30_000), text("#checkout-due"));
-		robot.push(KeyCode.ALT, KeyCode.DIGIT1);
+		robot.push(KeyCode.ALT, KeyCode.DIGIT5);
+		robot.push(KeyCode.ALT, KeyCode.DIGIT6);
+		Fx.waitUntil("đủ 30k", () -> Double.valueOf(30_000).equals(controller.checkoutPanel().givenValue()));
 		robot.push(KeyCode.ENTER);
 		waitToast("Chưa thanh toán, đã bỏ mã voucher " + SalesStub.VOUCHER_OK);
 		idle(controller);
@@ -334,9 +350,9 @@ class SalesScreenTest {
 		// Bảng còn mở, số tiền đã cập nhật, tiền khách đưa bị xoá để nhập lại
 		assertTrue(Fx.call(() -> controller.checkoutPanel().isOpen()));
 		assertEquals(money(50_000), text("#checkout-due"));
-		assertNull(Fx.call(() -> controller.checkoutPanel().given().getValue()));
+		assertNull(Fx.call(() -> controller.checkoutPanel().givenValue()));
 		stub.rejectVoucherAtCheckout = false;
-		robot.push(KeyCode.ALT, KeyCode.DIGIT1);
+		robot.push(KeyCode.ALT, KeyCode.DIGIT4);
 		robot.push(KeyCode.ENTER);
 		waitToast("Đã tạo thành công đơn hàng");
 		String checkout = stub.last("POST /api/sales/checkout");

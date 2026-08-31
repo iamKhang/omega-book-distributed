@@ -245,20 +245,33 @@
 .ob-pay-due-label { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
 .ob-pay-due { -fx-font-size: 36px; -fx-font-weight: bold; -fx-text-fill: -ob-accent; }
 .ob-pay-method .toggle-button { -fx-padding: 10px 18px; -fx-font-weight: bold; }
-.ob-pay-cash {
-	-fx-font-size: 24px;
-	-fx-font-weight: bold;
-	-fx-pref-height: 56px;
-}
-.ob-denoms { -fx-hgap: 8px; -fx-vgap: 8px; }
-.ob-denom {
-	-fx-pref-width: 118px;
-	-fx-padding: 10px 8px;
-	-fx-font-weight: bold;
+.ob-pay-cash { -fx-spacing: 10px; }
+/* Chọn số tờ theo mệnh giá */
+.ob-notes { -fx-hgap: 8px; -fx-vgap: 8px; }
+.ob-note {
+	-fx-background-color: -ob-surface-muted;
 	-fx-background-radius: 10px;
+	-fx-border-color: transparent;
 	-fx-border-radius: 10px;
+	-fx-padding: 2px 4px 2px 2px;
 }
-.ob-denom .ob-kbd { -fx-font-size: 10px; }
+.ob-note:picked {
+	-fx-background-color: -ob-accent-subtle;
+	-fx-border-color: -ob-accent;
+}
+.ob-note-add {
+	-fx-background-color: transparent;
+	-fx-padding: 6px 10px;
+	-fx-alignment: center-left;
+	-fx-cursor: hand;
+}
+.ob-note-add:hover { -fx-background-color: -ob-accent-subtle; -fx-background-radius: 8px; }
+.ob-note-value { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+.ob-note .ob-kbd { -fx-font-size: 10px; }
+.ob-note-count { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: -ob-accent; -fx-min-width: 44px; -fx-alignment: center-right; }
+.ob-note-minus { -fx-font-size: 16px; -fx-font-weight: bold; -fx-padding: 4px 10px; }
+.ob-given-total { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+.ob-change-notes { -fx-font-size: 13px; -fx-text-fill: -ob-text-muted; }
 .ob-change-box {
 	-fx-background-color: -ob-surface-muted;
 	-fx-background-radius: 12px;

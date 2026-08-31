@@ -18,7 +18,7 @@ Hệ thống gồm một **server** đặt ở văn phòng hoặc máy chủ c�
 - Giỏ hàng sửa số lượng trên dòng; đơn tạm (lưu tạm, mở lại), mặc định tối đa 5 đơn mỗi nhân viên.
 - Khách hàng theo số điện thoại, tích điểm và hạng thành viên; thêm khách mới ngay tại quầy.
 - Tự áp dụng khuyến mãi sản phẩm và khuyến mãi hoá đơn tốt nhất; nhập voucher.
-- Thanh toán tiền mặt (gợi ý mệnh giá, tiền thối) hoặc thẻ qua máy POS ngân hàng; xuất hoá đơn PDF, in lại.
+- Thanh toán tiền mặt (chọn số tờ từng mệnh giá khách đưa, tự tính tiền thối và cách thối) hoặc thẻ qua máy POS ngân hàng; xuất hoá đơn PDF, in lại.
 - Làm được bằng bàn phím: phím tắt cho mọi thao tác (`F9` thanh toán, `F2` lưu tạm, `F7` voucher...).
 
 **Ca thu ngân và quỹ tiền mặt**

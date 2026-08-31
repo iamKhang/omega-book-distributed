@@ -250,6 +250,7 @@ class VouchersViewTest {
 		Fx.run(() -> view.panel().tabs().getSelectionModel().select(index));
 	}
 
+	/** Bảng mã; gọi ngoài luồng JavaFX (có chờ bảng hiện), không gọi bên trong {@code Fx.waitUntil}. */
 	private TableView<VoucherCodeDto> codes() {
 		return ui.table("#codes-table");
 	}
@@ -386,7 +387,8 @@ class VouchersViewTest {
 			ui.type("#generate-quantity", "5");
 			ui.click("#form-ok");
 			waitToast("Đã sinh 5 mã cho đợt DV0002");
-			Fx.waitUntil("5 mã", () -> "5".equals(ui.text("#voucher-total")) && codes().getItems().size() == 5);
+			TableView<VoucherCodeDto> generated = codes();
+			Fx.waitUntil("5 mã", () -> "5".equals(ui.text("#voucher-total")) && generated.getItems().size() == 5);
 
 			ui.click("#action-kich-hoat");
 			Fx.waitUntil("hỏi kích hoạt", () -> ui.dialogText("Sau khi kích hoạt mới phát hành được mã"));
@@ -594,7 +596,8 @@ class VouchersViewTest {
 			ui.robot().targetWindow(window.stage());
 			VouchersView view = window.content();
 			open(view, "DV0004");
-			Fx.waitUntil("3 mã", () -> codes().getItems().size() == 3);
+			TableView<VoucherCodeDto> codeTable = codes();
+			Fx.waitUntil("3 mã", () -> codeTable.getItems().size() == 3);
 
 			ui.click("#codes-export");
 			waitToast("Đã xuất 3 mã ra Voucher_DV0004.xlsx");

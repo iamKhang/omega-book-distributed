@@ -36,8 +36,9 @@ final class ShortcutSheet {
 					new Shortcut("↓", "Từ ô tìm xuống lưới sản phẩm"),
 					new Shortcut("Ctrl+↑ ↓", "Chọn dòng trong giỏ"), new Shortcut("+ / −", "Tăng/giảm số lượng dòng chọn"),
 					new Shortcut("Ctrl+Q", "Sửa số lượng dòng chọn"), new Shortcut("Delete", "Bỏ dòng chọn khỏi giỏ"))),
-			new Group("Bảng thanh toán", List.of(new Shortcut("Alt+1..9", "Chọn nhanh số tiền khách đưa"),
-					new Shortcut("Alt+0", "Nhân 1000 số đã gõ"), new Shortcut("Alt+T / Alt+A", "Tiền mặt / ATM"),
+			new Group("Bảng thanh toán", List.of(new Shortcut("Alt+1..9, Alt+0",
+					"Thêm một tờ 500.000 … 1.000, 500"), new Shortcut("Alt+Shift+số", "Bớt một tờ"),
+					new Shortcut("Alt+Backspace", "Xoá hết số tờ"), new Shortcut("Alt+T / Alt+A", "Tiền mặt / ATM"),
 					new Shortcut("Enter", "Xác nhận thanh toán"), new Shortcut("Esc", "Quay lại"))),
 			new Group("Khác", List.of(new Shortcut("F1 hoặc ?", "Bảng phím tắt này"),
 					new Shortcut("Ctrl+K", "Tìm nhanh màn hình, lệnh"))));
