@@ -184,6 +184,10 @@ public final class CashSession_GUI extends ListDetailScreen<CashSessionSummaryDt
 			info("Tiền mặt bán hàng", Money.vnd(totals.cashSales()) + " (" + totals.billCount() + " hoá đơn)");
 			info("Tiền mặt đổi hàng", Money.vnd(totals.cashExchange()));
 			info("Thu ATM", Money.vnd(totals.atmIn()));
+			if (totals.gatewayIn() != 0) {
+				info("Chuyển khoản PayOS (không vào két)", Money.vnd(totals.payosSales()));
+				info("Ví MoMo (không vào két)", Money.vnd(totals.momoSales()));
+			}
 			info("Đã nộp giữa ca", Money.vnd(totals.drops()));
 		}
 		info("Tiền phải có", CashDialogs.money(session.expected()));

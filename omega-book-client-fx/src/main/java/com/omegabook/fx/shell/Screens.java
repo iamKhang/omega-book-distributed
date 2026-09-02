@@ -35,6 +35,7 @@ public final class Screens {
 		register(Feature.RETURN_CREATE, com.omegabook.fx.screens.orders.create.CreateReturnView::new);
 		register(Feature.RETURNS, com.omegabook.fx.screens.orders.returns.ReturnsView::new);
 		register(Feature.REFUNDS, com.omegabook.fx.screens.orders.refunds.RefundsView::new);
+		register(Feature.PAYMENT_TRANSACTIONS, com.omegabook.fx.screens.cash.PaymentTransactionsView::new);
 		register(Feature.PURCHASE_ORDERS, com.omegabook.fx.screens.purchasing.PurchaseOrdersView::new);
 		register(Feature.GOODS_RECEIPTS, com.omegabook.fx.screens.purchasing.GoodsReceiptsView::new);
 		register(Feature.SUPPLIER_RETURNS, com.omegabook.fx.screens.purchasing.SupplierReturnsView::new);

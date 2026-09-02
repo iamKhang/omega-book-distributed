@@ -63,6 +63,7 @@ import com.omegabook.server.domain.ReturnOrderDetail;
 import com.omegabook.server.domain.Store;
 import com.omegabook.server.inventory.StockService;
 import com.omegabook.server.inventory.StoreContext;
+import com.omegabook.server.payments.GatewayRefundService;
 import com.omegabook.server.repository.BillRepository;
 import com.omegabook.server.repository.CustomerRepository;
 import com.omegabook.server.repository.EmployeeRepository;
@@ -120,13 +121,15 @@ public class ReturnService {
 	private final AccessService accessService;
 	private final CashSessionService cashSessionService;
 	private final VoucherUsage voucherUsage;
+	private final GatewayRefundService gatewayRefunds;
 
 	public ReturnService(BillRepository billRepository, ReturnOrderRepository returnOrderRepository,
 			StockService stockService, StoreContext storeContext, CustomerRepository customerRepository,
 			EmployeeRepository employeeRepository, PricingService pricingService, CatalogMapper catalogMapper,
 			ReturnMapper mapper, ReturnOrderIds returnOrderIds, TransactionRetry transactionRetry,
 			EntityManager entityManager, SystemSettings settings, Clock clock, AccessService accessService,
-			CashSessionService cashSessionService, VoucherUsage voucherUsage) {
+			CashSessionService cashSessionService, VoucherUsage voucherUsage, GatewayRefundService gatewayRefunds) {
+		this.gatewayRefunds = gatewayRefunds;
 		this.voucherUsage = voucherUsage;
 		this.accessService = accessService;
 		this.cashSessionService = cashSessionService;
@@ -201,7 +204,10 @@ public class ReturnService {
 		Evaluation evaluation = evaluate(bill, request.toQuote(), now.toLocalDate(), storeId);
 
 		BankAccount bank = request.bankAccount();
-		if (evaluation.refund() > 0 && bank == null) {
+		// Hoá đơn trả bằng ví MoMo: hoàn về ví qua MoMo, không cần tài khoản ngân hàng (vẫn nhận nếu khách đưa, để
+		// kế toán chuyển khoản khi hoàn qua MoMo lỗi).
+		boolean viaGateway = gatewayRefunds.refundableAttemptOf(bill.getOrderId()).isPresent();
+		if (evaluation.refund() > 0 && bank == null && !viaGateway) {
 			throw FieldErrors.invalid("bankAccount",
 					"Vui lòng nhập tài khoản ngân hàng của khách để kế toán chuyển khoản hoàn tiền");
 		}
@@ -209,7 +215,7 @@ public class ReturnService {
 		ReturnOrder order = ReturnOrder.pending(returnOrderIds.next(now), bill, employee, store, now, request.type(),
 				request.reason().trim(), evaluation.returnValue(), evaluation.exchangeValue(), evaluation.refund(),
 				evaluation.amountDue());
-		if (evaluation.refund() > 0) {
+		if (evaluation.refund() > 0 && bank != null) {
 			order.setBankAccount(bank.bankName().trim(), bank.accountNumber().trim(), bank.accountHolder().trim());
 		}
 		for (Line line : evaluation.lines()) {
@@ -229,7 +235,13 @@ public class ReturnService {
 	 * không có gì được ghi. Đơn bị khóa nên hai người bấm xác nhận cùng lúc chỉ một người thành công.
 	 */
 	public ReturnOrderDto approve(CurrentEmployee current, String returnOrderId, ApproveReturnRequest request) {
-		return transactionRetry.execute(() -> doApprove(current, returnOrderId, request));
+		ReturnOrderDto approved = transactionRetry.execute(() -> doApprove(current, returnOrderId, request));
+		if (approved.refund() > 0) {
+			// Hoá đơn trả bằng ví MoMo: gửi lệnh hoàn qua MoMo (ngoài transaction; lỗi thì khoản hoàn vẫn chờ kế toán).
+			gatewayRefunds.afterReturnApproved(approved.returnOrderId(), current.employeeId());
+			return transactionRetry.execute(() -> get(approved.returnOrderId()));
+		}
+		return approved;
 	}
 
 	private ReturnOrderDto doApprove(CurrentEmployee current, String returnOrderId, ApproveReturnRequest request) {
@@ -248,6 +260,10 @@ public class ReturnService {
 			paymentMethod = request == null ? null : request.paymentMethod();
 			if (paymentMethod == null) {
 				throw FieldErrors.invalid("paymentMethod", "Vui lòng chọn hình thức khách trả phần chênh lệch");
+			}
+			if (paymentMethod.viaGateway()) {
+				throw new ApiException(ApiErrorCode.PAYMENT_METHOD_NOT_SUPPORTED,
+						"Khách trả thêm khi đổi hàng chỉ nhận tiền mặt hoặc ATM");
 			}
 			// Khách trả thêm (tiền mặt hay ATM) thì thu vào ca đang mở của cửa hàng lập đơn.
 			cashSession = cashSessionService.sessionForPayment(returnStore(order, employee),

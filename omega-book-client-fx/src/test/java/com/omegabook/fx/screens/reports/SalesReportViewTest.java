@@ -146,7 +146,7 @@ class SalesReportViewTest {
 					List.of("Kỳ so sánh", "Thay đổi doanh thu thuần", "Lợi nhuận gộp", "% lợi nhuận gộp")));
 			assertEquals(ReportFormat.percent(100.0), view.periodTable().cellText(0, "Thay đổi doanh thu thuần"));
 			assertEquals(2, view.vatTable().rows().size());
-			assertEquals(6, view.paymentTable().rows().size());
+			assertEquals(9, view.paymentTable().rows().size());
 			assertFalse(view.tabs().getTabs().stream().anyMatch(t -> "sales-tab-store".equals(t.getId())),
 					"Một cửa hàng: không có thẻ theo cửa hàng");
 			assertTrue(view.filterBar().statusText().startsWith("Cửa hàng: Toàn chuỗi"));
@@ -271,8 +271,8 @@ class SalesReportViewTest {
 					false, false));
 		});
 		Fx.waitUntil("mở chứng từ từ bảng", () -> ReportTesting.documentsWindows() == 1);
-		assertEquals(THIS_MONTH.from(), ReportTesting.param(ReportTesting.last(stub, "/api/reports/documents"),
-				"from"));
+		Fx.waitUntil("tải chứng từ của dòng đầu", () -> THIS_MONTH.from().equals(
+				ReportTesting.param(ReportTesting.last(stub, "/api/reports/documents"), "from")));
 	}
 
 	private static DocumentsDialog dialogOf(Stage window) {

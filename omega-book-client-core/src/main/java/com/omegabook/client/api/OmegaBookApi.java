@@ -12,6 +12,14 @@ import java.util.Map;
 import java.util.function.IntFunction;
 
 import com.omegabook.common.api.ApiPaths;
+import com.omegabook.common.dto.payment.CancelPaymentRequest;
+import com.omegabook.common.dto.payment.GatewayRefundRequest;
+import com.omegabook.common.dto.payment.ManualConfirmRequest;
+import com.omegabook.common.dto.payment.PaymentAttemptDto;
+import com.omegabook.common.dto.payment.PaymentProviderDto;
+import com.omegabook.common.dto.payment.PaymentTransactionDetailDto;
+import com.omegabook.common.dto.payment.PaymentTransactionDto;
+import com.omegabook.common.dto.payment.ResolvePaymentRequest;
 import com.omegabook.common.dto.admin.CatalogLimitsDto;
 import com.omegabook.common.dto.admin.CompanyInfoDto;
 import com.omegabook.common.dto.admin.CompanyInfoRequest;
@@ -148,6 +156,8 @@ import com.omegabook.common.dto.staff.RoleRequest;
 import com.omegabook.common.enums.AccessAuditAction;
 import com.omegabook.common.enums.CashSessionStatus;
 import com.omegabook.common.enums.PaymentMethod;
+import com.omegabook.common.enums.PaymentProvider;
+import com.omegabook.common.enums.PaymentAttemptStatus;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.PromotionKind;
 import com.omegabook.common.enums.PromotionStatus;
@@ -565,6 +575,69 @@ public final class OmegaBookApi {
 	public RefundDto completeRefund(String returnOrderId, String reference) {
 		return client.post(ApiPaths.REFUNDS + "/" + encode(returnOrderId) + ApiPaths.COMPLETE,
 				new CompleteRefundRequest(reference), RefundDto.class);
+	}
+
+	/** Gửi lại lệnh hoàn qua ví MoMo bị lỗi. */
+	public RefundDto retryGatewayRefund(String returnOrderId) {
+		return client.post(ApiPaths.REFUNDS + "/" + encode(returnOrderId) + ApiPaths.GATEWAY_RETRY, Map.of(),
+				RefundDto.class);
+	}
+
+	// ---------------------------------------------------------------- Thanh toán qua cổng (PayOS, MoMo)
+
+	/** Cổng đã cấu hình ở máy chủ (không kèm khoá). */
+	public List<PaymentProviderDto> paymentProviders() {
+		return client.get(ApiPaths.PAYMENT_PROVIDERS, new TypeReference<List<PaymentProviderDto>>() {
+		});
+	}
+
+	/** Tạo mã QR cho giỏ hàng ({@code paymentMethod} PAYOS hoặc MOMO). */
+	public PaymentAttemptDto startPayment(CheckoutRequest request) {
+		return client.post(ApiPaths.PAYMENT_ATTEMPTS, request, PaymentAttemptDto.class);
+	}
+
+	/** Trạng thái mã (máy chủ tự hỏi cổng khi cần). */
+	public PaymentAttemptDto payment(String attemptId) {
+		return client.get(ApiPaths.PAYMENT_ATTEMPTS + "/" + encode(attemptId), PaymentAttemptDto.class);
+	}
+
+	public PaymentAttemptDto cancelPayment(String attemptId, String reason) {
+		return client.post(ApiPaths.PAYMENT_ATTEMPTS + "/" + encode(attemptId) + ApiPaths.CANCEL,
+				new CancelPaymentRequest(reason), PaymentAttemptDto.class);
+	}
+
+	public PaymentAttemptDto confirmPaymentManually(String attemptId, ManualConfirmRequest request) {
+		return client.post(ApiPaths.PAYMENT_ATTEMPTS + "/" + encode(attemptId) + ApiPaths.MANUAL_CONFIRM, request,
+				PaymentAttemptDto.class);
+	}
+
+	/** Đối soát: giao dịch cổng (lọc cửa hàng, cổng, trạng thái, chỉ giao dịch có vấn đề, ngày tạo). */
+	public PageResponse<PaymentTransactionDto> paymentTransactions(String storeId, PaymentProvider provider,
+			PaymentAttemptStatus status, boolean issuesOnly, LocalDate from, LocalDate to, int page, int size) {
+		return client.get(new QueryString().add("storeId", storeId).add("provider", provider).add("status", status)
+				.add("issuesOnly", issuesOnly ? "true" : null).add("from", from).add("to", to).add("page", page)
+				.add("size", size).appendTo(ApiPaths.PAYMENT_TRANSACTIONS),
+				new TypeReference<PageResponse<PaymentTransactionDto>>() {
+				});
+	}
+
+	public PaymentTransactionDetailDto paymentTransaction(String attemptId) {
+		return client.get(ApiPaths.PAYMENT_TRANSACTIONS + "/" + encode(attemptId), PaymentTransactionDetailDto.class);
+	}
+
+	public PaymentTransactionDetailDto resolvePayment(String attemptId, String note) {
+		return client.post(ApiPaths.PAYMENT_TRANSACTIONS + "/" + encode(attemptId) + ApiPaths.RESOLVE,
+				new ResolvePaymentRequest(note), PaymentTransactionDetailDto.class);
+	}
+
+	public PaymentTransactionDetailDto recheckPayment(String attemptId) {
+		return client.post(ApiPaths.PAYMENT_TRANSACTIONS + "/" + encode(attemptId) + ApiPaths.RECHECK, Map.of(),
+				PaymentTransactionDetailDto.class);
+	}
+
+	public PaymentTransactionDetailDto refundPaymentViaGateway(String attemptId, String reason) {
+		return client.post(ApiPaths.PAYMENT_TRANSACTIONS + "/" + encode(attemptId) + ApiPaths.GATEWAY_REFUND,
+				new GatewayRefundRequest(reason), PaymentTransactionDetailDto.class);
 	}
 
 	// ---------------------------------------------------------------- Cửa hàng, tồn kho

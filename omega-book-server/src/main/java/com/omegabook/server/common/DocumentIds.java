@@ -34,7 +34,9 @@ public class DocumentIds {
 		/** Đợt phát hành voucher (mã voucher không dùng cách này: đoán trước được, tối đa 9.999 mỗi ngày). */
 		VOUCHER_BATCH("VC", "VoucherBatch", "batchID"),
 		/** Lần nhập sản phẩm từ Excel. */
-		PRODUCT_IMPORT("NSP", "ProductImport", "importID");
+		PRODUCT_IMPORT("NSP", "ProductImport", "importID"),
+		/** Lần tạo mã QR thanh toán qua cổng (PayOS, MoMo). */
+		PAYMENT_ATTEMPT("TT", "PaymentAttempt", "attemptID");
 
 		private final String prefix;
 		private final String table;

@@ -8,11 +8,15 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 import com.omegabook.common.dto.cash.CashTotalsDto;
+import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.common.enums.ReturnStatus;
 
 import jakarta.persistence.EntityManager;
 
-/** Tiền thu theo phương thức của các ca: hoá đơn, tiền khách trả thêm khi đổi hàng, tiền nộp giữa ca. */
+/**
+ * Tiền thu theo phương thức của các ca: hoá đơn (tiền mặt, ATM, PayOS, MoMo), tiền khách trả thêm khi đổi hàng, tiền
+ * nộp giữa ca.
+ */
 @Component
 public class CashTotals {
 
@@ -34,15 +38,20 @@ public class CashTotals {
 		}
 		List<Object[]> bills = entityManager.createQuery("""
 				select b.cashSession.sessionId, count(b),
-				       sum(case when b.atmPayment = false then b.totalDue else 0.0 end),
-				       sum(case when b.atmPayment = true then b.totalDue else 0.0 end)
+				       sum(case when b.paymentMethod = :cash then b.totalDue else 0.0 end),
+				       sum(case when b.paymentMethod = :atm then b.totalDue else 0.0 end),
+				       sum(case when b.paymentMethod = :payos then b.totalDue else 0.0 end),
+				       sum(case when b.paymentMethod = :momo then b.totalDue else 0.0 end)
 				from Bill b
 				where b.paid = true and b.cashSession.sessionId in :ids
 				group by b.cashSession.sessionId
-				""", Object[].class).setParameter("ids", sessionIds).getResultList();
+				""", Object[].class).setParameter("ids", sessionIds).setParameter("cash", PaymentMethod.CASH)
+				.setParameter("atm", PaymentMethod.ATM).setParameter("payos", PaymentMethod.PAYOS)
+				.setParameter("momo", PaymentMethod.MOMO).getResultList();
 		for (Object[] row : bills) {
+			// Tiền qua cổng (PayOS, MoMo) tách riêng: không vào két, không tính vào tiền phải có khi kết ca.
 			add(result, (String) row[0], new CashTotalsDto(((Number) row[1]).intValue(), number(row[2]),
-					number(row[3]), 0, 0, 0));
+					number(row[3]), 0, 0, 0, number(row[4]), number(row[5])));
 		}
 		List<Object[]> exchanges = entityManager.createQuery("""
 				select r.cashSession.sessionId,

@@ -70,7 +70,7 @@ public final class DocumentsDialog {
 			ReportColumn.<ReportDocumentDto>text("Nhân viên", ReportDocumentDto::employeeName, 160),
 			ReportColumn.<ReportDocumentDto>text("Khách hàng", ReportDocumentDto::customerName, 160),
 			ReportColumn.<ReportDocumentDto>text("Thanh toán",
-					d -> d.atm() == null ? null : d.atm() ? "ATM" : "Tiền mặt", 90),
+					d -> d.paymentMethod() == null ? null : d.paymentMethod().displayName(), 120),
 			ReportColumn.<ReportDocumentDto>money("Doanh số thuần (gồm VAT)", ReportDocumentDto::netSalesAmount),
 			ReportColumn.<ReportDocumentDto>money("Doanh thu thuần", ReportDocumentDto::netRevenue),
 			ReportColumn.<ReportDocumentDto>money("Lợi nhuận gộp", ReportDocumentDto::grossProfit)

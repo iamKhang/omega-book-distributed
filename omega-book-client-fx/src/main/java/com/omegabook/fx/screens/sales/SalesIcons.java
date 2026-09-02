@@ -21,6 +21,8 @@ final class SalesIcons {
 	static final Ikon OPEN = Material2OutlinedAL.LOCK_OPEN;
 	static final Ikon SWITCH = Material2OutlinedMZ.SWAP_HORIZ;
 	static final Ikon SAVE = Material2OutlinedMZ.SAVE;
+	static final Ikon QR = Material2OutlinedMZ.QR_CODE_2;
+	static final Ikon WALLET = Material2OutlinedMZ.SMARTPHONE;
 
 	private SalesIcons() {
 	}

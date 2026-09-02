@@ -49,6 +49,11 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, ApiPaths.CLIENT_UPDATES + "/**").permitAll()
 						.requestMatchers(HttpMethod.HEAD, ApiPaths.CLIENT_UPDATES + "/**").permitAll()
 						.requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
+						// Cổng thanh toán gọi về (không có token): server kiểm tra chữ kí HMAC của từng lời gọi, không tin
+						// gì khác. Trang đưa khách về sau khi trả là trang tĩnh, không đổi trạng thái gì.
+						.requestMatchers(HttpMethod.POST, ApiPaths.PAYMENT_WEBHOOK_PAYOS, ApiPaths.PAYMENT_WEBHOOK_MOMO)
+						.permitAll()
+						.requestMatchers(HttpMethod.GET, ApiPaths.PAYMENT_RETURN).permitAll()
 						// Quyền chi tiết khai báo trên từng endpoint (@RequiresPermission), kiểm tra ở
 						// PermissionInterceptor; ở đây chỉ yêu cầu đăng nhập.
 						.anyRequest().authenticated())

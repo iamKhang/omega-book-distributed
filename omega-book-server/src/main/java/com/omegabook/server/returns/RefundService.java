@@ -2,6 +2,7 @@ package com.omegabook.server.returns;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.data.domain.Sort;
@@ -20,7 +21,10 @@ import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Paging;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.ReturnOrder;
+import com.omegabook.server.domain.GatewayRefund;
+import com.omegabook.server.payments.GatewayRefundService;
 import com.omegabook.server.repository.EmployeeRepository;
+import com.omegabook.server.repository.GatewayRefundRepository;
 import com.omegabook.server.repository.ReturnOrderRepository;
 
 import jakarta.persistence.criteria.JoinType;
@@ -36,9 +40,14 @@ public class RefundService {
 	private final EmployeeRepository employeeRepository;
 	private final ReturnMapper mapper;
 	private final Clock clock;
+	private final GatewayRefundRepository gatewayRefunds;
+	private final GatewayRefundService gatewayRefundService;
 
 	RefundService(ReturnOrderRepository returnOrderRepository, EmployeeRepository employeeRepository,
-			ReturnMapper mapper, Clock clock) {
+			ReturnMapper mapper, Clock clock, GatewayRefundRepository gatewayRefunds,
+			GatewayRefundService gatewayRefundService) {
+		this.gatewayRefunds = gatewayRefunds;
+		this.gatewayRefundService = gatewayRefundService;
 		this.returnOrderRepository = returnOrderRepository;
 		this.employeeRepository = employeeRepository;
 		this.mapper = mapper;
@@ -57,7 +66,15 @@ public class RefundService {
 				: Sort.by(Sort.Order.desc("refundedAt"), Sort.Order.desc("returnOrderId"));
 		LocalDateTime now = LocalDateTime.now(clock);
 		return Paging.toResponse(returnOrderRepository.findAll(withStatus(wanted), Paging.of(page, size, sort)),
-				orders -> orders.stream().map(order -> mapper.toRefund(order, now)).toList());
+				orders -> {
+					Map<String, GatewayRefund> byReturn = new HashMap<>();
+					if (!orders.isEmpty()) {
+						gatewayRefunds.findOfReturns(orders.stream().map(ReturnOrder::getReturnOrderId).toList())
+								.forEach(refund -> byReturn.put(refund.getReturnOrderId(), refund));
+					}
+					return orders.stream().map(order -> mapper.toRefund(order, now, byReturn.get(order.getReturnOrderId())))
+							.toList();
+				});
 	}
 
 	@Transactional
@@ -72,10 +89,24 @@ public class RefundService {
 							: "Đơn " + id + " không có khoản chờ hoàn tiền",
 					Map.of("returnOrderId", id, "refundStatus", order.getRefundStatus().name()));
 		}
+		// Đang hoàn qua MoMo (hoặc đã hoàn): không chuyển khoản tay thêm, tránh hoàn hai lần.
+		gatewayRefundService.markDoneManually(id, request.reference().trim());
 		LocalDateTime now = LocalDateTime.now(clock);
 		order.markRefunded(accountant, now, request.reference().trim());
 		returnOrderRepository.flush();
-		return mapper.toRefund(order, now);
+		return mapper.toRefund(order, now, gatewayRefunds.findByReturnOrderId(id).orElse(null));
+	}
+
+	/** Gửi lại lệnh hoàn qua cổng (MoMo) bị lỗi. */
+	public void retryGateway(CurrentEmployee current, String returnOrderId) {
+		gatewayRefundService.retryReturn(ReturnService.normalize(returnOrderId), current.employeeId());
+	}
+
+	@Transactional(readOnly = true)
+	public RefundDto detail(String returnOrderId) {
+		String id = ReturnService.normalize(returnOrderId);
+		ReturnOrder order = returnOrderRepository.findById(id).orElseThrow(() -> ReturnService.notFound(id));
+		return mapper.toRefund(order, LocalDateTime.now(clock), gatewayRefunds.findByReturnOrderId(id).orElse(null));
 	}
 
 	private static Specification<ReturnOrder> withStatus(RefundStatus status) {

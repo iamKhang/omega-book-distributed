@@ -15,6 +15,7 @@ import com.omegabook.common.enums.RefundStatus;
 import com.omegabook.server.catalog.CatalogMapper;
 import com.omegabook.server.domain.Customer;
 import com.omegabook.server.domain.Employee;
+import com.omegabook.server.domain.GatewayRefund;
 import com.omegabook.server.domain.ReturnOrder;
 
 @Component
@@ -52,14 +53,16 @@ class ReturnMapper {
 				name(order.getEmployee()), order.getRefund(), order.getAmountDue(), order.getRefundStatus());
 	}
 
-	RefundDto toRefund(ReturnOrder order, LocalDateTime now) {
+	RefundDto toRefund(ReturnOrder order, LocalDateTime now, GatewayRefund gatewayRefund) {
 		Customer customer = order.getBill().getCustomer();
 		boolean overdue = order.getRefundStatus() == RefundStatus.PENDING && order.getRefundDueAt() != null
 				&& now.isAfter(order.getRefundDueAt());
 		return new RefundDto(order.getReturnOrderId(), order.getBill().getOrderId(), customer.getName(),
 				customer.getPhoneNumber(), order.getRefund(), bankAccount(order), order.getDecidedAt(),
 				order.getRefundDueAt(), overdue, order.getRefundStatus(), order.getRefundedAt(),
-				name(order.getRefundedBy()), order.getRefundReference());
+				name(order.getRefundedBy()), order.getRefundReference(), order.getBill().getPaymentMethod(),
+				gatewayRefund == null ? null : gatewayRefund.getStatus(),
+				gatewayRefund == null ? null : gatewayRefund.getMessage());
 	}
 
 	private static BankAccount bankAccount(ReturnOrder order) {

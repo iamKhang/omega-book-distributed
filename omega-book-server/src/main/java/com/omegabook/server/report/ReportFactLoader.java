@@ -18,6 +18,7 @@ import com.omegabook.common.enums.BookCategory;
 import com.omegabook.common.enums.MovementType;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.PromotionKind;
+import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.common.enums.RefundStatus;
 import com.omegabook.common.enums.ReturnStatus;
 import com.omegabook.common.enums.StationeryType;
@@ -67,7 +68,7 @@ class ReportFactLoader {
 	private List<BillFact> bills(ReportPeriod period, ReportScope scope) {
 		MapSqlParameterSource params = range(period);
 		String sql = """
-				SELECT b.orderID, b.storeID, b.orderAt, b.employeeID, b.customerID, b.payment, b.subTotal, b.totalDue,
+				SELECT b.orderID, b.storeID, b.orderAt, b.employeeID, b.customerID, b.payment, b.paymentMethod, b.subTotal, b.totalDue,
 					b.promotionID, COALESCE(p.excludeDiscountedItems, false) AS excludeDiscounted,
 					b.voucherDiscount AS billVoucherDiscount, vc.batchID AS voucherBatchID,
 					(vr.redemptionID IS NOT NULL AND vr.reversedAt IS NULL) AS voucherLive,
@@ -96,7 +97,7 @@ class ReportFactLoader {
 				}
 				lines.clear();
 				current[0] = new RawBill(orderId, rs.getString("storeID"), rs.getObject("orderAt", LocalDateTime.class),
-						rs.getString("employeeID"), rs.getString("customerID"), rs.getBoolean("payment"),
+						rs.getString("employeeID"), rs.getString("customerID"), method(rs.getString("paymentMethod"), rs.getBoolean("payment")),
 						rs.getDouble("subTotal"), rs.getDouble("totalDue"), rs.getString("promotionID"),
 						rs.getBoolean("excludeDiscounted"), rs.getDouble("billVoucherDiscount"),
 						rs.getString("voucherBatchID"), rs.getBoolean("voucherLive"));
@@ -114,8 +115,12 @@ class ReportFactLoader {
 		return result;
 	}
 
+	private static PaymentMethod method(String name, boolean nonCash) {
+		return name != null ? PaymentMethod.valueOf(name) : nonCash ? PaymentMethod.ATM : PaymentMethod.CASH;
+	}
+
 	private record RawBill(String orderId, String storeId, LocalDateTime at, String employeeId, String customerId,
-			boolean atm, double subTotal, double totalDue, String promotionId, boolean excludeDiscounted,
+			PaymentMethod paymentMethod, double subTotal, double totalDue, String promotionId, boolean excludeDiscounted,
 			double voucherDiscount, String voucherBatchId, boolean voucherLive) {
 
 		/**
@@ -146,7 +151,7 @@ class ReportFactLoader {
 					lines.add(new SaleLine(null, 0, residual, 0, residual, residual, null, null, null, 0));
 				}
 			}
-			return new BillFact(orderId, storeId, at, employeeId, customerId, atm, totalDue, promotionId,
+			return new BillFact(orderId, storeId, at, employeeId, customerId, paymentMethod, totalDue, promotionId,
 					List.copyOf(lines), voucherDiscount, voucherBatchId, voucherLive);
 		}
 	}
@@ -309,10 +314,26 @@ class ReportFactLoader {
 			return 0;
 		}
 		MapSqlParameterSource params = range(period).addValue("refunded", RefundStatus.REFUNDED.code());
+		// Khoản hoàn qua cổng (MoMo) tính riêng ở refundsViaGateway.
 		Double total = jdbc.queryForObject("""
 				SELECT SUM(r.refund) FROM ReturnOrder r
 				WHERE r.refundStatus = :refunded AND r.refundedAt >= :start AND r.refundedAt < :end%s
+					AND NOT EXISTS (SELECT 1 FROM GatewayRefund g
+						WHERE g.returnOrderID = r.returnOrderID AND g.status = 'SUCCEEDED')
 				""".formatted(storeFilter(scope, "r.storeID", params)), params, Double.class);
+		return total == null ? 0 : total;
+	}
+
+	/** Tiền đã hoàn qua cổng (MoMo) trong kỳ, theo ngày cổng xác nhận, cả khoản hoàn của giao dịch lệch. */
+	double refundsViaGateway(ReportPeriod period, ReportScope scope) {
+		if (period.empty()) {
+			return 0;
+		}
+		MapSqlParameterSource params = range(period);
+		Double total = jdbc.queryForObject("""
+				SELECT SUM(g.amount) FROM GatewayRefund g JOIN PaymentAttempt a ON a.attemptID = g.attemptID
+				WHERE g.status = 'SUCCEEDED' AND g.completedAt >= :start AND g.completedAt < :end%s
+				""".formatted(storeFilter(scope, "a.storeID", params)), params, Double.class);
 		return total == null ? 0 : total;
 	}
 

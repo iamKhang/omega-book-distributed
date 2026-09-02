@@ -1,6 +1,7 @@
 package com.omegabook.server.cash;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ import com.omegabook.server.common.DocumentIds;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.common.Paging;
 import com.omegabook.server.common.TransactionRetry;
+import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.domain.CashCount;
 import com.omegabook.server.domain.CashDrop;
 import com.omegabook.server.domain.CashSession;
@@ -49,6 +51,7 @@ import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.CashDropRepository;
 import com.omegabook.server.repository.CashSessionRepository;
 import com.omegabook.server.repository.DayCloseRepository;
+import com.omegabook.server.repository.PaymentAttemptRepository;
 import com.omegabook.server.repository.RegisterRepository;
 import com.omegabook.server.repository.StoreRepository;
 
@@ -77,12 +80,17 @@ public class CashSessionService {
 	private final TransactionRetry transactionRetry;
 	private final EntityManager entityManager;
 	private final Clock clock;
+	private final PaymentAttemptRepository paymentAttemptRepository;
+	private final Duration paymentCloseGrace;
 
 	public CashSessionService(CashSessionRepository sessionRepository, CashDropRepository dropRepository,
 			RegisterRepository registerRepository, DayCloseRepository dayCloseRepository,
 			StoreRepository storeRepository, RegisterService registerService, CashTotals cashTotals,
 			CashConfirmations confirmations, StoreContext storeContext, AccessService accessService,
-			DocumentIds documentIds, TransactionRetry transactionRetry, EntityManager entityManager, Clock clock) {
+			DocumentIds documentIds, TransactionRetry transactionRetry, EntityManager entityManager, Clock clock,
+			PaymentAttemptRepository paymentAttemptRepository, OmegaProperties properties) {
+		this.paymentAttemptRepository = paymentAttemptRepository;
+		this.paymentCloseGrace = properties.payments().closeGrace();
 		this.sessionRepository = sessionRepository;
 		this.dropRepository = dropRepository;
 		this.registerRepository = registerRepository;
@@ -176,6 +184,14 @@ public class CashSessionService {
 		return session;
 	}
 
+	/**
+	 * Ca của một lần thanh toán qua cổng vừa nhận tiền: đúng ca lúc tạo mã, khoá tới hết transaction. Ca đã kết thì
+	 * {@code CASH_SESSION_NOT_OPEN} (tiền vào đối soát, không vào ca khác).
+	 */
+	public CashSession lockOpenForPayment(String sessionId) {
+		return requireOpen(lock(sessionId));
+	}
+
 	// ---------------------------------------------------------------- nộp tiền giữa ca
 
 	public CashDropDto drop(CurrentEmployee current, String sessionId, CashDropRequest request) {
@@ -205,6 +221,7 @@ public class CashSessionService {
 		return transactionRetry.execute(() -> {
 			CashSession session = requireOpen(lock(sessionId));
 			Store store = session.getStore();
+			requireNoLivePayment(session);
 			Employee closer = storeContext.employee(current);
 			boolean onBehalf = !closer.getEmployeeId().equals(session.getOpenedBy().getEmployeeId());
 			if (onBehalf) {
@@ -357,6 +374,20 @@ public class CashSessionService {
 	private CashSessionDto detail(CashSession session, boolean blind) {
 		CashTotalsDto totals = blind ? null : cashTotals.of(session.getSessionId());
 		return CashMapper.toDto(session, totals, dropRepository.findOfSession(session.getSessionId()), blind);
+	}
+
+	/**
+	 * Còn mã QR chờ khách trả (chưa quá hạn cộng thời gian chờ tiền về): chưa kết ca được, vì tiền về sau khi kết ca
+	 * không vào được ca nào. Mã đã quá hạn lâu hơn thì kết ca bình thường; tiền về muộn vào đối soát.
+	 */
+	private void requireNoLivePayment(CashSession session) {
+		LocalDateTime after = LocalDateTime.now(clock).minus(paymentCloseGrace);
+		List<String> pending = paymentAttemptRepository.findLivePendingOfSession(session.getSessionId(), after);
+		if (!pending.isEmpty()) {
+			throw new ApiException(ApiErrorCode.PAYMENT_PENDING,
+					"Ca đang có mã QR chờ khách thanh toán (" + pending.get(0) + "), vui lòng chờ hoặc huỷ mã trước khi kết ca",
+					Map.of("attemptId", pending.get(0)));
+		}
 	}
 
 	private CashSession lock(String sessionId) {

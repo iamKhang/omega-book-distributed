@@ -44,9 +44,14 @@ public class Bill {
 	@Column(name = "totalDue", nullable = false)
 	private double totalDue;
 
-	/** true = ATM, false = tiền mặt. */
+	/** Cột cũ: {@code true} = không phải tiền mặt (ATM, PayOS, MoMo), {@code false} = tiền mặt. */
 	@Column(name = "payment", nullable = false)
 	private boolean atmPayment;
+
+	/** Hình thức thanh toán (V15). */
+	@jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+	@Column(name = "paymentMethod", nullable = false)
+	private PaymentMethod paymentMethod = PaymentMethod.CASH;
 
 	@Column(name = "moneyGiven", nullable = false)
 	private double moneyGiven;
@@ -113,7 +118,8 @@ public class Bill {
 		bill.promotion = promotion;
 		bill.subTotal = subTotal;
 		bill.totalDue = totalDue;
-		bill.atmPayment = paymentMethod == PaymentMethod.ATM;
+		bill.paymentMethod = paymentMethod;
+		bill.atmPayment = !paymentMethod.isCash();
 		bill.moneyGiven = moneyGiven;
 		return bill;
 	}
@@ -167,6 +173,7 @@ public class Bill {
 		this.voucherDiscount = 0;
 		this.moneyGiven = 0;
 		this.atmPayment = false;
+		this.paymentMethod = PaymentMethod.CASH;
 	}
 
 	public String getOrderId() {
@@ -194,7 +201,7 @@ public class Bill {
 	}
 
 	public PaymentMethod getPaymentMethod() {
-		return atmPayment ? PaymentMethod.ATM : PaymentMethod.CASH;
+		return paymentMethod != null ? paymentMethod : atmPayment ? PaymentMethod.ATM : PaymentMethod.CASH;
 	}
 
 	public double getMoneyGiven() {

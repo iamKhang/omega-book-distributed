@@ -95,9 +95,10 @@ class ReportDataTest {
 				SalesData.storeLines(two).stream().map(Line::label).toList());
 		assertEquals(List.of("Không chịu thuế", com.omegabook.client.report.ReportText.salesVatRate(8.0)),
 				SalesData.vatLines(one).stream().map(SalesData.VatLine::label).toList());
-		assertEquals(6, SalesData.paymentLines(one).size());
-		assertNull(SalesData.paymentLines(one).get(2).count());
-		assertEquals(1, SalesData.paymentLines(one).get(5).count());
+		assertEquals(9, SalesData.paymentLines(one).size());
+		assertEquals("Hoá đơn chuyển khoản PayOS", SalesData.paymentLines(one).get(2).label());
+		assertNull(SalesData.paymentLines(one).get(4).count());
+		assertEquals(1, SalesData.paymentLines(one).get(8).count());
 		List<ReportChart.Series> pie = SalesData.paymentSeries(one);
 		assertEquals(List.of("Tiền mặt", "ATM"), pie.get(0).points().stream().map(ChartPoint::category).toList());
 		assertTrue(pie.get(0).points().get(0).tooltip().contains(ReportFormat.percent(60.0)));

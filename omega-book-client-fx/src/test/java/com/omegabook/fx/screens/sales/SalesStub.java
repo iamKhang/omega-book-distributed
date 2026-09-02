@@ -44,6 +44,12 @@ import com.omegabook.common.dto.sales.VoucherApplied;
 import com.omegabook.common.enums.CashSessionStatus;
 import com.omegabook.common.enums.CustomerRank;
 import com.omegabook.common.enums.DiscountType;
+import com.omegabook.common.dto.payment.PaymentAttemptDto;
+import com.omegabook.common.dto.payment.PaymentProviderDto;
+import com.omegabook.common.enums.PaymentAttemptStatus;
+import com.omegabook.common.enums.PaymentIssue;
+import com.omegabook.common.enums.PaymentMethod;
+import com.omegabook.common.enums.PaymentProvider;
 import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.PromotionKind;
@@ -88,6 +94,29 @@ final class SalesStub implements AutoCloseable {
 	volatile boolean rejectVoucherAtCheckout;
 	/** Báo giá chậm lại (ms) để thử thứ tự hàng đợi và báo giá cũ. */
 	volatile long quoteDelayMillis;
+	/** Server đã cấu hình PayOS, MoMo. */
+	volatile boolean gateways;
+	/** Cổng báo lỗi khi tạo mã. */
+	volatile boolean gatewayDown;
+	private final Map<String, Attempt> attempts = new LinkedHashMap<>();
+	private final AtomicInteger attemptIds = new AtomicInteger();
+
+	/** Một mã thanh toán của máy giả. */
+	static final class Attempt {
+		final String id;
+		final CheckoutRequest request;
+		final double amount;
+		volatile PaymentAttemptStatus status = PaymentAttemptStatus.PENDING;
+		volatile long secondsLeft = 600;
+		volatile BillDto bill;
+		volatile PaymentIssue issue;
+
+		Attempt(String id, CheckoutRequest request, double amount) {
+			this.id = id;
+			this.request = request;
+			this.amount = amount;
+		}
+	}
 
 	SalesStub() throws IOException {
 		server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -197,6 +226,16 @@ final class SalesStub implements AutoCloseable {
 			quote(exchange, request.customerId(), request.items(), request.promotionId(), request.voucherCode());
 		} else if (path.equals("/api/sales/checkout")) {
 			checkout(exchange, JSON.readValue(body, CheckoutRequest.class));
+		} else if (path.equals("/api/payment-providers")) {
+			if (!gateways) {
+				problem(exchange, 404, "NOT_FOUND", "Server cũ", null);
+				return;
+			}
+			json(exchange, List.of(
+					new PaymentProviderDto(PaymentProvider.PAYOS, PaymentMethod.PAYOS, "PayOS", true, false, false, 600),
+					new PaymentProviderDto(PaymentProvider.MOMO, PaymentMethod.MOMO, "MoMo", true, true, true, 600)));
+		} else if (path.startsWith("/api/payment-attempts")) {
+			attempt(exchange, method, path, body);
 		} else if (path.equals("/api/sales/drafts/mine") && method.equals("DELETE")) {
 			int deleted;
 			synchronized (this) {
@@ -381,6 +420,117 @@ final class SalesStub implements AutoCloseable {
 				"1 Lê Lợi, Quận 1", quote.customer(), lines, quote.subTotal(), quote.appliedPromotion(),
 				quote.orderDiscount(), quote.totalDue(), request.paymentMethod(), given, given - quote.totalDue(),
 				(int) (quote.totalDue() / 1000), request.voucherCode(), quote.voucherDiscount()));
+	}
+
+	// ---------------------------------------------------------------- thanh toán qua cổng
+
+	synchronized Attempt attempt(String id) {
+		return attempts.get(id);
+	}
+
+	synchronized Attempt lastAttempt() {
+		Attempt last = null;
+		for (Attempt attempt : attempts.values()) {
+			last = attempt;
+		}
+		return last;
+	}
+
+	/** Khách trả xong: server tạo hoá đơn (như khi webhook tới). */
+	void pay(Attempt attempt) {
+		attempt.bill = bill(attempt.request, priced(attempt.request).response());
+		attempt.status = PaymentAttemptStatus.PAID;
+	}
+
+	private Priced priced(CheckoutRequest request) {
+		return price(request.customerId(), request.items(), request.promotionId(), request.voucherCode());
+	}
+
+	private void attempt(HttpExchange exchange, String method, String path, String body) throws IOException {
+		if (path.equals("/api/payment-attempts") && method.equals("POST")) {
+			CheckoutRequest request = JSON.readValue(body, CheckoutRequest.class);
+			if (openSessionId == null) {
+				problem(exchange, 409, "CASH_SESSION_REQUIRED", "Quầy chưa mở ca", null);
+				return;
+			}
+			if (gatewayDown) {
+				problem(exchange, 502, "PAYMENT_GATEWAY_ERROR", "Cổng thanh toán không trả lời kịp", null);
+				return;
+			}
+			Priced priced = priced(request);
+			if (priced.response() == null) {
+				fail(exchange, priced);
+				return;
+			}
+			Attempt attempt;
+			synchronized (this) {
+				for (Attempt old : attempts.values()) {
+					if (old.status == PaymentAttemptStatus.PENDING) {
+						old.status = PaymentAttemptStatus.CANCELLED;
+					}
+				}
+				attempt = new Attempt("TT" + String.format("%04d", attemptIds.incrementAndGet()), request,
+						priced.response().totalDue());
+				attempts.put(attempt.id, attempt);
+			}
+			write(exchange, 201, JSON.writeValueAsString(dto(attempt)));
+			return;
+		}
+		String rest = path.substring("/api/payment-attempts/".length());
+		String id = rest.contains("/") ? rest.substring(0, rest.indexOf('/')) : rest;
+		Attempt attempt = attempt(id);
+		if (attempt == null) {
+			problem(exchange, 404, "PAYMENT_ATTEMPT_NOT_FOUND", "Không có mã " + id, null);
+		} else if (rest.endsWith("/cancel")) {
+			if (attempt.status == PaymentAttemptStatus.PENDING) {
+				attempt.status = PaymentAttemptStatus.CANCELLED;
+			} else if (attempt.status != PaymentAttemptStatus.PAID) {
+				problem(exchange, 409, "PAYMENT_NOT_PENDING", "Mã không còn chờ", null);
+				return;
+			}
+			json(exchange, dto(attempt));
+		} else if (rest.endsWith("/manual-confirm")) {
+			if (!body.contains("\"employeeId\":\"NV0002\"")) {
+				problem(exchange, 403, "FORBIDDEN", "Cần quản lí xác nhận", null);
+				return;
+			}
+			pay(attempt);
+			attempt.issue = PaymentIssue.MANUAL_CONFIRMED;
+			json(exchange, dto(attempt));
+		} else {
+			json(exchange, dto(attempt));
+		}
+	}
+
+	private static PaymentAttemptDto dto(Attempt attempt) {
+		boolean pending = attempt.status == PaymentAttemptStatus.PENDING;
+		PaymentProvider provider = attempt.request.paymentMethod().provider();
+		return new PaymentAttemptDto(attempt.id, provider, attempt.status, attempt.amount, "OB " + attempt.id,
+				pending ? "00020101021238570010A00000072701270006970422011311336666888802"
+						+ "08QRIBFTTA53037045405" + (long) attempt.amount + "5802VN62150811OB " + attempt.id + "6304ABCD"
+						: null,
+				"https://pay.example.test/" + attempt.id, null, LocalDateTime.now(),
+				LocalDateTime.now().plusSeconds(attempt.secondsLeft), pending ? attempt.secondsLeft : 0,
+				attempt.bill == null ? null : LocalDateTime.now(), attempt.bill == null ? null : attempt.bill.orderId(),
+				attempt.bill, attempt.issue, null, provider == PaymentProvider.MOMO);
+	}
+
+	private BillDto bill(CheckoutRequest request, QuoteResponse quote) {
+		if (request.draftId() != null) {
+			synchronized (this) {
+				drafts.remove(request.draftId());
+			}
+		}
+		String id = "HD" + String.format("%04d", orders.incrementAndGet());
+		List<BillLineDto> lines = quote.lines().stream()
+				.map(line -> new BillLineDto(line.productId(), line.productName(), line.quantity(), line.unitPrice(),
+						line.vat(), line.discountAmount(), line.lineTotal(), null, true))
+				.toList();
+		double given = request.moneyGiven() == null ? quote.totalDue() : request.moneyGiven();
+		return new BillDto(id, LocalDateTime.now(), "NV0001", "Nguyễn Văn An", "Omega Quận 1", "1 Lê Lợi, Quận 1",
+				quote.customer(), lines, quote.subTotal(), quote.appliedPromotion(), quote.orderDiscount(),
+				quote.totalDue(), request.paymentMethod(), given, given - quote.totalDue(),
+				(int) (quote.totalDue() / 1000), request.voucherCode(), quote.voucherDiscount());
 	}
 
 	private synchronized DraftDto saveDraft(String id, DraftRequest request) {

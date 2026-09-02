@@ -39,7 +39,11 @@ final class ShortcutSheet {
 			new Group("Bảng thanh toán", List.of(new Shortcut("Alt+1..9, Alt+0",
 					"Thêm một tờ 500.000 … 1.000, 500"), new Shortcut("Alt+Shift+số", "Bớt một tờ"),
 					new Shortcut("Alt+Backspace", "Xoá hết số tờ"), new Shortcut("Alt+T / Alt+A", "Tiền mặt / ATM"),
-					new Shortcut("Enter", "Xác nhận thanh toán"), new Shortcut("Esc", "Quay lại"))),
+					new Shortcut("Alt+P / Alt+M", "Chuyển khoản QR (PayOS) / ví MoMo"),
+					new Shortcut("Enter", "Xác nhận thanh toán, hoặc tạo mã QR"),
+					new Shortcut("Alt+R / Alt+X", "Tạo lại mã QR / huỷ mã"),
+					new Shortcut("Alt+N", "Xác nhận tay đã nhận tiền chuyển khoản"),
+					new Shortcut("Esc", "Quay lại (huỷ mã đang chờ)"))),
 			new Group("Khác", List.of(new Shortcut("F1 hoặc ?", "Bảng phím tắt này"),
 					new Shortcut("Ctrl+K", "Tìm nhanh màn hình, lệnh"))));
 

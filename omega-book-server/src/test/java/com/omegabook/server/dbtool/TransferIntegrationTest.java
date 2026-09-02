@@ -315,10 +315,11 @@ class TransferIntegrationTest {
 
 	/**
 	 * Dòng mà migration sau V8 thêm vào bảng đã chép (không có ở nguồn V8), theo tên bảng chữ thường: V11 cho vai trò
-	 * mẫu Cửa hàng trưởng quyền PRODUCT_IMPORT, V12 quyền VOUCHER_MANAGE.
+	 * mẫu Cửa hàng trưởng quyền PRODUCT_IMPORT, V12 quyền VOUCHER_MANAGE, V15 quyền đối soát và xác nhận tay thanh toán
+	 * qua cổng.
 	 */
 	private static final Map<String, String> ADDED_AFTER_V8 = Map.of("rolepermission",
-			"permission IN ('PRODUCT_IMPORT', 'VOUCHER_MANAGE')");
+			"permission IN ('PRODUCT_IMPORT', 'VOUCHER_MANAGE', 'PAYMENT_RECONCILE', 'PAYMENT_MANUAL_CONFIRM')");
 
 	/**
 	 * Cột mà migration sau V8 thêm vào bảng đã chép (không có ở nguồn), giá trị lấy mặc định của migration: V13 thêm

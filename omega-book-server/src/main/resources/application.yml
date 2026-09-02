@@ -10,6 +10,13 @@
 #   OMEGA_SERVER_PORT   cổng HTTP (mặc định 8080)
 #   OMEGA_STORAGE_DIR   thư mục lưu file của server, ví dụ ảnh sản phẩm (mặc định ./omega-data, tính từ
 #                       thư mục chạy server). Sao lưu phải gồm cả thư mục này, không chỉ CSDL.
+#
+# Thanh toán qua cổng (bỏ trống thì cổng đó bị tắt, máy quầy không hiện nút):
+#   OMEGA_PUBLIC_BASE_URL     địa chỉ công khai https của server để cổng gọi về (webhook/IPN). Bỏ trống: server tự hỏi
+#                             trạng thái ở cổng (vẫn chạy được trên máy không có địa chỉ công khai).
+#   OMEGA_PAYOS_CLIENT_ID, OMEGA_PAYOS_API_KEY, OMEGA_PAYOS_CHECKSUM_KEY    kênh thanh toán payOS (tiền thật)
+#   OMEGA_MOMO_ENDPOINT       https://test-payment.momo.vn (thử, mặc định) hoặc https://payment.momo.vn (thật)
+#   OMEGA_MOMO_PARTNER_CODE, OMEGA_MOMO_ACCESS_KEY, OMEGA_MOMO_SECRET_KEY   thông tin cửa hàng MoMo
 # =============================================================================
 server:
   port: ${OMEGA_SERVER_PORT:8080}
@@ -118,6 +125,33 @@ omega:
     # Bản build từ mã nguồn (phiên bản "dev") có được đăng nhập khi nền tảng đã đặt phiên bản tối thiểu không.
     allow-dev-clients: ${OMEGA_ALLOW_DEV_CLIENTS:false}
     max-bundle-size: 300MB
+  payments:
+    # Thanh toán PayOS, MoMo. KHÔNG ghi khoá vào file này: chỉ đọc từ biến môi trường.
+    public-base-url: ${OMEGA_PUBLIC_BASE_URL:}
+    # Thời hạn mã QR; máy quầy đếm ngược theo đồng hồ server.
+    expiry: 10m
+    # Máy quầy đang chờ: server hỏi cổng tối đa mỗi poll-interval một lần cho mỗi mã.
+    poll-interval: 3s
+    # Tác vụ nền: hỏi cổng các mã còn chờ, mã huỷ/hết hạn trong late-window (bắt tiền tới muộn), khoản hoàn chưa rõ.
+    reconcile-interval: 60s
+    late-window: 24h
+    # Không cho kết ca khi còn mã chờ thanh toán chưa quá hạn close-grace.
+    close-grace: 2m
+    connect-timeout: 5s
+    request-timeout: 15s
+    reconcile-enabled: true
+    payos:
+      client-id: ${OMEGA_PAYOS_CLIENT_ID:}
+      api-key: ${OMEGA_PAYOS_API_KEY:}
+      checksum-key: ${OMEGA_PAYOS_CHECKSUM_KEY:}
+      base-url: ${OMEGA_PAYOS_BASE_URL:https://api-merchant.payos.vn}
+    momo:
+      endpoint: ${OMEGA_MOMO_ENDPOINT:https://test-payment.momo.vn}
+      partner-code: ${OMEGA_MOMO_PARTNER_CODE:}
+      access-key: ${OMEGA_MOMO_ACCESS_KEY:}
+      secret-key: ${OMEGA_MOMO_SECRET_KEY:}
+      request-type: captureWallet
+      partner-name: Omega Book
   product-import:
     # Nhập sản phẩm từ Excel: file gốc và ảnh tạm nằm ở {storage.dir}/imports/{mã lần nhập}/.
     max-rows: 1000

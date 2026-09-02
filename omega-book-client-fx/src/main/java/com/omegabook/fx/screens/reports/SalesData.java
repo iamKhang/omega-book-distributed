@@ -99,9 +99,12 @@ public final class SalesData {
 		return payments == null ? List.of() : List.of(
 				new PaymentLine("Hoá đơn thanh toán tiền mặt", payments.cashBills(), payments.cashSales()),
 				new PaymentLine("Hoá đơn thanh toán ATM", payments.atmBills(), payments.atmSales()),
+				new PaymentLine("Hoá đơn chuyển khoản PayOS", payments.payosBills(), payments.payosSales()),
+				new PaymentLine("Hoá đơn ví MoMo", payments.momoBills(), payments.momoSales()),
 				new PaymentLine("Khách trả thêm khi đổi hàng bằng tiền mặt", null, payments.exchangeCash()),
 				new PaymentLine("Khách trả thêm khi đổi hàng bằng ATM", null, payments.exchangeAtm()),
 				new PaymentLine("Hoàn tiền đã chuyển khoản cho khách trong kỳ", null, payments.refundsTransferred()),
+				new PaymentLine("Hoàn tiền qua ví MoMo trong kỳ", null, payments.refundsGateway()),
 				new PaymentLine("Đơn đổi trả đang chờ duyệt (hiện tại, chưa tính vào doanh thu)",
 						payments.pendingReturns(), null));
 	}
@@ -148,16 +151,23 @@ public final class SalesData {
 		return result;
 	}
 
-	/** Tỉ trọng tiền mặt / ATM của hoá đơn (biểu đồ tròn). */
+	/** Tỉ trọng tiền mặt / ATM / PayOS / MoMo của hoá đơn (biểu đồ tròn; cổng chỉ hiện khi có). */
 	public static List<ReportChart.Series> paymentSeries(SalesReportDto data) {
 		PaymentSummary payments = data.payments();
 		if (payments == null) {
 			return List.of();
 		}
-		double total = payments.cashSales() + payments.atmSales();
-		return List.of(new ReportChart.Series("Thanh toán", List.of(
+		double total = payments.cashSales() + payments.atmSales() + payments.payosSales() + payments.momoSales();
+		List<ChartPoint> points = new java.util.ArrayList<>(List.of(
 				pie("Tiền mặt", payments.cashSales(), payments.cashBills(), total),
-				pie("ATM", payments.atmSales(), payments.atmBills(), total))));
+				pie("ATM", payments.atmSales(), payments.atmBills(), total)));
+		if (payments.payosBills() > 0) {
+			points.add(pie("PayOS", payments.payosSales(), payments.payosBills(), total));
+		}
+		if (payments.momoBills() > 0) {
+			points.add(pie("MoMo", payments.momoSales(), payments.momoBills(), total));
+		}
+		return List.of(new ReportChart.Series("Thanh toán", points));
 	}
 
 	static ChartPoint pie(String name, double amount, int count, double total) {

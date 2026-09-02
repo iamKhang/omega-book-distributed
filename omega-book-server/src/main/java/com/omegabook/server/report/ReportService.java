@@ -208,15 +208,30 @@ public class ReportService {
 	private PaymentSummary payments(ReportFacts facts, ReportPeriod period, ReportScope scope) {
 		int cashBills = 0;
 		int atmBills = 0;
+		int payosBills = 0;
+		int momoBills = 0;
 		double cashSales = 0;
 		double atmSales = 0;
+		double payosSales = 0;
+		double momoSales = 0;
 		for (BillFact bill : facts.bills()) {
-			if (bill.atm()) {
-				atmBills++;
-				atmSales += bill.totalDue();
-			} else {
+			switch (bill.paymentMethod()) {
+			case CASH -> {
 				cashBills++;
 				cashSales += bill.totalDue();
+			}
+			case ATM -> {
+				atmBills++;
+				atmSales += bill.totalDue();
+			}
+			case PAYOS -> {
+				payosBills++;
+				payosSales += bill.totalDue();
+			}
+			case MOMO -> {
+				momoBills++;
+				momoSales += bill.totalDue();
+			}
 			}
 		}
 		double exchangeCash = 0;
@@ -231,7 +246,8 @@ public class ReportService {
 			}
 		}
 		return new PaymentSummary(cashBills, cashSales, atmBills, atmSales, exchangeCash, exchangeAtm,
-				loader.refundsTransferred(period, scope), loader.pendingReturns(scope));
+				loader.refundsTransferred(period, scope), loader.pendingReturns(scope), payosBills, payosSales,
+				momoBills, momoSales, loader.refundsViaGateway(period, scope));
 	}
 
 	// ---------------------------------------------------------------- chứng từ
@@ -256,7 +272,7 @@ public class ReportService {
 			documents.add(new ReportDocumentDto(false, bill.orderId(), bill.at(), storeName(stores, bill.storeId()),
 					employeeName(employees, bill.employeeId()), customerName(customers, bill.customerId()),
 					bill.atm(), bill.lines().stream().mapToDouble(SaleLine::net).sum(), revenue,
-					profit && bill.costed() ? revenue - cost : null));
+					profit && bill.costed() ? revenue - cost : null, bill.paymentMethod()));
 		}
 		for (ReturnFact returnFact : facts.returns()) {
 			double sales = 0;

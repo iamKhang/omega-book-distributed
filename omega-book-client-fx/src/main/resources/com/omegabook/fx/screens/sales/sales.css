@@ -321,6 +321,29 @@
 .ob-kind-chip:hover { -fx-background-color: -ob-surface-muted; }
 .ob-kind-chip:selected { -fx-background-color: -ob-accent-subtle; -fx-border-color: -ob-accent; -fx-text-fill: -ob-accent; }
 .ob-promo-amount { -fx-font-weight: bold; -fx-text-fill: -ob-success; }
+/* Chuyển khoản PayOS / ví MoMo: mã QR luôn ô đen nền trắng (vẽ trên canvas), khung theo theme */
+.ob-gateway { -fx-spacing: 10px; }
+.ob-gateway-title { -fx-font-size: 13px; -fx-text-fill: -ob-text-muted; }
+.ob-gateway-qr {
+	-fx-padding: 6px;
+	-fx-border-color: -ob-border;
+	-fx-border-radius: 8px;
+	-fx-background-color: -ob-surface;
+	-fx-background-radius: 8px;
+}
+.ob-gateway-countdown { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: -ob-text; }
+.ob-gateway-status { -fx-font-size: 14px; -fx-text-fill: -ob-text-muted; }
+.ob-gateway-status.waiting { -fx-text-fill: -ob-info; -fx-font-weight: bold; }
+.ob-gateway-status.done { -fx-text-fill: -ob-success; -fx-font-weight: bold; }
+.ob-gateway-status.stopped { -fx-text-fill: -ob-warning; }
+.ob-gateway-detail { -fx-font-size: 12px; -fx-text-fill: -ob-text-muted; }
+.ob-gateway-sandbox {
+	-fx-background-color: -ob-warning-subtle;
+	-fx-text-fill: -ob-warning;
+	-fx-background-radius: 6px;
+	-fx-padding: 4px 8px;
+	-fx-font-size: 12px;
+}
 .ob-pay-problem {
 	-fx-background-color: -ob-danger-subtle;
 	-fx-text-fill: -ob-danger;

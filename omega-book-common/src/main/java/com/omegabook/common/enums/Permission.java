@@ -23,6 +23,11 @@ import static com.omegabook.common.enums.PermissionScope.STORE;
 public enum Permission {
 	/** Bán hàng; cũng là quyền mở, kết ca thu ngân và lập phiếu nộp tiền tại quầy của cửa hàng gốc. */
 	SALE_CREATE(SALES, HOME, "Bán hàng, mở và kết ca thu ngân"),
+	/**
+	 * Xác nhận tay "đã nhận tiền" của mã QR (PayOS, MoMo) khi cổng báo chậm, tại cửa hàng của giao dịch. Mọi lần xác
+	 * nhận tay được ghi nhật ký và đưa vào đối soát tới khi cổng xác nhận.
+	 */
+	PAYMENT_MANUAL_CONFIRM(SALES, STORE, "Xác nhận tay đã nhận tiền chuyển khoản, ví điện tử"),
 
 	BILL_VIEW(ORDERS, CHAIN, "Tra cứu hoá đơn"),
 	RETURN_VIEW(ORDERS, CHAIN, "Xem đơn đổi trả"),
@@ -68,6 +73,8 @@ public enum Permission {
 
 	CASH_VIEW(CASH, STORE, "Xem ca thu ngân, kết toán ngày"),
 	CASH_MANAGE(CASH, STORE, "Duyệt nộp tiền và chênh lệch quỹ, kết ca hộ, kết toán ngày, cấu hình quầy"),
+	/** Màn hình Đối soát thanh toán: xem giao dịch PayOS, MoMo, xử lí giao dịch lệch, hoàn tiền giao dịch lệch qua cổng. */
+	PAYMENT_RECONCILE(CASH, STORE, "Đối soát thanh toán chuyển khoản, ví điện tử"),
 
 	REPORT_VIEW(REPORTS, STORE, "Xem thống kê"),
 	/** Chỉ có tác dụng ở cửa hàng mà người đó cũng có {@link #REPORT_VIEW}. */

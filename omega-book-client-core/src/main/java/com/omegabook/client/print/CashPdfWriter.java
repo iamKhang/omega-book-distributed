@@ -92,6 +92,7 @@ public final class CashPdfWriter {
 				amountRow(system, fonts, "Đã nộp giữa ca", -totals.drops());
 				amountRow(system, fonts, "Tiền phải có", session.expected());
 				amountRow(system, fonts, "Thu qua ATM (đối soát máy POS)", totals.atmIn());
+				gatewayRows(system, fonts, totals);
 				document.add(system);
 			}
 
@@ -162,6 +163,7 @@ public final class CashPdfWriter {
 			amountRow(revenue, fonts, "Tiền mặt khách trả thêm khi đổi hàng", totals.cashExchange());
 			amountRow(revenue, fonts, "ATM bán hàng", totals.atmSales());
 			amountRow(revenue, fonts, "ATM khách trả thêm khi đổi hàng", totals.atmExchange());
+			gatewayRows(revenue, fonts, totals);
 			document.add(revenue);
 
 			document.add(new Paragraph("Tiền mặt", fonts.subHeading));
@@ -267,6 +269,16 @@ public final class CashPdfWriter {
 		table.setSpacingBefore(4);
 		table.setSpacingAfter(8);
 		return table;
+	}
+
+	/** Thu qua cổng (PayOS, MoMo): không vào két, đối soát trên màn hình Đối soát thanh toán. Chỉ in khi có. */
+	private static void gatewayRows(PdfPTable table, Fonts fonts, CashTotalsDto totals) {
+		if (totals.payosSales() != 0) {
+			amountRow(table, fonts, "Chuyển khoản PayOS (không vào két)", totals.payosSales());
+		}
+		if (totals.momoSales() != 0) {
+			amountRow(table, fonts, "Ví MoMo (không vào két)", totals.momoSales());
+		}
 	}
 
 	private static void amountRow(PdfPTable table, Fonts fonts, String label, Double amount) {

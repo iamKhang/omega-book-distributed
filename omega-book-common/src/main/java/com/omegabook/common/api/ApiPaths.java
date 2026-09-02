@@ -61,10 +61,38 @@ public final class ApiPaths {
 	/** Hậu tố: {@code /api/returns/{id}/reject}. */
 	public static final String REJECT = "/reject";
 
+	/**
+	 * Thanh toán qua cổng (PayOS, MoMo).
+	 * <ul>
+	 * <li>GET {@value #PAYMENT_PROVIDERS}: cổng nào đã cấu hình (ai đăng nhập cũng xem được)</li>
+	 * <li>POST {@value #PAYMENT_ATTEMPTS} (thân là {@code CheckoutRequest} có {@code paymentMethod} PAYOS/MOMO): tạo mã
+	 * QR; GET {@code /{id}} trạng thái (server hỏi cổng khi cần); POST {@code /{id}}{@value #CANCEL} huỷ; POST
+	 * {@code /{id}}{@value #MANUAL_CONFIRM} xác nhận tay</li>
+	 * <li>POST {@value #PAYMENT_WEBHOOKS}{@code /payos}, {@code /momo}: cổng gọi về, <b>không cần đăng nhập</b>, kiểm tra
+	 * chữ kí</li>
+	 * <li>Đối soát: GET {@value #PAYMENT_TRANSACTIONS}, GET {@code /{id}}, POST {@code /{id}}{@value #RESOLVE},
+	 * {@code /{id}}{@value #RECHECK}, {@code /{id}}{@value #GATEWAY_REFUND}</li>
+	 * </ul>
+	 */
+	public static final String PAYMENT_PROVIDERS = API + "/payment-providers";
+	public static final String PAYMENT_ATTEMPTS = API + "/payment-attempts";
+	public static final String MANUAL_CONFIRM = "/manual-confirm";
+	public static final String PAYMENT_WEBHOOKS = API + "/payment-webhooks";
+	public static final String PAYMENT_WEBHOOK_PAYOS = PAYMENT_WEBHOOKS + "/payos";
+	public static final String PAYMENT_WEBHOOK_MOMO = PAYMENT_WEBHOOKS + "/momo";
+	/** Trang khách được đưa về sau khi trả trên trang của cổng (trang tĩnh, không đổi trạng thái gì). */
+	public static final String PAYMENT_RETURN = API + "/payment-return";
+	public static final String PAYMENT_TRANSACTIONS = API + "/payment-transactions";
+	public static final String RESOLVE = "/resolve";
+	public static final String RECHECK = "/recheck";
+	public static final String GATEWAY_REFUND = "/gateway-refund";
+
 	/** Hoàn tiền chuyển khoản, chỉ dành cho kế toán. */
 	public static final String REFUNDS = API + "/refunds";
 	/** Hậu tố: {@code /api/refunds/{returnOrderId}/complete}. */
 	public static final String COMPLETE = "/complete";
+	/** Hậu tố: {@code POST /api/refunds/{returnOrderId}/gateway-retry} - gửi lại lệnh hoàn qua MoMo bị lỗi. */
+	public static final String GATEWAY_RETRY = "/gateway-retry";
 
 	public static final String STORES = API + "/stores";
 	/** Hậu tố: {@code /api/products/{id}/stock} - tồn của sản phẩm ở từng cửa hàng. */

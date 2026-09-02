@@ -289,9 +289,12 @@ public final class SalesReport_GUI extends ReportScreen<SalesReportDto> {
 		paymentTable.show(payments == null ? List.of() : List.of(
 				new PaymentLine("Hoá đơn thanh toán tiền mặt", payments.cashBills(), payments.cashSales()),
 				new PaymentLine("Hoá đơn thanh toán ATM", payments.atmBills(), payments.atmSales()),
+				new PaymentLine("Hoá đơn chuyển khoản PayOS", payments.payosBills(), payments.payosSales()),
+				new PaymentLine("Hoá đơn ví MoMo", payments.momoBills(), payments.momoSales()),
 				new PaymentLine("Khách trả thêm khi đổi hàng bằng tiền mặt", null, payments.exchangeCash()),
 				new PaymentLine("Khách trả thêm khi đổi hàng bằng ATM", null, payments.exchangeAtm()),
 				new PaymentLine("Hoàn tiền đã chuyển khoản cho khách trong kỳ", null, payments.refundsTransferred()),
+				new PaymentLine("Hoàn tiền qua ví MoMo trong kỳ", null, payments.refundsGateway()),
 				new PaymentLine("Đơn đổi trả đang chờ duyệt (hiện tại, chưa tính vào doanh thu)",
 						payments.pendingReturns(), null)),
 				null, false);

@@ -13,7 +13,7 @@ import org.springframework.util.unit.DataSize;
 public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone, @DefaultValue Security security,
 		@DefaultValue Sales sales, @DefaultValue Returns returns, @DefaultValue Storage storage,
 		@DefaultValue Catalog catalog, @DefaultValue Vouchers vouchers, @DefaultValue ProductImport productImport,
-		@DefaultValue ClientUpdates clientUpdates) {
+		@DefaultValue ClientUpdates clientUpdates, @DefaultValue Payments payments) {
 
 	/**
 	 * @param bootstrapAdmin mã nhân viên được gán Quản trị hệ thống khi chưa có ai giữ vai trò này (lần đầu chạy
@@ -99,5 +99,75 @@ public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone,
 
 	public record DraftCleanup(@DefaultValue("true") boolean enabled, @DefaultValue("24h") Duration maxAge,
 			@DefaultValue("0 0 * * * *") String cron) {
+	}
+
+	/**
+	 * Thanh toán qua cổng (V15). Mọi khoá chỉ đọc từ biến môi trường; không ghi vào CSDL, nhật ký, phản hồi API. Cổng
+	 * nào thiếu thông tin thì tắt (máy quầy không hiện nút).
+	 *
+	 * @param publicBaseUrl     địa chỉ công khai của server (https://...) để cổng gọi về (webhook/IPN) và đưa khách về
+	 *                          sau khi trả trên trang của cổng; trống thì không đăng kí gọi về, server tự hỏi cổng
+	 * @param expiry            thời hạn của mã QR
+	 * @param pollInterval      khoảng tối thiểu giữa hai lần server hỏi cổng cho cùng một mã khi máy quầy đang chờ
+	 * @param reconcileInterval chu kì tác vụ nền hỏi cổng các mã còn chờ, mã đã huỷ gần đây, khoản hoàn chưa rõ
+	 * @param lateWindow        sau khi mã bị huỷ / hết hạn, server còn hỏi cổng trong khoảng này để bắt tiền tới muộn
+	 * @param closeGrace        mã đã quá hạn chưa tới khoảng này thì vẫn chặn kết ca (tiền có thể đang về)
+	 * @param connectTimeout    thời gian chờ kết nối tới cổng
+	 * @param requestTimeout    thời gian chờ cổng trả lời
+	 * @param reconcileEnabled  bật tác vụ nền (test tắt để tự gọi)
+	 */
+	public record Payments(String publicBaseUrl, @DefaultValue("10m") Duration expiry,
+			@DefaultValue("3s") Duration pollInterval, @DefaultValue("60s") Duration reconcileInterval,
+			@DefaultValue("24h") Duration lateWindow, @DefaultValue("2m") Duration closeGrace,
+			@DefaultValue("5s") Duration connectTimeout, @DefaultValue("15s") Duration requestTimeout,
+			@DefaultValue("true") boolean reconcileEnabled, @DefaultValue PayOs payos, @DefaultValue Momo momo) {
+	}
+
+	/**
+	 * payOS (https://payos.vn). payOS không có môi trường thử: tiền chuyển là tiền thật (thử bằng số tiền nhỏ).
+	 *
+	 * @param baseUrl địa chỉ API (mặc định của payOS; test trỏ về máy chủ giả)
+	 */
+	public record PayOs(String clientId, String apiKey, String checksumKey,
+			@DefaultValue("https://api-merchant.payos.vn") String baseUrl) {
+
+		public boolean configured() {
+			return notBlank(clientId) && notBlank(apiKey) && notBlank(checksumKey);
+		}
+
+		@Override
+		public String toString() {
+			return "PayOs[baseUrl=" + baseUrl + ", configured=" + configured() + "]";
+		}
+	}
+
+	/**
+	 * Ví MoMo, cổng thanh toán API v2.
+	 *
+	 * @param endpoint    địa chỉ API: {@code https://test-payment.momo.vn} (môi trường thử) hoặc
+	 *                    {@code https://payment.momo.vn} (thật)
+	 * @param requestType {@code captureWallet} (khách quét QR bằng ứng dụng MoMo)
+	 */
+	public record Momo(@DefaultValue("https://test-payment.momo.vn") String endpoint, String partnerCode,
+			String accessKey, String secretKey, @DefaultValue("captureWallet") String requestType,
+			@DefaultValue("Omega Book") String partnerName) {
+
+		public boolean configured() {
+			return notBlank(endpoint) && notBlank(partnerCode) && notBlank(accessKey) && notBlank(secretKey);
+		}
+
+		/** Môi trường thử của MoMo (tiền không thật). */
+		public boolean sandbox() {
+			return endpoint != null && endpoint.contains("test-payment.momo.vn");
+		}
+
+		@Override
+		public String toString() {
+			return "Momo[endpoint=" + endpoint + ", partnerCode=" + partnerCode + ", configured=" + configured() + "]";
+		}
+	}
+
+	private static boolean notBlank(String value) {
+		return value != null && !value.isBlank();
 	}
 }

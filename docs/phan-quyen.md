@@ -47,6 +47,7 @@ Quyền của một người:
 | Nhóm | Mã | Tên | Phạm vi |
 |---|---|---|---|
 | Bán hàng | `SALE_CREATE` | Bán hàng, mở và kết ca thu ngân (từ giai đoạn 7), nộp tiền giữa ca | Tại cửa hàng gốc |
+| | `PAYMENT_MANUAL_CONFIRM` | Xác nhận tay đã nhận tiền chuyển khoản PayOS, ví MoMo khi cổng chưa báo (V15, mục 16) | Theo cửa hàng |
 | Hoá đơn, đổi trả | `BILL_VIEW` | Tra cứu hoá đơn | Toàn chuỗi |
 | | `RETURN_VIEW` | Xem đơn đổi trả | Toàn chuỗi |
 | | `RETURN_CREATE` | Lập đơn đổi trả | Tại cửa hàng gốc |
@@ -87,6 +88,7 @@ Quyền của một người:
 | | `VOUCHER_EXPORT` | Xem toàn bộ mã voucher (không che), xuất file, in phiếu (giai đoạn 10) | Theo cửa hàng (mọi cửa hàng của đợt) |
 | Quỹ tiền mặt | `CASH_VIEW` | Xem ca thu ngân (tiền phải có, chênh lệch), nộp tiền giữa ca, kết toán ngày, phiếu hệ thống cũ (giai đoạn 7) | Theo cửa hàng |
 | | `CASH_MANAGE` | Xác nhận nộp tiền giữa ca và chênh lệch vượt ngưỡng, kết ca hộ, kết toán ngày, quầy và cài đặt quỹ (giai đoạn 7) | Theo cửa hàng |
+| | `PAYMENT_RECONCILE` | Đối soát thanh toán PayOS, MoMo: xem mọi giao dịch qua cổng và nhật kí, hỏi lại cổng, hoàn qua MoMo tiền không thành hoá đơn, đánh dấu đã xử lí (V15, mục 16) | Theo cửa hàng |
 | Thống kê | `REPORT_VIEW` | Xem các màn hình thống kê (năm màn hình giai đoạn 8, thống kê voucher giai đoạn 10), không có giá vốn, lợi nhuận | Theo cửa hàng |
 | | `REPORT_PROFIT_VIEW` | Thấy giá vốn, lợi nhuận gộp, giá trị tồn trong thống kê (giai đoạn 8) | Theo cửa hàng (cần cả `REPORT_VIEW` ở đó) |
 | Quản trị hệ thống | `STORE_MANAGE` | Thêm, sửa, ngừng hoạt động cửa hàng (mục 14) | Toàn chuỗi |
@@ -132,6 +134,8 @@ Từ giai đoạn 8 không còn màn hình nào gọi RMI server cũ, nên nhóm
 | Phiên đăng nhập (xem; đăng xuất từ xa cần quản lý nhân viên) | ✓ | ✓ | | | | |
 | Xem ca thu ngân, kết toán ngày, phiếu cũ | ✓ | ✓ | | ✓ | | ✓ |
 | Xác nhận nộp tiền, chênh lệch; kết ca hộ; kết toán ngày; quầy | ✓ | ✓ | | | | |
+| Đối soát thanh toán PayOS, MoMo | ✓ | ✓ | | ✓ | | |
+| Xác nhận tay đã nhận tiền chuyển khoản, ví | ✓ | ✓ | | | | |
 | Thống kê (doanh thu, hàng hoá, khuyến mãi, voucher, khách hàng, nhân viên) | ✓ | ✓ | | ✓ | | ✓ |
 | Giá vốn, lợi nhuận trong thống kê | ✓ | ✓ | | ✓ | | |
 | Cửa hàng; cài đặt hệ thống, thông tin doanh nghiệp | ✓ | | | | | |
@@ -338,3 +342,22 @@ Chi tiết nghiệp vụ: [nghiep-vu-voucher.md](nghiep-vu-voucher.md) mục 4.
 - Quyền không thay cho chữ ký: người có quyền (hay kẻ chiếm được server) cũng không đưa được mã lạ xuống máy quầy, vì
   máy quầy chỉ chạy bản có chữ ký đúng khoá công khai ghim lúc cài. Khoá bí mật không bao giờ nằm trên server.
 - Phiên bản tối thiểu là kiểm tra tương thích, không phải lớp bảo mật (máy quầy tự khai phiên bản qua header).
+
+## 16. Thanh toán PayOS, MoMo (V15)
+
+- Hai quyền mới, **theo cửa hàng**: `PAYMENT_RECONCILE` (nhóm Quỹ tiền mặt) mở màn hình **Đối soát thanh toán** và
+  mọi API `/api/payment-transactions/**`; `PAYMENT_MANUAL_CONFIRM` (nhóm Bán hàng) cho xác nhận tay đã nhận tiền khi
+  cổng chưa báo. V15 cấp `PAYMENT_RECONCILE` cho Cửa hàng trưởng và Kế toán, `PAYMENT_MANUAL_CONFIRM` cho Cửa hàng
+  trưởng; Quản trị có sẵn mọi quyền. Màn hình, menu và server chỉ xét quyền, không xét tên vai trò.
+- Tạo mã, xem trạng thái, huỷ mã: `SALE_CREATE` ở cửa hàng gốc (như bán hàng tiền mặt), cần ca đang mở ở quầy. Người
+  có `PAYMENT_RECONCILE` ở cửa hàng của giao dịch cũng xem và huỷ được. Mã của cửa hàng khác: 404 (không lộ có hay
+  không).
+- Xác nhận tay: người có `PAYMENT_MANUAL_CONFIRM` tại cửa hàng tự xác nhận; thu ngân không có quyền thì nhập mã và mật
+  khẩu của người có quyền ngay tại quầy (như người đồng kiểm khi kết ca). Mỗi lần xác nhận tay ghi nhật kí người xác
+  nhận, ghi chú, và giao dịch mang dấu "Xác nhận tay, cổng chưa xác nhận" để đối soát.
+- Hoàn tiền: gửi lại lệnh hoàn MoMo ở màn hình Hoàn tiền cần `REFUND_PROCESS` (như ghi nhận chuyển khoản); hoàn qua
+  MoMo tiền không thành hoá đơn (ở Đối soát) cần `PAYMENT_RECONCILE`.
+- Công khai (không cần đăng nhập): `POST /api/payment-webhooks/payos`, `POST /api/payment-webhooks/momo` (cổng gọi
+  về) và trang tĩnh `GET /api/payment-return`. Hai địa chỉ gọi về chỉ chấp nhận thông báo có chữ kí HMAC-SHA256 đúng
+  khoá của server; số tiền, mã đơn phải khớp lần tạo mã; lặp lại không tạo thêm hoá đơn. Không có khoá thì không ai
+  đánh dấu "đã trả" được.

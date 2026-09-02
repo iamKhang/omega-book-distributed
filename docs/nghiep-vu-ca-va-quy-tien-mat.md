@@ -124,6 +124,9 @@ tiền nộp khi kết ca = tiền đếm thực tế − tiền để lại cho
 
 Đơn tạm chưa thu tiền nên không ảnh hưởng kết ca; kết ca xong vẫn giữ đơn tạm cho ca sau.
 
+Hoá đơn ATM, chuyển khoản QR (PayOS) và ví MoMo **không** vào két nên không có trong tiền phải có; phiếu kết ca vẫn
+ghi riêng từng khoản (mục 3.9).
+
 ### 3.4 Bắt buộc mở ca để bán [đã chốt]
 
 Đề xuất: **mọi hoá đơn** (tiền mặt hay ATM) đều phải thanh toán trong một ca đang mở của quầy. Server từ chối thanh toán
@@ -157,6 +160,9 @@ Cửa hàng trưởng chốt mỗi ngày một lần, sau khi mọi ca mở tron
 | Đối soát thẻ | Nhập tổng tiền theo phiếu chốt (settlement) của máy POS ngân hàng; hệ thống so với doanh thu ATM |
 | Ghi chú | Lí do chênh lệch, xử lý |
 
+Doanh thu PayOS, MoMo (từ V15) có dòng riêng, không tính vào tiền mặt phải nộp, không so với máy POS (đối chiếu bằng
+màn hình Đối soát thanh toán).
+
 Đã kết toán ngày thì không mở thêm ca trong ngày đó. Phiếu kết toán in ra **trên máy người lập** (sửa lỗi 10), theo bố cục
 gần với mẫu 08a-TT: số theo hệ thống, số kiểm kê theo từng mệnh giá, chênh lệch, lí do, chữ ký.
 
@@ -177,6 +183,19 @@ gần với mẫu 08a-TT: số theo hệ thống, số kiểm kê theo từng m�
   500đ.
 - Mã chứng từ theo kiểu chung (tiền tố + ngày + 4 số, sinh trong giao dịch, sửa lỗi 9): ca thu ngân `CA`, nộp tiền giữa
   ca `NT`, kết toán ngày `KTN`. Không trùng tiền tố cũ `KTI`, `KTO`.
+
+### 3.9 Thanh toán qua cổng: PayOS, MoMo (V15)
+
+- Như ATM, mọi hoá đơn PayOS, MoMo thuộc ca đang mở của quầy tạo mã QR: tạo mã cần ca đang mở (lỗi "Vui lòng mở ca"),
+  hoá đơn ghi ca của lần tạo mã kể cả khi cổng báo tiền về sau vài giây.
+- Tiền không qua két: tiền phải có, chênh lệch của ca chỉ tính tiền mặt. Phiếu kết ca, ca thu ngân, kết toán ngày có
+  dòng "Chuyển khoản QR (PayOS)", "Ví MoMo" khi khác 0.
+- **Không kết ca khi còn mã chờ.** Quầy còn mã QR đang chờ khách trả (chưa quá hạn thêm 2 phút, `close-grace`) thì
+  không kết ca được (lỗi "đang chờ khách thanh toán"): huỷ mã hoặc đợi khách trả. Như vậy tiền về đúng lúc kết ca vẫn
+  có hoá đơn trong ca. Trong lúc chờ, quầy cũng không thu tiền mặt / ATM đơn khác (tránh thu hai lần cùng một khách).
+- Tiền tới muộn (khách trả mã đã hết hạn, đã huỷ) hoặc tới khi ca lúc tạo mã đã kết: không tự tạo hoá đơn, nhất là
+  không vào ca đã đóng; giao dịch hiện ở **Đối soát thanh toán** (vấn đề "tiền tới muộn" hoặc "đã nhận tiền, chưa tạo
+  được hoá đơn") để người có quyền bán bù hoặc hoàn tiền cho khách rồi đánh dấu đã xử lí.
 
 ## 4. Thu chi khác trong ca [đã chốt]
 
@@ -230,7 +249,7 @@ ngoại tệ, in phiếu ra máy in nhiệt, báo cáo chênh lệch theo nhân 
 | Câu hỏi | Quyết định |
 |---|---|
 | Két theo quầy hay theo người | Theo **quầy**: mỗi cửa hàng một hoặc nhiều quầy, mỗi quầy tối đa một ca đang mở, người mở ca chịu trách nhiệm két |
-| Bắt buộc mở ca để bán | **Mọi hoá đơn** (tiền mặt và ATM) phải thanh toán trong ca đang mở của quầy |
+| Bắt buộc mở ca để bán | **Mọi hoá đơn** (tiền mặt, ATM, từ V15 cả PayOS, MoMo) phải thanh toán trong ca đang mở của quầy |
 | Đếm tiền, đồng kiểm | **Đếm mù**, lưu là chốt; **luôn** cần người đồng kiểm xác nhận bằng mật khẩu của họ; chênh lệch vượt ngưỡng mà người đồng kiểm không có quyền quản lý quỹ thì ca vẫn kết nhưng chờ quản lý duyệt |
 | Thu chi khác trong ca | Chỉ **nộp tiền giữa ca** (quản lý xác nhận bằng mật khẩu); chi lặt vặt, thu khác để sau |
 

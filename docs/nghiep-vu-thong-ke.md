@@ -272,7 +272,11 @@ người có quyền (mục 4); tải dữ liệu chạy nền, không treo giao
 - Biểu đồ cột doanh thu thuần theo ngày / tuần / tháng, trục từ 0, có cột kỳ so sánh.
 - Bảng theo thời gian với đủ các dòng ở mục 3.1 thành cột, dòng tổng; bảng theo cửa hàng khi xem nhiều cửa hàng.
 - Bảng thuế GTGT theo thuế suất (không chịu thuế, 5%, 8%, 10%...): doanh thu chưa thuế, tiền thuế.
-- Thanh toán: hoá đơn tiền mặt, ATM; khách trả thêm khi đổi; hoàn tiền đã chuyển khoản trong kỳ.
+- Thanh toán: hoá đơn tiền mặt, ATM, chuyển khoản QR (PayOS), ví MoMo (từ V15, theo `Bill.paymentMethod`); khách trả
+  thêm khi đổi (chỉ tiền mặt, ATM); hoàn tiền đã chuyển khoản trong kỳ (không gồm khoản đã hoàn qua MoMo) và hoàn qua
+  MoMo trong kỳ (dòng riêng). Biểu đồ cơ cấu thanh toán chỉ có PayOS, MoMo khi kỳ có hoá đơn của cổng đó. Doanh thu
+  không đổi theo hình thức thanh toán: hoá đơn PayOS, MoMo tính như mọi hoá đơn; tiền khách trả qua cổng mà không thành
+  hoá đơn (tiền tới muộn, sai số tiền) **không** vào thống kê, chỉ ở màn hình Đối soát thanh toán.
 - Bấm vào một ngày: danh sách hoá đơn, đơn đổi trả của ngày đó; bấm tiếp để xem chi tiết hoá đơn.
 
 **b) Hàng hoá** (thay Thống kê sản phẩm)

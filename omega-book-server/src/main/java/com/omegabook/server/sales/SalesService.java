@@ -28,6 +28,7 @@ import com.omegabook.server.inventory.StockService;
 import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.BillRepository;
 import com.omegabook.server.repository.CustomerRepository;
+import com.omegabook.server.repository.PaymentAttemptRepository;
 import com.omegabook.server.vouchers.VoucherUsage;
 
 import jakarta.persistence.EntityManager;
@@ -50,11 +51,14 @@ public class SalesService {
 	private final Clock clock;
 	private final CashSessionService cashSessionService;
 	private final VoucherUsage voucherUsage;
+	private final PaymentAttemptRepository paymentAttemptRepository;
 
 	SalesService(PricingService pricingService, SalesMapper mapper, BillIds billIds, BillRepository billRepository,
 			StockService stockService, StoreContext storeContext, CustomerRepository customerRepository,
 			TransactionRetry transactionRetry, EntityManager entityManager, Clock clock,
-			CashSessionService cashSessionService, VoucherUsage voucherUsage) {
+			CashSessionService cashSessionService, VoucherUsage voucherUsage,
+			PaymentAttemptRepository paymentAttemptRepository) {
+		this.paymentAttemptRepository = paymentAttemptRepository;
 		this.voucherUsage = voucherUsage;
 		this.pricingService = pricingService;
 		this.mapper = mapper;
@@ -95,12 +99,78 @@ public class SalesService {
 	}
 
 	private BillDto doCheckout(CurrentEmployee current, CheckoutRequest request) {
+		if (request.paymentMethod().viaGateway()) {
+			// PayOS, MoMo: tạo mã QR qua /api/payment-attempts; hoá đơn chỉ được tạo khi cổng báo đã nhận tiền.
+			throw new ApiException(ApiErrorCode.PAYMENT_METHOD_NOT_SUPPORTED,
+					request.paymentMethod().displayName() + " phải thanh toán bằng mã QR");
+		}
 		Employee employee = storeContext.employee(current);
 		Store store = storeContext.operatingStoreOf(employee);
-		String storeId = store.getStoreId();
 		// Chưa mở ca thì báo ngay (màn hình bán hàng mở hộp thoại mở ca); ca bị khoá tới hết transaction.
 		CashSession cashSession = cashSessionService.sessionForPayment(store, request.registerId());
+		requireNoLivePayment(cashSession, request.draftId());
+		return sell(employee, store, cashSession, request, request.paymentMethod(), null);
+	}
 
+	/**
+	 * Tạo hoá đơn cho một lần thanh toán qua cổng đã nhận đủ tiền, đúng giỏ hàng lúc tạo mã. Gọi trong transaction đang
+	 * mở (lần thanh toán đã bị khoá dòng); lỗi nghiệp vụ (hết hàng, giá đổi, voucher đã dùng, ca đã kết, đơn tạm không
+	 * còn) ném {@link ApiException} và transaction phải rollback.
+	 *
+	 * @param employee      thu ngân tạo mã
+	 * @param cashSessionId ca lúc tạo mã: hoá đơn vào đúng ca này (ca phải còn mở)
+	 * @param expectedTotal số tiền của mã: tính lại khác số này thì không tạo hoá đơn
+	 */
+	public BillDto sellPaidByGateway(Employee employee, String cashSessionId, CheckoutRequest request,
+			PaymentMethod method, double expectedTotal) {
+		CashSession cashSession = cashSessionService.lockOpenForPayment(cashSessionId);
+		return sell(employee, cashSession.getStore(), cashSession, request, method, expectedTotal);
+	}
+
+	/**
+	 * Giá của giỏ hàng khi tạo mã QR (chỉ đọc, không đánh dấu voucher): số tiền của mã. Kiểm tra giống lúc thanh toán:
+	 * giỏ không trống, khách, sản phẩm, tồn kho, khuyến mãi, voucher.
+	 */
+	@Transactional(readOnly = true)
+	public double gatewayAmount(CurrentEmployee current, Store store, CheckoutRequest request) {
+		PricedCart cart = pricingService.price(store.getStoreId(), request.customerId(), request.items(),
+				request.promotionId(), true, PricingService.VoucherEntry.of(current.employeeId(), request.voucherCode(),
+						false));
+		if (cart.items().isEmpty()) {
+			throw new ApiException(ApiErrorCode.EMPTY_CART);
+		}
+		if (request.draftId() != null && !request.draftId().isBlank()
+				&& billRepository.findDraft(Texts.normalizeId(request.draftId())).isEmpty()) {
+			throw new ApiException(ApiErrorCode.DRAFT_NOT_FOUND);
+		}
+		return cart.totalDue();
+	}
+
+	/**
+	 * Quầy đang có mã QR chờ khách trả (chưa hết hạn), hoặc đơn tạm đang chờ trả qua mã: không thu tiền mặt / ATM
+	 * song song (khách có thể trả hai lần). Máy quầy huỷ mã trước rồi mới đổi hình thức.
+	 */
+	private void requireNoLivePayment(CashSession session, String draftId) {
+		LocalDateTime now = LocalDateTime.now(clock);
+		List<String> pending = paymentAttemptRepository.findPendingIdsAtRegister(session.getRegister().getRegisterId());
+		if (draftId != null && !draftId.isBlank()) {
+			pending = new java.util.ArrayList<>(pending);
+			pending.addAll(paymentAttemptRepository.findPendingIdsOfDraft(Texts.normalizeId(draftId)));
+		}
+		for (String attemptId : pending) {
+			paymentAttemptRepository.findById(attemptId).filter(a -> a.getExpiresAt().isAfter(now))
+					.ifPresent(a -> {
+						throw new ApiException(ApiErrorCode.PAYMENT_PENDING,
+								"Đang chờ khách thanh toán " + a.getProvider().displayName() + " (" + a.getAttemptId()
+										+ "), vui lòng huỷ mã QR trước khi đổi hình thức thanh toán",
+								java.util.Map.of("attemptId", a.getAttemptId()));
+					});
+		}
+	}
+
+	private BillDto sell(Employee employee, Store store, CashSession cashSession, CheckoutRequest request,
+			PaymentMethod method, Double expectedTotal) {
+		String storeId = store.getStoreId();
 		Bill draft = null;
 		if (request.draftId() != null && !request.draftId().isBlank()) {
 			draft = billRepository.findDraft(Texts.normalizeId(request.draftId()))
@@ -108,13 +178,20 @@ public class SalesService {
 		}
 
 		PricedCart cart = pricingService.price(storeId, request.customerId(), request.items(), request.promotionId(),
-				true, PricingService.VoucherEntry.of(current.employeeId(), request.voucherCode(), true));
+				true, PricingService.VoucherEntry.of(employee.getEmployeeId(), request.voucherCode(), true));
 		if (cart.items().isEmpty()) {
 			throw new ApiException(ApiErrorCode.EMPTY_CART);
 		}
 
 		double moneyGiven;
-		if (request.paymentMethod() == PaymentMethod.ATM) {
+		if (expectedTotal != null) {
+			if (Math.abs(cart.totalDue() - expectedTotal) > 0.5) {
+				throw new ApiException(ApiErrorCode.INSUFFICIENT_PAYMENT, "Số tiền của đơn đã đổi ("
+						+ Math.round(cart.totalDue()) + "đ) khác số tiền khách đã trả (" + Math.round(expectedTotal)
+						+ "đ)");
+			}
+			moneyGiven = cart.totalDue();
+		} else if (method == PaymentMethod.ATM) {
 			// Hệ thống cũ ghi nhầm tạm tính (subTotal); số tiền đúng là số phải trả.
 			moneyGiven = cart.totalDue();
 		} else {
@@ -135,7 +212,7 @@ public class SalesService {
 		LocalDateTime now = LocalDateTime.now(clock);
 		Promotion promotion = cart.appliedPromotion() == null ? null : cart.appliedPromotion().promotion();
 		Bill bill = Bill.paid(billIds.next(now), now, employee, cashSession, cart.customer(), promotion,
-				cart.subTotal(), cart.totalDue(), request.paymentMethod(), moneyGiven);
+				cart.subTotal(), cart.totalDue(), method, moneyGiven);
 		for (int i = 0; i < cart.items().size(); i++) {
 			PricedCart.Item item = cart.items().get(i);
 			PricingCalculator.Line line = item.line();

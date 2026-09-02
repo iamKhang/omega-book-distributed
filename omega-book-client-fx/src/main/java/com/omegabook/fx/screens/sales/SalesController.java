@@ -24,6 +24,7 @@ import com.omegabook.common.dto.cash.RegisterDto;
 import com.omegabook.common.dto.sales.BillDto;
 import com.omegabook.common.dto.sales.CartItem;
 import com.omegabook.common.dto.sales.CheckoutRequest;
+import com.omegabook.common.dto.payment.PaymentAttemptDto;
 import com.omegabook.common.dto.sales.DraftDto;
 import com.omegabook.common.dto.sales.DraftRequest;
 import com.omegabook.common.dto.sales.DraftSummaryDto;
@@ -153,6 +154,7 @@ public final class SalesController {
 	private DraftTabs draftTabs;
 	private CashBar cashBar;
 	private CheckoutPanel checkout;
+	private GatewayCheckout gateway;
 	/** Tăng khi đơn đổi hẳn (huỷ, thanh toán xong, lưu tạm, mở đơn tạm): kết quả của đơn cũ về muộn thì bỏ. */
 	private long epoch;
 	private boolean checkoutPending;
@@ -264,6 +266,18 @@ public final class SalesController {
 		cashBar = new CashBar(this::cashChanged);
 		cashBarHolder.getChildren().add(cashBar);
 		checkout = new CheckoutPanel(this::confirmCheckout);
+		gateway = new GatewayCheckout(checkout, new GatewayCheckout.Listener() {
+			@Override
+			public void paid(BillDto bill, boolean fromDraft) {
+				onCheckoutCompleted(bill, fromDraft);
+			}
+
+			@Override
+			public void failed(Throwable error) {
+				onCheckoutFailed(error);
+			}
+		});
+		loadPaymentProviders();
 
 		helpButton.setGraphic(Icons.of(SalesIcons.KEYBOARD, 18));
 		helpButton.setTooltip(new Tooltip("Phím tắt (F1 hoặc ?)"));
@@ -374,7 +388,7 @@ public final class SalesController {
 	 * gì dở dang.
 	 */
 	String updateBlocker() {
-		if (checkoutPending || (checkout != null && checkout.isOpen())) {
+		if (checkoutPending || (checkout != null && checkout.isOpen()) || (gateway != null && gateway.active())) {
 			return "Đang thanh toán: hãy hoàn tất hoặc huỷ thanh toán trước";
 		}
 		if (!order.isEmpty()) {
@@ -978,6 +992,14 @@ public final class SalesController {
 		return lines;
 	}
 
+	/**
+	 * Cổng thanh toán server đã cấu hình (PayOS, MoMo). Lỗi hoặc server cũ chưa có cổng: chỉ hiện tiền mặt, ATM.
+	 */
+	private void loadPaymentProviders() {
+		Tasks.call(() -> ClientContext.api().paymentProviders()).onSuccess(checkout::setProviders)
+				.onError(error -> checkout.setProviders(List.of())).start();
+	}
+
 	/** F9, Ctrl+Enter hoặc nút "Thanh toán": mở bảng thanh toán. */
 	void openCheckout() {
 		if (checkoutPending || checkout.isOpen() || !orderValidate()) {
@@ -1037,6 +1059,16 @@ public final class SalesController {
 			CheckoutRequest request = new CheckoutRequest(order.customer().customerId(), order.items(),
 					order.appliedPromotionId(), method, method == PaymentMethod.CASH ? given : null, order.draftId(),
 					RegisterPreference.current(), order.voucherCode());
+			if (method.viaGateway()) {
+				// Chỉ tạo mã QR; hoá đơn do server tạo khi cổng báo đã nhận tiền
+				return new Request<PaymentAttemptDto>(() -> gateway.create(request), created -> {
+					checkoutPending = false;
+					gateway.started(request, created);
+				}, error -> {
+					checkoutPending = false;
+					gateway.startFailed(error);
+				});
+			}
 			return new Request<BillDto>(() -> ClientContext.api().checkout(request), bill -> {
 				checkoutPending = false;
 				onCheckoutCompleted(bill, request.draftId() != null);
@@ -1136,7 +1168,8 @@ public final class SalesController {
 		lastBill = bill;
 		lastBillFile = null;
 		Label text = new Label("Đơn " + bill.orderId() + " · " + SalesText.money(bill.totalDue())
-				+ (bill.paymentMethod() == PaymentMethod.CASH ? " · Tiền thối " + SalesText.money(bill.change()) : " · ATM")
+				+ (bill.paymentMethod() == PaymentMethod.CASH ? " · Tiền thối " + SalesText.money(bill.change())
+						: " · " + bill.paymentMethod().displayName())
 				+ (bill.pointsEarned() > 0 ? " · +" + bill.pointsEarned() + " điểm" : ""));
 		text.setId("last-sale-text");
 		Button print = Ui.button("In lại hoá đơn", Icons.PRINT);

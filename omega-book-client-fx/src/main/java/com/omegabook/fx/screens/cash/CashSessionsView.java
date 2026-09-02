@@ -250,6 +250,8 @@ public final class CashSessionsView extends ListDetailView<CashSessionSummaryDto
 			grid.field("Tiền mặt bán hàng", Formats.money(totals.cashSales()) + " (" + totals.billCount() + " hoá đơn)")
 					.field("Tiền mặt đổi hàng", Formats.money(totals.cashExchange()))
 					.field("Thu ATM", Formats.money(totals.atmIn()))
+					.field("Chuyển khoản PayOS (không vào két)", Formats.money(totals.payosSales()))
+					.field("Ví MoMo (không vào két)", Formats.money(totals.momoSales()))
 					.field("Đã nộp giữa ca", Formats.money(totals.drops()));
 		}
 		if (s.keptFloat() != null) {

@@ -151,6 +151,10 @@ final class DayCloseDialog {
 						StaffParts.stat("day-cash-exchange", Formats.money(totals.cashExchange()), "Tiền mặt đổi hàng",
 								Tone.NEUTRAL),
 						StaffParts.stat("day-drops", Formats.money(totals.drops()), "Đã nộp giữa ca", Tone.NEUTRAL),
+						StaffParts.stat("day-gateway", Formats.money(totals.gatewayIn()),
+								"PayOS " + Formats.money(totals.payosSales()) + " · MoMo "
+										+ Formats.money(totals.momoSales()) + " (đối soát riêng)",
+								Tone.NEUTRAL),
 						StaffParts.stat("day-sessions", Integer.toString(preview.sessions().size()), "Ca trong ngày",
 								Tone.NEUTRAL)));
 		totalsSlot.getChildren().setAll(totalsBox);

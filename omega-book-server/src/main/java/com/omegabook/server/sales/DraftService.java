@@ -29,6 +29,7 @@ import com.omegabook.server.domain.Store;
 import com.omegabook.server.inventory.StoreContext;
 import com.omegabook.server.repository.BillRepository;
 import com.omegabook.server.repository.EmployeeRepository;
+import com.omegabook.server.repository.PaymentAttemptRepository;
 
 import jakarta.persistence.EntityManager;
 
@@ -58,10 +59,13 @@ public class DraftService {
 	private final OmegaProperties.Sales settings;
 	private final SystemSettings systemSettings;
 	private final Clock clock;
+	private final PaymentAttemptRepository paymentAttemptRepository;
 
 	DraftService(PricingService pricingService, SalesMapper mapper, BillIds billIds, BillRepository billRepository,
 			EmployeeRepository employeeRepository, StoreContext storeContext, TransactionRetry transactionRetry,
-			EntityManager entityManager, OmegaProperties properties, SystemSettings systemSettings, Clock clock) {
+			EntityManager entityManager, OmegaProperties properties, SystemSettings systemSettings, Clock clock,
+			PaymentAttemptRepository paymentAttemptRepository) {
+		this.paymentAttemptRepository = paymentAttemptRepository;
 		this.pricingService = pricingService;
 		this.mapper = mapper;
 		this.billIds = billIds;
@@ -107,6 +111,7 @@ public class DraftService {
 	public DraftDto update(CurrentEmployee current, String draftId, DraftRequest request) {
 		Employee employee = employee(current);
 		Bill draft = accessibleDraft(employee, draftId);
+		requireNoPendingPayment(draft.getOrderId());
 		if (!draft.getEmployee().getEmployeeId().equals(employee.getEmployeeId())) {
 			// Nhận lại đơn tạm của đồng nghiệp -> tính vào giới hạn của người nhận.
 			ensureBelowLimit(employee);
@@ -123,12 +128,16 @@ public class DraftService {
 
 	@Transactional
 	public void delete(CurrentEmployee current, String draftId) {
-		billRepository.delete(accessibleDraft(employee(current), draftId));
+		Bill draft = accessibleDraft(employee(current), draftId);
+		requireNoPendingPayment(draft.getOrderId());
+		billRepository.delete(draft);
 	}
 
 	@Transactional
 	public int deleteMine(CurrentEmployee current) {
-		List<Bill> drafts = billRepository.findDraftsOf(current.employeeId());
+		// Đơn tạm đang có mã QR chờ khách trả được giữ lại (tiền về thì server cần đơn để tạo hoá đơn).
+		List<Bill> drafts = billRepository.findDraftsOf(current.employeeId()).stream()
+				.filter(draft -> !hasPendingPayment(draft.getOrderId())).toList();
 		billRepository.deleteAll(drafts);
 		return drafts.size();
 	}
@@ -142,7 +151,8 @@ public class DraftService {
 			return;
 		}
 		LocalDateTime before = LocalDateTime.now(clock).minus(systemSettings.draftMaxAge());
-		List<Bill> expired = billRepository.findDraftsCreatedBefore(before);
+		List<Bill> expired = billRepository.findDraftsCreatedBefore(before).stream()
+				.filter(draft -> !hasPendingPayment(draft.getOrderId())).toList();
 		if (!expired.isEmpty()) {
 			billRepository.deleteAll(expired);
 			log.info("Đã xóa {} đơn lưu tạm tạo trước {}", expired.size(), before);
@@ -189,6 +199,20 @@ public class DraftService {
 		if (billRepository.countDraftsOf(employee.getEmployeeId()) >= maxDrafts) {
 			throw new ApiException(ApiErrorCode.DRAFT_LIMIT_REACHED, "Bạn đã lưu tối đa "
 					+ maxDrafts + " đơn tạm, vui lòng xử lí các đơn lưu tạm trước đó");
+		}
+	}
+
+	private boolean hasPendingPayment(String draftId) {
+		return !paymentAttemptRepository.findPendingIdsOfDraft(draftId).isEmpty();
+	}
+
+	/** Đơn tạm đang có mã QR chờ khách thanh toán: không sửa, không xoá (huỷ mã trước). */
+	private void requireNoPendingPayment(String draftId) {
+		List<String> pending = paymentAttemptRepository.findPendingIdsOfDraft(draftId);
+		if (!pending.isEmpty()) {
+			throw new ApiException(ApiErrorCode.PAYMENT_PENDING,
+					"Đơn tạm " + draftId + " đang chờ khách thanh toán qua mã QR, vui lòng huỷ mã trước",
+					java.util.Map.of("attemptId", pending.get(0)));
 		}
 	}
 

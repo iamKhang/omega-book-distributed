@@ -3,6 +3,11 @@
 -- để không phụ thuộc lệch múi giờ giữa JVM và container.
 -- DELETE không đặt lại identity (như bản SQL Server): mã tự tăng tiếp tục tăng qua các test.
 
+-- V15: thanh toán qua cổng (tham chiếu Bill, ReturnOrder, CashSession, Employee).
+DELETE FROM PaymentEvent;
+DELETE FROM GatewayRefund;
+DELETE FROM PaymentAttempt;
+
 -- V14: bản phát hành máy quầy (tham chiếu Employee). File của bản phát hành nằm trong thư mục tạm của Spring context
 -- test; ClientReleaseIntegrationTest tự dọn thư mục phiên bản nó tạo.
 DELETE FROM ClientReleaseAudit;

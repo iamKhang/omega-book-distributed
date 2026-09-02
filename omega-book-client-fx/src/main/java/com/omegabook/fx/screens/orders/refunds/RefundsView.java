@@ -16,6 +16,7 @@ import com.omegabook.client.format.Formats;
 import com.omegabook.client.menu.Feature;
 import com.omegabook.common.dto.common.PageResponse;
 import com.omegabook.common.dto.returns.BankAccount;
+import com.omegabook.common.enums.GatewayRefundStatus;
 import com.omegabook.common.dto.returns.RefundDto;
 import com.omegabook.common.enums.Permission;
 import com.omegabook.common.enums.RefundStatus;
@@ -124,6 +125,7 @@ public final class RefundsView extends ListDetailView<RefundDto, RefundDto> {
 				Columns.text("Hoá đơn", RefundDto::orderId, 130), Columns.text("Khách hàng", RefundDto::customerName, 150),
 				Columns.text("Số điện thoại", RefundDto::customerPhone, 110),
 				Columns.money("Số tiền", RefundDto::amount, 110),
+				Columns.text("Hoàn qua", RefundsView::channel, 150),
 				Columns.text("Ngân hàng", refund -> refund.bankAccount() == null ? "" : refund.bankAccount().bankName(),
 						110),
 				Columns.text("Số tài khoản",
@@ -134,6 +136,14 @@ public final class RefundsView extends ListDetailView<RefundDto, RefundDto> {
 				Columns.dateTime("Hoàn lúc", RefundDto::refundedAt),
 				Columns.text("Người hoàn", RefundDto::refundedByName, 130),
 				Columns.text("Mã giao dịch", RefundDto::reference, 130));
+	}
+
+	/** Đường hoàn: ví MoMo (tự động, kèm trạng thái lệnh hoàn) hoặc chuyển khoản tay. */
+	public static String channel(RefundDto refund) {
+		if (refund.gatewayStatus() == null) {
+			return "Chuyển khoản";
+		}
+		return "MoMo: " + refund.gatewayStatus().displayName();
 	}
 
 	/** Hạn chót: khoản chờ hoàn đã quá hạn tô đỏ, kèm chữ "Quá hạn". */
@@ -218,9 +228,16 @@ public final class RefundsView extends ListDetailView<RefundDto, RefundDto> {
 		return List.of(Action.<RefundDto>global("Xuất Excel", Icons.EXPORT, this::exportExcel),
 				Action.<RefundDto>onItem("Sao chép số tài khoản", Icons.KEY, this::copyAccount)
 						.enabledWhen(refund -> refund.bankAccount() != null, "Đơn không có tài khoản ngân hàng"),
+				Action.<RefundDto>onItem("Gửi lại lệnh hoàn MoMo", Icons.REFRESH, this::retryGateway)
+						.requires(Permission.REFUND_PROCESS)
+						.enabledWhen(refund -> refund.status() == RefundStatus.PENDING
+								&& refund.gatewayStatus() == GatewayRefundStatus.FAILED,
+								"Chỉ gửi lại khi MoMo đã từ chối lệnh hoàn"),
 				Action.<RefundDto>onItem("Đã chuyển khoản", Icons.SUCCESS, this::complete)
 						.requires(Permission.REFUND_PROCESS)
-						.enabledWhen(refund -> refund.status() == RefundStatus.PENDING, "Khoản này đã được hoàn")
+						.enabledWhen(refund -> refund.status() == RefundStatus.PENDING
+								&& refund.gatewayStatus() != GatewayRefundStatus.PENDING,
+								"Khoản này đã được hoàn, hoặc đang chờ MoMo trả kết quả")
 						.primary());
 	}
 
@@ -241,11 +258,28 @@ public final class RefundsView extends ListDetailView<RefundDto, RefundDto> {
 				pending ? "Hạn chót " + Formats.dateTime(refund.dueAt()) + (refund.overdue() ? " (đã quá hạn)" : "")
 						: "Lúc " + Formats.dateTime(refund.refundedAt()),
 				pending ? refund.overdue() ? Tone.DANGER : Tone.WARNING : Tone.SUCCESS));
+		if (refund.gatewayStatus() != null) {
+			Tone tone = switch (refund.gatewayStatus()) {
+			case SUCCEEDED, DONE_MANUALLY -> Tone.SUCCESS;
+			case FAILED -> Tone.DANGER;
+			default -> Tone.WARNING;
+			};
+			String text = switch (refund.gatewayStatus()) {
+			case PENDING -> "Đã gửi lệnh hoàn qua ví MoMo, đang chờ MoMo trả kết quả. Không chuyển khoản thêm.";
+			case SUCCEEDED -> "Đã hoàn về ví MoMo của khách.";
+			case FAILED -> "MoMo từ chối lệnh hoàn. Gửi lại lệnh hoàn, hoặc chuyển khoản cho khách rồi ghi nhận.";
+			default -> refund.gatewayStatus().displayName();
+			};
+			var callout = OrderParts.callout(Icons.INFO, text
+					+ (refund.gatewayMessage() == null ? "" : " (" + refund.gatewayMessage() + ")"), tone);
+			callout.setId("refund-gateway");
+			box.getChildren().add(callout);
+		}
 		BankAccount bank = refund.bankAccount();
-		if (bank == null) {
+		if (bank == null && refund.gatewayStatus() == null) {
 			box.getChildren().add(OrderParts.callout(Icons.WARNING, "Đơn không có tài khoản ngân hàng của khách.",
 					Tone.WARNING));
-		} else {
+		} else if (bank != null) {
 			box.getChildren().add(OrderParts.section("Tài khoản nhận tiền",
 					OrderParts.copyRow("Số tài khoản", bank.accountNumber(), "refund-account-number"),
 					OrderParts.copyRow("Chủ tài khoản", bank.accountHolder(), "refund-account-holder"),
@@ -306,6 +340,23 @@ public final class RefundsView extends ListDetailView<RefundDto, RefundDto> {
 			display(value);
 			reload(value.returnOrderId());
 		});
+	}
+
+	private void retryGateway(RefundDto refund) {
+		if (refund == null) {
+			return;
+		}
+		String id = refund.returnOrderId();
+		Tasks.call(refresh(id, () -> api().retryGatewayRefund(id))).onSuccess(value -> {
+			if (value.status() == RefundStatus.REFUNDED) {
+				Toasts.success("Đã hoàn " + Formats.money(value.amount()) + " về ví MoMo cho đơn " + id);
+			} else {
+				Toasts.warning("Lệnh hoàn MoMo cho đơn " + id + ": " + channel(value)
+						+ (value.gatewayMessage() == null ? "" : " (" + value.gatewayMessage() + ")"));
+			}
+			display(value);
+			reload(id);
+		}).errorPrefix("Không gửi lại được lệnh hoàn: ").start();
 	}
 
 	/** Lỗi (khoản đã được người khác hoàn...) thì tải lại danh sách để hiện trạng thái mới. */

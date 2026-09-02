@@ -66,6 +66,13 @@ public class DayClose {
 	@Column(name = "note", length = 500)
 	private String note;
 
+	/** Tiền hoá đơn qua PayOS, MoMo (V15; phiếu trước V15: 0). */
+	@Column(name = "payosSales", nullable = false)
+	private double payosSales;
+
+	@Column(name = "momoSales", nullable = false)
+	private double momoSales;
+
 	protected DayClose() {
 	}
 
@@ -83,6 +90,8 @@ public class DayClose {
 		this.cashExchange = totals.cashExchange();
 		this.atmExchange = totals.atmExchange();
 		this.drops = totals.drops();
+		this.payosSales = totals.payosSales();
+		this.momoSales = totals.momoSales();
 		this.varianceTotal = varianceTotal;
 		this.cashToDeposit = cashToDeposit;
 		this.atmSettlement = atmSettlement;
@@ -90,7 +99,8 @@ public class DayClose {
 	}
 
 	public CashTotalsDto totals() {
-		return new CashTotalsDto(billCount, cashSales, atmSales, cashExchange, atmExchange, drops);
+		return new CashTotalsDto(billCount, cashSales, atmSales, cashExchange, atmExchange, drops, payosSales,
+				momoSales);
 	}
 
 	public String getDayCloseId() {

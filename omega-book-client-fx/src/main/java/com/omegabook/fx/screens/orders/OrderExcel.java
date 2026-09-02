@@ -41,12 +41,13 @@ public final class OrderExcel {
 					refund.customerPhone(), refund.amount(), bank == null ? null : bank.bankName(),
 					bank == null ? null : bank.accountNumber(), bank == null ? null : bank.accountHolder(),
 					refund.approvedAt(), refund.dueAt(), refund.overdue() ? "Quá hạn" : "", refund.refundedAt(),
-					refund.refundedByName(), refund.reference()));
+					refund.refundedByName(), refund.reference(),
+					com.omegabook.fx.screens.orders.refunds.RefundsView.channel(refund)));
 		}
 		return new ExcelTable(status == RefundStatus.PENDING ? "Khoản chờ hoàn tiền" : "Khoản đã hoàn tiền",
 				List.of("Mã đơn đổi trả", "Mã hóa đơn", "Khách hàng", "Số điện thoại", "Số tiền", "Ngân hàng",
 						"Số tài khoản", "Chủ tài khoản", "Xác nhận lúc", "Hạn chót", "Quá hạn", "Hoàn lúc",
-						"Người hoàn", "Mã giao dịch"),
+						"Người hoàn", "Mã giao dịch", "Hoàn qua"),
 				rows);
 	}
 

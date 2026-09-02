@@ -101,6 +101,7 @@ public final class Icons {
 		case CASH_SESSIONS -> Material2OutlinedMZ.POINT_OF_SALE;
 		case DAY_CLOSE -> Material2OutlinedAL.EVENT_AVAILABLE;
 		case REGISTERS -> Material2OutlinedMZ.STOREFRONT;
+		case PAYMENT_TRANSACTIONS -> Material2OutlinedMZ.QR_CODE_2;
 		case LEGACY_CASH -> Material2OutlinedAL.ARCHIVE;
 		case SALES_REPORT -> Material2OutlinedAL.INSIGHTS;
 		case PRODUCT_REPORT -> Material2OutlinedAL.BAR_CHART;

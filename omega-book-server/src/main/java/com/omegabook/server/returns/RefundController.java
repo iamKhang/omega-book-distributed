@@ -46,4 +46,12 @@ public class RefundController {
 			@Valid @RequestBody CompleteRefundRequest request) {
 		return refundService.complete(CurrentEmployee.from(jwt), returnOrderId, request);
 	}
+
+	/** Gửi lại lệnh hoàn qua ví MoMo bị lỗi (hoá đơn trả bằng MoMo). */
+	@RequiresPermission(REFUND_PROCESS)
+	@PostMapping(ApiPaths.REFUNDS + "/{returnOrderId}" + ApiPaths.GATEWAY_RETRY)
+	public RefundDto retryGateway(@AuthenticationPrincipal Jwt jwt, @PathVariable String returnOrderId) {
+		refundService.retryGateway(CurrentEmployee.from(jwt), returnOrderId);
+		return refundService.detail(returnOrderId);
+	}
 }

@@ -149,6 +149,8 @@ public final class DayClose_GUI extends DocumentScreen<DayCloseDto> {
 		info("Tiền mặt đổi hàng", Money.vnd(totals.cashExchange()));
 		info("ATM bán hàng", Money.vnd(totals.atmSales()));
 		info("ATM đổi hàng", Money.vnd(totals.atmExchange()));
+		info("Chuyển khoản PayOS", Money.vnd(totals.payosSales()));
+		info("Ví MoMo", Money.vnd(totals.momoSales()));
 		info("Đã nộp giữa ca", Money.vnd(totals.drops()));
 		info("Tiền mặt phải nộp", Money.vnd(item.cashToDeposit()));
 		info("Tổng chênh lệch các ca", CashDialogs.varianceText(item.varianceTotal()));

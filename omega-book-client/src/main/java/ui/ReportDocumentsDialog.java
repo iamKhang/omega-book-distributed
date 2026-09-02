@@ -65,7 +65,7 @@ final class ReportDocumentsDialog {
 			Column.<ReportDocumentDto>text("Cửa hàng", ReportDocumentDto::storeName, 140),
 			Column.<ReportDocumentDto>text("Nhân viên", ReportDocumentDto::employeeName, 160),
 			Column.<ReportDocumentDto>text("Khách hàng", ReportDocumentDto::customerName, 160),
-			Column.<ReportDocumentDto>text("Thanh toán", d -> d.atm() == null ? null : d.atm() ? "ATM" : "Tiền mặt",
+			Column.<ReportDocumentDto>text("Thanh toán", d -> d.paymentMethod() == null ? null : d.paymentMethod().displayName(),
 					90),
 			Column.<ReportDocumentDto>money("Doanh số thuần (gồm VAT)", ReportDocumentDto::netSalesAmount),
 			Column.<ReportDocumentDto>money("Doanh thu thuần", ReportDocumentDto::netRevenue),

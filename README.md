@@ -19,6 +19,7 @@ Hệ thống gồm một **server** đặt ở văn phòng hoặc máy chủ c�
 - Khách hàng theo số điện thoại, tích điểm và hạng thành viên; thêm khách mới ngay tại quầy.
 - Tự áp dụng khuyến mãi sản phẩm và khuyến mãi hoá đơn tốt nhất; nhập voucher.
 - Thanh toán tiền mặt (chọn số tờ từng mệnh giá khách đưa, tự tính tiền thối và cách thối) hoặc thẻ qua máy POS ngân hàng; xuất hoá đơn PDF, in lại.
+- **Chuyển khoản VietQR qua PayOS** và **ví MoMo** (tuỳ chọn, bật bằng biến môi trường): máy quầy hiện mã QR, đếm ngược tới khi mã hết hạn, tự hoàn tất đơn và in hoá đơn khi cổng báo đã nhận tiền. Tiền tới muộn, sai số tiền được giữ lại để đối soát, không bao giờ mất (xem [Thanh toán PayOS / MoMo](#thanh-toán-payos--momo)).
 - Làm được bằng bàn phím: phím tắt cho mọi thao tác (`F9` thanh toán, `F2` lưu tạm, `F7` voucher...).
 
 **Ca thu ngân và quỹ tiền mặt**
@@ -26,11 +27,12 @@ Hệ thống gồm một **server** đặt ở văn phòng hoặc máy chủ c�
 - Nộp tiền giữa ca có quản lý xác nhận; kết ca **đếm mù** theo mệnh giá, có người đồng kiểm xác nhận bằng mật khẩu.
 - Chênh lệch quá ngưỡng phải giải trình và chờ quản lý duyệt.
 - Kết toán ngày của cửa hàng, đối soát với máy POS ngân hàng; in phiếu kết ca, phiếu kết toán.
+- Tiền chuyển khoản PayOS, ví MoMo tính riêng theo từng hình thức, không vào tiền phải có của két; màn hình **Đối soát thanh toán** liệt kê mọi giao dịch qua cổng, tô màu giao dịch lệch, ghi cách xử lí.
 
 **Đơn bán, đổi trả, hoàn tiền**
 - Tra cứu hoá đơn, in lại, xuất Excel.
 - Đổi trả trong hạn (mặc định 7 ngày, đổi ở Cài đặt hệ thống): trả một phần, hàng lỗi, đổi sang hàng khác; server tự tính tiền hoàn hoặc tiền khách trả thêm.
-- Quản lý duyệt hoặc từ chối đơn đổi trả; kế toán chuyển khoản hoàn tiền và ghi mã giao dịch.
+- Quản lý duyệt hoặc từ chối đơn đổi trả; kế toán chuyển khoản hoàn tiền và ghi mã giao dịch. Hoá đơn trả bằng ví MoMo được hoàn thẳng về ví qua API hoàn tiền của MoMo.
 
 **Danh mục**
 - Sách và văn phòng phẩm: nhiều ảnh mỗi sản phẩm, ISBN, mã vạch, VAT, giá vốn.
@@ -145,6 +147,11 @@ Server đọc cấu hình từ biến môi trường:
 | `OMEGA_RELEASE_PUBLIC_KEY` | (trống) | Khoá công khai phát hành bản máy quầy: đường dẫn file `release-public-key.txt` hoặc nội dung Base64 của nó (xem [Phát hành bản máy quầy](#phát-hành-bản-máy-quầy)). Chưa đặt thì tải gói lên được nhưng không phát hành được. Đặt sai (file hỏng) thì server dừng ngay. |
 | `OMEGA_ALLOW_DEV_CLIENTS` | `false` | `true`: bản JavaFX build từ mã nguồn (phiên bản `dev`) vẫn đăng nhập được khi đã đặt phiên bản tối thiểu. Chỉ bật trên server thử nghiệm. |
 | `OMEGA_BOOTSTRAP_ADMIN` | (trống) | Mã nhân viên được gán vai trò **Quản trị hệ thống** khi khởi động, **chỉ khi chưa ai có vai trò này**. Dùng cho lần chạy đầu (xem bước 5), sau đó bỏ được. |
+| `OMEGA_PUBLIC_BASE_URL` | (trống) | Địa chỉ server nhìn từ Internet (`https://...`, không có `/` cuối), để PayOS, MoMo gọi về khi khách trả xong. Bỏ trống: server tự hỏi cổng (chậm hơn vài giây). Xem [Thanh toán PayOS / MoMo](#thanh-toán-payos--momo). |
+| `OMEGA_PAYOS_CLIENT_ID`, `OMEGA_PAYOS_API_KEY`, `OMEGA_PAYOS_CHECKSUM_KEY` | (trống) | Khoá kênh thanh toán payOS. Thiếu một trong ba thì không có nút PayOS ở máy quầy. |
+| `OMEGA_PAYOS_BASE_URL` | `https://api-merchant.payos.vn` | Chỉ đổi khi chạy thử với máy chủ giả. |
+| `OMEGA_MOMO_PARTNER_CODE`, `OMEGA_MOMO_ACCESS_KEY`, `OMEGA_MOMO_SECRET_KEY` | (trống) | Khoá đối tác MoMo. Thiếu một trong ba thì không có nút MoMo. |
+| `OMEGA_MOMO_ENDPOINT` | `https://test-payment.momo.vn` | Môi trường **thử** của MoMo (mặc định). Đổi thành `https://payment.momo.vn` khi dùng thật, cùng với khoá thật. |
 
 Các tham số khác nằm trong `omega-book-server/src/main/resources/application.yml`, nhóm `omega.*`. Muốn đổi mà không build lại, đặt file `application.yml` chứa các khoá cần đổi cạnh file jar, hoặc truyền `--omega.time-zone=...` khi chạy.
 
@@ -342,6 +349,44 @@ Nhóm **Quản trị hệ thống** chỉ có trên ứng dụng JavaFX. Mỗi m
 
 - Phần mềm **không kết nối trực tiếp** với máy POS ngân hàng. Thu ngân quẹt thẻ trên máy POS, rồi chọn hình thức **ATM** khi thanh toán.
 - Cuối ngày, khi kết toán, nhập tổng tiền in trên phiếu chốt của máy POS. Hệ thống báo nếu lệch với tổng thanh toán thẻ đã ghi.
+
+### Thanh toán PayOS / MoMo
+
+Hai hình thức này **tuỳ chọn**: không đặt biến môi trường thì máy quầy chỉ có tiền mặt và ATM như trước. Khoá chỉ đọc từ biến môi trường của server; không lưu vào CSDL, không ghi log, không gửi xuống máy quầy (màn hình chỉ biết cổng nào đang bật).
+
+**Cách hoạt động**
+1. Thu ngân chọn **Chuyển khoản QR** (`Alt+P`) hoặc **Ví MoMo** (`Alt+M`) trong bảng thanh toán, bấm `Enter`. Server tính lại tiền của giỏ hàng, tạo mã ở cổng với đúng số tiền đó (nội dung chuyển khoản `OB TT...`), máy quầy tự vẽ mã QR và đếm ngược (mặc định 10 phút).
+2. Khách quét mã bằng ứng dụng ngân hàng bất kì (VietQR của PayOS) hoặc ứng dụng MoMo.
+3. Cổng gọi về server (webhook PayOS, IPN MoMo; có kiểm tra chữ kí HMAC-SHA256, số tiền, mã đơn), đồng thời server tự hỏi cổng mỗi vài giây khi máy quầy đang chờ. Nhận đủ tiền thì server tạo hoá đơn (hình thức PayOS / MoMo, trừ kho, tích điểm như mọi hoá đơn), máy quầy in hoá đơn.
+4. Huỷ mã (`Alt+X`), tạo lại mã (`Alt+R`), quay lại (`Esc`, huỷ mã đang chờ). Mã hết hạn thì máy quầy báo và cho tạo lại.
+
+**Không mất tiền, không bán hai lần**
+- Mỗi lần tạo mã là một giao dịch `TT...`; một giao dịch chỉ tạo tối đa một hoá đơn, dù cổng gọi về nhiều lần hay sai thứ tự.
+- Khi quầy còn mã chờ: không thanh toán tiền mặt / ATM ở quầy đó, không sửa / xoá đơn tạm đang trả, không kết ca. Phải có ca đang mở mới tạo được mã.
+- Tiền tới sau khi mã đã huỷ hoặc hết hạn, sai số tiền, đã nhận tiền mà không tạo được hoá đơn (hết hàng, ca đã kết, đơn tạm đã bán theo cách khác): server **không tạo hoá đơn** nhưng ghi lại giao dịch và đánh dấu cần đối soát. Tác vụ nền mỗi phút hỏi lại cổng các mã còn chờ và các mã đã huỷ / hết hạn trong 24 giờ để bắt tiền tới muộn.
+- Cổng chưa báo mà thu ngân thấy tiền đã vào tài khoản (sao kê, ứng dụng của cửa hàng): **Xác nhận tay** (`Alt+N`), cần quyền "Xác nhận tay đã nhận tiền chuyển khoản, ví điện tử" hoặc mã và mật khẩu của người có quyền; hoá đơn được tạo ngay, giao dịch được đánh dấu chờ cổng xác nhận, ghi nhật kí.
+- Mọi lần gọi cổng và cổng gọi về được ghi nhật kí (bảng `PaymentEvent`), đã che chữ kí và khoá.
+
+**Đối soát, hoàn tiền**
+- **Ca thu ngân › Đối soát thanh toán** (quyền "Đối soát thanh toán chuyển khoản, ví điện tử", mặc định Cửa hàng trưởng và Kế toán): lọc theo cổng, trạng thái, ngày, chỉ giao dịch có vấn đề; xem nhật kí; **Hỏi lại cổng**; **Hoàn qua MoMo** cho tiền MoMo không thành hoá đơn; **Đánh dấu đã xử lí** kèm ghi chú.
+- Đổi trả hoá đơn trả bằng MoMo: khi đơn được duyệt, server gửi lệnh hoàn qua API của MoMo; thành công thì khoản hoàn tự ghi "Đã hoàn", lỗi thì kế toán **Gửi lại lệnh hoàn MoMo** hoặc chuyển khoản tay ở màn hình Hoàn tiền. Mất kết nối khi gửi lệnh: server hỏi lại MoMo, không gửi lần hai.
+- PayOS không có API hoàn tiền cho link thanh toán: hoá đơn PayOS đổi trả như hoá đơn ATM (khách để lại số tài khoản, kế toán chuyển khoản tay).
+- Kết ca, kết toán ngày, báo cáo doanh thu có tổng riêng PayOS, MoMo; hai khoản này **không** nằm trong tiền phải có của két.
+
+**Lấy khoá**
+- **PayOS** ([payos.vn](https://payos.vn)): đăng kí, liên kết tài khoản ngân hàng của cửa hàng, tạo **kênh thanh toán**; trang kênh có Client ID, API Key, Checksum Key. payOS **không có môi trường thử**: mọi giao dịch là chuyển khoản thật (thử bằng số tiền nhỏ, ví dụ 2.000 ₫, rồi tự hoàn).
+- **MoMo** ([developers.momo.vn](https://developers.momo.vn)): môi trường thử `https://test-payment.momo.vn` dùng bộ khoá thử công khai và ứng dụng MoMo thử nghiệm, **không trừ tiền thật**; bộ khoá thử và cách cài ứng dụng thử xem ở trang tài liệu cho nhà phát triển của MoMo (mục môi trường thử nghiệm). Dùng thật: kí hợp đồng với MoMo để có khoá thật, đặt `OMEGA_MOMO_ENDPOINT=https://payment.momo.vn`. Máy quầy ghi rõ "môi trường thử" khi server đang nối `test-payment`.
+
+**Địa chỉ gọi về (webhook)**
+- PayOS: `https://<OMEGA_PUBLIC_BASE_URL>/api/payment-webhooks/payos`, khai một lần ở trang kênh thanh toán payOS (payOS gửi thử một lần khi lưu, server trả thành công).
+- MoMo: `https://<OMEGA_PUBLIC_BASE_URL>/api/payment-webhooks/momo`, server tự gửi địa chỉ này kèm mỗi lần tạo mã.
+- Server chạy trong mạng nội bộ, không có địa chỉ công khai: có thể mở đường hầm tạm, ví dụ `cloudflared tunnel --url http://localhost:8080` hoặc `ngrok http 8080`, rồi đặt `OMEGA_PUBLIC_BASE_URL` bằng địa chỉ `https://...` nó in ra. Không mở được cũng không sao: bỏ trống biến này, server tự hỏi cổng mỗi vài giây khi máy quầy đang chờ (chậm hơn một chút) và tác vụ nền vẫn bắt tiền tới muộn.
+- Hai địa chỉ gọi về không cần đăng nhập nhưng chỉ nhận yêu cầu có chữ kí đúng; không ai gọi chúng để đánh dấu "đã trả" được nếu không có khoá.
+
+**Chạy thử**
+1. MoMo thử: đặt `OMEGA_MOMO_PARTNER_CODE`, `OMEGA_MOMO_ACCESS_KEY`, `OMEGA_MOMO_SECRET_KEY` theo bộ khoá thử của MoMo, khởi động lại server, mở ca, bán một đơn bằng Ví MoMo, quét bằng ứng dụng MoMo thử.
+2. PayOS: đặt ba khoá của kênh thanh toán, bán một đơn nhỏ, chuyển khoản thật bằng ứng dụng ngân hàng.
+3. Các tình huống nên thử: trả thành công (hoá đơn in ra, hình thức đúng); huỷ mã rồi vẫn quét mã cũ (MoMo không có lệnh huỷ ở cổng: giao dịch "Tiền tới sau khi mã đã huỷ" ở màn hình Đối soát, hoàn qua MoMo); để mã hết hạn rồi tạo lại; chuyển sai số tiền với PayOS (chuyển khoản tay vào tài khoản của kênh với đúng nội dung `OB TT...` nhưng số tiền nhỏ hơn: payOS ghi "trả thiếu", server đánh dấu "Sai số tiền", không có hoá đơn); đổi trả hoá đơn MoMo (tiền tự về ví); tắt mạng server khi đang chờ (máy quầy báo mất kết nối, tác vụ nền bắt lại khi có mạng).
 
 ### Giao diện và màu sắc
 

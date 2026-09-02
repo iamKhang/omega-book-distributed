@@ -3,6 +3,7 @@ package com.omegabook.fx.screens.sales;
 import java.util.List;
 
 import com.omegabook.client.format.Formats;
+import com.omegabook.common.dto.payment.PaymentProviderDto;
 
 import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.fx.screens.sales.cash.CashDialogs;
@@ -31,6 +32,10 @@ import javafx.scene.layout.VBox;
  * Alt+Backspace xoá hết), tổng tiền khách đưa, tiền thối và cách thối tính ngay. Enter hoặc "Xác nhận thanh toán" để
  * gửi; Esc để quay lại.
  * <p>
+ * Chuyển khoản PayOS (Alt+P) và ví MoMo (Alt+M) chỉ hiện khi server đã cấu hình cổng: Enter tạo mã QR, bảng chờ tới
+ * khi cổng báo đã nhận tiền ({@link GatewayPane}). Trong lúc mã đang chờ không đổi được hình thức thanh toán; quay
+ * lại (Esc) thì huỷ mã.
+ * <p>
  * Bảng nhớ đúng phiên bản báo giá đang hiện ({@link #quoteVersion()}); báo giá đổi khi bảng đang mở thì số tiền được
  * cập nhật, tiền khách đưa bị xoá để thu ngân nhập lại (không thu theo số cũ).
  */
@@ -40,12 +45,22 @@ final class CheckoutPanel {
 		void confirm(CheckoutPanel panel, PaymentMethod method, Double given);
 	}
 
+	/** Thao tác với mã thanh toán qua cổng (do {@link GatewayCheckout} xử lí). */
+	interface GatewayActions extends GatewayPane.Actions {
+		/** Bảng thanh toán đóng (Esc, Quay lại, thanh toán xong). */
+		void closed();
+	}
+
 	private final Confirm onConfirm;
 	private final Label due = Ui.label("", "ob-pay-due");
 	private final VBox lines = new VBox();
 	private final ToggleGroup methods = new ToggleGroup();
 	private final ToggleButton cash = new ToggleButton("Tiền mặt", Icons.of(SalesIcons.CASH, 18));
 	private final ToggleButton atm = new ToggleButton("Thẻ / ATM", Icons.of(SalesIcons.CARD, 18));
+	private final ToggleButton payos = new ToggleButton("Chuyển khoản QR", Icons.of(SalesIcons.QR, 18));
+	private final ToggleButton momo = new ToggleButton("Ví MoMo", Icons.of(SalesIcons.WALLET, 18));
+	private GatewayPane gateway;
+	private GatewayActions gatewayActions;
 	private final GridPane notes = new GridPane();
 	private final int[] counts = new int[CashNotes.VALUES.size()];
 	private final Label[] countLabels = new Label[CashNotes.VALUES.size()];
@@ -60,6 +75,7 @@ final class CheckoutPanel {
 	private final Button confirm = new Button("Xác nhận thanh toán");
 	private final Button back = new Button("Quay lại");
 	private final VBox body;
+	private final javafx.scene.layout.Pane methodBox;
 	private Drawer drawer;
 	private double totalDue;
 	private long quoteVersion;
@@ -72,8 +88,13 @@ final class CheckoutPanel {
 		lines.getStyleClass().add("ob-pay-lines");
 		cash.setId("pay-cash");
 		atm.setId("pay-atm");
+		payos.setId("pay-payos");
+		momo.setId("pay-momo");
 		cash.setToggleGroup(methods);
 		atm.setToggleGroup(methods);
+		payos.setToggleGroup(methods);
+		momo.setToggleGroup(methods);
+		Ui.show(false, payos, momo);
 		cash.setSelected(true);
 		// Luôn có một phương thức được chọn
 		methods.selectedToggleProperty().addListener((obs, old, now) -> {
@@ -83,7 +104,7 @@ final class CheckoutPanel {
 				renderMethod();
 			}
 		});
-		HBox method = new HBox(8, cash, atm);
+		javafx.scene.layout.FlowPane method = new javafx.scene.layout.FlowPane(8, 8, cash, atm, payos, momo);
 		method.getStyleClass().add("ob-pay-method");
 
 		notes.getStyleClass().add("ob-notes");
@@ -119,6 +140,7 @@ final class CheckoutPanel {
 		cashBox.getStyleClass().add("ob-pay-cash");
 
 		body = new VBox(Ui.label("Khách phải trả", "ob-pay-due-label"), due, lines, method, cashBox, problem);
+		this.methodBox = method;
 		body.getStyleClass().add("ob-pay");
 		body.setId("checkout-panel");
 		body.getStylesheets().add(CashDialogs.STYLESHEET);
@@ -131,15 +153,88 @@ final class CheckoutPanel {
 		back.setOnAction(e -> close());
 	}
 
+	/** Gắn phần thanh toán qua cổng (một lần, khi màn hình dựng). */
+	void attachGateway(GatewayActions actions) {
+		gatewayActions = actions;
+		gateway = new GatewayPane(actions);
+		Ui.show(false, gateway.node());
+		body.getChildren().add(body.getChildren().indexOf(cashBox) + 1, gateway.node());
+	}
+
+	GatewayPane gateway() {
+		return gateway;
+	}
+
+	/** Cổng server đã cấu hình: chỉ hiện nút của cổng đang bật. */
+	void setProviders(List<PaymentProviderDto> providers) {
+		boolean hasPayos = gateway != null && providers.stream()
+				.anyMatch(p -> p.method() == PaymentMethod.PAYOS && p.enabled());
+		boolean hasMomo = gateway != null && providers.stream()
+				.anyMatch(p -> p.method() == PaymentMethod.MOMO && p.enabled());
+		Ui.show(hasPayos, payos);
+		Ui.show(hasMomo, momo);
+		if ((!hasPayos && payos.isSelected()) || (!hasMomo && momo.isSelected())) {
+			cash.setSelected(true);
+		}
+	}
+
+	boolean offers(PaymentMethod method) {
+		return switch (method) {
+		case CASH, ATM -> true;
+		case PAYOS -> payos.isVisible();
+		case MOMO -> momo.isVisible();
+		};
+	}
+
+	/** Chọn hình thức (bị bỏ qua khi đang có mã chờ thanh toán, hoặc cổng chưa bật). */
+	void select(PaymentMethod method) {
+		if (gatewayLocked() || !offers(method)) {
+			return;
+		}
+		switch (method) {
+		case CASH -> cash.setSelected(true);
+		case ATM -> atm.setSelected(true);
+		case PAYOS -> payos.setSelected(true);
+		case MOMO -> momo.setSelected(true);
+		}
+	}
+
+	/** Đang có mã chờ khách trả: khoá đổi hình thức, khoá nút xác nhận. */
+	boolean gatewayLocked() {
+		return gateway != null && gateway.pending();
+	}
+
+	/** Trạng thái mã thay đổi: khoá / mở chọn hình thức và nút xác nhận. */
+	void gatewayChanged() {
+		boolean locked = gatewayLocked();
+		methodBox.setDisable(locked);
+		confirm.setText(confirmText());
+		confirm.setDisable(busy || submitting || locked);
+	}
+
+	private String confirmText() {
+		if (!method().viaGateway()) {
+			return "Xác nhận thanh toán";
+		}
+		if (gatewayLocked()) {
+			return "Đang chờ khách thanh toán…";
+		}
+		return gateway != null && gateway.attempt() != null ? "Tạo lại mã QR" : "Tạo mã QR";
+	}
+
 	/** Mở bảng cho báo giá đang hiện. */
 	void open(double totalDue, long version, List<String> summary) {
 		cash.setSelected(true);
+		if (gateway != null) {
+			gateway.idle(PaymentMethod.PAYOS);
+		}
 		clearCounts();
 		problem.setText("");
 		Ui.show(false, problem);
 		submitting = false;
 		update(totalDue, version, summary, false);
 		drawer = Drawer.open("Thanh toán", body, 460, back, confirm);
+		gatewayChanged();
 		focusConfirm(20);
 	}
 
@@ -254,6 +349,13 @@ final class CheckoutPanel {
 	private void renderMethod() {
 		boolean isCash = method() == PaymentMethod.CASH;
 		Ui.show(isCash, cashBox);
+		if (gateway != null) {
+			Ui.show(method().viaGateway(), gateway.node());
+			if (method().viaGateway() && !gateway.pending()) {
+				gateway.idle(method());
+			}
+		}
+		confirm.setText(confirmText());
 		renderChange();
 	}
 
@@ -278,12 +380,19 @@ final class CheckoutPanel {
 	}
 
 	PaymentMethod method() {
-		return atm.isSelected() ? PaymentMethod.ATM : PaymentMethod.CASH;
+		if (atm.isSelected()) {
+			return PaymentMethod.ATM;
+		}
+		if (payos.isSelected()) {
+			return PaymentMethod.PAYOS;
+		}
+		return momo.isSelected() ? PaymentMethod.MOMO : PaymentMethod.CASH;
 	}
 
 	/**
 	 * Phím khi bảng đang mở (màn hình chuyển mọi phím bấm tới đây, dù con trỏ ở đâu): Alt+1..9, Alt+0 thêm một tờ
-	 * (Alt+Shift bớt một tờ), Alt+Backspace xoá hết, Alt+T, Alt+A, Enter.
+	 * (Alt+Shift bớt một tờ), Alt+Backspace xoá hết, Alt+T, Alt+A, Alt+P (PayOS), Alt+M (MoMo), Enter; khi đang có mã
+	 * thanh toán qua cổng: Alt+R tạo lại mã, Alt+X huỷ mã, Alt+N xác nhận tay đã nhận tiền.
 	 */
 	void handleKey(KeyEvent event) {
 		if (event.getEventType() != KeyEvent.KEY_PRESSED || event.isConsumed()) {
@@ -300,11 +409,27 @@ final class CheckoutPanel {
 			clearCounts();
 			event.consume();
 		} else if (event.isAltDown() && code == KeyCode.T) {
-			cash.setSelected(true);
+			select(PaymentMethod.CASH);
 			event.consume();
 		} else if (event.isAltDown() && code == KeyCode.A) {
-			atm.setSelected(true);
+			select(PaymentMethod.ATM);
 			confirm.requestFocus();
+			event.consume();
+		} else if (event.isAltDown() && code == KeyCode.P) {
+			select(PaymentMethod.PAYOS);
+			event.consume();
+		} else if (event.isAltDown() && code == KeyCode.M) {
+			select(PaymentMethod.MOMO);
+			event.consume();
+		} else if (event.isAltDown() && gateway != null && method().viaGateway()
+				&& (code == KeyCode.R || code == KeyCode.X || code == KeyCode.N)) {
+			if (code == KeyCode.R && gateway.attempt() != null) {
+				gatewayActions.regenerate();
+			} else if (code == KeyCode.X && gateway.pending()) {
+				gatewayActions.cancel();
+			} else if (code == KeyCode.N && gateway.attempt() != null) {
+				gatewayActions.manualConfirm();
+			}
 			event.consume();
 		} else if (code == KeyCode.ENTER && !event.isAltDown() && !(event.getTarget() == back)) {
 			submit();
@@ -318,7 +443,7 @@ final class CheckoutPanel {
 	}
 
 	private void submit() {
-		if (busy || submitting) {
+		if (busy || submitting || gatewayLocked()) {
 			return;
 		}
 		Double value = method() == PaymentMethod.CASH ? givenValue() : null;
@@ -329,25 +454,36 @@ final class CheckoutPanel {
 				return;
 			}
 		}
+		Ui.show(false, problem);
 		submitting = true;
 		confirm.setDisable(true);
+		if (method().viaGateway() && gateway != null) {
+			gateway.creating();
+		}
 		onConfirm.confirm(this, method(), value);
 	}
 
 	/** Gửi xong mà không thành công (hoặc bị chặn trước khi gửi): cho bấm lại. */
 	void submitFinished() {
 		submitting = false;
-		confirm.setDisable(busy);
+		if (gateway != null && method().viaGateway() && gateway.attempt() == null) {
+			gateway.idle(method());
+		}
+		gatewayChanged();
 	}
 
 	void setBusy(boolean value) {
 		busy = value;
-		confirm.setDisable(value || submitting);
+		confirm.setDisable(value || submitting || gatewayLocked());
 	}
 
 	void showProblem(String text) {
 		problem.setText(text);
 		Ui.show(true, problem);
+	}
+
+	javafx.scene.Node node() {
+		return body;
 	}
 
 	long quoteVersion() {
@@ -370,7 +506,14 @@ final class CheckoutPanel {
 
 	void setOnClosed(Runnable action) {
 		if (drawer != null) {
-			drawer.setOnClosed(action);
+			drawer.setOnClosed(() -> {
+				if (gatewayActions != null) {
+					gatewayActions.closed();
+				}
+				if (action != null) {
+					action.run();
+				}
+			});
 		}
 	}
 }

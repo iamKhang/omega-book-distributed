@@ -372,6 +372,11 @@ public final class CreateReturnView extends BorderPane {
 				}).start();
 	}
 
+	/** Hoá đơn gốc trả bằng ví MoMo: tiền hoàn đi qua API hoàn tiền của MoMo. */
+	private boolean refundsToWallet() {
+		return fullBill != null && fullBill.paymentMethod() == com.omegabook.common.enums.PaymentMethod.MOMO;
+	}
+
 	private BillDto optionalBill(String orderId) {
 		try {
 			return api.bill(orderId);
@@ -690,7 +695,10 @@ public final class CreateReturnView extends BorderPane {
 			ok = false;
 		}
 		BankAccount bank = null;
-		if (quote.refund() > 0) {
+		if (quote.refund() > 0 && refundsToWallet() && bankName.getText().isBlank() && bankNumber.getText().isBlank()
+				&& bankHolder.getText().isBlank()) {
+			// Hoá đơn trả bằng ví MoMo: server hoàn thẳng về ví, không cần tài khoản ngân hàng
+		} else if (quote.refund() > 0) {
 			bank = ReturnDraft.bankAccount(bankName.getText(), bankNumber.getText(), bankHolder.getText());
 			Map<String, String> problems = ReturnDraft.bankProblems(bank);
 			markBank(problems);
@@ -924,6 +932,11 @@ public final class CreateReturnView extends BorderPane {
 			review.getChildren().add(OrderParts.table(List.of("Hàng khách nhận", "SL"), java.util.Set.of(1), items));
 		}
 		boolean refund = quoteFresh() && quote.refund() > 0;
+		if (refund && refundsToWallet()) {
+			notes.getChildren().add(OrderParts.callout(Icons.MONEY, "Hoá đơn trả bằng ví MoMo: khi đơn được xác nhận, "
+					+ Formats.money(quote.refund()) + " tự hoàn về ví MoMo của khách. Tài khoản ngân hàng không bắt buộc: "
+					+ "chỉ dùng khi MoMo từ chối hoàn và kế toán phải chuyển khoản tay.", Tone.INFO));
+		}
 		bankName.setDisable(!refund);
 		bankNumber.setDisable(!refund);
 		bankHolder.setDisable(!refund);

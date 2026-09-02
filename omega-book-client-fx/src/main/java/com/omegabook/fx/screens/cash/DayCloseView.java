@@ -156,6 +156,8 @@ public final class DayCloseView extends ListDetailView<DayCloseDto, DayCloseDto>
 					.field("Tiền mặt đổi hàng", Formats.money(totals.cashExchange()))
 					.field("ATM bán hàng", Formats.money(totals.atmSales()))
 					.field("ATM đổi hàng", Formats.money(totals.atmExchange()))
+					.field("Chuyển khoản PayOS", Formats.money(totals.payosSales()))
+					.field("Ví MoMo", Formats.money(totals.momoSales()))
 					.field("Đã nộp giữa ca", Formats.money(totals.drops()));
 		}
 		grid.field("Đối soát máy POS", Formats.money(d.atmSettlement()) + " ("

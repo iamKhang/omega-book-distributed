@@ -18,10 +18,35 @@ Mọi API (trừ đăng nhập và đổi mật khẩu) cần header `Authorizat
 | GET | `/api/customers?phone=` | Tìm khách hàng theo số điện thoại |
 | GET | `/api/customers/default` | Khách hàng mặc định (khách vãng lai) |
 | POST | `/api/sales/quote` | Tính tiền giỏ hàng: giá, khuyến mãi sản phẩm, khuyến mãi hóa đơn (tự chọn tốt nhất nếu không chỉ định), tồn kho |
-| POST | `/api/sales/checkout` | Thanh toán: tính lại toàn bộ, trừ kho, cộng điểm, lưu hóa đơn trong **một** giao dịch |
+| POST | `/api/sales/checkout` | Thanh toán: tính lại toàn bộ, trừ kho, cộng điểm, lưu hóa đơn trong **một** giao dịch. Chỉ `CASH`, `ATM`; `PAYOS`, `MOMO` đi qua `/api/payment-attempts` (gửi vào đây: 422 `PAYMENT_METHOD_NOT_SUPPORTED`). Quầy (hoặc đơn tạm) còn mã chuyển khoản đang chờ: 409 `PAYMENT_PENDING` |
 | GET / POST | `/api/sales/drafts` | Danh sách đơn tạm của cửa hàng / lưu tạm đơn mới |
 | GET / PUT / DELETE | `/api/sales/drafts/{id}` | Xem / cập nhật / xóa đơn tạm |
-| DELETE | `/api/sales/drafts/mine` | Xóa mọi đơn tạm của nhân viên đang đăng nhập |
+| DELETE | `/api/sales/drafts/mine` | Xóa mọi đơn tạm của nhân viên đang đăng nhập (bỏ qua đơn tạm đang có mã chuyển khoản chờ). Sửa / xoá đơn tạm đang có mã chờ: 409 `PAYMENT_PENDING` |
+
+## Thanh toán PayOS / MoMo
+
+Thiết kế: [phat-trien.md, Thanh toán qua cổng](phat-trien.md#thanh-toán-qua-cổng-payos-momo). Khoá của cổng chỉ ở biến môi trường của server, không bao giờ có trong kết quả API.
+
+| Method | Đường dẫn | Mô tả | Quyền |
+|---|---|---|---|
+| GET | `/api/payment-providers` | Cổng và cấu hình: `provider` (`PAYOS`, `MOMO`), `method`, `displayName`, `enabled` (server có đủ khoá), `sandbox`, `refundSupported`, `expirySeconds` | Mọi nhân viên |
+| POST | `/api/payment-attempts` | Tạo mã: thân giống `/api/sales/checkout` với `paymentMethod` `PAYOS` / `MOMO`, không có `moneyGiven`. Server tính lại tiền (không trừ kho, không dùng voucher lúc này), huỷ mã còn chờ của cùng quầy / đơn tạm, gọi cổng. Trả 201 `PaymentAttemptDto`: `attemptId` (`TT...`), `status` (`PENDING`), `amount`, `description` (nội dung chuyển khoản), `qrCode` (chuỗi để máy quầy tự vẽ QR), `checkoutUrl`, `deeplink`, `expiresAt`, `secondsLeft` (theo đồng hồ server), `sandbox`. Chưa mở ca: 409 `CASH_SESSION_REQUIRED`; cổng chưa cấu hình: 422 `PAYMENT_PROVIDER_DISABLED`; cổng lỗi / hết thời gian chờ: 502 `PAYMENT_GATEWAY_ERROR` (lần tạo mã ghi `FAILED`) | `SALE_CREATE` |
+| GET | `/api/payment-attempts/{id}` | Trạng thái mã (`PENDING`, `PAID`, `CANCELLED`, `EXPIRED`, `FAILED`). Mã đang chờ thì server hỏi cổng (tối đa mỗi `poll-interval` một lần). Đã nhận tiền và tạo hoá đơn: `orderId`, `bill` (để in). `PAID` mà không có `bill`: `issue`, `issueDetail` (cần đối soát) | `SALE_CREATE` (cửa hàng của mình) hoặc `PAYMENT_RECONCILE` |
+| POST | `/api/payment-attempts/{id}/cancel` | `{"reason"}` tuỳ chọn. Huỷ ở cổng (PayOS) rồi hỏi lại; khách vừa trả xong thì trả về `PAID` kèm hoá đơn. Không còn chờ: 409 `PAYMENT_NOT_PENDING` | như trên |
+| POST | `/api/payment-attempts/{id}/manual-confirm` | Xác nhận tay đã nhận tiền: `{"note", "reference", "approver": {"employeeId", "password"}}`. `approver` bắt buộc khi người gọi không có `PAYMENT_MANUAL_CONFIRM` tại cửa hàng (sai mật khẩu: 422 `CONFIRMATION_FAILED`, người xác nhận không có quyền: 403). Chỉ mã đang chờ hoặc vừa hết hạn. Tạo hoá đơn ngay, giao dịch mang vấn đề `MANUAL_CONFIRMED` tới khi cổng xác nhận | `SALE_CREATE` hoặc `PAYMENT_MANUAL_CONFIRM` |
+| POST | `/api/payment-webhooks/payos` | **Công khai.** Webhook payOS: kiểm tra chữ kí HMAC-SHA256 trên `data`, mã đơn, số tiền. Chữ kí sai, JSON hỏng: 400; đơn lạ (lời gọi thử khi đăng kí webhook): 200 `{"success": true}`; lặp lại: 200, không tạo thêm hoá đơn | |
+| POST | `/api/payment-webhooks/momo` | **Công khai.** IPN MoMo: kiểm tra chữ kí, `partnerCode`, mã đơn, số tiền. Trả 204; chữ kí sai: 400 | |
+| GET | `/api/payment-return` | **Công khai.** Trang tĩnh sau khi khách trả trên trình duyệt (không đổi trạng thái gì) | |
+
+Đối soát (quyền `PAYMENT_RECONCILE` tại cửa hàng của giao dịch):
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/payment-transactions?storeId=&provider=&status=&issuesOnly=&from=&to=&page=&size=` | Giao dịch qua cổng, mới nhất trước: số tiền đơn, `paidAmount`, mã cổng, hoá đơn, `issue` (`LATE_PAYMENT`, `AMOUNT_MISMATCH`, `ORDER_NOT_CREATED`, `ALREADY_COMPLETED`, `MANUAL_CONFIRMED`, `REFUND_FAILED`), người và ghi chú xử lí, `refundedAmount`. `issuesOnly=true`: chỉ vấn đề chưa xử lí |
+| GET | `/api/payment-transactions/{id}` | Giao dịch, nhật kí (`events`: gọi cổng, cổng gọi về, đã che chữ kí và khoá), lệnh hoàn (`refunds`) |
+| POST | `/api/payment-transactions/{id}/resolve` | `{"note"}` (bắt buộc). Không có vấn đề chưa xử lí: 409 `INVALID_DOCUMENT_STATUS` |
+| POST | `/api/payment-transactions/{id}/recheck` | Hỏi lại cổng ngay; đã nhận tiền mà chưa có hoá đơn thì thử tạo lại |
+| POST | `/api/payment-transactions/{id}/gateway-refund` | `{"reason"}`. Hoàn qua MoMo phần tiền chưa thành hoá đơn; PayOS, đã có hoá đơn, đã hoàn hết: 422 `GATEWAY_REFUND_NOT_ALLOWED` |
 
 ## Danh mục
 
@@ -56,10 +81,11 @@ Các API danh sách lớn được phân trang: `page` bắt đầu từ 0, `siz
 | POST | `/api/returns` | Lập đơn đổi trả (đang chờ). Chưa đổi kho, điểm, tiền. | Quản lí, nhân viên bán hàng |
 | GET | `/api/returns?q=&type=&status=&refundStatus=&from=&to=&page=&size=` | Tìm đơn đổi trả. `q`: mã đơn, mã hóa đơn, SĐT (bắt đầu bằng) hoặc tên khách (chứa) | Mọi vai trò |
 | GET | `/api/returns/{id}` | Chi tiết đơn | Mọi vai trò |
-| POST | `/api/returns/{id}/approve` | Xác nhận: `{"paymentMethod": "CASH"\|"ATM"}`, bắt buộc khi khách phải trả thêm | Quản lí, nhân viên bán hàng |
+| POST | `/api/returns/{id}/approve` | Xác nhận: `{"paymentMethod": "CASH"\|"ATM"}`, bắt buộc khi khách phải trả thêm (`PAYOS`, `MOMO`: 422 `PAYMENT_METHOD_NOT_SUPPORTED`). Hoá đơn gốc trả bằng MoMo: sau khi xác nhận, server gửi lệnh hoàn qua MoMo; thành công thì khoản hoàn thành `REFUNDED` ngay | Quản lí, nhân viên bán hàng |
 | POST | `/api/returns/{id}/reject` | Từ chối | Quản lí, nhân viên bán hàng |
 | GET | `/api/refunds?status=PENDING\|REFUNDED&page=&size=` | Khoản chờ hoàn (hạn gần nhất trước, có cờ `overdue`) / đã hoàn | **Chỉ kế toán** |
-| POST | `/api/refunds/{id}/complete` | Ghi nhận đã chuyển khoản: `{"reference": "<mã giao dịch>"}` | **Chỉ kế toán** |
+| POST | `/api/refunds/{id}/complete` | Ghi nhận đã chuyển khoản: `{"reference": "<mã giao dịch>"}`. Khoản đang hoàn qua MoMo (chờ kết quả) hoặc đã hoàn qua MoMo: 409 | **Chỉ kế toán** |
+| POST | `/api/refunds/{id}/gateway-retry` | Gửi lại lệnh hoàn MoMo bị từ chối (mã lệnh mới); trả `RefundDto` có `paymentMethod`, `gatewayStatus`, `gatewayMessage` | **Chỉ kế toán** |
 
 Kế toán chỉ được đọc: mọi `POST/PUT/PATCH/DELETE` khác (bán hàng, lưu tạm, đổi trả, danh mục) trả 403. Ngược lại quản lí và nhân viên bán hàng không xem được `/api/refunds`.
 
@@ -153,7 +179,7 @@ Nghiệp vụ: [docs/nghiep-vu-ca-va-quy-tien-mat.md](nghiep-vu-ca-va-quy-tien-m
 | GET | `/api/cash-sessions?storeId=&registerId=&status=OPEN\|CLOSED&pendingReview=&from=&to=&page=&size=` | Danh sách ca, mới nhất trước; `pendingReview=true`: ca chênh lệch vượt ngưỡng chờ quản lý xác nhận | `CASH_VIEW` |
 | GET | `/api/cash-sessions/{id}` | Chi tiết: số đếm đầu ca, kết ca, nộp giữa ca, tiền thu theo phương thức, tiền phải có, chênh lệch. Thu ngân đang giữ ca (không có `CASH_VIEW`) nhận bản **đếm mù** (`blind: true`, không có số hệ thống) | `CASH_VIEW`; người trong ca |
 | POST | `/api/cash-sessions/{id}/drops` | Nộp tiền giữa ca: `{"counts", "note", "approver"}`; người xác nhận cần `CASH_MANAGE` | Thu ngân của cửa hàng hoặc `CASH_MANAGE` |
-| POST | `/api/cash-sessions/{id}/close` | Kết ca: `{"counts", "keptFloat", "note", "witness"}`. Trả về đủ tiền phải có, chênh lệch. Người không mở ca kết là **kết hộ** (cần `CASH_MANAGE`) | Người mở ca hoặc `CASH_MANAGE` |
+| POST | `/api/cash-sessions/{id}/close` | Kết ca: `{"counts", "keptFloat", "note", "witness"}`. Trả về đủ tiền phải có, chênh lệch. Người không mở ca kết là **kết hộ** (cần `CASH_MANAGE`) Quầy còn mã PayOS / MoMo đang chờ (chưa quá hạn + 2 phút): 409 `PAYMENT_PENDING` | Người mở ca hoặc `CASH_MANAGE` |
 | PUT | `/api/cash-sessions/{id}/explanation` | Ghi lí do chênh lệch: `{"note"}` (trước khi kết toán ngày) | Người trong ca hoặc `CASH_MANAGE` |
 | POST | `/api/cash-sessions/{id}/review` | Quản lý xác nhận chênh lệch vượt ngưỡng: `{"note"}`. Cần có lí do trước; không tự xác nhận ca mình mở | `CASH_MANAGE` |
 | GET | `/api/day-closes/preview?storeId=&date=` | Số liệu ngày trước khi chốt: tiền thu theo phương thức, tổng chênh lệch, tiền mặt phải nộp, các ca, `blockers` (lí do chưa chốt được) | `CASH_VIEW` |

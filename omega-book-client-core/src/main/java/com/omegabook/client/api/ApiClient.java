@@ -53,7 +53,9 @@ public final class ApiClient {
 	public ApiClient(URI baseUri) {
 		this.baseUri = Objects.requireNonNull(baseUri);
 		this.http = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
-		this.json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
+		// Đọc khoan dung: server cũ thiếu trường số mới (vd. tổng PayOS, MoMo) thì nhận 0, không báo lỗi phản hồi
+		this.json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+				.disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).build();
 	}
 
 	/** Đặt ứng dụng, phiên bản, nền tảng của máy này cho mọi {@link ApiClient} (máy chủ ghi vào phiên đăng nhập). */

@@ -120,6 +120,21 @@ public enum ApiErrorCode {
 	DAY_CLOSE_NOT_FOUND("Không tìm thấy phiếu kết toán"),
 	LEGACY_CASH_DOCUMENT_NOT_FOUND("Không tìm thấy phiếu của hệ thống cũ"),
 
+	// Thanh toán qua cổng (PayOS, MoMo)
+	/** Cổng chưa cấu hình ở server (thiếu biến môi trường) hoặc không dùng được cho thao tác này. */
+	PAYMENT_PROVIDER_DISABLED("Hình thức thanh toán này chưa được cấu hình ở máy chủ"),
+	/** Gọi /checkout với PAYOS, MOMO (phải tạo mã qua /payment-attempts), hoặc chọn cổng cho tiền khách trả thêm. */
+	PAYMENT_METHOD_NOT_SUPPORTED("Hình thức thanh toán không dùng được cho thao tác này"),
+	PAYMENT_ATTEMPT_NOT_FOUND("Không tìm thấy giao dịch thanh toán"),
+	/** Giao dịch không còn chờ thanh toán; {@code errors.status} là trạng thái hiện tại. */
+	PAYMENT_NOT_PENDING("Giao dịch không còn ở trạng thái chờ thanh toán"),
+	/** Đơn tạm, ca đang có mã QR chờ khách thanh toán; {@code errors.attemptId}. */
+	PAYMENT_PENDING("Đơn đang chờ khách thanh toán qua mã QR"),
+	/** Cổng từ chối hoặc không trả lời; {@code detail} có lời nhắn của cổng. */
+	PAYMENT_GATEWAY_ERROR("Không kết nối được cổng thanh toán, vui lòng thử lại hoặc chọn hình thức khác"),
+	/** Không còn gì để hoàn, hoặc cổng không có API hoàn tiền. */
+	GATEWAY_REFUND_NOT_ALLOWED("Không hoàn được qua cổng thanh toán"),
+
 	// Phiên bản máy quầy
 	CLIENT_RELEASE_NOT_FOUND("Không tìm thấy bản phát hành máy quầy"),
 	/** Gói tải lên sai: bản kê, chữ ký, SHA-256, đường dẫn file; chi tiết trong {@code detail}. */

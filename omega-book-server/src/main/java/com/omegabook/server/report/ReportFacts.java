@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.omegabook.common.enums.BookCategory;
+import com.omegabook.common.enums.PaymentMethod;
 import com.omegabook.common.enums.ProductKind;
 import com.omegabook.common.enums.PromotionKind;
 import com.omegabook.common.enums.StationeryType;
@@ -57,8 +58,13 @@ record ReportFacts(List<BillFact> bills, List<ReturnFact> returns) {
 	 * @param voucherLive     lần dùng mã còn hiệu lực (chưa bị huỷ do khách trả toàn bộ hoá đơn và mã được khôi phục)
 	 */
 	record BillFact(String orderId, String storeId, LocalDateTime at, String employeeId, String customerId,
-			boolean atm, double totalDue, String promotionId, List<SaleLine> lines, double voucherDiscount,
-			String voucherBatchId, boolean voucherLive) {
+			PaymentMethod paymentMethod, double totalDue, String promotionId, List<SaleLine> lines,
+			double voucherDiscount, String voucherBatchId, boolean voucherLive) {
+
+		/** Không trả tiền mặt (ATM, PayOS, MoMo). */
+		boolean atm() {
+			return !paymentMethod.isCash();
+		}
 
 		/** Giảm giá hoá đơn (khuyến mãi hoá đơn, không gồm voucher). */
 		double orderDiscount() {
