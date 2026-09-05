@@ -120,6 +120,14 @@ public enum ApiErrorCode {
 	DAY_CLOSE_NOT_FOUND("Không tìm thấy phiếu kết toán"),
 	LEGACY_CASH_DOCUMENT_NOT_FOUND("Không tìm thấy phiếu của hệ thống cũ"),
 
+	// Máy quầy web (trình duyệt được đăng kí làm một quầy)
+	DEVICE_NOT_FOUND("Không tìm thấy máy quầy"),
+	/** Trình duyệt chưa được đăng kí làm quầy (không có mã máy, hoặc mã lạ). */
+	DEVICE_NOT_REGISTERED("Máy này chưa được đăng kí làm quầy thu ngân, nhờ quản lý đăng kí trước khi mở ca"),
+	DEVICE_REVOKED("Máy này đã bị thu hồi khỏi quầy thu ngân, nhờ quản lý đăng kí lại"),
+	/** Ca hoặc quầy được chọn không phải quầy của máy này; {@code registerId} là quầy của máy. */
+	DEVICE_REGISTER_MISMATCH("Máy này được đăng kí cho quầy khác"),
+
 	// Thanh toán qua cổng (PayOS, MoMo)
 	/** Cổng chưa cấu hình ở server (thiếu biến môi trường) hoặc không dùng được cho thao tác này. */
 	PAYMENT_PROVIDER_DISABLED("Hình thức thanh toán này chưa được cấu hình ở máy chủ"),

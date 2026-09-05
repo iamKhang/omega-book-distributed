@@ -134,8 +134,10 @@ public class RegisterService {
 	private void requireView(CurrentEmployee current, String storeId) {
 		var access = accessService.of(current);
 		boolean cashier = storeId.equals(access.homeStoreId()) && access.canAt(Permission.SALE_CREATE, storeId);
+		// DEVICE_MANAGE: người đăng kí máy quầy web phải thấy các quầy để chọn
 		if (!cashier && !access.canAt(Permission.CASH_VIEW, storeId)
-				&& !access.canAt(Permission.CASH_MANAGE, storeId)) {
+				&& !access.canAt(Permission.CASH_MANAGE, storeId)
+				&& !access.canAt(Permission.DEVICE_MANAGE, storeId)) {
 			throw AccessService.denied(Permission.CASH_VIEW, storeId);
 		}
 	}

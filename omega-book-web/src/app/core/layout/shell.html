@@ -1,0 +1,112 @@
+<div class="ob-shell" [class.ob-shell-collapsed]="collapsed()">
+  <aside class="ob-sidebar" aria-label="Menu chính">
+    <a class="ob-brand" routerLink="/" aria-label="Trang chủ">
+      <span class="ob-brand-mark" aria-hidden="true">Ω</span>
+      @if (!collapsed()) {
+        <span>{{ appName }}</span>
+      }
+    </a>
+    <nav>
+      <a
+        class="ob-nav-item"
+        routerLink="/"
+        routerLinkActive="ob-nav-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        [pTooltip]="collapsed() ? 'Trang chủ' : undefined"
+        tooltipPosition="right"
+      >
+        <i class="pi pi-home" aria-hidden="true"></i>
+        @if (!collapsed()) {
+          <span>Trang chủ</span>
+        }
+      </a>
+      @for (group of groups(); track group.area.key) {
+        <section class="ob-nav-group" [attr.aria-label]="group.area.title">
+          @if (!collapsed()) {
+            <h2 class="ob-nav-title">{{ group.area.title }}</h2>
+          } @else {
+            <hr class="ob-nav-divider" />
+          }
+          @for (item of group.items; track item.key) {
+            <a
+              class="ob-nav-item"
+              [routerLink]="item.url"
+              routerLinkActive="ob-nav-active"
+              [attr.data-feature]="item.key"
+              [pTooltip]="collapsed() ? item.title : undefined"
+              tooltipPosition="right"
+            >
+              <i class="pi {{ item.icon }}" aria-hidden="true"></i>
+              @if (!collapsed()) {
+                <span class="grow">{{ item.title }}</span>
+                @if (item.phase !== 'W0') {
+                  <span class="ob-phase">{{ item.phase }}</span>
+                }
+              }
+            </a>
+          }
+        </section>
+      }
+    </nav>
+  </aside>
+
+  <div class="ob-main">
+    <header class="ob-topbar">
+      <p-button
+        icon="pi pi-bars"
+        [text]="true"
+        severity="secondary"
+        ariaLabel="Ẩn/hiện menu (Ctrl+B)"
+        pTooltip="Ẩn/hiện menu (Ctrl+B)"
+        tooltipPosition="bottom"
+        (onClick)="collapsed.set(!collapsed())"
+      />
+      <button type="button" class="ob-search" (click)="paletteOpen.set(true)">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <span class="grow text-left">Tìm nhanh màn hình</span>
+        <kbd class="ob-kbd">Ctrl+K</kbd>
+      </button>
+      <span class="grow"></span>
+      <span class="ob-chip ob-chip-muted" data-testid="store-chip">
+        <i class="pi pi-shop" aria-hidden="true"></i>{{ storeLabel() }}
+      </span>
+      <ob-device-indicator />
+      @if (canSell()) {
+        <span class="ob-chip ob-chip-muted" data-testid="cash-chip">
+          <i class="pi pi-wallet" aria-hidden="true"></i>{{ cashLabel() }}
+        </span>
+      }
+      <p-button
+        [icon]="theme.dark() ? 'pi pi-sun' : 'pi pi-moon'"
+        [text]="true"
+        severity="secondary"
+        [ariaLabel]="theme.dark() ? 'Giao diện sáng' : 'Giao diện tối'"
+        (onClick)="theme.toggle()"
+      />
+      <p-button
+        [text]="true"
+        severity="secondary"
+        icon="pi pi-user"
+        [label]="employee()?.name ?? ''"
+        ariaLabel="Tài khoản"
+        data-testid="user-menu-button"
+        (onClick)="menu.toggle($event)"
+      />
+      <p-menu #menu [model]="userMenu" [popup]="true" appendTo="body" />
+    </header>
+
+    @if (update.message(); as message) {
+      <p-message severity="warn" styleClass="m-3" data-testid="update-required">
+        <span class="grow">Có bản web mới: {{ message }}</span>
+        <p-button label="Tải lại trang" size="small" class="ml-3" (onClick)="update.reload()" />
+      </p-message>
+    }
+
+    <main class="ob-content" id="main">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<ob-command-palette [(visible)]="paletteOpen" />
+<ob-shortcut-sheet />

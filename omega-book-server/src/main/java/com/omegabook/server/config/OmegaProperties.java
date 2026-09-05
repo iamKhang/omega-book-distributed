@@ -13,7 +13,16 @@ import org.springframework.util.unit.DataSize;
 public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone, @DefaultValue Security security,
 		@DefaultValue Sales sales, @DefaultValue Returns returns, @DefaultValue Storage storage,
 		@DefaultValue Catalog catalog, @DefaultValue Vouchers vouchers, @DefaultValue ProductImport productImport,
-		@DefaultValue ClientUpdates clientUpdates, @DefaultValue Payments payments) {
+		@DefaultValue ClientUpdates clientUpdates, @DefaultValue Payments payments, @DefaultValue Devices devices) {
+
+	/**
+	 * Máy quầy web.
+	 *
+	 * @param cookieSecure cookie mã máy chỉ gửi qua https (tắt khi chạy thử bằng http trên máy khác localhost)
+	 * @param cookieMaxAge thời hạn cookie trên trình duyệt
+	 */
+	public record Devices(@DefaultValue("true") boolean cookieSecure, @DefaultValue("3650d") Duration cookieMaxAge) {
+	}
 
 	/**
 	 * @param bootstrapAdmin mã nhân viên được gán Quản trị hệ thống khi chưa có ai giữ vai trò này (lần đầu chạy

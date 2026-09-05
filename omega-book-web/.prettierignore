@@ -1,0 +1,9 @@
+# Mã sinh từ OpenAPI (npm run api:generate), không định dạng tay
+src/app/core/api/
+openapi/openapi.json
+dist/
+.angular/
+coverage/
+playwright-report/
+test-results/
+package-lock.json

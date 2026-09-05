@@ -6,7 +6,7 @@ import java.util.function.Supplier;
 
 import com.omegabook.client.api.OmegaBookApi;
 import com.omegabook.client.format.Formats;
-import com.omegabook.client.print.VoucherText;
+import com.omegabook.documents.VoucherText;
 import com.omegabook.common.dto.catalog.CustomerDto;
 import com.omegabook.common.dto.voucher.IssueCodesRequest;
 import com.omegabook.common.dto.voucher.VoucherBatchDetailDto;

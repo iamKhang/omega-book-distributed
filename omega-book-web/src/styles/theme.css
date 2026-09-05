@@ -1,0 +1,60 @@
+/*
+ * Token màu của máy quầy JavaFX (omega-book-client-fx theme-default.properties) dưới dạng biến CSS
+ * --ob-*. Đổi màu cho một bản triển khai: ghi đè các biến này trong một file CSS nạp sau (thay cho
+ * ~/.omegabook/theme.properties của máy quầy). Chế độ tối dùng class .dark trên <html>.
+ */
+:root {
+  --ob-app-background: #f5f6f8;
+  --ob-surface: #ffffff;
+  --ob-surface-muted: #f1f3f6;
+  --ob-sidebar-background: #ffffff;
+  --ob-sidebar-text: #3f4654;
+  --ob-topbar-background: #ffffff;
+  --ob-text-primary: #14171f;
+  --ob-text-secondary: #5b6270;
+  --ob-border: #e2e5ea;
+  --ob-accent: #304b8e;
+  --ob-accent-text: #ffffff;
+  --ob-success: #15803d;
+  --ob-warning: #b45309;
+  --ob-danger: #c62828;
+  --ob-info: #1d4ed8;
+  --ob-neutral: #5b6270;
+  --ob-shadow: #1018281f;
+  --ob-chart-1: #4f46e5;
+  --ob-chart-2: #0891b2;
+  --ob-chart-3: #c026d3;
+  --ob-chart-4: #ea580c;
+  --ob-chart-5: #65a30d;
+  --ob-chart-6: #db2777;
+  --ob-chart-compare: #a5b4fc;
+  color-scheme: light;
+}
+
+:root.dark {
+  --ob-app-background: #111418;
+  --ob-surface: #1a1e23;
+  --ob-surface-muted: #22272e;
+  --ob-sidebar-background: #15181d;
+  --ob-sidebar-text: #c5cad3;
+  --ob-topbar-background: #15181d;
+  --ob-text-primary: #e8eaed;
+  --ob-text-secondary: #a0a7b2;
+  --ob-border: #2d333b;
+  --ob-accent: #8fa8e3;
+  --ob-accent-text: #0e1630;
+  --ob-success: #4ade80;
+  --ob-warning: #fbbf24;
+  --ob-danger: #f87171;
+  --ob-info: #60a5fa;
+  --ob-neutral: #a0a7b2;
+  --ob-shadow: #00000073;
+  --ob-chart-1: #818cf8;
+  --ob-chart-2: #22d3ee;
+  --ob-chart-3: #e879f9;
+  --ob-chart-4: #fb923c;
+  --ob-chart-5: #a3e635;
+  --ob-chart-6: #f472b6;
+  --ob-chart-compare: #4b5390;
+  color-scheme: dark;
+}

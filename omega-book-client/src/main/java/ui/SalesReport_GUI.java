@@ -16,8 +16,8 @@ import javax.swing.JSplitPane;
 import javax.swing.JTabbedPane;
 
 import com.formdev.flatlaf.FlatClientProperties;
-import com.omegabook.client.export.ReportExcel;
-import com.omegabook.client.export.ReportExcel.Format;
+import com.omegabook.documents.ReportExcel;
+import com.omegabook.documents.ReportExcel.Format;
 import com.omegabook.client.report.CategoryBarChart;
 import com.omegabook.client.report.KpiTile;
 import com.omegabook.client.report.ReportFilter;

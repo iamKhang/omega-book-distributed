@@ -8,7 +8,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Locale;
 
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.Money;
 
 /**
  * Định dạng hiển thị theo kiểu Việt Nam, dùng chung cho mọi màn hình: tiền {@code 1.234.000 ₫}, số {@code 1.234},

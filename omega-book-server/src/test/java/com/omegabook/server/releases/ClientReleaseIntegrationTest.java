@@ -373,6 +373,10 @@ class ClientReleaseIntegrationTest extends IntegrationTest {
 		// Nền tảng khác chưa đặt tối thiểu; Swing không bị kiểm tra.
 		loginAs(STAFF, "fx", "1.0.0", "mac").andExpect(status().isOk());
 		loginAs(STAFF, "swing", null, null).andExpect(status().isOk());
+		// Bản web không cài trên máy, luôn là bản nginx đang phục vụ: không bị chặn theo phiên bản tối thiểu.
+		loginAs(STAFF, "web", "0.1.0", null).andExpect(status().isOk());
+		assertThat(row("select clientApp, clientVersion from Shift where accountID = ? and endedAt is null", STAFF))
+				.containsEntry("clientapp", "web").containsEntry("clientversion", "0.1.0");
 		loginAs(STAFF, "fx", "1.2.0", "win").andExpect(status().isOk());
 
 		Map<String, Object> shift = row("select clientApp, clientVersion, clientPlatform from Shift "

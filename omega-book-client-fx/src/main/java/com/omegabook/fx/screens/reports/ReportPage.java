@@ -9,7 +9,7 @@ import java.util.logging.Logger;
 import org.kordamp.ikonli.Ikon;
 
 import com.omegabook.client.api.OmegaBookApi;
-import com.omegabook.client.export.ReportExcel;
+import com.omegabook.documents.ReportExcel;
 import com.omegabook.client.report.ReportFilter;
 import com.omegabook.client.report.ReportText;
 import com.omegabook.client.session.ClientContext;

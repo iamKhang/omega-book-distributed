@@ -33,23 +33,29 @@ import com.omegabook.server.access.AnyEmployee;
 import com.omegabook.server.access.RequiresPermission;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.Paging;
+import com.omegabook.server.devices.DeviceService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @RestController
 public class CashSessionController {
 
 	private final CashSessionService service;
+	private final DeviceService devices;
 
-	public CashSessionController(CashSessionService service) {
+	public CashSessionController(CashSessionService service, DeviceService devices) {
 		this.service = service;
+		this.devices = devices;
 	}
 
 	@RequiresPermission(SALE_CREATE)
 	@PostMapping(ApiPaths.CASH_SESSIONS)
 	@ResponseStatus(HttpStatus.CREATED)
-	public CashSessionDto open(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OpenCashSessionRequest request) {
-		return service.open(CurrentEmployee.from(jwt), request);
+	public CashSessionDto open(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OpenCashSessionRequest request,
+			HttpServletRequest http) {
+		CurrentEmployee current = CurrentEmployee.from(jwt);
+		return service.open(current, request, devices.check(http, current));
 	}
 
 	@RequiresPermission(CASH_VIEW)
@@ -84,8 +90,9 @@ public class CashSessionController {
 	@RequiresPermission({ SALE_CREATE, CASH_MANAGE })
 	@PostMapping(ApiPaths.CASH_SESSIONS + "/{sessionId}" + ApiPaths.CLOSE)
 	public CashSessionDto close(@AuthenticationPrincipal Jwt jwt, @PathVariable String sessionId,
-			@Valid @RequestBody CloseCashSessionRequest request) {
-		return service.close(CurrentEmployee.from(jwt), sessionId, request);
+			@Valid @RequestBody CloseCashSessionRequest request, HttpServletRequest http) {
+		CurrentEmployee current = CurrentEmployee.from(jwt);
+		return service.close(current, sessionId, request, devices.check(http, current));
 	}
 
 	/** Người mở, kết, đồng kiểm ca hoặc quản lý quỹ ghi lí do chênh lệch. */

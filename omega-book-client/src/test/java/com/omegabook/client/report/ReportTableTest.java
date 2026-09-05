@@ -9,7 +9,7 @@ import javax.swing.SortOrder;
 
 import org.junit.jupiter.api.Test;
 
-import com.omegabook.client.export.ReportExcel;
+import com.omegabook.documents.ReportExcel;
 import com.omegabook.client.report.ReportTable.Column;
 
 /** Phần giao diện Swing của thống kê (bảng). Phần tính toán: {@code ReportHelpersTest} ở client-core. */

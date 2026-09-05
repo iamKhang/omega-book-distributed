@@ -9,7 +9,7 @@ import javax.swing.JComboBox;
 import javax.swing.JOptionPane;
 
 import com.omegabook.client.api.DocumentQuery;
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.Money;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.Choice;
 import com.omegabook.client.swing.DocumentScreen;

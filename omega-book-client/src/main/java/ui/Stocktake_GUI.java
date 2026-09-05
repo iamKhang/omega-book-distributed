@@ -23,7 +23,7 @@ import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
 import com.omegabook.client.api.DocumentQuery;
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.Money;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.DocumentScreen;
 import com.omegabook.client.swing.FormDialog;

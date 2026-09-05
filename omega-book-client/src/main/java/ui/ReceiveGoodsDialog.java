@@ -16,7 +16,7 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.AbstractTableModel;
 
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.Money;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.FormDialog;
 import com.omegabook.client.swing.Ui;

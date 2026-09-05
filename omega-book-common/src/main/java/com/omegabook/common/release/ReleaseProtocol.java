@@ -14,6 +14,11 @@ public final class ReleaseProtocol {
 	public static final String HEADER_CLIENT_APP = "X-Omega-Client-App";
 	public static final String APP_FX = "fx";
 	public static final String APP_SWING = "swing";
+	/**
+	 * Ứng dụng web (Angular). Luôn là bản mới nhất của máy chủ phục vụ nó (nạp lại trang là có bản mới), nên không bị
+	 * kiểm tra phiên bản tối thiểu.
+	 */
+	public static final String APP_WEB = "web";
 
 	/**
 	 * Mã thoát của ứng dụng máy quầy nghĩa là "cập nhật ngay": trình cập nhật kiểm tra bản mới, cài rồi mở lại ứng

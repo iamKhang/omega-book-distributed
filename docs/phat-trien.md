@@ -7,19 +7,22 @@ Cấu trúc mã nguồn, migration CSDL, build, test và dữ liệu mẫu. Cài
 ```
  omega-book-client    ─┐
    (Swing, bản cũ)     ├─ REST/JSON + JWT ──► omega-book-server ──► PostgreSQL 18 (omegabook)
- omega-book-client-fx ─┘                        (Spring Boot, Flyway)
-   (JavaFX, bản mới)
-        └── cả hai dùng omega-book-client-core
+ omega-book-client-fx ─┤                        (Spring Boot, Flyway)
+   (JavaFX)            │
+ omega-book-web ───────┘  (Angular, qua nginx cùng nguồn)
+        Swing, JavaFX dùng omega-book-client-core; client-core và server dùng omega-book-documents (PDF, Excel)
 ```
 
 | Module | Vai trò |
 |---|---|
 | `omega-book-common` | Hợp đồng API dùng chung cho client và server: DTO (record), enum, mã lỗi, đường dẫn API. Không phụ thuộc framework. |
+| `omega-book-documents` | Mẫu PDF (hoá đơn, đổi trả, kết ca, kết toán ngày, tem mã vạch, phiếu voucher; kèm font tiếng Việt) và Excel (bảng, báo cáo nhiều phần, voucher) dùng chung cho máy quầy JavaFX/Swing và server (PDF/Excel cho bản web). Chỉ phụ thuộc `omega-book-common`, iText 5, Apache POI, Barbecue. |
 | `omega-book-server` | REST server Spring Boot 4: Spring Data JPA, Spring Security + JWT, Flyway. Mọi quy tắc nghiệp vụ và phân quyền nằm ở đây. |
 | `omega-book-client-core` | Phần client không dính giao diện, dùng chung cho Swing và JavaFX: gọi REST (`api`), cấu hình, phiên đăng nhập, bảng quyền của menu (`menu.Feature`), định dạng số tiền/ngày (`format.Formats`), Excel, PDF (kèm font tiếng Việt), phần tính của thống kê. Không phụ thuộc Swing hay JavaFX. |
 | `omega-book-client` | Ứng dụng Swing cho nhân viên cửa hàng (bản cũ, vẫn dùng đầy đủ; giai đoạn FX8, bỏ bản Swing, tạm hoãn). Mọi màn hình gọi REST. |
 | `omega-book-launcher` | Trình cập nhật trong bộ cài máy quầy (Java thuần, cửa sổ chờ Swing nhỏ; chỉ phụ thuộc `omega-book-common`): hỏi server bản mới, tải (tải tiếp được), kiểm tra chữ ký Ed25519 và SHA-256, đổi bản nguyên tử, giữ bản trước, mở client bằng cùng Java. Cũng là công cụ của người phát hành: `keygen`, `release-bundle`, `release-verify`. |
 | `omega-book-client-fx` | Ứng dụng JavaFX, giao diện mới (đang chuyển dần, xem [kế hoạch](ke-hoach-chuyen-javafx.md)). Chạy song song với bản Swing, cùng server và cấu hình. |
+| `omega-book-web` | Ứng dụng web Angular 22 + PrimeNG (không phải module Maven; build bằng `npm`). Đang chuyển giao diện từ JavaFX sang, xem [kế hoạch](ke-hoach-chuyen-angular.md). |
 
 ## Migration CSDL
 
@@ -46,6 +49,7 @@ Mọi thay đổi schema về sau phải là một file migration mới, số ph
 | `V14__client_releases.sql` | Phiên bản máy quầy: bản phát hành `ClientRelease` (phiên bản, nền tảng, trạng thái `DRAFT`/`PUBLISHED`/`WITHDRAWN`, bản kê đã ký và chữ ký nguyên văn, số file, dung lượng, người và lúc tải lên/phát hành/thu hồi; unique theo nền tảng + phiên bản), chính sách theo nền tảng `ClientUpdatePolicy` (phiên bản tối thiểu; có sẵn 5 dòng `win`, `mac`, `mac-aarch64`, `linux`, `linux-aarch64`, cũng là khoá để các thao tác của một nền tảng chạy lần lượt), nhật ký `ClientReleaseAudit`; `Shift` (phiên đăng nhập) thêm `clientApp`, `clientVersion`, `clientPlatform`. Quyền `CLIENT_RELEASE_MANAGE` không cấp cho vai trò mẫu nào. File của từng bản nằm ngoài CSDL, ở `{OMEGA_STORAGE_DIR}/client-releases/{nền tảng}/{phiên bản}/` |
 | `V13__system_admin.sql` | Quản trị hệ thống: `Store` thêm `phoneNumber`, `active` (mặc định `true`), `createdAt`, `updatedAt`, `deactivatedAt`; nhật ký cửa hàng `StoreAudit`; tham số nghiệp vụ `SystemSetting` (khoá, giá trị số nguyên; **không** có dòng mẫu: khi khởi động, server ghi các khoá còn thiếu với giá trị trong `application.yml`, nên cấu hình riêng của máy chủ được giữ) và lịch sử `SystemSettingAudit`; thông tin doanh nghiệp `CompanyInfo` (đúng một dòng, nội dung như chữ in cứng trên hoá đơn trước đây). Quyền `STORE_MANAGE`, `SYSTEM_SETTINGS` không cấp cho vai trò mẫu nào (Quản trị ngầm có mọi quyền). Cửa hàng chưa có quầy nào được server tạo "Quầy 1" lúc khởi động (không phải migration, để `db-transfer` chép dữ liệu nguồn nguyên vẹn) |
 | `V15__payment_gateways.sql` | Thanh toán PayOS, MoMo: `Bill` thêm `paymentMethod` (`CASH`, `ATM`, `PAYOS`, `MOMO`; dữ liệu cũ điền theo `payment`, ràng buộc `payment = (paymentMethod <> 'CASH')` nên chỗ cũ chỉ phân biệt tiền mặt / không tiền mặt vẫn đúng; trigger điền cột mới khi câu lệnh cũ chỉ ghi `payment`); `DayClose` thêm `payosSales`, `momoSales`; bảng lần tạo mã `PaymentAttempt` (mã `TT`, cổng, `orderCode` / mã đơn gửi cổng unique theo cổng, trạng thái, số tiền, giỏ hàng lúc tạo mã dạng JSON, quầy, ca, đơn tạm, hoá đơn tạo ra (unique), vấn đề đối soát và người xử lí, xác nhận tay), nhật kí `PaymentEvent` (mọi lần gọi cổng và cổng gọi về, đã che khoá, không có khoá ngoại để không mất dòng nào), lệnh hoàn `GatewayRefund` (mã lệnh unique theo cổng, mỗi đơn đổi trả tối đa một lệnh). Quyền `PAYMENT_RECONCILE` cho Cửa hàng trưởng, Kế toán; `PAYMENT_MANUAL_CONFIRM` cho Cửa hàng trưởng. Khoá của cổng **không** nằm trong CSDL |
+| `V16__web_devices.sql` | Máy quầy web: bảng `RegisterDevice` (mã `deviceID` tự tăng, quầy, tên, `tokenHash` là SHA-256 hex của mã máy, unique, ràng buộc đúng 64 kí tự hex; trạng thái `ACTIVE`/`REVOKED`/`REPLACED`, người và lúc đăng kí/thu hồi, `lastSeenAt`, `lastEmployeeID`, `userAgent`); `Shift` thêm `deviceID` (máy web của phiên đăng nhập); `CashSession` thêm `openDeviceID`, `closeDeviceID`. Quyền `DEVICE_MANAGE` cho Cửa hàng trưởng. Mã máy không bao giờ nằm trong CSDL |
 
 
 ## Build
@@ -58,11 +62,53 @@ mvn -pl omega-book-client -am package -DskipTests
 ```
 
 - Jar không có trên Maven Central (`swing-toast-notifications` của bản Swing) nằm trong `omega-book-client/local-repo/`, Maven tự đọc từ đó.
-- Font in PDF (hoá đơn, phiếu quỹ, phiếu voucher, tem mã vạch) nằm trong jar của `omega-book-client-core`, nên in được dù chạy ở thư mục nào.
+- Font in PDF (hoá đơn, phiếu quỹ, phiếu voucher, tem mã vạch) nằm trong jar của `omega-book-documents`, nên in được dù chạy ở thư mục nào.
 - Bản JavaFX: `mvn -pl omega-book-client-fx javafx:run` chỉ chạy được khi các module đã `mvn install` trên máy; cách chắc chắn là `java -jar`. JavaFX có thể in `WARNING: Unsupported JavaFX configuration: classes were loaded from 'unnamed module'`: do chạy từ classpath, không ảnh hưởng gì.
 - Tuỳ chọn cho người phát triển giao diện: `-Domega.dev=true` thêm trang **Mẫu giao diện** (mọi thành phần ở cả sáng và tối); tham số `--gallery` mở thẳng trang đó, không cần đăng nhập.
 - Màu: CSS (`omega-book-client-fx/src/main/resources/com/omegabook/fx/theme/app.css` và CSS từng màn hình) chỉ dùng biến `-ob-*`, không viết mã màu trong Java hay CSS. Màu mặc định: `theme/theme-default.properties`.
 - Kế hoạch và đối chiếu chức năng của bản JavaFX: [ke-hoach-chuyen-javafx.md](ke-hoach-chuyen-javafx.md).
+
+## Ứng dụng web (`omega-book-web`)
+
+Cần Node 24 LTS (hoặc `^22.22.3`, `>=26`) và npm. Mọi lệnh chạy trong `omega-book-web/`:
+
+```bash
+npm ci                 # cài thư viện theo package-lock.json
+npm start              # ng serve ở http://localhost:4200, /api chuyển về http://localhost:8080 (proxy.conf.json)
+npm run build          # bản build vào dist/omega-book-web/browser (tên file có mã băm, SRI)
+npm run lint           # angular-eslint (kể cả quy tắc: tính năng không import tính năng khác) + Prettier
+npm test               # Vitest (jsdom), chạy một lần; npm run test:watch để chạy lại khi sửa
+npm run e2e            # Playwright với server thật (xem dưới)
+```
+
+Cấu trúc theo [kế hoạch, mục 3](ke-hoach-chuyen-angular.md#3-cấu-trúc-thư-mục): `core/` (api, auth, access, device, errors, hotkeys, scanner, layout, config), `shared/` (ui, pipes, utils), `features/<nhóm>/` (`<nhóm>.routes.ts`, `pages/`, `data/`, `components/`). ESLint chặn một tính năng import tính năng khác, và `core/`, `shared/` import `features/`; phần dùng chung đưa vào `shared/` hoặc `core/`.
+
+- Menu, tên màn hình, quyền của menu: `core/layout/features.ts`, chép theo `Feature`/`Area` của JavaFX (cùng thứ tự, cùng quyền); mỗi màn hình chưa chuyển hiện trang "đang chuyển" kèm giai đoạn (W1–W8). Thêm màn hình: viết trang trong `features/<nhóm>/pages/`, khai báo trong `<nhóm>.routes.ts` (`featureRoutes(area, {KEY: () => import(...)})`), bỏ `phase` trong `features.ts`.
+- Phạm vi quyền: `core/access/permission-scopes.ts`, phải khớp `Permission` của Java (test so với `x-omega-permissions` trong `openapi/openapi.json`).
+- Phím tắt: bảng `core/hotkeys/hotkeys.ts` (so theo `event.code`, chạy đúng khi gõ tiếng Việt và trên bàn phím khác kiểu); test chặn phím trình duyệt giữ (Ctrl+W, Ctrl+T, Ctrl+N, F5…) và tổ hợp trùng. Máy quét: `core/scanner` (chép quy tắc `ScanBuffer` của JavaFX).
+- Màu: biến `--ob-*` trong `src/styles/theme.css` (cùng tên với token JavaFX) và preset PrimeNG `core/layout/theme-preset.ts` (màu chính #304B8E, chế độ tối bằng lớp `.dark`). Không viết mã màu trong thành phần.
+- Token đăng nhập chỉ ở bộ nhớ và `sessionStorage` (đóng tab là mất; F5 vẫn giữ). Mã máy quầy là cookie HttpOnly, JavaScript không đọc được.
+
+### Client API sinh từ OpenAPI
+
+`src/app/core/api/` sinh bằng [orval](https://orval.dev) từ `openapi/openapi.json`; **không sửa tay**, có trong git để build web không cần server. Sau khi đổi API ở server:
+
+```bash
+mvn -B verify                          # OpenApiIntegrationTest ghi lại omega-book-web/openapi/openapi.json
+cd omega-book-web && npm run api:generate
+# hoặc lấy từ server đang chạy với OMEGA_API_DOCS=true:
+npm run api:fetch -- http://localhost:8080 && npm run api:generate
+```
+
+`OpenApiIntegrationTest` kiểm tra mô tả đủ để sinh client: `operationId` không trùng, enum là schema riêng, trường bắt buộc, lỗi là `ApiProblem`, file PDF/Excel là `binary`, đăng nhập không cần token, Swagger UI tắt mặc định. Đặt tên `operationId` theo tên hàm của controller; trùng tên ở hai controller thì đổi tên hàm.
+
+### Test đầu cuối (Playwright)
+
+`npm run e2e` tự chạy:
+1. `scripts/e2e-server.mjs`: `mvn test-compile` module server rồi chạy `com.omegabook.server.support.E2eServer` (test scope): PostgreSQL trong Testcontainers, nạp `db/test-data.sql` (tài khoản `NV120032023002` cửa hàng trưởng, `NV020032023001` nhân viên bán hàng, mật khẩu `OmegaTest2026`), cổng 8080, cookie máy không bắt https. Cần Java 21, Maven, Docker.
+2. `scripts/e2e-nginx.mjs`: phục vụ `dist/` bằng nginx với đúng `nginx/snippets` của bản triển khai (CSP có nonce, cache, SPA) ở cổng 4300. Cần `npm run build` trước và `nginx` trong PATH. Không có nginx: `E2E_WEB=serve npm run e2e` (dùng `ng serve`, không kiểm CSP).
+
+Đã có server chạy sẵn ở 8080 (hay trang ở 4300) thì Playwright dùng luôn. Trình duyệt: `E2E_CHROMIUM=<đường dẫn chrome>` (mặc định `/opt/pw-browsers/chromium`), hoặc `npx playwright install chromium` rồi đặt `E2E_CHROMIUM=` trống. Test chỉ kiểm chữ và vai trò trên DOM, không chụp màn hình; mỗi test kiểm không có lỗi console (kể cả vi phạm CSP).
 
 ## Phát hành bản máy quầy
 
@@ -106,6 +152,9 @@ Cần Docker cho test tích hợp của server (Testcontainers, image `postgres:
 - **Client core:** gọi REST với máy chủ HTTP giả, định dạng tiền/ngày, bảng quyền của menu, Excel, PDF, phần tính thống kê; API thanh toán qua cổng (`PaymentApiTest`), ma trận mã QR (`QrMatrixTest`: cỡ đúng phiên bản QR, ô định vị, cùng nội dung cùng mã).
 - **Server, thanh toán PayOS / MoMo** (`PaymentIntegrationTest`, cổng là máy chủ HTTP giả `FakeGateways` kiểm tra chữ kí của mọi yêu cầu; `PayOsSignatureTest` đối chiếu chữ kí với vector sinh từ SDK Go chính thức của payOS và chuỗi kí IPN MoMo): webhook đúng tạo đúng một hoá đơn (lặp lại, tới sau lần hỏi: không thêm); chữ kí sai, dữ liệu bị sửa số tiền, JSON hỏng: 400 và ghi nhật kí; đơn lạ: 200; không có webhook thì hỏi cổng; sai số tiền; huỷ rồi tiền tới muộn (cả do tác vụ nền tìm ra); hết hạn, tạo lại mã, mã mới thay mã cũ; cổng lỗi, hết thời gian chờ, phản hồi sai chữ kí: 502 và `FAILED`; chưa mở ca; `/checkout` từ chối `PAYOS`; mã chờ chặn thanh toán tiền mặt, kết ca, sửa xoá đơn tạm; kết ca sau khi trả: tiền PayOS không vào tiền phải có; hết hàng khi tiền về: `ORDER_NOT_CREATED`; xác nhận tay cần quyền hoặc người xác nhận, cổng xác nhận sau thì tự xử lí; MoMo IPN đúng / sai chữ kí / sai `partnerCode` / thất bại; MoMo hết hạn qua hỏi trạng thái; hoàn qua MoMo thành công (không cần tài khoản ngân hàng, báo cáo `momoSales`, `refundsGateway`), bị từ chối rồi gửi lại, hết thời gian chờ rồi tác vụ nền hỏi lại (chỉ một lệnh hoàn); hoá đơn PayOS vẫn cần tài khoản ngân hàng; đổi hàng không trả thêm bằng cổng; hoàn tiền MoMo không thành hoá đơn ở Đối soát; quyền đối soát; khoá không bao giờ có trong API và nhật kí.
 - **Client JavaFX, thanh toán qua cổng** (`GatewayCheckoutTest`, `PaymentTransactionsViewTest`): nút PayOS, MoMo ẩn khi server chưa cấu hình; tạo mã, mã QR và đếm ngược, khoá đổi hình thức khi đang chờ, đã nhận tiền thì in hoá đơn; huỷ (`Alt+X`), tạo lại (`Alt+R`), hết hạn, quay lại thì huỷ mã; cổng lỗi; đã nhận tiền mà chưa có hoá đơn; xác nhận tay cần quản lí / có quyền thì không; màn hình đối soát lọc, tô dòng lệch, đánh dấu đã xử lí, hoàn qua MoMo, quyền.
+
+- **Server, bản web** (`OpenApiIntegrationTest`, `DeviceIntegrationTest`, `DocumentIntegrationTest`): mô tả OpenAPI (xem mục Ứng dụng web); đăng kí máy (chỉ lưu SHA-256, cookie HttpOnly/SameSite=Strict/Path=/api, cần `DEVICE_MANAGE` tại cửa hàng của quầy, quầy ngừng dùng), danh sách theo cửa hàng có quyền, thu hồi, đăng kí lại thay mã cũ, máy hiện tại và ca đang mở, đăng nhập ghi máy và header bảo mật; mở ca từ web lấy quầy theo máy (chưa đăng kí, bị thu hồi, sai quầy), kết ca của mình phải đúng máy, kết hộ không xét, JavaFX vẫn chọn quầy; PDF hoá đơn, đổi trả, kết ca (bản đếm mù cho thu ngân), kết toán, tem, phiếu voucher (chỉ mã in được, ghi nhật kí đợt) và Excel (bảng, báo cáo, voucher) với đúng `Content-Disposition`, 403/404 như khi xem dữ liệu; bản web không bị phiên bản tối thiểu chặn.
+- **Web** (`npm test`, Vitest): đăng nhập, lưu token, khôi phục phiên, đăng xuất khi mạng lỗi; interceptor (Bearer và header chỉ gửi cho `/api` cùng nguồn, ProblemDetail thành thông báo, lỗi theo trường, 401 về đăng nhập, 426, lỗi của tải file dạng Blob); guard đăng nhập và theo quyền, `*obCan`; cách hiểu quyền (`HOME`/`STORE`/`CHAIN`) và bảng phạm vi khớp server; bảng phím tắt và dịch vụ phím tắt; máy quét (cùng ca test với `ScanBufferTest`); định dạng tiền, ngày vi-VN; quy tắc trang đăng nhập. `npm run e2e` (Playwright): đăng nhập → khung → menu theo quyền → đăng xuất, đăng kí và thu hồi máy quầy.
 
 - **Server:** unit test (tính giá, sinh mã, mật khẩu, escape chuỗi tìm kiếm, gấp chữ bỏ dấu, nhận diện lỗi chạy lại được) và test tích hợp chạy trên PostgreSQL thật bằng Testcontainers (image `postgres:18`, CSDL UTF8 collation ICU `vi-VN` như khuyên dùng ở [README, mục Cơ sở dữ liệu](../README.md#2-cơ-sở-dữ-liệu); Flyway tạo schema từ `V1` cho mỗi lần chạy, Hibernate kiểm tra entity khớp schema). Có các kịch bản đồng thời:
   - nhiều quầy cùng bán một sản phẩm sắp hết hàng: không được bán vượt tồn kho;

@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.Money;
 
 /**
  * Định dạng số liệu thống kê. Tiền là số đồng chưa làm tròn: chỉ làm tròn tới đồng khi hiển thị, mọi tổng cộng tính từ

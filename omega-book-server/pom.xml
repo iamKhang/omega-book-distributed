@@ -46,6 +46,17 @@
 			<groupId>com.omegabook</groupId>
 			<artifactId>omega-book-common</artifactId>
 		</dependency>
+		<!-- PDF chứng từ, Excel cho web (cùng mã với máy quầy JavaFX, Swing) -->
+		<dependency>
+			<groupId>com.omegabook</groupId>
+			<artifactId>omega-book-documents</artifactId>
+		</dependency>
+		<!-- OpenAPI (/v3/api-docs) để sinh client TypeScript cho web; Swagger UI chỉ bật khi cấu hình cho phép -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>${springdoc.version}</version>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

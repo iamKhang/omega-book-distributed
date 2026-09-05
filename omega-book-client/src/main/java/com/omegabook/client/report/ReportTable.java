@@ -24,7 +24,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableRowSorter;
 
-import com.omegabook.client.export.ReportExcel;
+import com.omegabook.documents.ReportExcel;
 import com.omegabook.client.swing.Ui;
 
 /**

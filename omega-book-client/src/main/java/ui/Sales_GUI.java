@@ -40,7 +40,7 @@ import com.formdev.flatlaf.FlatClientProperties;
 import com.omegabook.client.api.ApiException;
 import com.omegabook.client.api.OmegaBookApi;
 import com.omegabook.client.print.BillPdfWriter;
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.Money;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.session.RegisterPreference;
 import com.omegabook.client.swing.Background;

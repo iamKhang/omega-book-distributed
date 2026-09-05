@@ -86,6 +86,7 @@ Mô tả từng màn hình: [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.m
 - **Ứng dụng máy quầy** có hai bản dùng chung server và cấu hình:
   - `omega-book-client-fx`: giao diện **JavaFX**, bản khuyên dùng;
   - `omega-book-client`: giao diện **Swing** cũ, vẫn đầy đủ chức năng và được giữ song song.
+- **Bản web** (`omega-book-web`, Angular + PrimeNG): đang chuyển toàn bộ giao diện sang trình duyệt ([kế hoạch](docs/ke-hoach-chuyen-angular.md)). Hiện có đăng nhập, khung menu theo quyền, trang chủ và đăng kí máy quầy web; các màn hình khác ghi giai đoạn sẽ làm. nginx phục vụ trang và chuyển `/api` về server (cùng một địa chỉ). Xem [Cài bản web](#7-cài-bản-web).
 - **Trình cập nhật** (`omega-book-launcher`, nằm trong bộ cài máy quầy): tải bản JavaFX mà quản trị đã phát hành trên server, kiểm tra chữ ký rồi mới chạy, giữ bản trước để quay lại khi lỗi (xem [Cài ứng dụng máy quầy](#6-cài-ứng-dụng-máy-quầy) và [Phát hành bản máy quầy](#phát-hành-bản-máy-quầy)).
 - Cấu trúc mã nguồn, build và test: [docs/phat-trien.md](docs/phat-trien.md). Danh sách API: [docs/api.md](docs/api.md).
 
@@ -97,7 +98,8 @@ Mô tả từng màn hình: [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.m
 |---|---|
 | Máy chủ | JDK 21; PostgreSQL 18 (cùng máy hoặc máy khác) có tiện ích `unaccent` và `pg_trgm` (có sẵn trong bản cài chuẩn và image Docker `postgres:18`; một số bản Linux để trong gói `postgresql-contrib`) |
 | Máy quầy | Windows 10+, macOS 12+ hoặc Linux 64-bit (Ubuntu 22.04+, Debian 12+); kết nối mạng tới server; trình xem PDF để in hoá đơn. Bộ cài có sẵn Java, không cần cài thêm |
-| Máy build | JDK 21, Maven 3.9+ |
+| Máy build | JDK 21, Maven 3.9+; bản web: Node 24 LTS (hoặc 22.22.3+), npm |
+| Bản web | Máy chủ web nginx (cùng máy với server hoặc máy khác), chứng chỉ https; máy quầy dùng Chrome, Edge hoặc Firefox bản mới |
 
 Build một lần trên máy build:
 
@@ -151,6 +153,10 @@ Server đọc cấu hình từ biến môi trường:
 | `OMEGA_PAYOS_CLIENT_ID`, `OMEGA_PAYOS_API_KEY`, `OMEGA_PAYOS_CHECKSUM_KEY` | (trống) | Khoá kênh thanh toán payOS. Thiếu một trong ba thì không có nút PayOS ở máy quầy. |
 | `OMEGA_PAYOS_BASE_URL` | `https://api-merchant.payos.vn` | Chỉ đổi khi chạy thử với máy chủ giả. |
 | `OMEGA_MOMO_PARTNER_CODE`, `OMEGA_MOMO_ACCESS_KEY`, `OMEGA_MOMO_SECRET_KEY` | (trống) | Khoá đối tác MoMo. Thiếu một trong ba thì không có nút MoMo. |
+| `OMEGA_FORWARD_HEADERS` | `none` | `native` khi server chạy sau nginx (bản web): đọc `X-Forwarded-For`, `X-Forwarded-Proto` để ghi đúng địa chỉ máy ở Phiên đăng nhập. Chỉ bật khi cổng của server **không** mở thẳng ra ngoài (chỉ nginx gọi được) |
+| `OMEGA_DEVICE_COOKIE_SECURE` | `true` | Cookie mã máy quầy web chỉ gửi qua https. Chỉ đặt `false` khi thử bản web trên `http://` |
+| `OMEGA_API_DOCS` | `false` | `true`: mở `/v3/api-docs` (mô tả OpenAPI, không cần đăng nhập) để sinh client cho bản web. Máy chủ thật nên để `false` |
+| `OMEGA_SWAGGER_UI` | `false` | `true` (cùng `OMEGA_API_DOCS=true`): mở trang thử API `/swagger-ui/index.html`. Chỉ cho máy phát triển |
 | `OMEGA_MOMO_ENDPOINT` | `https://test-payment.momo.vn` | Môi trường **thử** của MoMo (mặc định). Đổi thành `https://payment.momo.vn` khi dùng thật, cùng với khoá thật. |
 
 Các tham số khác nằm trong `omega-book-server/src/main/resources/application.yml`, nhóm `omega.*`. Muốn đổi mà không build lại, đặt file `application.yml` chứa các khoá cần đổi cạnh file jar, hoặc truyền `--omega.time-zone=...` khi chạy.
@@ -276,6 +282,27 @@ Trên Windows nên tạo lối tắt (shortcut) với lệnh `javaw -jar omega-b
 
 Bản Swing cũ chạy với cùng file cấu hình (không tự cập nhật, không bị chặn bởi phiên bản tối thiểu). Build bằng `mvn -pl omega-book-client -am package -DskipTests`, rồi chạy `java -jar target/omega-book-client.jar` trong thư mục `omega-book-client/`, vì bản này đọc ảnh và icon từ thư mục `resources/`.
 
+### 7. Cài bản web
+
+Build trên máy build (cần Node, npm):
+
+```bash
+cd omega-book-web
+npm ci
+npm run build        # kết quả: omega-book-web/dist/omega-book-web/browser/
+```
+
+Triển khai với nginx (cùng nguồn: trang web và `/api` một địa chỉ, không cần CORS):
+
+1. Chép `dist/omega-book-web/browser/` lên máy chủ web, ví dụ `/srv/omega-book-web/browser/`.
+2. Chép `omega-book-web/nginx/snippets/*` vào `/etc/nginx/snippets/` và `omega-book-web/nginx/omega-book.conf` vào `/etc/nginx/conf.d/`; sửa `server_name`, chứng chỉ, `root` và địa chỉ server (`upstream omega_api`, mặc định `127.0.0.1:8080`).
+3. `sudo nginx -t && sudo systemctl reload nginx`.
+4. Chạy server với `OMEGA_FORWARD_HEADERS=native` và để cổng 8080 chỉ nginx gọi được (tường lửa, hoặc chạy server với `--server.address=127.0.0.1` khi nginx cùng máy).
+
+Cấu hình mẫu đã có: trả `index.html` cho mọi đường dẫn của ứng dụng; file có mã băm trong tên cache một năm, `index.html` không cache (triển khai bản mới là máy quầy nhận ngay ở lần tải trang sau); gzip; header bảo mật và CSP chặt (chỉ script của chính trang, thẻ `<style>` phải mang nonce nginx tạo cho từng yêu cầu); chặn `/v3/api-docs`, `/swagger-ui` từ ngoài. Bản web không có phiên bản tối thiểu như máy quầy JavaFX: luôn là bản nginx đang phục vụ; nếu đang mở trang cũ khi server đổi API thì trang hiện "Cần tải lại trang".
+
+Chạy thử trên máy phát triển (không cần nginx): chạy server ở cổng 8080 với `OMEGA_DEVICE_COOKIE_SECURE=false`, rồi `cd omega-book-web && npm ci && npm start`, mở `http://localhost:4200` (`/api` được chuyển về `localhost:8080`). Lệnh build, test, sinh client API: [docs/phat-trien.md](docs/phat-trien.md#ứng-dụng-web-omega-book-web).
+
 ## Cấu hình POS
 
 Mọi cấu hình dưới đây làm trên ứng dụng máy quầy, với tài khoản có quyền tương ứng. Chúng được lưu ở server và áp dụng cho mọi máy.
@@ -330,6 +357,16 @@ Nhóm **Quản trị hệ thống** chỉ có trên ứng dụng JavaFX. Mỗi m
 - Server từ chối nếu còn việc dở và liệt kê từng việc: ca thu ngân chưa kết, ngày đã kết ca nhưng chưa kết toán, phiếu chuyển kho đang đi đường (đến hoặc đi), đơn đặt hàng chưa xong (nháp, đã đặt, đang nhận), phiếu kiểm kê đang mở, đơn đổi trả chờ xác nhận. Đơn lưu tạm không chặn (tự xoá theo thời hạn).
 - Sau khi ngừng: không mở ca, không bán, không lưu tạm đơn, không lập đổi trả, không nhận hàng chuyển tới, không lập chứng từ kho, nhập hàng mới; không chọn được cho chuyển kho, khuyến mãi, đợt voucher mới, không làm cửa hàng gốc của nhân viên mới. Chương trình khuyến mãi, đợt voucher đang có vẫn giữ cửa hàng này. Hoá đơn, chứng từ cũ và thống kê vẫn xem, lọc theo cửa hàng này được.
 - **Đăng nhập:** nhân viên có cửa hàng gốc là cửa hàng đã ngừng chỉ đăng nhập được nếu còn phân công (hoặc quyền lẻ cộng) toàn chuỗi hay ở một cửa hàng khác đang hoạt động; còn lại bị từ chối với lời nhắn nhờ quản lý chuyển sang cửa hàng khác. Màn hình xem trước cho biết bao nhiêu người sẽ không đăng nhập được. Phiên đang mở không bị đăng xuất ngay, nhưng mọi thao tác ở cửa hàng đã ngừng đều bị từ chối. Không tự ngừng được cửa hàng gốc của chính mình nếu mình không có phân công ở nơi khác.
+
+### Máy quầy web
+
+Mỗi trình duyệt dùng làm quầy thu ngân phải được gắn với một quầy (Quản trị hệ thống › **Máy quầy web**, quyền `DEVICE_MANAGE`, có sẵn ở Cửa hàng trưởng):
+
+1. Cửa hàng trưởng đăng nhập **ngay trên máy quầy**, mở Máy quầy web (hoặc bấm ô "Máy chưa đăng kí quầy" trên thanh trên cùng).
+2. Chọn cửa hàng, quầy, đặt tên máy (ví dụ "Máy quầy 2 – tầng 1"), bấm **Đăng kí máy này**. Thanh trên cùng hiện tên quầy.
+3. Đăng xuất; thu ngân đăng nhập và mở ca như bình thường. Mở, kết ca ở bản web luôn dùng quầy của máy, không chọn tay được.
+
+Máy nhận một mã ngẫu nhiên trong cookie (trình duyệt giữ, JavaScript không đọc được); server chỉ lưu mã băm. Xoá dữ liệu trình duyệt, đổi trình duyệt hoặc dùng cửa sổ ẩn danh thì phải đăng kí lại. Máy mất, hỏng, đổi chỗ: **Thu hồi** trong danh sách (máy đó không mở, kết ca được nữa). Mã máy không thay mật khẩu: không đăng nhập thì không làm được gì. Server phải chạy https (`OMEGA_DEVICE_COOKIE_SECURE=true`, mặc định).
 
 ### Máy quét mã vạch
 
@@ -507,3 +544,4 @@ Thêm `--server-url http://192.168.1.10:8080` (`-ServerUrl` trên Windows) để
 | [docs/phat-trien.md](docs/phat-trien.md) | Mã nguồn, migration, build, test, dữ liệu mẫu |
 | [docs/nang-cap-tu-he-thong-cu.md](docs/nang-cap-tu-he-thong-cu.md) | Chuyển từ hệ thống cũ, thay đổi so với bản cũ, lộ trình |
 | [docs/ke-hoach-chuyen-javafx.md](docs/ke-hoach-chuyen-javafx.md) | Kế hoạch giao diện JavaFX |
+| [docs/ke-hoach-chuyen-angular.md](docs/ke-hoach-chuyen-angular.md) | Kế hoạch chuyển giao diện sang web (Angular), việc đã làm ở W0 |

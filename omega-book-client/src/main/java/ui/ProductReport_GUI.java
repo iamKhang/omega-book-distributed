@@ -28,7 +28,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import com.formdev.flatlaf.FlatClientProperties;
-import com.omegabook.client.export.ReportExcel;
+import com.omegabook.documents.ReportExcel;
 import com.omegabook.client.report.HorizontalBarChart;
 import com.omegabook.client.report.ReportFilter;
 import com.omegabook.client.report.ReportFormat;

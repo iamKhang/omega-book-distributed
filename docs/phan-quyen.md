@@ -93,6 +93,7 @@ Quyền của một người:
 | | `REPORT_PROFIT_VIEW` | Thấy giá vốn, lợi nhuận gộp, giá trị tồn trong thống kê (giai đoạn 8) | Theo cửa hàng (cần cả `REPORT_VIEW` ở đó) |
 | Quản trị hệ thống | `STORE_MANAGE` | Thêm, sửa, ngừng hoạt động cửa hàng (mục 14) | Toàn chuỗi |
 | | `SYSTEM_SETTINGS` | Cài đặt hệ thống, thông tin doanh nghiệp (mục 14) | Toàn chuỗi |
+| | `DEVICE_MANAGE` | Đăng kí máy làm quầy thu ngân web, xem danh sách, thu hồi máy quầy web (V16, mục 17) | Theo cửa hàng |
 
 Xem danh mục (sản phẩm, khách hàng, nhà cung cấp, thương hiệu, danh sách cửa hàng, tồn của một sản phẩm ở các cửa
 hàng) không cần quyền riêng: đó là dữ liệu tra cứu mà màn hình nào cũng dùng. Từ giai đoạn 6, xem danh sách và chi
@@ -128,6 +129,7 @@ Từ giai đoạn 8 không còn màn hình nào gọi RMI server cũ, nên nhóm
 | Xem, lập xuất huỷ | ✓ | ✓ | | xem | ✓ | xem |
 | Xem, quản lý nhân viên, phân công | ✓ | ✓ | | | | xem nhân viên |
 | Quản lý vai trò, nhật ký | ✓ | | | | | |
+| Đăng kí, thu hồi máy quầy web | ✓ | ✓ | | | | |
 | Tạo, sửa, dừng khuyến mãi | ✓ | ✓ (cửa hàng mình) | | | | |
 | Đợt voucher: tạo, phát hành, huỷ mã, dừng; mở khoá ô voucher | ✓ | ✓ (cửa hàng mình) | | | | |
 | Xem toàn bộ mã voucher, xuất file, in phiếu | ✓ | | | | | |
@@ -199,6 +201,7 @@ Mục menu và quyền cần có (một trong các quyền):
 | Thống kê › Doanh thu / Hàng hoá / Khuyến mãi / Voucher / Khách hàng / Nhân viên | `REPORT_VIEW` (cột giá vốn, lợi nhuận theo `REPORT_PROFIT_VIEW`; bảng ca thu ngân theo `CASH_VIEW`) |
 | Quỹ tiền mặt › Ca thu ngân / Kết toán ngày / Phiếu hệ thống cũ / Quầy thu ngân | `CASH_VIEW` / `CASH_VIEW` / `CASH_VIEW` / `CASH_VIEW`, `CASH_MANAGE` |
 | Quản trị hệ thống › Cửa hàng / Cài đặt hệ thống / Thông tin doanh nghiệp (chỉ client JavaFX) | `STORE_MANAGE` / `SYSTEM_SETTINGS` / `SYSTEM_SETTINGS` |
+| Quản trị hệ thống › Máy quầy web (chỉ bản web) | `DEVICE_MANAGE` |
 | Sản phẩm, Khách hàng, Nhà cung cấp, Thương hiệu | mọi nhân viên (nút thêm, sửa theo quyền sửa tương ứng; nút "Nhập từ Excel" ở màn hình Sản phẩm theo `PRODUCT_IMPORT`, file mẫu tải trong cửa sổ nhập) |
 
 Sau khi đăng nhập, client mở Bán hàng nếu được bán; không thì mở mục đầu tiên dùng được (kế toán: Quản lí đơn bán).
@@ -361,3 +364,22 @@ Chi tiết nghiệp vụ: [nghiep-vu-voucher.md](nghiep-vu-voucher.md) mục 4.
   về) và trang tĩnh `GET /api/payment-return`. Hai địa chỉ gọi về chỉ chấp nhận thông báo có chữ kí HMAC-SHA256 đúng
   khoá của server; số tiền, mã đơn phải khớp lần tạo mã; lặp lại không tạo thêm hoá đơn. Không có khoá thì không ai
   đánh dấu "đã trả" được.
+
+## 17. Máy quầy web (V16)
+
+- Quyền mới `DEVICE_MANAGE` ("Đăng kí, thu hồi máy quầy web"), nhóm **Quản trị hệ thống**, **theo cửa hàng**. V16 cấp
+  cho Cửa hàng trưởng; Quản trị có sẵn mọi quyền. Giao cho người khác bằng vai trò tự tạo hoặc quyền lẻ cộng.
+- Đăng kí máy (`POST /api/devices`): cần `DEVICE_MANAGE` tại cửa hàng của quầy chọn; quầy phải đang hoạt động. Thu
+  ngân **không** tự gắn máy vào quầy được: cửa hàng trưởng đăng nhập ở máy đó, đăng kí, rồi đăng xuất. Máy đã đăng kí
+  quầy khác thì mã cũ chuyển sang "đã thay" (nếu người đăng kí có quyền ở cửa hàng của mã cũ).
+- Danh sách, thu hồi (`GET /api/devices`, `POST /api/devices/{deviceId}/revoke`): `DEVICE_MANAGE` tại cửa hàng của
+  máy; danh sách chỉ gồm các cửa hàng có quyền; máy của cửa hàng khác: 404. Xem quầy (`GET /api/registers`) cũng mở
+  cho người có `DEVICE_MANAGE` để chọn quầy khi đăng kí.
+- `GET /api/devices/current` (máy này là quầy nào, ca nào đang mở ở quầy): ai đăng nhập cũng được.
+- Mã máy là chuỗi ngẫu nhiên 256 bit, chỉ nằm trong cookie `OMEGA_DEVICE` (HttpOnly, SameSite=Strict, chỉ gửi cho
+  `/api`, Secure khi chạy https); server chỉ lưu SHA-256 của mã. Mã máy **không** thay đăng nhập: không có JWT thì không
+  làm được gì; nó chỉ cho biết trình duyệt này là quầy nào.
+- Mở, kết ca từ bản web: server lấy quầy theo mã máy (không theo `registerId` máy gửi lên); máy chưa đăng kí: 422
+  `DEVICE_NOT_REGISTERED`; máy bị thu hồi: 422 `DEVICE_REVOKED`; gửi `registerId` khác quầy của máy, hoặc kết ca của
+  mình ở máy của quầy khác: 422 `DEVICE_REGISTER_MISMATCH`. Kết ca hộ (`CASH_MANAGE`) không xét máy. Bản JavaFX, Swing
+  giữ cách cũ (chọn quầy, ghi nhớ trên máy).

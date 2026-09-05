@@ -22,7 +22,7 @@ import com.formdev.flatlaf.FlatClientProperties;
 import com.omegabook.client.api.DocumentQuery;
 import com.omegabook.client.print.BillPdfWriter;
 import com.omegabook.client.print.CashPdfWriter;
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.Money;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.Background;
 import com.omegabook.client.swing.Choice;

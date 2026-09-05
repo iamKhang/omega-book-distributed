@@ -9,7 +9,7 @@ import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 
 import com.formdev.flatlaf.FlatClientProperties;
-import com.omegabook.client.export.ReportExcel;
+import com.omegabook.documents.ReportExcel;
 import com.omegabook.client.report.ReportFilter;
 import com.omegabook.client.report.ReportFormat;
 import com.omegabook.client.report.ReportScreen;

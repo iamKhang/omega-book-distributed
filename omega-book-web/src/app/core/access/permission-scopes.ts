@@ -1,0 +1,61 @@
+import type { Permission } from '../api/model';
+
+/** Phạm vi của quyền, như PermissionScope của Java. */
+export type PermissionScope = 'CHAIN' | 'STORE' | 'HOME';
+
+/**
+ * Phạm vi từng quyền (Permission.scope() ở omega-book-common). Test permission-scopes.spec.ts so với
+ * phần mở rộng x-omega-permissions trong openapi/openapi.json, nên thêm quyền ở máy chủ mà quên ở
+ * đây thì test báo.
+ */
+export const PERMISSION_SCOPES: Readonly<Record<Permission, PermissionScope>> = {
+  SALE_CREATE: 'HOME',
+  PAYMENT_MANUAL_CONFIRM: 'STORE',
+  BILL_VIEW: 'CHAIN',
+  RETURN_VIEW: 'CHAIN',
+  RETURN_CREATE: 'HOME',
+  RETURN_APPROVE: 'STORE',
+  REFUND_PROCESS: 'CHAIN',
+  PRODUCT_EDIT: 'CHAIN',
+  PRODUCT_IMPORT: 'CHAIN',
+  CUSTOMER_EDIT: 'CHAIN',
+  SUPPLIER_EDIT: 'CHAIN',
+  BRAND_EDIT: 'CHAIN',
+  PROMOTION_MANAGE: 'STORE',
+  VOUCHER_MANAGE: 'STORE',
+  VOUCHER_EXPORT: 'STORE',
+  PURCHASE_ORDER_VIEW: 'STORE',
+  PURCHASE_ORDER_MANAGE: 'HOME',
+  GOODS_RECEIPT_VIEW: 'STORE',
+  GOODS_RECEIPT_CREATE: 'HOME',
+  SUPPLIER_RETURN_VIEW: 'STORE',
+  SUPPLIER_RETURN_CREATE: 'HOME',
+  PAYABLE_VIEW: 'CHAIN',
+  PAYABLE_PAY: 'CHAIN',
+  STOCK_VIEW: 'STORE',
+  STOCK_LEVEL_EDIT: 'HOME',
+  TRANSFER_VIEW: 'STORE',
+  TRANSFER_CREATE: 'HOME',
+  TRANSFER_RECEIVE: 'HOME',
+  TRANSFER_CANCEL: 'STORE',
+  STOCKTAKE_VIEW: 'STORE',
+  STOCKTAKE_OPEN: 'HOME',
+  STOCKTAKE_COUNT: 'HOME',
+  STOCKTAKE_BALANCE: 'STORE',
+  WRITE_OFF_VIEW: 'STORE',
+  WRITE_OFF_CREATE: 'HOME',
+  CASH_VIEW: 'STORE',
+  CASH_MANAGE: 'STORE',
+  PAYMENT_RECONCILE: 'STORE',
+  REPORT_VIEW: 'STORE',
+  REPORT_PROFIT_VIEW: 'STORE',
+  EMPLOYEE_VIEW: 'STORE',
+  EMPLOYEE_MANAGE: 'STORE',
+  ACCESS_ASSIGN: 'STORE',
+  ROLE_MANAGE: 'CHAIN',
+  SHIFT_VIEW: 'STORE',
+  STORE_MANAGE: 'CHAIN',
+  SYSTEM_SETTINGS: 'CHAIN',
+  CLIENT_RELEASE_MANAGE: 'CHAIN',
+  DEVICE_MANAGE: 'STORE',
+};

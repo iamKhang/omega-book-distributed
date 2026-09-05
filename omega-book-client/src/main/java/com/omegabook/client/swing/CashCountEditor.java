@@ -12,7 +12,7 @@ import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.Money;
 import com.omegabook.common.dto.cash.CashCountLine;
 import com.omegabook.common.dto.cash.Denominations;
 

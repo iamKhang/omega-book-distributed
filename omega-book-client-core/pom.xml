@@ -13,7 +13,7 @@
 	<!--
 		Phần client không phụ thuộc giao diện, dùng chung cho client Swing và client JavaFX:
 		gọi REST (api), cấu hình (config), phiên đăng nhập (session), bảng quyền của menu (menu),
-		Excel (export), PDF và mã vạch (print), xem trước file nhập (catalog), tính toán thống kê (report).
+		ghi Excel, PDF ra file (export, print; phần dựng nội dung ở omega-book-documents), xem trước file nhập (catalog), tính toán thống kê (report).
 		Không được import javax.swing hay javafx ở đây.
 	-->
 	<artifactId>omega-book-client-core</artifactId>
@@ -31,31 +31,10 @@
 			<version>${client.jackson.version}</version>
 		</dependency>
 
-		<!-- Xuất file -->
+		<!-- Dựng PDF, Excel (kèm POI, iText, barbecue); client-core chỉ ghi ra file và mở file -->
 		<dependency>
-			<groupId>org.apache.poi</groupId>
-			<artifactId>poi</artifactId>
-			<version>${poi.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>org.apache.poi</groupId>
-			<artifactId>poi-ooxml</artifactId>
-			<version>${poi.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>org.apache.poi</groupId>
-			<artifactId>poi-ooxml-lite</artifactId>
-			<version>${poi.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>com.itextpdf</groupId>
-			<artifactId>itextpdf</artifactId>
-			<version>5.5.13.3</version>
-		</dependency>
-		<dependency>
-			<groupId>net.sourceforge.barbecue</groupId>
-			<artifactId>barbecue</artifactId>
-			<version>1.5-beta1</version>
+			<groupId>com.omegabook</groupId>
+			<artifactId>omega-book-documents</artifactId>
 		</dependency>
 
 		<dependency>

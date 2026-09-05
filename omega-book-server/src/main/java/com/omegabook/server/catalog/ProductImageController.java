@@ -28,8 +28,12 @@ import com.omegabook.server.access.RequiresPermission;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.Texts;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+
 
 /** Ảnh sản phẩm: mỗi sản phẩm 1..n ảnh, ảnh đầu tiên (vị trí 0) là ảnh chính. */
 @RestController
@@ -74,6 +78,9 @@ public class ProductImageController {
 	 */
 	@RequiresPermission(PRODUCT_EDIT)
 	@PostMapping(PRODUCT + ApiPaths.IMAGES)
+	@Operation(summary = "Thêm ảnh (thân request là nội dung file ảnh)", requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+			required = true, content = @Content(mediaType = "application/octet-stream",
+					schema = @Schema(type = "string", format = "binary"))))
 	public ResponseEntity<ProductImageDto> add(@AuthenticationPrincipal Jwt jwt, @PathVariable String productId,
 			HttpServletRequest request) throws IOException {
 		int max = imageService.maxImageBytes();

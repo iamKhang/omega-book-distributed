@@ -3,7 +3,7 @@ package com.omegabook.fx.screens.admin;
 import java.util.List;
 import java.util.Objects;
 
-import com.omegabook.client.print.Letterhead;
+import com.omegabook.documents.Letterhead;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.common.dto.admin.CompanyInfoDto;
 import com.omegabook.common.dto.admin.CompanyInfoRequest;

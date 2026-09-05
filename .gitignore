@@ -17,3 +17,11 @@ target/
 # Khoá bí mật phát hành bản máy quầy: không bao giờ đưa vào git
 release-private-key.txt
 *-private-key.txt
+
+# Bản web (omega-book-web/.gitignore ghi chi tiết)
+node_modules/
+omega-book-web/dist/
+omega-book-web/.angular/
+omega-book-web/coverage/
+omega-book-web/test-results/
+omega-book-web/playwright-report/

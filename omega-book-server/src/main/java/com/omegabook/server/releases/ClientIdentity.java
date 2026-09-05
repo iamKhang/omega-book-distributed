@@ -12,8 +12,8 @@ import jakarta.servlet.http.HttpServletRequest;
  * Ứng dụng máy quầy gửi lên trong header {@code X-Omega-Client-*} (đã làm sạch, giá trị lạ thành {@code null}). Chỉ dùng
  * để quản lí phiên bản (không phải để bảo mật: ai cũng tự gửi header được).
  *
- * @param app      {@value ReleaseProtocol#APP_FX}, {@value ReleaseProtocol#APP_SWING}, hoặc {@code null} (bản cũ, công
- *                 cụ khác)
+ * @param app      {@value ReleaseProtocol#APP_FX}, {@value ReleaseProtocol#APP_SWING}, {@value ReleaseProtocol#APP_WEB}
+ *                 hoặc {@code null} (bản cũ, công cụ khác)
  * @param version  chữ phiên bản (tối đa 40 kí tự an toàn), {@code null} nếu không gửi
  * @param platform nền tảng đã biết, {@code null} nếu không gửi hoặc lạ
  */
@@ -32,6 +32,7 @@ public record ClientIdentity(String app, String version, ReleasePlatform platfor
 		String cleanApp = app == null ? null : switch (app.strip().toLowerCase(java.util.Locale.ROOT)) {
 		case ReleaseProtocol.APP_FX -> ReleaseProtocol.APP_FX;
 		case ReleaseProtocol.APP_SWING -> ReleaseProtocol.APP_SWING;
+		case ReleaseProtocol.APP_WEB -> ReleaseProtocol.APP_WEB;
 		default -> null;
 		};
 		String cleanVersion = version == null || !SAFE_VERSION.matcher(version.strip()).matches() ? null
@@ -45,6 +46,11 @@ public record ClientIdentity(String app, String version, ReleasePlatform platfor
 
 	public boolean isSwing() {
 		return ReleaseProtocol.APP_SWING.equals(app);
+	}
+
+	/** Bản web: máy quầy là trình duyệt, nhận diện quầy bằng cookie mã máy. */
+	public boolean isWeb() {
+		return ReleaseProtocol.APP_WEB.equals(app);
 	}
 
 	/** Phiên bản đọc được, {@code null} nếu không gửi hoặc sai dạng. */

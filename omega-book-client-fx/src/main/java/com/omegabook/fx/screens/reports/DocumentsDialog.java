@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import com.omegabook.client.export.ReportExcel;
+import com.omegabook.documents.ReportExcel;
 import com.omegabook.client.format.Formats;
 import com.omegabook.client.report.ReportFormat;
 import com.omegabook.client.report.ReportText;

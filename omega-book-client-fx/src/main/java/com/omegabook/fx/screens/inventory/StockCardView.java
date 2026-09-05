@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.omegabook.client.api.StockMovementQuery;
-import com.omegabook.client.export.ExcelTable;
+import com.omegabook.documents.ExcelTable;
 import com.omegabook.client.format.Formats;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.menu.Feature;

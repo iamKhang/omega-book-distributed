@@ -51,6 +51,8 @@ import tools.jackson.databind.json.JsonMapper;
 @TestPropertySource(properties = { "spring.jpa.hibernate.ddl-auto=validate",
 		"omega.security.jwt.secret=integration-test-secret-0123456789abcdef",
 		"omega.sales.draft-cleanup.enabled=false", "omega.product-import.cleanup-enabled=false",
+		// Mô tả OpenAPI bật cho mọi test (cùng một Spring context); mặc định tắt trên máy chủ thật.
+		"springdoc.api-docs.enabled=true",
 		"omega.security.bootstrap-admin=" + IntegrationTest.ADMIN })
 public abstract class IntegrationTest {
 

@@ -318,5 +318,48 @@ Quản trị (quyền `CLIENT_RELEASE_MANAGE`):
 | GET | `/api/admin/client-releases/usage` | Phiên đăng nhập đang mở theo `app`, `platform`, `version`: `openSessions`, `lastLoginAt` |
 | GET | `/api/admin/client-releases/history?page=&size=` | Nhật ký (`UPLOADED`, `PUBLISHED`, `WITHDRAWN`, `DELETED`, `MINIMUM_CHANGED`), mới nhất trước |
 
-Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiErrorCode`) và thông báo tiếng Việt trong `detail`.
+## Bản web: mô tả OpenAPI, máy quầy, PDF và Excel (W0)
 
+### Mô tả OpenAPI
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/v3/api-docs` | Mô tả OpenAPI 3.1 của toàn bộ API (để sinh client TypeScript cho `omega-book-web`). **Tắt** mặc định, bật bằng `OMEGA_API_DOCS=true`; khi bật thì không cần đăng nhập (chỉ là mô tả, không có dữ liệu). Quyền của từng thao tác không ghi trong mô tả; schema `Permission` có thêm `x-omega-permissions` (phạm vi, nhóm, tên hiển thị của từng quyền) |
+| GET | `/swagger-ui/index.html` | Giao diện thử API. Tắt mặc định, bật bằng `OMEGA_SWAGGER_UI=true` (cần cả `OMEGA_API_DOCS=true`); chỉ nên bật ở máy phát triển |
+
+Bản web gửi `X-Omega-Client-App: web` và `X-Omega-Client-Version`; phiên đăng nhập ghi hai giá trị này. Phiên bản tối thiểu không áp cho bản web (trang luôn là bản nginx đang phục vụ); nếu server trả 426 thì web hiện "Cần tải lại trang".
+
+### Máy quầy web
+
+Một trình duyệt được cửa hàng trưởng gắn với một quầy thu ngân. Mã máy nằm trong cookie `OMEGA_DEVICE` (HttpOnly, SameSite=Strict, `Path=/api`, Secure theo `OMEGA_DEVICE_COOKIE_SECURE`, hạn `omega.devices.cookie-max-age`, mặc định 10 năm); server chỉ lưu SHA-256. Quyền: [phan-quyen.md](phan-quyen.md) mục 17.
+
+| Method | Đường dẫn | Mô tả | Quyền |
+|---|---|---|---|
+| GET | `/api/devices?storeId=&includeRevoked=` | Máy quầy web của các cửa hàng có quyền (hoặc một cửa hàng), mới nhất trước: `deviceId`, `name`, quầy, cửa hàng, `status` (`ACTIVE`, `REVOKED`, `REPLACED`), người và lúc đăng kí/thu hồi, `lastSeenAt`, `lastEmployeeId`, `userAgent` | `DEVICE_MANAGE` |
+| POST | `/api/devices` | Đăng kí máy đang gọi làm quầy: `{"registerId", "name"}`. Trả 201 kèm `Set-Cookie: OMEGA_DEVICE=…`; mã máy không có trong thân. Quầy không có: 404 `REGISTER_NOT_FOUND`; quầy ngừng dùng: 422 `REGISTER_INACTIVE`. Máy đã có mã cũ thì mã cũ thành `REPLACED` | `DEVICE_MANAGE` tại cửa hàng của quầy |
+| POST | `/api/devices/{deviceId}/revoke` | Thu hồi (gọi lại vẫn 200). Không có hoặc cửa hàng khác: 404 `DEVICE_NOT_FOUND` | `DEVICE_MANAGE` tại cửa hàng của máy |
+| GET | `/api/devices/current` | Máy đang gọi: `status` (`NOT_REGISTERED`, `ACTIVE`, `REVOKED`, `REGISTER_INACTIVE`), `device`, `openSessionId` (ca đang mở ở quầy) | Ai đăng nhập cũng được |
+
+Thay đổi ở API đã có (chỉ khi gọi từ bản web, `X-Omega-Client-App: web`):
+- `POST /api/cash-sessions`: quầy lấy theo cookie máy; `registerId` không bắt buộc, gửi thì phải đúng quầy của máy. Chưa đăng kí: 422 `DEVICE_NOT_REGISTERED`; bị thu hồi: 422 `DEVICE_REVOKED`; quầy khác: 422 `DEVICE_REGISTER_MISMATCH` (kèm `errors.registerId`). Bản JavaFX, Swing vẫn phải gửi `registerId` (thiếu: 400 `VALIDATION_FAILED`).
+- `POST /api/cash-sessions/{id}/close`: thu ngân kết ca của mình phải ở máy của đúng quầy; kết hộ không xét máy. Ca ghi máy mở và máy kết (`openDeviceId`, `closeDeviceId`).
+- `POST /api/auth/login`: phiên đăng nhập ghi máy quầy web (nếu có); `lastSeenAt` của máy cập nhật khi đăng nhập và khi gọi `/api/devices/current`.
+- `GET /api/registers`: người có `DEVICE_MANAGE` tại cửa hàng cũng xem được (để chọn quầy).
+
+### PDF và Excel ở server
+
+PDF trả `Content-Disposition: inline` (mở hoặc in ngay trong trình duyệt), Excel trả `attachment`; tên file kèm dạng UTF-8 (`filename*`); `Cache-Control: no-store`. Quyền giống quyền xem dữ liệu tương ứng; mẫu in giống bản JavaFX (module `omega-book-documents`), tiêu đề lấy từ Thông tin doanh nghiệp.
+
+| Method | Đường dẫn | Mô tả | Quyền |
+|---|---|---|---|
+| GET | `/api/bills/{orderId}/pdf` | Hoá đơn (`HD….pdf`) | `BILL_VIEW` |
+| GET | `/api/returns/{returnOrderId}/pdf` | Phiếu đổi trả | `RETURN_VIEW` |
+| GET | `/api/cash-sessions/{sessionId}/pdf` | Phiếu kết ca (ca đang mở: phiếu tạm). Thu ngân trong ca nhận bản đếm mù như `GET /api/cash-sessions/{id}` | Như xem chi tiết ca |
+| GET | `/api/day-closes/{dayCloseId}/pdf` | Phiếu kết toán ngày | `CASH_VIEW` |
+| GET | `/api/products/{productId}/barcode-labels` | Một trang tem mã vạch của sản phẩm (`Tem_<mã>.pdf`, như bản JavaFX) | Ai đăng nhập cũng được |
+| POST | `/api/voucher-batches/{batchId}/codes/sheet` | Phiếu voucher: `{"codeIds": [...]}` (trống: mọi mã `NEW`, `ISSUED`). Không còn mã in được: 400 `VALIDATION_FAILED` | `VOUCHER_EXPORT` tại mọi cửa hàng của đợt (ghi nhật kí đợt) |
+| GET | `/api/voucher-batches/{batchId}/codes/export/xlsx` | Toàn bộ mã của đợt dạng Excel (như bản JavaFX) | `VOUCHER_EXPORT` tại mọi cửa hàng của đợt |
+| POST | `/api/exports/table` | Excel từ một bảng màn hình web đang hiện: `{"title", "sheetName", "columns": [{"header", "key", "type"}], "rows": [{…}]}`; `type`: `TEXT`, `NUMBER`, `MONEY`, `PERCENT`, `DATE`, `DATE_TIME`. Tối đa 200 000 ô | Ai đăng nhập cũng được (chỉ định dạng dữ liệu máy gửi lên) |
+| POST | `/api/exports/report` | Excel báo cáo nhiều phần (như xuất thống kê của JavaFX): `{"title", "subtitle", "sections": [{"title", "columns", "rows"}]}`; ô có thể là `{"value", "format"}` | Ai đăng nhập cũng được |
+
+Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiErrorCode`) và thông báo tiếng Việt trong `detail`.

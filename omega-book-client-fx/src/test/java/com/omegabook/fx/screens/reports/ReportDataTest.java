@@ -12,7 +12,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.omegabook.client.export.ReportExcel;
+import com.omegabook.documents.ReportExcel;
 import com.omegabook.client.report.ProductGroups;
 import com.omegabook.client.report.ReportDelta;
 import com.omegabook.client.report.ReportFormat;

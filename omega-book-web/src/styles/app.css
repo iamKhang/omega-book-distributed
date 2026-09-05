@@ -1,0 +1,300 @@
+/* Khung ứng dụng và vài lớp dùng chung (tiền tố ob-). Bố cục từng trang dùng Tailwind. */
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--ob-app-background);
+    color: var(--ob-text-primary);
+    font-family:
+      'Inter',
+      'Segoe UI',
+      system-ui,
+      -apple-system,
+      'Helvetica Neue',
+      Arial,
+      'Noto Sans',
+      sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer components {
+  .ob-muted {
+    color: var(--ob-text-secondary);
+  }
+  .ob-accent {
+    color: var(--ob-accent);
+  }
+  .ob-danger {
+    color: var(--ob-danger);
+  }
+  .ob-link {
+    color: var(--ob-accent);
+    text-decoration: underline;
+  }
+  .ob-card {
+    background: var(--ob-surface);
+    border: 1px solid var(--ob-border);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px var(--ob-shadow);
+  }
+  .ob-kbd {
+    display: inline-block;
+    min-width: 2.25rem;
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--ob-border);
+    border-bottom-width: 2px;
+    border-radius: 0.35rem;
+    background: var(--ob-surface-muted);
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.75rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .ob-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 2.5rem 1rem;
+    text-align: center;
+  }
+  .ob-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--ob-border);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    color: var(--ob-text-primary);
+    text-decoration: none;
+  }
+  .ob-chip-muted {
+    background: var(--ob-surface-muted);
+  }
+  .ob-chip-success {
+    border-color: color-mix(in srgb, var(--ob-success) 40%, transparent);
+    color: var(--ob-success);
+  }
+  .ob-chip-danger {
+    border-color: color-mix(in srgb, var(--ob-danger) 40%, transparent);
+    color: var(--ob-danger);
+  }
+  .ob-label {
+    font-weight: 500;
+    font-size: 0.85rem;
+  }
+  .ob-field-error {
+    min-height: 1.1rem;
+    color: var(--ob-danger);
+    font-size: 0.8rem;
+  }
+  .ob-skip {
+    position: absolute;
+    left: -9999px;
+  }
+  .ob-skip:focus {
+    left: 1rem;
+    top: 1rem;
+    z-index: 10000;
+    padding: 0.5rem 1rem;
+    background: var(--ob-surface);
+  }
+
+  /* Khung */
+  .ob-shell {
+    display: grid;
+    grid-template-columns: 16rem 1fr;
+    height: 100vh;
+  }
+  .ob-shell-collapsed {
+    grid-template-columns: 4rem 1fr;
+  }
+  .ob-sidebar {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    background: var(--ob-sidebar-background);
+    border-right: 1px solid var(--ob-border);
+    color: var(--ob-sidebar-text);
+    padding: 0.75rem 0.5rem;
+  }
+  .ob-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.25rem 0.5rem 0.75rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--ob-text-primary);
+    text-decoration: none;
+  }
+  .ob-brand-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.6rem;
+    background: var(--ob-accent);
+    color: var(--ob-accent-text);
+    font-weight: 700;
+  }
+  .ob-brand-mark-lg {
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 1.75rem;
+    background: rgb(255 255 255 / 0.15);
+    color: #fff;
+  }
+  .ob-nav-group {
+    margin-top: 0.75rem;
+  }
+  .ob-nav-title {
+    padding: 0 0.6rem 0.25rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ob-text-secondary);
+  }
+  .ob-nav-divider {
+    border: 0;
+    border-top: 1px solid var(--ob-border);
+    margin: 0.25rem 0.5rem;
+  }
+  .ob-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.5rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .ob-nav-item:hover {
+    background: var(--ob-surface-muted);
+  }
+  .ob-nav-active {
+    background: color-mix(in srgb, var(--ob-accent) 12%, transparent);
+    color: var(--ob-accent);
+    font-weight: 600;
+  }
+  .ob-phase {
+    font-size: 0.65rem;
+    color: var(--ob-text-secondary);
+    border: 1px solid var(--ob-border);
+    border-radius: 0.3rem;
+    padding: 0 0.25rem;
+  }
+  .ob-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .ob-topbar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: var(--ob-topbar-background);
+    border-bottom: 1px solid var(--ob-border);
+  }
+  .ob-search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: min(22rem, 40vw);
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--ob-border);
+    border-radius: 0.5rem;
+    background: var(--ob-surface-muted);
+    color: var(--ob-text-secondary);
+    cursor: pointer;
+  }
+  .ob-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.25rem 1.5rem;
+  }
+  .ob-quick {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .ob-quick:hover {
+    border-color: var(--ob-accent);
+  }
+  .ob-palette-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: 0.4rem;
+    cursor: pointer;
+  }
+  .ob-palette-active {
+    background: color-mix(in srgb, var(--ob-accent) 12%, transparent);
+  }
+
+  /* Đăng nhập */
+  .ob-login {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem);
+    min-height: 100vh;
+  }
+  .ob-login-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 3rem;
+    background: linear-gradient(160deg, #304b8e, #1c2c56);
+    color: #fff;
+  }
+  .ob-login-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 3rem 2.5rem;
+    background: var(--ob-surface);
+  }
+  .ob-login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  @media (max-width: 800px) {
+    .ob-login {
+      grid-template-columns: 1fr;
+    }
+    .ob-login-brand {
+      display: none;
+    }
+  }
+}
+
+/* In: chỉ phần nội dung, bỏ khung */
+@media print {
+  .ob-sidebar,
+  .ob-topbar,
+  .p-toast {
+    display: none !important;
+  }
+  .ob-shell {
+    display: block;
+    height: auto;
+  }
+  .ob-content {
+    overflow: visible;
+    padding: 0;
+  }
+}

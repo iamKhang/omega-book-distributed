@@ -22,6 +22,10 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.omegabook.common.api.ApiPaths;
@@ -54,6 +58,11 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.POST, ApiPaths.PAYMENT_WEBHOOK_PAYOS, ApiPaths.PAYMENT_WEBHOOK_MOMO)
 						.permitAll()
 						.requestMatchers(HttpMethod.GET, ApiPaths.PAYMENT_RETURN).permitAll()
+						// Mô tả OpenAPI, Swagger UI: chỉ có khi bật springdoc.api-docs.enabled / swagger-ui.enabled
+						// (mặc định tắt); tắt thì các đường dẫn này trả 404.
+						.requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html",
+								"/swagger-ui/**")
+						.permitAll()
 						// Quyền chi tiết khai báo trên từng endpoint (@RequiresPermission), kiểm tra ở
 						// PermissionInterceptor; ở đây chỉ yêu cầu đăng nhập.
 						.anyRequest().authenticated())
@@ -61,7 +70,16 @@ public class SecurityConfig {
 						.jwt(Customizer.withDefaults())
 						.authenticationEntryPoint(handlers)
 						.accessDeniedHandler(handlers))
-				.exceptionHandling(ex -> ex.authenticationEntryPoint(handlers).accessDeniedHandler(handlers));
+				.exceptionHandling(ex -> ex.authenticationEntryPoint(handlers).accessDeniedHandler(handlers))
+				// Mặc định của Spring Security (nosniff, X-Frame-Options DENY, Cache-Control no-store, HSTS khi https)
+				// cộng thêm: không gửi Referer; API chỉ trả JSON/file nên CSP chặn hết (không ảnh hưởng Swagger UI).
+				// Trang web (nginx) có CSP riêng: omega-book-web/nginx/omega-book.conf.
+				.headers(headers -> headers
+						.referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
+						.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+								PathPatternRequestMatcher.pathPattern(ApiPaths.API + "/**"),
+								new StaticHeadersWriter("Content-Security-Policy",
+										"default-src 'none'; frame-ancestors 'none'; sandbox"))));
 		return http.build();
 	}
 

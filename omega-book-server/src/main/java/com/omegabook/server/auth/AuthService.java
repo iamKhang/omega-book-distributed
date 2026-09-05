@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import org.springframework.data.domain.Limit;
@@ -87,10 +88,20 @@ public class AuthService {
 	 *               hơn phiên bản tối thiểu bị từ chối ({@code CLIENT_UPDATE_REQUIRED})
 	 */
 	public LoginResponse login(LoginRequest request, String clientAddress, ClientIdentity client) {
-		return transactionRetry.execute(() -> doLogin(request, clientAddress, client));
+		return login(request, clientAddress, client, employeeId -> null);
 	}
 
-	private LoginResponse doLogin(LoginRequest request, String clientAddress, ClientIdentity client) {
+	/**
+	 * @param device máy quầy web của trình duyệt đăng nhập (theo cookie mã máy), nhận mã nhân viên đã xác thực; trả
+	 *               {@code null} nếu không có máy dùng được
+	 */
+	public LoginResponse login(LoginRequest request, String clientAddress, ClientIdentity client,
+			Function<String, Long> device) {
+		return transactionRetry.execute(() -> doLogin(request, clientAddress, client, device));
+	}
+
+	private LoginResponse doLogin(LoginRequest request, String clientAddress, ClientIdentity client,
+			Function<String, Long> device) {
 		// Mã nhân viên gõ tay không phân biệt hoa thường (SQL Server cũ so sánh không phân biệt; mọi mã là chữ hoa).
 		String employeeId = Texts.normalizeId(request.employeeId());
 		Account account = authenticate(employeeId, request.password());
@@ -131,6 +142,7 @@ public class AuthService {
 
 		Shift shift = Shift.open(nextShiftId(now), employeeId, employee.getStore(), clientAddress(clientAddress), now);
 		shift.recordClient(client.app(), client.version(), client.platform() == null ? null : client.platform().id());
+		shift.recordDevice(device.apply(employeeId));
 		entityManager.persist(shift);
 		entityManager.flush();
 

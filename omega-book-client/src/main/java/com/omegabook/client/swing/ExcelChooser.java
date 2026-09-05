@@ -9,7 +9,7 @@ import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-import com.omegabook.client.export.ExcelFiles;
+import com.omegabook.documents.ExcelFiles;
 
 /** Hộp thoại chọn nơi lưu file Excel của client Swing (chỉ dùng trên EDT). Ghi file: {@link ExcelFiles#save}. */
 public final class ExcelChooser {

@@ -1,0 +1,177 @@
+<ob-page-header
+  title="Máy quầy web"
+  subtitle="Đăng kí trình duyệt làm quầy thu ngân để mở ca, kết ca trên web"
+/>
+
+<section class="ob-card mb-6 p-4" aria-labelledby="this-device-title">
+  <h2 id="this-device-title" class="mb-1 font-semibold">Máy này</h2>
+  <p class="mb-4" data-testid="this-device">{{ thisDevice() }}</p>
+
+  @if (stores().length === 0 && !allStores.isLoading()) {
+    <p class="ob-muted">Bạn không quản lý máy quầy ở cửa hàng nào.</p>
+  } @else {
+    <form
+      class="grid gap-3 md:grid-cols-4"
+      (submit)="submit($event)"
+      novalidate
+      aria-label="Đăng kí máy này"
+    >
+      <div class="flex flex-col gap-1">
+        <label for="device-store" class="ob-label">Cửa hàng</label>
+        <p-select
+          inputId="device-store"
+          [options]="stores()"
+          optionLabel="name"
+          optionValue="storeId"
+          [ngModel]="model().storeId"
+          (ngModelChange)="onStoreChange($event)"
+          [ngModelOptions]="{ standalone: true }"
+          placeholder="Chọn cửa hàng"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="device-register" class="ob-label">Quầy</label>
+        <p-select
+          inputId="device-register"
+          [options]="activeRegisters()"
+          optionLabel="name"
+          optionValue="registerId"
+          [ngModel]="model().registerId"
+          (ngModelChange)="onRegisterChange($event)"
+          [ngModelOptions]="{ standalone: true }"
+          [loading]="registers.isLoading()"
+          placeholder="Chọn quầy"
+          emptyMessage="Cửa hàng chưa có quầy đang dùng"
+        />
+        <small class="ob-field-error">{{ fieldErrors()['registerId'] }}</small>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="device-name" class="ob-label">Tên máy</label>
+        <input
+          id="device-name"
+          pInputText
+          placeholder="Ví dụ: Máy quầy 1 tầng trệt"
+          [formField]="registerForm.name"
+        />
+        <small class="ob-field-error">{{ fieldErrors()['name'] }}</small>
+      </div>
+      <div class="flex items-start pt-6">
+        <p-button
+          type="submit"
+          [label]="device.registered() ? 'Đăng kí lại máy này' : 'Đăng kí máy này'"
+          icon="pi pi-check"
+          [loading]="saving()"
+          data-testid="register-device"
+        />
+      </div>
+    </form>
+    @if (registerError(); as error) {
+      <p-message severity="error" styleClass="mt-3" data-testid="register-error">{{
+        error
+      }}</p-message>
+    }
+    <p class="ob-muted mt-3 text-xs">
+      Máy chủ đặt mã máy vào cookie của trình duyệt này (không đọc được bằng JavaScript). Xoá dữ
+      liệu trình duyệt thì phải đăng kí lại.
+    </p>
+  }
+</section>
+
+<section class="ob-card p-4" aria-labelledby="devices-title">
+  <div class="mb-3 flex flex-wrap items-center gap-3">
+    <h2 id="devices-title" class="grow font-semibold">Máy đã đăng kí</h2>
+    <p-select
+      [options]="stores()"
+      optionLabel="name"
+      optionValue="storeId"
+      [showClear]="true"
+      placeholder="Mọi cửa hàng"
+      ariaLabel="Lọc theo cửa hàng"
+      [ngModel]="filterStore()"
+      (ngModelChange)="filterStore.set($event ?? '')"
+    />
+    <span class="flex items-center gap-2 text-sm">
+      <p-toggleswitch
+        inputId="include-revoked"
+        [ngModel]="includeRevoked()"
+        (ngModelChange)="includeRevoked.set($event)"
+      />
+      <label for="include-revoked">Hiện cả máy đã thu hồi</label>
+    </span>
+  </div>
+
+  @if (list.isLoading() && !list.hasValue()) {
+    <ob-loading-state />
+  } @else if (listError(); as error) {
+    <ob-error-state [message]="error" (retry)="list.reload()" />
+  } @else if ((list.value() ?? []).length === 0) {
+    <ob-empty-state
+      title="Chưa có máy nào"
+      detail="Đăng kí máy này ở phía trên."
+      icon="pi-desktop"
+    />
+  } @else {
+    <p-table
+      [value]="list.value() ?? []"
+      dataKey="deviceId"
+      size="small"
+      [rowHover]="true"
+      data-testid="device-table"
+    >
+      <ng-template #header>
+        <tr>
+          <th scope="col">Tên máy</th>
+          <th scope="col">Cửa hàng</th>
+          <th scope="col">Quầy</th>
+          <th scope="col">Đăng kí</th>
+          <th scope="col">Lần cuối thấy</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col"><span class="sr-only">Thao tác</span></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        <tr>
+          <td>
+            {{ row.name }}
+            @if (isThisDevice(row)) {
+              <p-tag value="Máy này" severity="info" styleClass="ml-1" />
+            }
+          </td>
+          <td>{{ row.storeName }}</td>
+          <td>
+            {{ row.registerName }} <span class="ob-muted text-xs">{{ row.registerId }}</span>
+          </td>
+          <td>
+            {{ row.createdAt | viDate: 'datetime' }}
+            <div class="ob-muted text-xs">{{ row.createdByName }}</div>
+          </td>
+          <td>
+            {{ row.lastSeenAt | viDate: 'datetime' }}
+            <div class="ob-muted text-xs">{{ row.lastSeenByName }}</div>
+          </td>
+          <td>
+            @if (row.active) {
+              <p-tag value="Đang dùng" severity="success" />
+            } @else if (row.revokedAt) {
+              <p-tag value="Đã thu hồi" severity="danger" />
+            } @else {
+              <p-tag value="Quầy ngưng" severity="warn" />
+            }
+          </td>
+          <td class="text-right">
+            @if (!row.revokedAt) {
+              <p-button
+                label="Thu hồi"
+                severity="danger"
+                [text]="true"
+                size="small"
+                (onClick)="revoke(row)"
+              />
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+</section>
+<p-confirmdialog />

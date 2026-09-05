@@ -7,7 +7,7 @@ import java.util.stream.Collectors;
 import javax.swing.JButton;
 
 import com.omegabook.client.api.DocumentQuery;
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.Money;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.ListDetailScreen;
 import com.omegabook.client.swing.Ui;

@@ -2,8 +2,8 @@ package com.omegabook.fx.screens.reports;
 
 import java.util.List;
 
-import com.omegabook.client.export.ReportExcel;
-import com.omegabook.client.export.ReportExcel.Format;
+import com.omegabook.documents.ReportExcel;
+import com.omegabook.documents.ReportExcel.Format;
 import com.omegabook.client.menu.Feature;
 import com.omegabook.client.report.ReportFilter;
 import com.omegabook.client.report.SummarySheet;

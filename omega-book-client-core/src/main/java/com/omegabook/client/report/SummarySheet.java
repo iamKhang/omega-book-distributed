@@ -3,9 +3,9 @@ package com.omegabook.client.report;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.omegabook.client.export.ReportExcel;
-import com.omegabook.client.export.ReportExcel.Format;
-import com.omegabook.client.export.ReportExcel.Formatted;
+import com.omegabook.documents.ReportExcel;
+import com.omegabook.documents.ReportExcel.Format;
+import com.omegabook.documents.ReportExcel.Formatted;
 
 /**
  * Bảng chỉ tiêu cho trang "Tổng quan" của file Excel: mỗi dòng một chỉ tiêu, cột kỳ này và (khi có so sánh) kỳ so

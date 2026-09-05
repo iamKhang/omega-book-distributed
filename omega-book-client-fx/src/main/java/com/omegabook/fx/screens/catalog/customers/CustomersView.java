@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.omegabook.client.api.CustomerQuery;
-import com.omegabook.client.export.ExcelTable;
+import com.omegabook.documents.ExcelTable;
 import com.omegabook.client.format.Formats;
 import com.omegabook.client.menu.Feature;
 import com.omegabook.common.dto.catalog.CustomerDto;

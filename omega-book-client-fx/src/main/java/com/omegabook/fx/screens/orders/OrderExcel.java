@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import com.omegabook.client.export.ExcelTable;
+import com.omegabook.documents.ExcelTable;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.common.dto.auth.EmployeeDto;
 import com.omegabook.common.dto.returns.BankAccount;

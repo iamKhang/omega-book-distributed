@@ -7,7 +7,7 @@ import java.util.concurrent.Callable;
 
 import com.omegabook.client.api.OmegaBookApi;
 import com.omegabook.client.api.ProductQuery;
-import com.omegabook.client.export.ExcelTable;
+import com.omegabook.documents.ExcelTable;
 import com.omegabook.client.export.ProductExcel;
 import com.omegabook.client.format.Formats;
 import com.omegabook.client.session.ClientContext;

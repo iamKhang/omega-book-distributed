@@ -8,10 +8,10 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import com.omegabook.client.api.OmegaBookApi;
-import com.omegabook.client.export.VoucherExcel;
+import com.omegabook.documents.VoucherExcel;
 import com.omegabook.client.format.Formats;
 import com.omegabook.client.print.VoucherSheetWriter;
-import com.omegabook.client.print.VoucherText;
+import com.omegabook.documents.VoucherText;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.common.dto.auth.EmployeeDto;
 import com.omegabook.common.dto.inventory.StoreDto;

@@ -14,8 +14,8 @@ import javax.swing.JComponent;
 import javax.swing.JPanel;
 
 import com.omegabook.client.api.OmegaBookApi;
-import com.omegabook.client.export.ExcelFiles;
-import com.omegabook.client.export.ReportExcel;
+import com.omegabook.documents.ExcelFiles;
+import com.omegabook.documents.ReportExcel;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.Background;
 import com.omegabook.client.swing.Toasts;

@@ -229,6 +229,8 @@ class TransferIntegrationTest {
 					.extracting(m -> m.get("roleid")).containsExactly("STORE_MANAGER");
 			assertThat(TargetDatabases.rows(c, "select roleid from rolepermission where permission = 'VOUCHER_MANAGE'"))
 					.extracting(m -> m.get("roleid")).containsExactly("STORE_MANAGER");
+			assertThat(TargetDatabases.rows(c, "select roleid from rolepermission where permission = 'DEVICE_MANAGE'"))
+					.extracting(m -> m.get("roleid")).containsExactly("STORE_MANAGER");
 			assertThat(TargetDatabases.row(c, "select description from role where roleid = 'ACCOUNTANT'"))
 					.containsEntry("description", "Kế toán (mô tả đã sửa)");
 			assertThat(TargetDatabases.rows(c, "select 1 from rolepermission where roleid = 'SALES_STAFF' "
@@ -316,19 +318,19 @@ class TransferIntegrationTest {
 	/**
 	 * Dòng mà migration sau V8 thêm vào bảng đã chép (không có ở nguồn V8), theo tên bảng chữ thường: V11 cho vai trò
 	 * mẫu Cửa hàng trưởng quyền PRODUCT_IMPORT, V12 quyền VOUCHER_MANAGE, V15 quyền đối soát và xác nhận tay thanh toán
-	 * qua cổng.
+	 * qua cổng, V16 quyền đăng kí máy quầy web.
 	 */
-	private static final Map<String, String> ADDED_AFTER_V8 = Map.of("rolepermission",
-			"permission IN ('PRODUCT_IMPORT', 'VOUCHER_MANAGE', 'PAYMENT_RECONCILE', 'PAYMENT_MANUAL_CONFIRM')");
+	private static final Map<String, String> ADDED_AFTER_V8 = Map.of("rolepermission", "permission IN "
+			+ "('PRODUCT_IMPORT', 'VOUCHER_MANAGE', 'PAYMENT_RECONCILE', 'PAYMENT_MANUAL_CONFIRM', 'DEVICE_MANAGE')");
 
 	/**
 	 * Cột mà migration sau V8 thêm vào bảng đã chép (không có ở nguồn), giá trị lấy mặc định của migration: V13 thêm
 	 * số điện thoại, trạng thái, mốc thời gian cho cửa hàng; V14 thêm ứng dụng, phiên bản, nền tảng của máy cho phiên
-	 * đăng nhập (trống).
+	 * đăng nhập (trống); V16 thêm máy quầy web của phiên đăng nhập (trống).
 	 */
 	private static final Map<String, java.util.Set<String>> COLUMNS_ADDED_AFTER_V8 = Map.of("store",
 			java.util.Set.of("phonenumber", "active", "createdat", "updatedat", "deactivatedat"), "shift",
-			java.util.Set.of("clientapp", "clientversion", "clientplatform"));
+			java.util.Set.of("clientapp", "clientversion", "clientplatform", "deviceid"));
 
 	/** Bộ lọc bỏ các dòng của {@link #ADDED_AFTER_V8}. */
 	private static String copiedOnly(String table) {

@@ -3,7 +3,7 @@ package com.omegabook.fx.screens.reports;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.omegabook.client.export.ReportExcel;
+import com.omegabook.documents.ReportExcel;
 import com.omegabook.client.format.Formats;
 import com.omegabook.client.menu.Feature;
 import com.omegabook.client.report.ReportFilter;

@@ -1,0 +1,10 @@
+/* Thứ tự lớp: Tailwind theme/base, PrimeNG, rồi tiện ích Tailwind (ghi đè được PrimeNG). */
+@layer theme, base, primeng, components, utilities;
+
+@import 'tailwindcss';
+@plugin 'tailwindcss-primeui';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@import 'primeicons/primeicons.css';
+@import './styles/theme.css';
+@import './styles/app.css';

@@ -1,0 +1,156 @@
+<div class="ob-login">
+  <section class="ob-login-brand" aria-label="Giới thiệu">
+    <div class="ob-brand-mark ob-brand-mark-lg" aria-hidden="true">Ω</div>
+    <h1 class="text-3xl font-semibold">Omega Book</h1>
+    <p class="max-w-sm opacity-90">
+      Quản lí nhà sách liền mạch: bán hàng, kho, quỹ tiền mặt và báo cáo cho cả chuỗi cửa hàng.
+    </p>
+    <ul class="mt-6 space-y-3">
+      @for (feature of features; track feature.text) {
+        <li class="flex items-center gap-3">
+          <i class="pi {{ feature.icon }}" aria-hidden="true"></i>
+          <span>{{ feature.text }}</span>
+        </li>
+      }
+    </ul>
+    <p class="mt-auto text-xs opacity-75">Giao diện web · phiên bản {{ version }}</p>
+    <p class="text-xs opacity-75">Máy chủ: {{ server }}</p>
+  </section>
+
+  <section class="ob-login-panel">
+    @if (update.message(); as message) {
+      <p-message severity="warn" styleClass="mb-4 w-full" data-testid="update-required">
+        <span class="grow">{{ message }}</span>
+        <p-button label="Tải lại trang" size="small" class="ml-3" (onClick)="update.reload()" />
+      </p-message>
+    }
+
+    @if (mode() === 'login') {
+      <form
+        class="ob-login-form"
+        (submit)="onLogin($event)"
+        novalidate
+        aria-labelledby="login-title"
+      >
+        <h2 id="login-title" class="text-2xl font-semibold">Đăng nhập</h2>
+        <p class="ob-muted mb-4">Dùng mã nhân viên và mật khẩu được cấp.</p>
+
+        @if (loginError(); as error) {
+          <p-message severity="error" styleClass="mb-3 w-full" data-testid="login-error">{{
+            error
+          }}</p-message>
+        }
+
+        <fieldset class="contents" [disabled]="busy()">
+          <label for="employeeId" class="ob-label">Mã nhân viên</label>
+          <input
+            #idInput
+            id="employeeId"
+            pInputText
+            autocomplete="username"
+            placeholder="Ví dụ: NV0001"
+            [formField]="loginForm.employeeId"
+            [attr.aria-invalid]="idError() ? true : null"
+            aria-describedby="employeeId-error"
+          />
+          <small id="employeeId-error" class="ob-field-error" aria-live="polite">{{
+            idError()
+          }}</small>
+
+          <label for="password" class="ob-label">Mật khẩu</label>
+          <input
+            #passwordInput
+            id="password"
+            type="password"
+            pInputText
+            autocomplete="current-password"
+            placeholder="Mật khẩu"
+            [formField]="loginForm.password"
+            [attr.aria-invalid]="passwordError() ? true : null"
+            aria-describedby="password-error"
+          />
+          <small id="password-error" class="ob-field-error" aria-live="polite">{{
+            passwordError()
+          }}</small>
+        </fieldset>
+
+        <p-button
+          type="submit"
+          styleClass="w-full mt-2"
+          [label]="busy() ? 'Đang đăng nhập...' : 'Đăng nhập'"
+          [loading]="busy()"
+          data-testid="login-submit"
+        />
+        <p-button
+          type="button"
+          [link]="true"
+          styleClass="w-full mt-1"
+          label="Đổi mật khẩu"
+          (onClick)="showChangePassword()"
+        />
+      </form>
+    } @else {
+      <form
+        class="ob-login-form"
+        (submit)="onChangePassword($event)"
+        novalidate
+        aria-labelledby="change-title"
+      >
+        <h2 id="change-title" class="text-2xl font-semibold">Đổi mật khẩu</h2>
+        <p class="ob-muted mb-4">Nhập mật khẩu cũ và mật khẩu mới hai lần.</p>
+
+        @if (changeError(); as error) {
+          <p-message severity="error" styleClass="mb-3 w-full" data-testid="change-error">{{
+            error
+          }}</p-message>
+        }
+
+        <label for="changeEmployeeId" class="ob-label">Mã nhân viên</label>
+        <input
+          #changeIdInput
+          id="changeEmployeeId"
+          pInputText
+          autocomplete="username"
+          placeholder="Mã nhân viên"
+          [formField]="changeForm.employeeId"
+        />
+        <label for="currentPassword" class="ob-label">Mật khẩu cũ</label>
+        <input
+          id="currentPassword"
+          type="password"
+          pInputText
+          autocomplete="current-password"
+          placeholder="Mật khẩu hiện tại"
+          [formField]="changeForm.currentPassword"
+        />
+        <label for="newPassword" class="ob-label">Mật khẩu mới</label>
+        <input
+          id="newPassword"
+          type="password"
+          pInputText
+          autocomplete="new-password"
+          placeholder="Mật khẩu mới"
+          [formField]="changeForm.newPassword"
+        />
+        <label for="confirmPassword" class="ob-label">Nhập lại mật khẩu mới</label>
+        <input
+          id="confirmPassword"
+          type="password"
+          pInputText
+          autocomplete="new-password"
+          placeholder="Nhập lại mật khẩu mới"
+          [formField]="changeForm.confirmPassword"
+        />
+        <p-button type="submit" styleClass="w-full mt-4" label="Đổi mật khẩu" [loading]="busy()" />
+        <p-button
+          type="button"
+          [link]="true"
+          styleClass="w-full mt-1"
+          label="Quay lại đăng nhập"
+          (onClick)="showLogin()"
+        />
+      </form>
+    }
+  </section>
+</div>
+<p-confirmdialog />

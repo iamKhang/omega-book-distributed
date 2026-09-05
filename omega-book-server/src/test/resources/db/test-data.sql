@@ -3,6 +3,12 @@
 -- để không phụ thuộc lệch múi giờ giữa JVM và container.
 -- DELETE không đặt lại identity (như bản SQL Server): mã tự tăng tiếp tục tăng qua các test.
 
+-- V16: máy quầy web (tham chiếu Store, Register, Employee; Shift, CashSession trỏ tới máy).
+UPDATE Shift SET deviceID = NULL WHERE deviceID IS NOT NULL;
+UPDATE CashSession SET openDeviceID = NULL, closeDeviceID = NULL
+WHERE openDeviceID IS NOT NULL OR closeDeviceID IS NOT NULL;
+DELETE FROM RegisterDevice;
+
 -- V15: thanh toán qua cổng (tham chiếu Bill, ReturnOrder, CashSession, Employee).
 DELETE FROM PaymentEvent;
 DELETE FROM GatewayRefund;

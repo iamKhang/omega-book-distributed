@@ -10,7 +10,7 @@ import javax.swing.JTabbedPane;
 import javax.swing.table.DefaultTableModel;
 
 import com.omegabook.client.api.DocumentQuery;
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.Money;
 import com.omegabook.client.swing.DocumentScreen;
 import com.omegabook.client.swing.Ui;
 import com.omegabook.common.dto.cash.CashCountLine;

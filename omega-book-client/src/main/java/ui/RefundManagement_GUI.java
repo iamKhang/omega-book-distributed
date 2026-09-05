@@ -25,9 +25,9 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import com.omegabook.client.api.OmegaBookApi;
-import com.omegabook.client.export.ExcelFiles;
-import com.omegabook.client.export.ExcelTable;
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.ExcelFiles;
+import com.omegabook.documents.ExcelTable;
+import com.omegabook.documents.Money;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.client.swing.BusyGuard;
 import com.omegabook.client.swing.Toasts;

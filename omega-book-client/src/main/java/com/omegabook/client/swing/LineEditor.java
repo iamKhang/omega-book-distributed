@@ -21,7 +21,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.AbstractTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
-import com.omegabook.client.print.Money;
+import com.omegabook.documents.Money;
 import com.omegabook.client.session.ClientContext;
 import com.omegabook.common.dto.catalog.ProductDto;
 import com.omegabook.common.enums.ProductKind;

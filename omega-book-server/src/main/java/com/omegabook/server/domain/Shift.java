@@ -57,6 +57,10 @@ public class Shift {
 	@Column(name = "clientPlatform", length = 20)
 	private String clientPlatform;
 
+	/** Máy quầy web đăng nhập (từ V16), {@code null} với máy quầy JavaFX, Swing hoặc trình duyệt chưa đăng kí. */
+	@Column(name = "deviceID")
+	private Long deviceId;
+
 	/** Người đăng xuất từ xa. */
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "endedBy")
@@ -80,6 +84,14 @@ public class Shift {
 		this.clientApp = app;
 		this.clientVersion = version;
 		this.clientPlatform = platform;
+	}
+
+	public void recordDevice(Long deviceId) {
+		this.deviceId = deviceId;
+	}
+
+	public Long getDeviceId() {
+		return deviceId;
 	}
 
 	public String getClientApp() {

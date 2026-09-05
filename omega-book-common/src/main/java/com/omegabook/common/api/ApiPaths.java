@@ -203,6 +203,34 @@ public final class ApiPaths {
 	/** Phiếu kiểm tiền, phiếu kết toán của hệ thống cũ (chỉ xem). */
 	public static final String LEGACY_CASH_COUNTS = API + "/legacy/cash-counts";
 	public static final String LEGACY_ACCOUNTING_VOUCHERS = API + "/legacy/accounting-vouchers";
+	/**
+	 * Máy quầy web (quyền {@code DEVICE_MANAGE}): GET danh sách, POST đăng kí trình duyệt đang gọi làm một quầy (máy
+	 * chủ đặt cookie {@value ApiHeaders#DEVICE_COOKIE}), POST {@code /{id}}{@value #REVOKE} thu hồi; GET
+	 * {@value #DEVICES_CURRENT} máy của trình duyệt đang gọi (ai đăng nhập cũng xem được).
+	 */
+	public static final String DEVICES = API + "/devices";
+	public static final String DEVICES_CURRENT = DEVICES + "/current";
+	public static final String REVOKE = "/revoke";
+
+	/**
+	 * Hậu tố tải chứng từ PDF: {@code GET /api/bills/{id}/pdf}, {@code /api/returns/{id}/pdf},
+	 * {@code /api/cash-sessions/{id}/pdf}, {@code /api/day-closes/{id}/pdf}.
+	 */
+	public static final String PDF = "/pdf";
+	/** Trang tem mã vạch của sản phẩm (PDF): {@code GET /api/products/{id}/barcode-labels}. */
+	public static final String BARCODE_LABELS = "/barcode-labels";
+	/** Phiếu voucher (PDF): {@code POST /api/voucher-batches/{id}/codes/sheet}. */
+	public static final String SHEET = "/sheet";
+	/** Hậu tố file Excel: {@code GET /api/voucher-batches/{id}/codes/export/xlsx}. */
+	public static final String XLSX = "/xlsx";
+	/**
+	 * Xuất Excel từ dữ liệu web đang hiện (bảng danh sách, báo cáo): POST {@value #EXPORTS_TABLE},
+	 * {@value #EXPORTS_REPORT}, trả file .xlsx.
+	 */
+	public static final String EXPORTS = API + "/exports";
+	public static final String EXPORTS_TABLE = EXPORTS + "/table";
+	public static final String EXPORTS_REPORT = EXPORTS + "/report";
+
 	/** Phiên đăng nhập; POST {@value #LOGIN_SESSIONS}/{id}{@value #END} đăng xuất từ xa. */
 	public static final String LOGIN_SESSIONS = API + "/sessions";
 	public static final String END = "/end";

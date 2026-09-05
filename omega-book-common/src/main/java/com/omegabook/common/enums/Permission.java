@@ -94,7 +94,12 @@ public enum Permission {
 	 * Tải lên, phát hành, thu hồi bản cập nhật của ứng dụng máy quầy và đặt phiên bản tối thiểu được đăng nhập (máy quầy
 	 * tự tải bản đã phát hành về, không cần cài lại).
 	 */
-	CLIENT_RELEASE_MANAGE(SYSTEM, CHAIN, "Phát hành phiên bản máy quầy");
+	CLIENT_RELEASE_MANAGE(SYSTEM, CHAIN, "Phát hành phiên bản máy quầy"),
+	/**
+	 * Đăng kí trình duyệt làm một quầy thu ngân của cửa hàng (bản web), xem và thu hồi máy quầy web của cửa hàng. Máy
+	 * đã đăng kí mới mở, kết ca được từ web.
+	 */
+	DEVICE_MANAGE(SYSTEM, STORE, "Đăng kí, thu hồi máy quầy web");
 
 	private final PermissionGroup group;
 	private final PermissionScope scope;

@@ -37,6 +37,7 @@ import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.DocumentIds;
 import com.omegabook.server.common.FieldErrors;
+import com.omegabook.server.devices.WebDevice;
 import com.omegabook.server.common.Paging;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.config.OmegaProperties;
@@ -110,14 +111,36 @@ public class CashSessionService {
 	// ---------------------------------------------------------------- mở ca
 
 	public CashSessionDto open(CurrentEmployee current, OpenCashSessionRequest request) {
+		return open(current, request, WebDevice.NOT_WEB);
+	}
+
+	/**
+	 * Mở ca. Từ bản web ({@code device.web()}): quầy là quầy của máy đã đăng kí (máy chưa đăng kí, bị thu hồi thì từ
+	 * chối); {@code registerId} gửi kèm phải đúng quầy đó. Máy quầy JavaFX, Swing chọn quầy tường minh.
+	 */
+	public CashSessionDto open(CurrentEmployee current, OpenCashSessionRequest request, WebDevice device) {
+		String requested = request.registerId() == null || request.registerId().isBlank() ? null
+				: request.registerId().trim();
+		String registerId;
+		if (device.web()) {
+			device.require();
+			if (requested != null) {
+				device.requireRegister(requested);
+			}
+			registerId = device.registerId();
+		} else if (requested == null) {
+			throw FieldErrors.invalid("registerId", "Vui lòng chọn quầy");
+		} else {
+			registerId = requested;
+		}
 		return transactionRetry.execute(() -> {
 			String storeId = accessService.requireHome(current, Permission.SALE_CREATE);
 			// Khoá cửa hàng: không mở ca chen ngang lúc đang kết toán ngày.
 			Store store = storeRepository.findForUpdate(storeId).orElseThrow(() -> storeNotFound(storeId));
 			// Đọc lại sau khi khoá (cửa hàng có thể đã nạp trước đó trong transaction này, khi tính quyền).
 			storeContext.lockActive(store, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
-			Register register = registerRepository.findForUpdate(request.registerId().trim())
-					.orElseThrow(() -> RegisterService.notFound(request.registerId()));
+			Register register = registerRepository.findForUpdate(registerId)
+					.orElseThrow(() -> RegisterService.notFound(registerId));
 			if (!register.getStore().getStoreId().equals(storeId)) {
 				throw new ApiException(ApiErrorCode.OTHER_STORE,
 						"Quầy " + register.getName() + " thuộc cửa hàng " + register.getStore().getName()
@@ -142,6 +165,7 @@ public class CashSessionService {
 			Employee employee = storeContext.employee(current);
 			CashSession session = CashSession.open(documentIds.next(DocumentIds.Type.CASH_SESSION, now), register,
 					employee, now, counts, openingExpected, DocumentAccess.blankToNull(request.note()));
+			session.recordOpenDevice(device.deviceId());
 			entityManager.persist(session);
 			entityManager.flush();
 			return CashMapper.toDto(session, CashTotalsDto.ZERO, List.of(), !canView(current, store));
@@ -218,6 +242,15 @@ public class CashSessionService {
 	// ---------------------------------------------------------------- kết ca
 
 	public CashSessionDto close(CurrentEmployee current, String sessionId, CloseCashSessionRequest request) {
+		return close(current, sessionId, request, WebDevice.NOT_WEB);
+	}
+
+	/**
+	 * Kết ca. Từ bản web, thu ngân tự kết ca phải ở máy của quầy đó; quản lý kết hộ ({@code CASH_MANAGE}) kết được từ
+	 * máy nào cũng được.
+	 */
+	public CashSessionDto close(CurrentEmployee current, String sessionId, CloseCashSessionRequest request,
+			WebDevice device) {
 		return transactionRetry.execute(() -> {
 			CashSession session = requireOpen(lock(sessionId));
 			Store store = session.getStore();
@@ -229,6 +262,9 @@ public class CashSessionService {
 				accessService.requireAt(current, Permission.CASH_MANAGE, store.getStoreId());
 			} else {
 				requireCashier(current, store);
+				if (device.web()) {
+					device.require().requireRegister(session.getRegister().getRegisterId());
+				}
 			}
 			List<CashCount> counts = counts(request.counts(), "counts");
 			double counted = CashCount.total(counts);
@@ -245,6 +281,7 @@ public class CashSessionService {
 			boolean witnessManages = exceeds && confirmations.holds(witness, Permission.CASH_MANAGE, store);
 			session.close(closer, witness, LocalDateTime.now(clock), counts, expected, request.keptFloat(),
 					DocumentAccess.blankToNull(request.note()), onBehalf, exceeds, witnessManages);
+			session.recordCloseDevice(device.deviceId());
 			entityManager.flush();
 			// Đếm xong mới hiện tiền phải có và chênh lệch.
 			return CashMapper.toDto(session, totals, dropRepository.findOfSession(session.getSessionId()), false);

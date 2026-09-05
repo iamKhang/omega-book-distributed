@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.prefs.Preferences;
 
-import com.omegabook.client.export.ExcelFiles;
+import com.omegabook.documents.ExcelFiles;
 import com.omegabook.fx.theme.Theme;
 
 import javafx.scene.Node;

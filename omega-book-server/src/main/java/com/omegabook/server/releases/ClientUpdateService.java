@@ -106,7 +106,8 @@ public class ClientUpdateService {
 	 * thực mật khẩu.
 	 */
 	public void checkLogin(ClientIdentity client) {
-		if (client.isSwing()) {
+		// Swing: bản cũ không tự cập nhật. Web: luôn là bản do chính máy chủ (nginx) phục vụ, nạp lại trang là mới.
+		if (client.isSwing() || client.isWeb()) {
 			return;
 		}
 		if (!client.isFx()) {

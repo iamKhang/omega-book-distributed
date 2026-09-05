@@ -1,0 +1,213 @@
+# Kế hoạch chuyển giao diện sang Angular (web)
+
+Bản nghiên cứu công nghệ cho giai đoạn mới: đưa toàn bộ giao diện hiện có (client JavaFX, 43 màn hình) sang một ứng dụng web Angular dùng chung server Spring Boot hiện tại. Tài liệu này chỉ chốt **cấu trúc, thư viện và các việc phải làm ở server**; thứ tự làm từng màn hình nằm ở mục 9.
+
+Phiên bản trong tài liệu được tra trên npm registry và Maven Central ngày 22/12/2026.
+
+## 1. Kết luận nhanh
+
+| Hạng mục | Chọn | Phiên bản | Lí do ngắn |
+|---|---|---|---|
+| Framework | Angular (standalone, zoneless, signals) | 22.3.x (hỗ trợ tới 06/2028) | Bản ổn định mới nhất; Signal Forms, `resource`/`httpResource` đã ổn định từ v22 |
+| Node | Node 24 LTS | `^22.22.3 \|\| ^24.15.0 \|\| >=26` | Yêu cầu của `@angular/core` 22.3.4 |
+| Công cụ build | Angular CLI + `@angular/build` (esbuild/Vite) | 22.3.x | Mặc định của CLI, không cần Nx cho một ứng dụng |
+| Thư viện giao diện | PrimeNG + `@primeuix/themes` | 22.1.x / 3.1.x | Bảng dữ liệu, cây, lịch, chọn nhiều, tải file… đủ cho phần mềm quản lý; chủ đề bằng design token |
+| CSS bố cục | Tailwind CSS 4 + `tailwindcss-primeui` | 4.3.x / 0.6.x | Bố cục nhanh, dùng chung token màu với PrimeNG |
+| Trạng thái | Signals + `@ngrx/signals` (SignalStore) | 22.0.x | Store nhỏ, theo tính năng; giỏ hàng, ca, thanh toán |
+| Gọi API | `HttpClient` + `httpResource`, client sinh từ OpenAPI | orval 8.x hoặc `@hey-api/openapi-ts` | Kiểu TypeScript khớp DTO Java, không gõ tay |
+| Biểu mẫu | Signal Forms (`@angular/forms/signals`) | 22.3.x | Ổn định từ v22; Reactive Forms vẫn dùng được nếu gặp thiếu |
+| Biểu đồ | ECharts 6 + `ngx-echarts` | 6.1 / 22.0 | Đủ loại biểu đồ cho mục Thống kê, nhanh với dữ liệu lớn |
+| Bảng lớn (tuỳ chọn) | AG Grid Community | 37.x | Chỉ khi bảng PrimeNG không đủ (kiểm kê hàng nghìn dòng, sửa trực tiếp) |
+| Mã QR | `qrcode` | 1.5.x | Vẽ mã PayOS/MoMo tại trình duyệt |
+| Quét mã bằng camera (tuỳ chọn) | `@zxing/browser` | 0.2.x | Máy không có súng quét |
+| In im lặng (tuỳ chọn) | QZ Tray | 2.3.x | In thẳng máy in nhiệt/ngăn kéo tiền, không hiện hộp thoại in |
+| Kiểm thử đơn vị | Vitest (mặc định của Angular CLI) | 5.1.x | |
+| Kiểm thử đầu cuối | Playwright | 1.66.x | Chạy với server thật + PostgreSQL Testcontainers |
+| Lint / định dạng | `angular-eslint` + Prettier | 22.8.x | |
+| Đa ngôn ngữ | Không dùng thư viện ở giai đoạn này | | Chỉ tiếng Việt; nếu cần thêm ngôn ngữ thì dùng Transloco |
+
+Không chọn:
+
+- **Angular Material**: đẹp và chuẩn trợ năng, nhưng ít thành phần cho phần mềm nghiệp vụ (bảng lọc nhiều cột, cây, chọn ngày khoảng, tải file), phải tự viết nhiều. Vẫn dùng **CDK** (PrimeNG đã phụ thuộc `@angular/cdk`) cho kéo thả, overlay, a11y.
+- **Spartan UI / shadcn kiểu Angular**: linh hoạt nhưng phải tự lắp gần hết các thành phần dữ liệu, tốn công cho 43 màn hình.
+- **TanStack Query cho Angular**: gói vẫn mang tên `angular-query-experimental`; `httpResource` + SignalStore của chính Angular đã đủ.
+- **NgModules, zone.js, `*ngIf`/`*ngFor`**: dùng standalone, zoneless và cú pháp `@if`/`@for` mới.
+
+## 2. Đặt ứng dụng web ở đâu trong dự án
+
+Thêm thư mục `omega-book-web/` ngay trong repo hiện tại (cùng cấp các module Maven) để server, DTO và giao diện đổi cùng một commit.
+
+- Build độc lập bằng `npm` (Angular CLI), không bắt Maven phải có Node khi build server.
+- Có thể thêm `frontend-maven-plugin` sau này nếu muốn `mvn verify` chạy luôn test web.
+- Client Swing và JavaFX giữ nguyên trong lúc chuyển; tắt dần khi web thay được từng phần.
+
+## 3. Cấu trúc thư mục
+
+```
+omega-book-web/
+├─ angular.json, package.json, tsconfig*.json, eslint.config.js, .prettierrc
+├─ openapi/                     # cấu hình sinh client (orval.config.ts)
+├─ e2e/                         # Playwright
+└─ src/
+   ├─ main.ts, app.config.ts, app.routes.ts
+   ├─ styles/                   # tailwind.css, theme preset PrimeNG (#304B8E), in ấn
+   ├─ app/
+   │  ├─ core/                  # dùng một lần cho cả ứng dụng
+   │  │  ├─ api/                # client sinh từ OpenAPI (không sửa tay)
+   │  │  ├─ auth/               # đăng nhập, token, interceptor, guard
+   │  │  ├─ access/             # quyền hiện tại, directive *obCan, guard theo quyền
+   │  │  ├─ device/             # quầy của máy này (mục 6.3)
+   │  │  ├─ errors/             # đọc ProblemDetail, toast, trang lỗi
+   │  │  ├─ hotkeys/            # phím tắt toàn cục (mục 6.5)
+   │  │  ├─ scanner/            # bắt súng quét mã vạch
+   │  │  └─ layout/             # khung: menu theo quyền, thanh ca, thông báo
+   │  ├─ shared/                # thành phần dùng lại, không biết nghiệp vụ
+   │  │  ├─ ui/                 # money-input, date-range, page-header, empty-state…
+   │  │  ├─ pipes/              # tiền vi-VN, ngày giờ, mã chứng từ
+   │  │  └─ utils/
+   │  └─ features/              # mỗi thư mục là một nhóm màn hình, nạp lười theo route
+   │     ├─ login/  home/  sales/  orders/  catalog/  promotions/
+   │     ├─ purchasing/  inventory/  cash/  staff/  reports/  admin/  settings/
+   │     └─ <feature>/
+   │        ├─ <feature>.routes.ts
+   │        ├─ data/            # SignalStore, gọi API của tính năng
+   │        ├─ pages/           # thành phần gắn với route
+   │        └─ components/      # thành phần riêng của tính năng
+   └─ environments/
+```
+
+Quy tắc:
+
+- `features/*` không import lẫn nhau; dùng chung thì đưa xuống `shared/` hoặc `core/`. Kiểm bằng luật ESLint `no-restricted-imports`.
+- Mỗi tính năng là một route nạp lười (`loadChildren`), có `canMatch` theo quyền.
+- Thành phần dùng `OnPush` (các bài viết về v22 nói đây đã là mặc định; vẫn khai báo rõ trong schematic của dự án), input/output bằng `input()`/`output()`/`model()`.
+
+## 4. Các việc phải làm ở server trước
+
+Kiểm tra code hiện tại cho thấy server chưa sẵn sàng cho trình duyệt ở bốn điểm:
+
+1. **Chưa có OpenAPI.** Thêm `springdoc-openapi-starter-webmvc-ui` 3.x (dòng dành cho Spring Boot 4, bản mới nhất 3.3.0), xuất `/v3/api-docs`, rồi sinh client TypeScript. Các DTO record trong `omega-book-common` và enum (`Permission`, `PaymentMethod`…) sẽ thành kiểu TS tự động. Swagger UI chỉ bật ở môi trường phát triển.
+2. **PDF và Excel đang tạo ở máy quầy.** `BillPdfWriter`, `ReturnPdfWriter`, `CashPdfWriter`, `BarcodeSheetWriter`, `VoucherSheetWriter`, `ExcelTable` nằm trong `omega-book-client-core`. Chuyển chúng sang server (hoặc một module dùng chung) và thêm endpoint trả `application/pdf` / `.xlsx`. Web chỉ tải về và mở hộp thoại in. Như vậy hoá đơn in từ web, JavaFX và Swing giống hệt nhau.
+3. **Chưa cấu hình CORS.** Khuyến nghị **cùng nguồn**: phục vụ web và `/api` qua cùng một địa chỉ (nginx hoặc Spring Boot phục vụ thư mục tĩnh), nên không cần CORS. Khi phát triển dùng `proxy.conf.json` của Angular CLI.
+4. **Quầy gắn với máy.** Mở ca cần `registerId`; máy JavaFX chọn quầy khi mở ca. Trình duyệt cần cách nhận diện quầy ổn định (mục 6.3).
+
+Thêm `X-Omega-Client-App: web` và phiên bản bản build vào mọi yêu cầu để màn hình Phiên đăng nhập và phần chặn phiên bản tối thiểu hoạt động như với JavaFX (web không cần launcher, nạp lại trang là có bản mới).
+
+## 5. Đăng nhập và bảo mật
+
+- Server hiện cấp JWT (hạn 12 giờ) gửi bằng `Authorization: Bearer`. Giữ nguyên cho giai đoạn đầu; token giữ trong bộ nhớ và `sessionStorage` (mất khi đóng tab), **không** dùng `localStorage`.
+- Hướng tốt hơn về sau: server đặt token vào cookie `HttpOnly; Secure; SameSite=Strict` để JavaScript không đọc được token, kèm chống CSRF. Làm khi web đã thay được máy quầy.
+- Bắt buộc HTTPS khi triển khai thật; đặt Content-Security-Policy chặt (không `unsafe-inline` cho script), vì một lỗi XSS ở web POS là lộ quyền thao tác tiền.
+- Quyền: nạp danh sách quyền sau đăng nhập; menu, nút và route ẩn theo **quyền**, không theo tên vai trò (giống `docs/phan-quyen.md`). Server vẫn là nơi kiểm quyền cuối cùng.
+- Thao tác cần quản lý duyệt (xác nhận thanh toán tay, sửa giá…) dùng lại API duyệt bằng mã và mật khẩu như JavaFX.
+
+## 6. Những điểm khác biệt khi đưa máy quầy lên trình duyệt
+
+### 6.1 In hoá đơn
+- Cách mặc định: server trả PDF, web mở trong `iframe` ẩn rồi gọi `print()`. Trình duyệt luôn hiện hộp thoại in; Chrome bật chế độ kiosk `--kiosk-printing` thì in thẳng máy mặc định.
+- In nhiệt khổ 80 mm hoặc mở ngăn kéo tiền mà không hỏi: cần chương trình cầu nối cài ở máy quầy (QZ Tray, bản thương mại để bỏ cảnh báo). Làm sau, không chặn giai đoạn đầu.
+
+### 6.2 Súng quét mã vạch
+Súng quét kiểu bàn phím hoạt động sẵn trên trình duyệt. Viết một dịch vụ bắt chuỗi ký tự gõ rất nhanh kết thúc bằng Enter, để quét được cả khi ô tìm kiếm không có con trỏ, như JavaFX đang làm.
+
+### 6.3 Nhận diện quầy
+Lần đầu mở web trên một máy, quản lý chọn cửa hàng và quầy; server cấp một mã thiết bị lưu ở trình duyệt đó. Mở ca, kết ca, phiên đăng nhập đều gắn với mã này. Cần thêm API nhỏ ở server (đăng kí, thu hồi thiết bị) và hiển thị trên màn hình quản trị.
+
+### 6.4 Mất mạng
+Web cần server để chạy, giống JavaFX hiện tại (JavaFX cũng không bán được khi mất server). Không làm chế độ ngoại tuyến ở giai đoạn này. Có thể bật Service Worker chỉ để nạp nhanh giao diện.
+
+### 6.5 Phím tắt
+Trình duyệt giữ một số phím, cần đổi khi chuyển:
+
+| Phím JavaFX | Vấn đề trên trình duyệt | Đề xuất |
+|---|---|---|
+| F5 | Nạp lại trang (chặn được nhưng nguy hiểm khi chặn trượt sẽ mất giỏ hàng) | Đổi sang phím khác; giỏ hàng luôn được lưu nháp |
+| F3, Ctrl+F | Tìm trong trang | Chặn được bằng `preventDefault` trong ứng dụng |
+| F6, F7, F10 | F6 nhảy lên thanh địa chỉ, F7 bật duyệt bằng con trỏ, F10 mở menu trình duyệt | Đổi phím |
+| Alt+số (macOS) | Option+số gõ ra kí tự đặc biệt | Đọc `event.code` (Digit1…) thay vì `event.key` |
+| Ctrl+W, Ctrl+N, Ctrl+T | Không chặn được | Không dùng |
+
+Gom phím tắt vào một bảng cấu hình trong `core/hotkeys`, bảng phím tắt (F1) đọc từ đó như JavaFX.
+
+### 6.6 Màu chủ đề
+Màu nhấn #304B8E và các token `-ob-*` của JavaFX chuyển thành một preset của PrimeNG (`definePreset` trên Aura) và biến CSS. Chế độ sáng/tối dùng class `.dark`. Người dùng đổi màu bằng một file cấu hình của bản triển khai thay cho `~/.omegabook/theme.properties`.
+
+## 7. Kiểm thử
+
+- **Đơn vị/thành phần**: Vitest với `TestBed`; store và hàm tính tiền (tiền thối theo mệnh giá, khuyến mãi hiển thị) test thuần.
+- **Đầu cuối**: Playwright chạy với server thật và PostgreSQL trong Testcontainers, dữ liệu mẫu như test server hiện nay. Mỗi giai đoạn có kịch bản luồng chính: đăng nhập → mở ca → bán → thanh toán → in → kết ca.
+- **Hợp đồng API**: client sinh từ OpenAPI; CI sinh lại và báo lỗi nếu khác bản đã commit, để server đổi DTO là web báo ngay.
+
+## 8. Triển khai
+
+- `ng build` ra thư mục tĩnh. Hai cách:
+  - nginx phục vụ web và chuyển `/api` sang Spring Boot (khuyến nghị: nén, cache, HTTPS ở một chỗ);
+  - Spring Boot phục vụ luôn thư mục tĩnh (đơn giản nhất cho cửa hàng nhỏ).
+- Tên file có mã băm nên trình duyệt luôn lấy bản mới; `index.html` không cache.
+- README thêm mục cài đặt web; giữ phần bộ cài JavaFX cho máy nào vẫn cần.
+
+## 9. Lộ trình đề xuất
+
+Giống cách đã làm với JavaFX (FX0–FX7):
+
+| Giai đoạn | Nội dung |
+|---|---|
+| W0 | Server: OpenAPI, PDF/Excel ở server, thiết bị quầy, header client web. Web: khung dự án, chủ đề, đăng nhập, khung menu theo quyền, xử lý lỗi, phím tắt, CI |
+| W1 | Bán hàng: tìm/quét hàng, giỏ, khuyến mãi, voucher, đơn tạm, thanh toán tiền mặt theo tờ, ATM, PayOS, MoMo, in hoá đơn; thanh ca |
+| W2 | Hàng hoá: sản phẩm, ảnh, nhập Excel, in tem mã vạch |
+| W3 | Đơn hàng, đổi trả, hoàn tiền |
+| W4 | Mua hàng và kho: đặt hàng, nhập kho, trả nhà cung cấp, chuyển kho, kiểm kê, xuất huỷ, công nợ |
+| W5 | Khuyến mãi và voucher |
+| W6 | Nhân viên, vai trò và quyền, phiên đăng nhập, quỹ tiền mặt, kết ca, kết toán, đối soát thanh toán |
+| W7 | Thống kê |
+| W8 | Quản trị hệ thống: cửa hàng, cài đặt, thông tin doanh nghiệp, thiết bị quầy, phiên bản máy quầy |
+| W9 | Dọn dẹp: quyết định giữ hay bỏ JavaFX/Swing, cookie HttpOnly, in im lặng nếu cần |
+
+## 10. Quyết định
+
+| Câu hỏi | Chốt |
+|---|---|
+| Phạm vi | **Toàn bộ giao diện sang web**, gồm cả máy quầy (bán hàng, ca, in hoá đơn) |
+| Thư viện giao diện | PrimeNG (theo đề xuất) |
+| Triển khai | Cùng nguồn: nginx phục vụ web và chuyển `/api` sang Spring Boot; khi phát triển dùng proxy của Angular CLI |
+| In im lặng / máy in nhiệt | Chưa làm ở giai đoạn đầu; in PDF qua hộp thoại của trình duyệt, xem lại ở W9 |
+
+Client JavaFX và Swing giữ nguyên trong lúc chuyển, quyết định bỏ ở W9.
+
+## 11. W0 đã làm (22/12/2026)
+
+### Server
+
+- **OpenAPI** (springdoc 3.3.0): `/v3/api-docs` **tắt mặc định** (`OMEGA_API_DOCS=true` để bật; khi bật thì công khai, chỉ là mô tả), Swagger UI tắt riêng (`OMEGA_SWAGGER_UI`). nginx mẫu chặn cả hai từ ngoài. Mô tả được chỉnh để sinh client tốt: `operationId` duy nhất theo tên hàm, enum là schema riêng (`enumsAsRef`), trường record bắt buộc theo `@NotNull`/kiểu nguyên thuỷ, lỗi 4XX là `ApiProblem` (ProblemDetail + `code` + `errors`), file trả về là `binary` với đúng loại nội dung (PDF, xlsx, octet-stream), tải ảnh/multipart mô tả đúng; đăng nhập `security: []`; schema `Permission` có `x-omega-permissions` (phạm vi, nhóm, tên). `OpenApiIntegrationTest` kiểm tra các điều này và ghi bản chụp `omega-book-web/openapi/openapi.json`.
+- **PDF/Excel ở server**: module mới `omega-book-documents` (chuyển bằng `git mv` từ client-core: mẫu PDF, font, Excel), client-core giữ lớp bọc nên JavaFX/Swing không đổi cách dùng. Endpoint PDF hoá đơn, đổi trả, kết ca, kết toán ngày, tem mã vạch, phiếu voucher; Excel voucher, bảng và báo cáo do web gửi lên (`/api/exports/table`, `/report`). PDF `inline`, Excel `attachment`, tên UTF-8, `no-store`; quyền gọi lại đúng service xem dữ liệu (kết ca: thu ngân nhận bản đếm mù).
+- **Máy quầy web** (V16, quyền `DEVICE_MANAGE` cho Cửa hàng trưởng): mã máy 256 bit trong cookie HttpOnly/SameSite=Strict/`Path=/api`, chỉ lưu SHA-256; đăng kí, danh sách, thu hồi, máy hiện tại kèm ca đang mở, `lastSeenAt`. Mở/kết ca từ web lấy quầy theo máy; JavaFX, Swing giữ cách chọn quầy. Phiên đăng nhập ghi `clientApp=web`, phiên bản và máy.
+- **Đăng nhập web**: vẫn JWT Bearer. Bản web không bị phiên bản tối thiểu chặn. Header bảo mật của `/api/**`: CSP `default-src 'none'; frame-ancestors 'none'; sandbox`, `Referrer-Policy: no-referrer`, cùng các header sẵn có của Spring Security.
+
+### Web (`omega-book-web/`)
+
+- Angular 22.3 standalone, zoneless, OnPush, strict (kể cả template); PrimeNG 22 preset Aura màu #304B8E, tối bằng `.dark`, token `--ob-*` như JavaFX; Tailwind 4 + `tailwindcss-primeui` (lớp CSS: theme → base → primeng → components → utilities); `@ngrx/signals` có sẵn cho W1; Signal Forms ở đăng nhập và đăng kí máy.
+- Client API sinh bằng **orval** (dịch vụ `HttpClient`, nên interceptor áp cho mọi lời gọi) trong `src/app/core/api/`, có trong git; `npm run api:generate`, `api:fetch`, `api:check` (sinh lại và báo nếu khác bản đã commit, dùng cho CI sau này).
+- Khung: đăng nhập tiếng Việt như JavaFX (lỗi từng ô, "đang đăng nhập ở máy khác" → "Đăng nhập tại đây", đổi mật khẩu, nhớ mã nhân viên); token ở bộ nhớ + `sessionStorage`; interceptor gắn Bearer và header client **chỉ** cho `/api` cùng nguồn, đổi ProblemDetail thành thông báo, 401 → về đăng nhập (nhớ trang), 426 → dải "Cần tải lại trang"; `AccessService`, `*obCan`, guard theo quyền; menu theo `Feature`/`Area` của JavaFX (cùng thứ tự, cùng quyền), mỗi màn hình chưa chuyển là trang "đang chuyển" ghi giai đoạn; trang chủ; trang **Máy quầy web** và ô trạng thái máy trên thanh trên cùng; phím tắt (bảng cấu hình, `event.code`, F1), tìm màn hình Ctrl+K; máy quét; pipe tiền, ngày vi-VN; in PDF bằng iframe ẩn + `print()`; trạng thái đang tải / trống / lỗi.
+- ESLint chặn tính năng import tính năng khác; Prettier; Vitest 51 test; Playwright 4 kịch bản với server thật (Testcontainers + `test-data.sql`) và nginx thật với CSP triển khai, không chụp màn hình.
+- `nginx/omega-book.conf` + `nginx/snippets/`: SPA, `/api`, cache dài cho file có mã băm, `index.html` `no-cache`, gzip, header bảo mật, CSP `script-src 'self' 'nonce-…'` (nonce chỉ cho importmap SRI), `style-src 'self' 'nonce-…'` (PrimeNG nhận nonce qua `ngCspNonce`), `style-src-attr 'unsafe-inline'` (PrimeNG đặt vị trí overlay bằng thuộc tính `style`).
+
+### Khác với kế hoạch
+
+| Kế hoạch | Thực tế | Lí do |
+|---|---|---|
+| Playwright 1.66 | 1.63 | Khớp bản Chromium có sẵn trên máy build/CI hiện tại; nâng khi đổi trình duyệt |
+| TypeScript (không ghi) | 6.0.x | `@angular/compiler-cli` 22.3 chỉ nhận `>=6.0 <6.1` |
+| orval hoặc `@hey-api/openapi-ts` | orval 8.55 | Sinh dịch vụ Angular `HttpClient` (đi qua interceptor), tách theo tag |
+| Swagger UI ở môi trường phát triển | Cả `/v3/api-docs` cũng tắt mặc định | Không lộ bản đồ API trên máy chủ thật |
+| Mã thiết bị "lưu ở trình duyệt" | Cookie HttpOnly, server chỉ giữ mã băm | JavaScript (và XSS) không đọc được mã máy |
+| F5, F6, F7, F10 "đổi phím" | F10 → Alt+C (tiền mặt), F6 → Alt+L (lưu tạm), F5 → Alt+K (khách hàng), F7 → Alt+V (voucher) | Bảng `core/hotkeys/hotkeys.ts`; test chặn phím trình duyệt giữ |
+| W0 có CI | Chưa có file CI | Repo chưa dùng hệ thống CI nào; lệnh đã sẵn (`mvn -B verify`, `npm run lint`, `npm test`, `npm run build`, `npm run api:check`, `npm run e2e`) |
+| File màu của bản triển khai thay `theme.properties` | Chưa làm | Màu là biến CSS `--ob-*`; trang Giao diện để W8 |
+| Trang chủ có số liệu | Chỉ lời chào, lối tắt, máy quầy | Số liệu cần API thống kê, làm ở W7 |
+
+Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trước đây); phân phối server cho bên khác cần xem lại giấy phép (hoặc đổi sang OpenPDF ở một giai đoạn sau).
+
+### Còn cho W1
+
+- Thanh toán (`/api/sales/checkout`), mã PayOS/MoMo (`/api/payment-attempts`), nộp tiền giữa ca, duyệt đổi trả từ web chưa lấy quầy theo máy: cần làm như mở ca (bản web gửi `registerId` của máy hoặc server tự lấy) trước khi màn hình Bán hàng web chạy thật.
+- Store giỏ hàng (`@ngrx/signals`), đơn tạm, gợi ý mệnh giá, thanh ca, in hoá đơn bằng `PdfPrinter`, hộp thoại mở/kết ca dùng máy quầy.

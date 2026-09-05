@@ -17,9 +17,18 @@
 #   OMEGA_PAYOS_CLIENT_ID, OMEGA_PAYOS_API_KEY, OMEGA_PAYOS_CHECKSUM_KEY    kênh thanh toán payOS (tiền thật)
 #   OMEGA_MOMO_ENDPOINT       https://test-payment.momo.vn (thử, mặc định) hoặc https://payment.momo.vn (thật)
 #   OMEGA_MOMO_PARTNER_CODE, OMEGA_MOMO_ACCESS_KEY, OMEGA_MOMO_SECRET_KEY   thông tin cửa hàng MoMo
+#
+# Bản web (nginx phục vụ web và chuyển /api về đây):
+#   OMEGA_FORWARD_HEADERS     native: đọc X-Forwarded-For/-Proto của nginx (địa chỉ máy ở Phiên đăng nhập, https).
+#                             Chỉ bật khi server đứng sau proxy; mặc định none (máy quầy gọi thẳng).
+#   OMEGA_DEVICE_COOKIE_SECURE  cookie mã máy quầy web chỉ gửi qua https (mặc định true; chỉ tắt khi thử trên http).
+#   OMEGA_API_DOCS            true: mở /v3/api-docs (mô tả OpenAPI để sinh client web), mặc định false.
+#   OMEGA_SWAGGER_UI          true: mở /swagger-ui.html (cần cả OMEGA_API_DOCS=true), mặc định false.
 # =============================================================================
 server:
   port: ${OMEGA_SERVER_PORT:8080}
+  # Sau nginx: native để Tomcat đọc X-Forwarded-For/-Proto (chỉ tin proxy trong mạng nội bộ).
+  forward-headers-strategy: ${OMEGA_FORWARD_HEADERS:none}
   tomcat:
     # File tải lên vượt giới hạn multipart: Tomcat đọc bỏ phần còn lại (tới mức này) để client nhận được lỗi 413 rõ
     # ràng thay vì bị ngắt kết nối giữa chừng (mặc định chỉ 2 MB).
@@ -68,6 +77,17 @@ spring:
     placeholders:
       # V10 chuyển ảnh sản phẩm từ cột Product.image ra file trong thư mục này.
       storageDir: ${omega.storage.dir}
+
+springdoc:
+  api-docs:
+    # Mô tả OpenAPI (/v3/api-docs) để sinh client TypeScript cho bản web. Tắt mặc định trên máy chủ thật: web dùng bản
+    # chụp omega-book-web/openapi/openapi.json (test của server sinh ra), không cần máy chủ mở tài liệu này.
+    enabled: ${OMEGA_API_DOCS:false}
+  swagger-ui:
+    enabled: ${OMEGA_SWAGGER_UI:false}
+  paths-to-match: /api/**
+  default-produces-media-type: application/json
+  writer-with-order-by-keys: true
 
 management:
   endpoints:
@@ -125,6 +145,11 @@ omega:
     # Bản build từ mã nguồn (phiên bản "dev") có được đăng nhập khi nền tảng đã đặt phiên bản tối thiểu không.
     allow-dev-clients: ${OMEGA_ALLOW_DEV_CLIENTS:false}
     max-bundle-size: 300MB
+  devices:
+    # Máy quầy web: trình duyệt được quản lý đăng kí làm một quầy nhận cookie mã máy (HttpOnly, SameSite=Strict).
+    cookie-secure: ${OMEGA_DEVICE_COOKIE_SECURE:true}
+    # Cookie sống 10 năm: máy giữ quầy tới khi bị thu hồi hoặc xoá dữ liệu trình duyệt.
+    cookie-max-age: 3650d
   payments:
     # Thanh toán PayOS, MoMo. KHÔNG ghi khoá vào file này: chỉ đọc từ biến môi trường.
     public-base-url: ${OMEGA_PUBLIC_BASE_URL:}

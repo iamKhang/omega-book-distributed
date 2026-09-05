@@ -1,0 +1,184 @@
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { firstValueFrom } from 'rxjs';
+
+import { silentErrors } from '../errors/http-context';
+import { errorInterceptor } from '../errors/error-interceptor';
+import { toProblem } from '../errors/problem';
+import { UpdateRequired } from '../errors/update-required';
+import { accessOf, loginResponse } from '../testing';
+import { apiInterceptor, isApiUrl } from './api-interceptor';
+import { AuthService } from './auth.service';
+
+describe('Interceptor', () => {
+  let http: HttpClient;
+  let controller: HttpTestingController;
+  let messages: MessageService;
+  let auth: AuthService;
+  let router: Router;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([apiInterceptor, errorInterceptor])),
+        provideHttpClientTesting(),
+        MessageService,
+      ],
+    });
+    http = TestBed.inject(HttpClient);
+    controller = TestBed.inject(HttpTestingController);
+    messages = TestBed.inject(MessageService);
+    auth = TestBed.inject(AuthService);
+    router = TestBed.inject(Router);
+    const login = firstValueFrom(auth.login({ employeeId: 'NV1', password: 'p' }));
+    controller.expectOne('/api/auth/login').flush(loginResponse(accessOf({})));
+    await login;
+  });
+
+  afterEach(() => controller.verify());
+
+  it('gắn Bearer và header bản web cho /api cùng nguồn', () => {
+    http.get('/api/bills').subscribe();
+    const request = controller.expectOne('/api/bills').request;
+    expect(request.headers.get('Authorization')).toBe('Bearer jwt-token');
+    expect(request.headers.get('X-Omega-Client-App')).toBe('web');
+    expect(request.headers.get('X-Omega-Client-Version')).toMatch(/^\d+\.\d+\.\d+/);
+  });
+
+  it('không gửi token ra địa chỉ khác nguồn', () => {
+    http.get('https://example.com/api/x').subscribe();
+    const request = controller.expectOne('https://example.com/api/x').request;
+    expect(request.headers.has('Authorization')).toBe(false);
+    expect(request.headers.has('X-Omega-Client-App')).toBe(false);
+    expect(isApiUrl(`${location.origin}/api/bills`)).toBe(true);
+    expect(isApiUrl('/assets/x.png')).toBe(false);
+  });
+
+  it('ProblemDetail thành thông báo nổi', async () => {
+    const add = vi.spyOn(messages, 'add');
+    const failed = firstValueFrom(http.get('/api/bills/X')).catch((e: unknown) => e);
+    controller.expectOne('/api/bills/X').flush(
+      {
+        type: 'about:blank',
+        title: 'Not Found',
+        status: 404,
+        detail: 'Không tìm thấy đơn X',
+        code: 'NOT_FOUND',
+      },
+      { status: 404, statusText: 'Not Found' },
+    );
+    const error = await failed;
+    expect(add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'error',
+        summary: 'Không thực hiện được',
+        detail: 'Không tìm thấy đơn X',
+      }),
+    );
+    expect(toProblem(error).code).toBe('NOT_FOUND');
+  });
+
+  it('yêu cầu tự hiện lỗi (SILENT_ERRORS) không bật thông báo; lỗi theo trường đọc được', async () => {
+    const add = vi.spyOn(messages, 'add');
+    const failed = firstValueFrom(http.post('/api/x', {}, { context: silentErrors() })).catch(
+      (e: unknown) => e,
+    );
+    controller.expectOne('/api/x').flush(
+      {
+        type: 'about:blank',
+        title: 'Bad Request',
+        status: 400,
+        detail: 'Dữ liệu không hợp lệ',
+        code: 'VALIDATION_FAILED',
+        errors: { name: 'Vui lòng nhập tên' },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    const problem = toProblem(await failed);
+    expect(add).not.toHaveBeenCalled();
+    expect(problem.fieldErrors).toEqual({ name: 'Vui lòng nhập tên' });
+  });
+
+  it('403 hiện "Không có quyền"; mất mạng hiện "Không kết nối được máy chủ"', async () => {
+    const add = vi.spyOn(messages, 'add');
+    const denied = firstValueFrom(http.get('/api/a')).catch(() => null);
+    controller.expectOne('/api/a').flush(
+      {
+        type: 'about:blank',
+        title: 'Forbidden',
+        status: 403,
+        detail: 'Cần quyền BILL_VIEW',
+        code: 'ACCESS_DENIED',
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    await denied;
+    const offline = firstValueFrom(http.get('/api/b')).catch(() => null);
+    controller.expectOne('/api/b').error(new ProgressEvent('error'), { status: 0 });
+    await offline;
+    expect(add.mock.calls.map((c) => c[0].summary)).toEqual([
+      'Không có quyền',
+      'Không kết nối được máy chủ',
+    ]);
+  });
+
+  it('401 (phiên hết hạn, đăng nhập ở máy khác): xoá phiên, về đăng nhập, nhớ trang', async () => {
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const failed = firstValueFrom(http.get('/api/bills')).catch(() => null);
+    controller
+      .expectOne('/api/bills')
+      .flush(
+        { type: 'about:blank', title: 'Unauthorized', status: 401, code: 'UNAUTHENTICATED' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+    await failed;
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/login'], expect.anything());
+  });
+
+  it('426: hiện yêu cầu tải lại trang', async () => {
+    const failed = firstValueFrom(http.get('/api/x')).catch(() => null);
+    controller.expectOne('/api/x').flush(
+      {
+        type: 'about:blank',
+        title: 'Upgrade Required',
+        status: 426,
+        detail: 'Máy quầy cần cập nhật',
+        code: 'CLIENT_UPDATE_REQUIRED',
+      },
+      { status: 426, statusText: 'Upgrade Required' },
+    );
+    await failed;
+    expect(TestBed.inject(UpdateRequired).message()).toBe('Máy quầy cần cập nhật');
+  });
+
+  it('lỗi của yêu cầu tải file (Blob JSON) vẫn đọc được ProblemDetail', async () => {
+    const failed = firstValueFrom(http.get('/api/bills/X/pdf', { responseType: 'blob' })).catch(
+      (e: unknown) => e,
+    );
+    controller.expectOne('/api/bills/X/pdf').flush(
+      new Blob(
+        [
+          JSON.stringify({
+            type: 'about:blank',
+            title: 'Forbidden',
+            status: 403,
+            code: 'ACCESS_DENIED',
+            detail: 'Cần quyền',
+          }),
+        ],
+        {
+          type: 'application/problem+json',
+        },
+      ),
+      { status: 403, statusText: 'Forbidden' },
+    );
+    const problem = toProblem(await failed);
+    expect(problem.code).toBe('ACCESS_DENIED');
+    expect(problem.message).toBe('Cần quyền');
+  });
+});

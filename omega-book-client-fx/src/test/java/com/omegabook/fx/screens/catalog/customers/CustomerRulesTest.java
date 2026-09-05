@@ -8,7 +8,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.omegabook.client.export.ExcelTable;
+import com.omegabook.documents.ExcelTable;
 import com.omegabook.common.dto.catalog.CustomerDto;
 import com.omegabook.common.dto.catalog.CustomerRequest;
 import com.omegabook.common.enums.CustomerRank;

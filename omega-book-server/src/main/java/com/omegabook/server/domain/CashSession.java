@@ -69,6 +69,13 @@ public class CashSession {
 	@JoinColumn(name = "closedBy")
 	private Employee closedBy;
 
+	/** Máy quầy web mở, kết ca (từ V16), {@code null} khi làm từ máy quầy JavaFX, Swing. */
+	@Column(name = "openDeviceID")
+	private Long openDeviceId;
+
+	@Column(name = "closeDeviceID")
+	private Long closeDeviceId;
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "witnessID")
 	private Employee witness;
@@ -285,5 +292,21 @@ public class CashSession {
 
 	public String getReviewNote() {
 		return reviewNote;
+	}
+
+	public void recordOpenDevice(Long deviceId) {
+		this.openDeviceId = deviceId;
+	}
+
+	public void recordCloseDevice(Long deviceId) {
+		this.closeDeviceId = deviceId;
+	}
+
+	public Long getOpenDeviceId() {
+		return openDeviceId;
+	}
+
+	public Long getCloseDeviceId() {
+		return closeDeviceId;
 	}
 }

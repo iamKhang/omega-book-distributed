@@ -25,6 +25,7 @@
 
 	<modules>
 		<module>omega-book-common</module>
+		<module>omega-book-documents</module>
 		<module>omega-book-server</module>
 		<module>omega-book-client-core</module>
 		<module>omega-book-client</module>
@@ -39,9 +40,14 @@
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
 		<spring-boot.version>4.2.0</spring-boot.version>
+		<!-- Dòng 3.x của springdoc dành cho Spring Boot 4 (3.3.0 build trên Boot 4.2.0) -->
+		<springdoc.version>3.3.0</springdoc.version>
 		<jakarta-validation.version>3.1.1</jakarta-validation.version>
 		<!-- Apache POI: client xuất Excel, server đọc file nhập sản phẩm và sinh file mẫu (cùng một phiên bản) -->
 		<poi.version>5.2.5</poi.version>
+		<!-- PDF chứng từ, mã vạch (omega-book-documents: máy chủ và client dùng chung) -->
+		<itextpdf.version>5.5.13.3</itextpdf.version>
+		<barbecue.version>1.5-beta1</barbecue.version>
 		<!-- Client (core, Swing, JavaFX) -->
 		<client.jackson.version>3.1.8</client.jackson.version>
 		<junit.version>6.1.3</junit.version>
@@ -59,6 +65,11 @@
 			<dependency>
 				<groupId>com.omegabook</groupId>
 				<artifactId>omega-book-common</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.omegabook</groupId>
+				<artifactId>omega-book-documents</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>
