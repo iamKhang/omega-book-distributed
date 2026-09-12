@@ -86,6 +86,10 @@ type HttpClientObserveOptions = HttpClientOptions & {
 @Injectable({ providedIn: 'root' })
 export class SalesControllerService {
   private readonly http = inject(HttpClient);
+/**
+ * Hoá đơn vào ca đang mở của quầy. Bản web: quầy là quầy của máy (cookie mã máy), registerId bỏ trống hoặc phải đúng quầy đó.
+ * @summary Thanh toán tiền mặt / ATM
+ */
  salesCheckout<TData = BillDto>(checkoutRequest: CheckoutRequest, options?: HttpClientBodyOptions): Observable<TData>;
  salesCheckout<TData = BillDto>(checkoutRequest: CheckoutRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  salesCheckout<TData = BillDto>(checkoutRequest: CheckoutRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;

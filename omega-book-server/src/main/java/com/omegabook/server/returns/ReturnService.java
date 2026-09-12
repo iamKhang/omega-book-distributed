@@ -50,6 +50,7 @@ import com.omegabook.server.common.Paging;
 import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.admin.SystemSettings;
+import com.omegabook.server.devices.WebDevice;
 import com.omegabook.server.domain.Bill;
 import com.omegabook.server.domain.CashSession;
 import com.omegabook.server.domain.Customer;
@@ -235,7 +236,13 @@ public class ReturnService {
 	 * không có gì được ghi. Đơn bị khóa nên hai người bấm xác nhận cùng lúc chỉ một người thành công.
 	 */
 	public ReturnOrderDto approve(CurrentEmployee current, String returnOrderId, ApproveReturnRequest request) {
-		ReturnOrderDto approved = transactionRetry.execute(() -> doApprove(current, returnOrderId, request));
+		return approve(current, returnOrderId, request, WebDevice.NOT_WEB);
+	}
+
+	/** Duyệt; khách trả thêm thì từ bản web tiền vào ca của quầy của máy ({@link WebDevice#paymentRegister}). */
+	public ReturnOrderDto approve(CurrentEmployee current, String returnOrderId, ApproveReturnRequest request,
+			WebDevice device) {
+		ReturnOrderDto approved = transactionRetry.execute(() -> doApprove(current, returnOrderId, request, device));
 		if (approved.refund() > 0) {
 			// Hoá đơn trả bằng ví MoMo: gửi lệnh hoàn qua MoMo (ngoài transaction; lỗi thì khoản hoàn vẫn chờ kế toán).
 			gatewayRefunds.afterReturnApproved(approved.returnOrderId(), current.employeeId());
@@ -244,7 +251,8 @@ public class ReturnService {
 		return approved;
 	}
 
-	private ReturnOrderDto doApprove(CurrentEmployee current, String returnOrderId, ApproveReturnRequest request) {
+	private ReturnOrderDto doApprove(CurrentEmployee current, String returnOrderId, ApproveReturnRequest request,
+			WebDevice device) {
 		Employee employee = employee(current);
 		ReturnOrder order = lockPending(returnOrderId);
 		requireApprover(current, order, employee);
@@ -267,7 +275,7 @@ public class ReturnService {
 			}
 			// Khách trả thêm (tiền mặt hay ATM) thì thu vào ca đang mở của cửa hàng lập đơn.
 			cashSession = cashSessionService.sessionForPayment(returnStore(order, employee),
-					request.registerId());
+					request.registerId(), device);
 		}
 
 		LocalDateTime now = LocalDateTime.now(clock);

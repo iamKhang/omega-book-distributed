@@ -1,0 +1,16 @@
+.ob-cart-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--ob-border);
+  border-left: 3px solid transparent;
+}
+.ob-cart-selected {
+  border-left-color: var(--ob-accent);
+  background: color-mix(in srgb, var(--ob-accent) 7%, transparent);
+}
+.ob-qty-input {
+  width: 3.5rem;
+  text-align: center;
+}

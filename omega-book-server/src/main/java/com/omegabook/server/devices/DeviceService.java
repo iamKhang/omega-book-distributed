@@ -20,6 +20,7 @@ import com.omegabook.common.dto.device.DeviceDto;
 import com.omegabook.common.dto.device.RegisterDeviceRequest;
 import com.omegabook.common.enums.Permission;
 import com.omegabook.common.error.ApiErrorCode;
+import com.omegabook.common.release.ReleaseProtocol;
 import com.omegabook.server.access.AccessService;
 import com.omegabook.server.access.StoreScope;
 import com.omegabook.server.auth.CurrentEmployee;
@@ -36,6 +37,7 @@ import com.omegabook.server.repository.CashSessionRepository;
 import com.omegabook.server.repository.EmployeeRepository;
 import com.omegabook.server.repository.RegisterDeviceRepository;
 import com.omegabook.server.repository.RegisterRepository;
+import com.omegabook.server.repository.ShiftRepository;
 
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
@@ -58,6 +60,7 @@ public class DeviceService {
 	private final RegisterRepository registers;
 	private final CashSessionRepository sessions;
 	private final EmployeeRepository employees;
+	private final ShiftRepository shifts;
 	private final AccessService access;
 	private final StoreContext storeContext;
 	private final TransactionRetry transactionRetry;
@@ -66,13 +69,14 @@ public class DeviceService {
 	private final OmegaProperties.Devices settings;
 
 	public DeviceService(RegisterDeviceRepository devices, RegisterRepository registers,
-			CashSessionRepository sessions, EmployeeRepository employees, AccessService access,
+			CashSessionRepository sessions, EmployeeRepository employees, ShiftRepository shifts, AccessService access,
 			StoreContext storeContext, TransactionRetry transactionRetry, EntityManager entityManager, Clock clock,
 			OmegaProperties properties) {
 		this.devices = devices;
 		this.registers = registers;
 		this.sessions = sessions;
 		this.employees = employees;
+		this.shifts = shifts;
 		this.access = access;
 		this.storeContext = storeContext;
 		this.transactionRetry = transactionRetry;
@@ -167,12 +171,14 @@ public class DeviceService {
 	}
 
 	/**
-	 * Máy quầy của một yêu cầu mở, kết ca. Yêu cầu không từ bản web: {@link WebDevice#NOT_WEB}. Có máy dùng được thì
-	 * ghi lần cuối thấy.
+	 * Máy quầy của một yêu cầu đụng tới tiền của quầy (mở, kết ca, nộp tiền, thanh toán, mã QR, thu thêm khi đổi trả).
+	 * Yêu cầu là của bản web khi gửi header {@code X-Omega-Client-App: web} <b>hoặc</b> khi phiên đăng nhập của token là
+	 * phiên web: token lấy từ trình duyệt mà bỏ header đi cũng không chọn được quầy khác. Không phải web:
+	 * {@link WebDevice#NOT_WEB}. Có máy dùng được thì ghi lần cuối thấy.
 	 */
 	@Transactional
 	public WebDevice check(HttpServletRequest request, CurrentEmployee current) {
-		if (!ClientIdentity.from(request).isWeb()) {
+		if (!ClientIdentity.from(request).isWeb() && !webLogin(current)) {
 			return WebDevice.NOT_WEB;
 		}
 		Optional<RegisterDevice> found = find(token(request));
@@ -199,6 +205,12 @@ public class DeviceService {
 			touch(device, employeeId);
 			return device.getDeviceId();
 		}).orElse(null);
+	}
+
+	/** Phiên đăng nhập của token được mở từ bản web. */
+	private boolean webLogin(CurrentEmployee current) {
+		return current.shiftId() != null && shifts.findById(current.shiftId())
+				.map(shift -> ReleaseProtocol.APP_WEB.equals(shift.getClientApp())).orElse(false);
 	}
 
 	// ---------------------------------------------------------------- cookie

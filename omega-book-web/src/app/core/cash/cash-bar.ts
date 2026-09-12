@@ -1,0 +1,70 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { MenuItem } from 'primeng/api';
+import { MenuModule } from 'primeng/menu';
+
+import { CashDialogs } from './cash-dialogs';
+import { CashRegisterStore } from './cash-register.store';
+
+/**
+ * Thanh ca ở khung ứng dụng (như CashBar của máy quầy): chip "Ca ..." / "Chưa mở ca" / "Chưa có
+ * quầy" và menu mở ca, nộp tiền giữa ca, kết ca. Quầy là quầy của máy này (cookie mã máy). Khung
+ * ứng dụng nạp lười thành phần này.
+ */
+@Component({
+  selector: 'ob-cash-bar',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MenuModule, CashDialogs],
+  template: `
+    <button
+      type="button"
+      class="ob-chip ob-chip-muted"
+      [class.ob-chip-success]="cash.isOpen()"
+      data-testid="cash-chip"
+      aria-haspopup="menu"
+      [attr.aria-label]="'Ca thu ngân: ' + cash.label() + ' (Alt+C ở màn hình Bán hàng)'"
+      (click)="cashMenu.toggle($event)"
+    >
+      <i class="pi pi-wallet" aria-hidden="true"></i>{{ cash.label() }}
+    </button>
+    <p-menu #cashMenu [model]="menu()" [popup]="true" appendTo="body" />
+    <ob-cash-dialogs />
+  `,
+})
+export class CashBar {
+  protected readonly cash = inject(CashRegisterStore);
+
+  protected readonly menu = computed<MenuItem[]>(() => {
+    const items: MenuItem[] = [];
+    if (this.cash.isOpen()) {
+      items.push(
+        {
+          label: 'Nộp tiền giữa ca',
+          icon: 'pi pi-wallet',
+          command: () => void this.cash.showDrop(),
+        },
+        {
+          label: 'Kết ca',
+          icon: 'pi pi-lock',
+          disabled: !this.cash.canClose(),
+          command: () => void this.cash.showClose(),
+        },
+      );
+    } else {
+      items.push({
+        label: 'Mở ca',
+        icon: 'pi pi-lock-open',
+        disabled: !this.cash.registered(),
+        command: () => this.cash.showOpen(),
+      });
+    }
+    items.push(
+      { separator: true },
+      {
+        label: 'Tải lại trạng thái ca',
+        icon: 'pi pi-refresh',
+        command: () => void this.cash.refresh(),
+      },
+    );
+    return items;
+  });
+}

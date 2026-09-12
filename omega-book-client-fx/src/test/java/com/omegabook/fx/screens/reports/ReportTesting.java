@@ -42,7 +42,7 @@ final class ReportTesting {
 	}
 
 	static LocalDate param(PromoStub.Request request, String name) {
-		String value = request.param(name);
+		String value = request == null ? null : request.param(name);
 		return value == null ? null : LocalDate.parse(value);
 	}
 

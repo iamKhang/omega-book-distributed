@@ -28,6 +28,9 @@
   --ob-chart-5: #65a30d;
   --ob-chart-6: #db2777;
   --ob-chart-compare: #a5b4fc;
+  /* Mã QR luôn ô đen trên nền trắng ở cả giao diện tối: camera điện thoại cần đúng tương phản này. */
+  --ob-qr-dark: #000000;
+  --ob-qr-light: #ffffff;
   color-scheme: light;
 }
 
@@ -56,5 +59,7 @@
   --ob-chart-5: #a3e635;
   --ob-chart-6: #f472b6;
   --ob-chart-compare: #4b5390;
+  --ob-qr-dark: #000000;
+  --ob-qr-light: #ffffff;
   color-scheme: dark;
 }

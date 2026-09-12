@@ -38,6 +38,22 @@ describe('Bảng phím tắt', () => {
     expect(hotkeyLabel(HOTKEYS.find((d) => d.id === 'sales.cash')!)).toBe('Alt+C');
   });
 
+  it('phím W1: bớt tờ Alt+Shift+số, chọn dòng Ctrl+↑/↓, +/−, Delete', () => {
+    const remove = HOTKEYS.find((d) => d.id === 'payment.removeNote.9')!;
+    expect(hotkeyLabel(remove)).toBe('Alt+Shift+0');
+    expect(
+      matchesHotkey(
+        remove,
+        new KeyboardEvent('keydown', { code: 'Digit0', key: ')', altKey: true, shiftKey: true }),
+      ),
+    ).toBe(true);
+    expect(hotkeyLabel(HOTKEYS.find((d) => d.id === 'sales.cartUp')!)).toBe('Ctrl+↑');
+    expect(hotkeyLabel(HOTKEYS.find((d) => d.id === 'sales.increase')!)).toBe('+');
+    expect(hotkeyLabel(HOTKEYS.find((d) => d.id === 'sales.decrease')!)).toBe('−');
+    expect(hotkeyLabel(HOTKEYS.find((d) => d.id === 'sales.removeLine')!)).toBe('Delete');
+    expect(HOTKEYS.some((d) => d.phase)).toBe(false);
+  });
+
   it('các phím F5, F6, F7, F10 của máy quầy được đổi', () => {
     const fx = HOTKEYS.filter((d) => d.fx).map((d) => d.fx);
     expect(fx.sort()).toEqual(['F10', 'F5', 'F6', 'F7']);

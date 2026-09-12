@@ -211,3 +211,40 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 
 - Thanh toán (`/api/sales/checkout`), mã PayOS/MoMo (`/api/payment-attempts`), nộp tiền giữa ca, duyệt đổi trả từ web chưa lấy quầy theo máy: cần làm như mở ca (bản web gửi `registerId` của máy hoặc server tự lấy) trước khi màn hình Bán hàng web chạy thật.
 - Store giỏ hàng (`@ngrx/signals`), đơn tạm, gợi ý mệnh giá, thanh ca, in hoá đơn bằng `PdfPrinter`, hộp thoại mở/kết ca dùng máy quầy.
+
+## 12. W1 đã làm (22/12/2026): Bán hàng trên web
+
+### Server
+
+- **Quầy lấy theo máy** cho mọi việc thu tiền từ bản web: `POST /api/sales/checkout`, `POST /api/payment-attempts` (tạo mã), `GET /api/payment-attempts/{id}`, `…/cancel`, `…/manual-confirm`, `POST /api/cash-sessions/{id}/drops` (nộp tiền giữa ca), `POST /api/returns/{id}/approve`. Web không cần gửi `registerId`; gửi thì phải đúng quầy của máy. Máy chưa đăng kí / bị thu hồi: 422 `DEVICE_NOT_REGISTERED` / `DEVICE_REVOKED`; quầy khác hoặc cửa hàng khác: 409 `DEVICE_REGISTER_MISMATCH`; quầy của máy chưa mở ca: 409 `CASH_SESSION_REQUIRED`. Thu ngân web chỉ xem, huỷ, xác nhận tay mã QR của quầy mình (người có `PAYMENT_RECONCILE` vẫn xem mọi mã). JavaFX, Swing không đổi.
+- Yêu cầu được coi là của bản web khi có header `X-Omega-Client-App: web` **hoặc** token thuộc phiên đăng nhập bản web (`Shift.clientApp = web`): gọi API bằng token web mà bỏ header thì vẫn phải đúng máy.
+- `WebRegisterPaymentIntegrationTest` (6 test: thanh toán, thanh toán bằng token web không header, FX không đổi, mã QR gắn quầy và PayOS giả trả tiền ra hoá đơn đúng ca, nộp tiền chỉ ở máy của quầy, duyệt đổi trả ở máy của quầy). Không cần migration mới (V17).
+- `E2eServer` chạy với cổng PayOS / MoMo giả (`FakeGateways`) và cổng điều khiển `127.0.0.1:8091` (`OMEGA_E2E_CONTROL_PORT`): `POST /pay/payos`, `POST /pay/momo` trả đủ tiền mã mới nhất, cho e2e.
+
+### Web
+
+- `features/sales/`: trang Bán hàng (`/sales/pos`) chép `SalesController`/`SalesText`/`CheckoutPanel`/`GatewayPane`/`DraftTabs` của máy quầy: lưới sản phẩm có ảnh (lọc Sách/VPP, xem thêm), ô tìm + máy quét ở bất kì đâu, giỏ (sửa số lượng, +/−, xoá, nhắc tồn kho, khuyến mãi dòng), khách (10 số tự tìm, Khách lẻ, thêm khách khi có `CUSTOMER_EDIT`), khuyến mãi hoá đơn (máy chủ báo giá, chọn tay Alt+K), voucher (kiểm `VoucherCodes.checkInput` ở máy, `VOUCHER_NOT_APPLICABLE` / `VOUCHER_ENTRY_LOCKED` bỏ mã và báo giá lại), đơn tạm dạng tab (5 tab, còn lại vào menu, F3, xoá, xoá đơn của tôi), báo giá cũ thì không cho thanh toán (`quoteVersion`, mã voucher phải khớp báo giá).
+- Thanh toán (ngăn kéo phải): tiền mặt theo **số tờ** từng mệnh giá (`shared/utils/cash-notes.ts`, Alt+số thêm, Alt+Shift+số bớt, gợi ý cách thối), ATM, PayOS, MoMo (ẩn cổng tắt). Mã QR **vẽ tại máy** (`qrcode`, SVG, màu `--ob-qr-*`), đếm ngược theo `secondsLeft` của máy chủ, hỏi trạng thái mỗi 2 giây, huỷ / tạo lại / xác nhận tay (có `PAYMENT_MANUAL_CONFIRM` hoặc mã + mật khẩu quản lí). Xong là in hoá đơn PDF (`/api/bills/{id}/pdf`) tự động; "In lại hoá đơn".
+- Thanh ca ở khung (`core/cash/`, `CashRegisterStore` dùng chung): chip "Ca …" / "Chưa mở ca" / "Chưa có quầy", mở ca đếm theo mệnh giá, nộp tiền giữa ca (quản lí nhận), kết ca đếm mù (tiền để lại mặc định theo cài đặt quầy, người đồng kiểm, xác nhận hai bước, kết quả chênh lệch, giải trình, in phiếu kết ca). Máy chưa đăng kí / bị thu hồi thì báo rõ, không mở hộp thoại. Thanh ca nạp lười (không nằm trong gói đầu).
+- Trạng thái bằng `@ngrx/signals`: `SalesStore`, `CheckoutStore` (mỗi trang một bộ), `CashRegisterStore` (gốc). Yêu cầu tới máy chủ của một đơn chạy tuần tự (`RequestQueue`) như hàng đợi của máy quầy: quét liên tục vẫn đúng thứ tự.
+- Phím tắt mới trong `core/hotkeys/hotkeys.ts` và bảng F1: Ctrl+↑/↓, +/− (cả bàn phím số), Delete, Alt+Shift+số, Enter xác nhận.
+- Test: Vitest 102 (thêm store bán hàng, thanh toán, ca, chữ hiển thị, đơn lưu, bảng thanh toán, tờ tiền, voucher, hàng đợi, QR); Playwright 8 (thêm 4: mở ca → quét/tìm → giỏ → tiền mặt theo tờ → PDF hoá đơn → kết ca → PDF phiếu; voucher; đơn tạm + tải lại trang; PayOS và MoMo với cổng giả, huỷ mã).
+
+### Khác với kế hoạch / cần biết
+
+| Việc | Cách làm | Lí do |
+|---|---|---|
+| "Giỏ hàng luôn được lưu nháp" | Đơn đang lập (khách, dòng, khuyến mãi chọn tay, voucher, đơn tạm đang mở, mã QR đang chờ) lưu ở `sessionStorage` của thẻ, theo nhân viên, tối đa 12 giờ; tải lại trang thì báo giá lại theo giá hiện tại, mã QR đang chờ thì hỏi tiếp (đã trả thì hoàn tất đơn). Đăng xuất thì xoá; hết phiên (401) thì giữ | Không thêm bảng ở máy chủ; đơn tạm ở máy chủ vẫn là cách giữ lâu dài (F2) |
+| Esc, Enter có trong bảng phím tắt | Không gắn qua `HotkeyService` (bắt ở pha capture): Esc về ô tìm chỉ khi không hộp thoại nào dùng; Enter chỉ trong bảng thanh toán | Không cướp Enter/Esc của hộp thoại, nút, ô nhập |
+| Bảng W0 ghi "F6 → Alt+L (lưu tạm), F5 → Alt+K (khách hàng)" | Đúng là F6 (khách lẻ) → Alt+L, F5 (khuyến mãi hoá đơn) → Alt+K; lưu tạm vẫn F2 | Ghi nhầm ở W0, bảng phím không đổi |
+| Phím của bảng thanh toán | Gắn sẵn khi trang mở, chỉ chạy khi bảng đang mở | Phím gõ ngay sau F9 vẫn có tác dụng |
+| In PDF | Sau `print()` trả tiêu điểm về chỗ cũ | Khung in giữ tiêu điểm thì phím tắt, máy quét của trang không chạy |
+| Ngân sách gói đầu | 900 kB → 950 kB (cảnh báo) | Gói đầu 902 kB (+9 kB: bảng phím, khung, lớp Tailwind); thanh ca, trang Bán hàng, QR đều nạp lười |
+| Màu QR | Luôn đen trên trắng (`--ob-qr-dark/light`, cả chế độ tối) | Ứng dụng ngân hàng đọc mã sáng trên nền tối kém |
+
+### Còn cho W2 trở đi
+
+- W2 (Hàng hoá): `ob-product-image` (tải ảnh qua `HttpClient`, có token) dùng lại được cho danh sách sản phẩm; trang Khách hàng có thể dùng lại hộp thoại "Thêm khách" của `customer-box.ts` (đang nằm trong `features/sales`, chuyển sang `shared` nếu dùng chung).
+- W3 (Đơn, đổi trả): duyệt đổi trả ở máy chủ đã lấy quầy theo máy; màn hình web cần gửi đúng quầy hoặc để trống. "In lại hoá đơn" của đơn cũ dùng cùng `/api/bills/{id}/pdf`.
+- W6 (Quỹ, đối soát): kết ca hộ, xác nhận chênh lệch, đối soát mã QR (`PAYMENT_RECONCILE`) dùng `CashRegisterStore` / `describeSession` / `closeSummary`.
+- Chưa có: in nhiệt / mở ngăn kéo (W9), màn hình phụ cho khách xem mã QR.

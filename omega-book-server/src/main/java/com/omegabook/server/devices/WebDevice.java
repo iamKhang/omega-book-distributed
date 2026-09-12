@@ -31,6 +31,27 @@ public record WebDevice(boolean web, Long deviceId, String registerId, String re
 		return this;
 	}
 
+	/**
+	 * Quầy nhận tiền của một lần thanh toán, nộp tiền từ bản web: quầy của máy (máy phải dùng được và thuộc cửa hàng
+	 * đang bán); {@code requested} gửi kèm (nếu có) phải đúng quầy đó. Không phải bản web: trả {@code requested} như cũ.
+	 */
+	public String paymentRegister(String requested, String storeId) {
+		String chosen = requested == null || requested.isBlank() ? null : requested.trim();
+		if (!web) {
+			return chosen;
+		}
+		require();
+		if (chosen != null) {
+			requireRegister(chosen);
+		}
+		if (storeId != null && !storeId.equals(this.storeId)) {
+			throw new ApiException(ApiErrorCode.DEVICE_REGISTER_MISMATCH,
+					"Máy này là " + registerName + " của cửa hàng " + this.storeId + ", không bán cho cửa hàng " + storeId,
+					Map.of("registerId", registerId));
+		}
+		return registerId;
+	}
+
 	/** Quầy được chọn (hoặc quầy của ca) phải là quầy của máy. */
 	public void requireRegister(String otherRegisterId) {
 		if (!registerId.equals(otherRegisterId)) {

@@ -102,6 +102,7 @@ export class AuthService {
       }
     }
     this.clear();
+    clearWorkInProgress();
     await this.router.navigate(['/login']);
   }
 
@@ -121,5 +122,24 @@ export class AuthService {
     clearToken();
     this.tokenState.set(null);
     this.sessionState.set(null);
+  }
+}
+
+/**
+ * Đăng xuất chủ động: bỏ đơn đang lập giữ trong thẻ trình duyệt (`omega.sales.*`, có tên, số điện
+ * thoại khách) để người sau dùng chung máy không thấy. Hết phiên (401) thì giữ để đăng nhập lại
+ * vẫn còn đơn.
+ */
+function clearWorkInProgress(): void {
+  try {
+    const storage = globalThis.sessionStorage;
+    for (let i = storage.length - 1; i >= 0; i--) {
+      const key = storage.key(i);
+      if (key?.startsWith('omega.sales.')) {
+        storage.removeItem(key);
+      }
+    }
+  } catch {
+    // trình duyệt chặn sessionStorage: không có gì để xoá
   }
 }

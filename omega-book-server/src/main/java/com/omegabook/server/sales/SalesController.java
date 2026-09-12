@@ -27,6 +27,10 @@ import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.common.enums.Permission;
 import com.omegabook.server.access.RequiresPermission;
 
+import com.omegabook.server.devices.DeviceService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @RestController
@@ -36,9 +40,12 @@ public class SalesController {
 	private final SalesService salesService;
 	private final DraftService draftService;
 
-	public SalesController(SalesService salesService, DraftService draftService) {
+	private final DeviceService devices;
+
+	public SalesController(SalesService salesService, DraftService draftService, DeviceService devices) {
 		this.salesService = salesService;
 		this.draftService = draftService;
+		this.devices = devices;
 	}
 
 	@PostMapping(ApiPaths.SALES_QUOTE)
@@ -48,8 +55,12 @@ public class SalesController {
 
 	@PostMapping(ApiPaths.SALES_CHECKOUT)
 	@ResponseStatus(HttpStatus.CREATED)
-	public BillDto checkout(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CheckoutRequest request) {
-		return salesService.checkout(CurrentEmployee.from(jwt), request);
+	@Operation(summary = "Thanh toán tiền mặt / ATM", description = "Hoá đơn vào ca đang mở của quầy. Bản web: quầy "
+			+ "là quầy của máy (cookie mã máy), registerId bỏ trống hoặc phải đúng quầy đó.")
+	public BillDto checkout(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CheckoutRequest request,
+			HttpServletRequest http) {
+		CurrentEmployee current = CurrentEmployee.from(jwt);
+		return salesService.checkout(current, request, devices.check(http, current));
 	}
 
 	@GetMapping(ApiPaths.SALES_DRAFTS)

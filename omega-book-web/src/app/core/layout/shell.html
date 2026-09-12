@@ -39,7 +39,7 @@
               <i class="pi {{ item.icon }}" aria-hidden="true"></i>
               @if (!collapsed()) {
                 <span class="grow">{{ item.title }}</span>
-                @if (item.phase !== 'W0') {
+                @if (!item.done) {
                   <span class="ob-phase">{{ item.phase }}</span>
                 }
               }
@@ -72,9 +72,14 @@
       </span>
       <ob-device-indicator />
       @if (canSell()) {
-        <span class="ob-chip ob-chip-muted" data-testid="cash-chip">
-          <i class="pi pi-wallet" aria-hidden="true"></i>{{ cashLabel() }}
-        </span>
+        <!-- Thanh ca (hộp thoại mở ca, kết ca...) nạp lười để trang đầu nhẹ; chưa nạp thì hiện chip. -->
+        @if (cashBar(); as bar) {
+          <ng-container *ngComponentOutlet="bar" />
+        } @else {
+          <span class="ob-chip ob-chip-muted" data-testid="cash-chip">
+            <i class="pi pi-wallet" aria-hidden="true"></i>{{ cashLabel() }}
+          </span>
+        }
       }
       <p-button
         [icon]="theme.dark() ? 'pi pi-sun' : 'pi pi-moon'"

@@ -36,16 +36,29 @@ public final class Fx {
 		});
 	}
 
-	/** Chờ tối đa 10 giây tới khi điều kiện (đọc trên luồng JavaFX) đúng. */
+	/**
+	 * Chờ tối đa 10 giây tới khi điều kiện (đọc trên luồng JavaFX) đúng. Điều kiện ném lỗi (nút chưa dựng,
+	 * yêu cầu chưa tới…) được coi là chưa đúng; hết giờ thì lỗi cuối cùng đi kèm thông báo.
+	 */
 	public static void waitUntil(String what, BooleanSupplier condition) {
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+		RuntimeException lastError = null;
 		while (System.nanoTime() < deadline) {
-			if (call(condition::getAsBoolean)) {
-				return;
+			try {
+				if (call(condition::getAsBoolean)) {
+					return;
+				}
+				lastError = null;
+			} catch (RuntimeException e) {
+				lastError = e;
 			}
 			sleep(40);
 		}
-		throw new AssertionError("Hết giờ chờ: " + what);
+		AssertionError timeout = new AssertionError("Hết giờ chờ: " + what);
+		if (lastError != null) {
+			timeout.initCause(lastError);
+		}
+		throw timeout;
 	}
 
 	public static void sleep(long millis) {

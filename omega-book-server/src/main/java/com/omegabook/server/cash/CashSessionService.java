@@ -179,6 +179,15 @@ public class CashSessionService {
 	 * hàng khi máy chưa chọn quầy. Ca được khoá tới hết transaction (xem {@link CashSessionRepository#findForUpdate}).
 	 */
 	public CashSession sessionForPayment(Store store, String registerId) {
+		return sessionForPayment(store, registerId, WebDevice.NOT_WEB);
+	}
+
+	/**
+	 * Như {@link #sessionForPayment(Store, String)}; từ bản web quầy là quầy của máy đã đăng kí (máy chưa đăng kí, bị
+	 * thu hồi, của cửa hàng khác thì từ chối; {@code registerId} gửi kèm phải đúng quầy đó).
+	 */
+	public CashSession sessionForPayment(Store store, String requestedRegisterId, WebDevice device) {
+		String registerId = device.paymentRegister(requestedRegisterId, store.getStoreId());
 		String sessionId;
 		if (registerId != null && !registerId.isBlank()) {
 			Register register = registerService.find(registerId);
@@ -219,10 +228,18 @@ public class CashSessionService {
 	// ---------------------------------------------------------------- nộp tiền giữa ca
 
 	public CashDropDto drop(CurrentEmployee current, String sessionId, CashDropRequest request) {
+		return drop(current, sessionId, request, WebDevice.NOT_WEB);
+	}
+
+	/** Nộp tiền giữa ca. Từ bản web chỉ nộp được ở máy của quầy đó (tiền rút ra từ két của quầy). */
+	public CashDropDto drop(CurrentEmployee current, String sessionId, CashDropRequest request, WebDevice device) {
 		return transactionRetry.execute(() -> {
 			CashSession session = requireOpen(lock(sessionId));
 			Store store = session.getStore();
 			requireCashier(current, store);
+			if (device.web()) {
+				device.require().requireRegister(session.getRegister().getRegisterId());
+			}
 			List<CashCount> counts = counts(request.counts(), "counts");
 			if (CashCount.total(counts) <= 0) {
 				throw FieldErrors.invalid("counts", "Số tiền nộp phải lớn hơn 0");

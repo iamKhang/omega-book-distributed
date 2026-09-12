@@ -1,0 +1,89 @@
+.ob-pay-due {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ob-pay-methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.ob-pay-method {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--ob-border);
+  border-radius: 0.5rem;
+  background: var(--ob-surface);
+  color: var(--ob-text-primary);
+  cursor: pointer;
+}
+.ob-pay-method span {
+  flex: 1;
+  text-align: left;
+}
+.ob-pay-method:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ob-pay-method-active {
+  border-color: var(--ob-accent);
+  background: color-mix(in srgb, var(--ob-accent) 12%, transparent);
+}
+.ob-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
+  gap: 0.4rem;
+}
+.ob-note {
+  display: flex;
+  border: 1px solid var(--ob-border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.ob-note-picked {
+  border-color: var(--ob-accent);
+}
+.ob-note-add {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  background: var(--ob-surface);
+  color: var(--ob-text-primary);
+  cursor: pointer;
+}
+.ob-note-count {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.35rem;
+  color: var(--ob-accent);
+  font-weight: 700;
+}
+.ob-note-minus {
+  width: 1.75rem;
+  border: 0;
+  border-left: 1px solid var(--ob-border);
+  background: var(--ob-surface-muted);
+  color: var(--ob-text-secondary);
+  cursor: pointer;
+}
+.ob-note-minus:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ob-change {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--ob-success) 10%, transparent);
+  color: var(--ob-success);
+}
+.ob-change-short {
+  background: color-mix(in srgb, var(--ob-danger) 10%, transparent);
+  color: var(--ob-danger);
+}

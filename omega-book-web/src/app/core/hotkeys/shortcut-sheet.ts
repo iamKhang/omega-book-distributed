@@ -53,16 +53,16 @@ export class ShortcutSheet {
 
   protected readonly groups = computed(() => {
     const groups = new Map<string, Row[]>();
-    const notes = HOTKEYS.filter((def) => def.id.startsWith('payment.note.'));
     for (const def of HOTKEYS) {
-      if (def.id === 'help.question' || def.id === 'sales.checkout.enter') {
+      if (def.hidden || def.id === 'help.question' || def.id === 'sales.checkout.enter') {
         continue;
       }
-      if (def.id.startsWith('payment.note.')) {
-        if (def !== notes[0]) {
-          continue;
+      if (def.id.startsWith('payment.note.') || def.id.startsWith('payment.removeNote.')) {
+        if (def.id === 'payment.note.0') {
+          add(groups, def, 'Alt+1..9, Alt+0', 'Thêm một tờ 500.000 … 1.000, 500');
+        } else if (def.id === 'payment.removeNote.0') {
+          add(groups, def, 'Alt+Shift+1..9, Alt+Shift+0', 'Bớt một tờ của mệnh giá đó');
         }
-        add(groups, def, 'Alt+1..9, Alt+0', 'Thêm một tờ 500.000 … 1.000, 500');
         continue;
       }
       const keys =
@@ -70,7 +70,11 @@ export class ShortcutSheet {
           ? 'F1 hoặc ?'
           : def.id === 'sales.checkout'
             ? 'F9 (hoặc Ctrl+Enter)'
-            : hotkeyLabel(def);
+            : def.id === 'sales.cartUp'
+              ? 'Ctrl+↑ / Ctrl+↓'
+              : def.id === 'sales.increase'
+                ? '+ / − (Num + / Num −)'
+                : hotkeyLabel(def);
       add(groups, def, keys, def.label);
     }
     return [...groups.entries()].map(([title, rows]) => ({ title, rows }));

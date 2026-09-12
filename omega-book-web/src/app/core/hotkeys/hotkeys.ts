@@ -17,8 +17,10 @@ export interface HotkeyDef {
   readonly inInput?: boolean;
   /** Phím của máy quầy JavaFX, khi bản web phải đổi. */
   readonly fx?: string;
-  /** Giai đoạn có màn hình dùng phím (W1...), chưa có thì bảng phím tắt ghi chú. */
+  /** Giai đoạn có màn hình dùng phím (W2...), chưa có thì bảng phím tắt ghi chú. */
   readonly phase?: string;
+  /** Không có dòng riêng trong bảng phím tắt (phím phụ của một dòng khác: Ctrl+Enter, Num+...). */
+  readonly hidden?: boolean;
 }
 
 export const GROUP_GENERAL = 'Chung';
@@ -72,7 +74,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_ORDER,
     label: 'Thanh toán',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'sales.checkout.enter',
@@ -81,7 +82,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_ORDER,
     label: 'Thanh toán',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'sales.saveDraft',
@@ -89,7 +89,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_ORDER,
     label: 'Lưu tạm đơn',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'sales.drafts',
@@ -97,7 +96,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_ORDER,
     label: 'Danh sách đơn tạm',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'sales.cancel',
@@ -105,7 +103,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_ORDER,
     label: 'Huỷ đơn',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'sales.cash',
@@ -115,7 +112,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     label: 'Ca thu ngân: mở ca, nộp tiền, kết ca',
     inInput: true,
     fx: 'F10',
-    phase: 'W1',
   },
 
   {
@@ -124,7 +120,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_CUSTOMER,
     label: 'Nhập số điện thoại khách',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'sales.walkIn',
@@ -134,7 +129,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     label: 'Khách lẻ (khách mặc định)',
     inInput: true,
     fx: 'F6',
-    phase: 'W1',
   },
   {
     id: 'sales.orderPromotion',
@@ -144,7 +138,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     label: 'Chọn khuyến mãi hoá đơn',
     inInput: true,
     fx: 'F5',
-    phase: 'W1',
   },
   {
     id: 'sales.voucher',
@@ -154,7 +147,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     label: 'Nhập mã voucher',
     inInput: true,
     fx: 'F7',
-    phase: 'W1',
   },
 
   {
@@ -164,7 +156,67 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_CART,
     label: 'Ô tìm/quét (Esc cũng về đây)',
     inInput: true,
-    phase: 'W1',
+  },
+  // Esc và Enter (bảng thanh toán) do màn hình tự nghe ở pha nổi bọt để không cướp phím của hộp
+  // thoại, nút đang có con trỏ; hai dòng này chỉ để bảng phím tắt liệt kê.
+  {
+    id: 'sales.escape',
+    code: 'Escape',
+    group: GROUP_CART,
+    label: 'Về ô tìm/quét',
+    inInput: true,
+    hidden: true,
+  },
+  {
+    id: 'sales.cartUp',
+    code: 'ArrowUp',
+    ctrl: true,
+    group: GROUP_CART,
+    label: 'Chọn dòng giỏ hàng trên/dưới',
+    inInput: true,
+  },
+  {
+    id: 'sales.cartDown',
+    code: 'ArrowDown',
+    ctrl: true,
+    group: GROUP_CART,
+    label: 'Chọn dòng giỏ hàng dưới',
+    inInput: true,
+    hidden: true,
+  },
+  {
+    id: 'sales.increase',
+    code: 'Equal',
+    shift: true,
+    group: GROUP_CART,
+    label: 'Tăng/giảm một số lượng của dòng chọn',
+  },
+  {
+    id: 'sales.increase.numpad',
+    code: 'NumpadAdd',
+    group: GROUP_CART,
+    label: 'Tăng số lượng dòng chọn',
+    hidden: true,
+  },
+  {
+    id: 'sales.decrease',
+    code: 'Minus',
+    group: GROUP_CART,
+    label: 'Giảm số lượng dòng chọn',
+    hidden: true,
+  },
+  {
+    id: 'sales.decrease.numpad',
+    code: 'NumpadSubtract',
+    group: GROUP_CART,
+    label: 'Giảm số lượng dòng chọn',
+    hidden: true,
+  },
+  {
+    id: 'sales.removeLine',
+    code: 'Delete',
+    group: GROUP_CART,
+    label: 'Bỏ dòng chọn khỏi giỏ',
   },
   {
     id: 'sales.editQuantity',
@@ -173,7 +225,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_CART,
     label: 'Sửa số lượng dòng chọn',
     inInput: true,
-    phase: 'W1',
   },
 
   ...NOTES.map<HotkeyDef>((note, index) => ({
@@ -183,7 +234,15 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_PAYMENT,
     label: `Thêm một tờ ${note}`,
     inInput: true,
-    phase: 'W1',
+  })),
+  ...NOTES.map<HotkeyDef>((note, index) => ({
+    id: `payment.removeNote.${index}`,
+    code: `Digit${(index + 1) % 10}`,
+    alt: true,
+    shift: true,
+    group: GROUP_PAYMENT,
+    label: `Bớt một tờ ${note}`,
+    inInput: true,
   })),
   {
     id: 'payment.clearNotes',
@@ -192,7 +251,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_PAYMENT,
     label: 'Xoá hết số tờ',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'payment.cash',
@@ -201,7 +259,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_PAYMENT,
     label: 'Tiền mặt',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'payment.atm',
@@ -210,7 +267,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_PAYMENT,
     label: 'ATM',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'payment.payos',
@@ -219,7 +275,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_PAYMENT,
     label: 'Chuyển khoản QR (PayOS)',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'payment.momo',
@@ -228,7 +283,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_PAYMENT,
     label: 'Ví MoMo',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'payment.regenerate',
@@ -237,7 +291,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_PAYMENT,
     label: 'Tạo lại mã QR',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'payment.cancelQr',
@@ -246,7 +299,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_PAYMENT,
     label: 'Huỷ mã QR',
     inInput: true,
-    phase: 'W1',
   },
   {
     id: 'payment.manualConfirm',
@@ -255,7 +307,13 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_PAYMENT,
     label: 'Xác nhận tay đã nhận tiền chuyển khoản',
     inInput: true,
-    phase: 'W1',
+  },
+  {
+    id: 'payment.confirm',
+    code: 'Enter',
+    group: GROUP_PAYMENT,
+    label: 'Xác nhận thanh toán (PayOS, MoMo: tạo mã QR)',
+    inInput: true,
   },
 ];
 
@@ -292,6 +350,13 @@ const KEY_NAMES: Record<string, string> = {
   Enter: 'Enter',
   Backspace: 'Backspace',
   Escape: 'Esc',
+  Delete: 'Delete',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  Equal: '+',
+  Minus: '−',
+  NumpadAdd: 'Num +',
+  NumpadSubtract: 'Num −',
 };
 
 /** Tên phím để hiện: "Ctrl+K", "Alt+1", "F9". */
@@ -299,7 +364,7 @@ export function hotkeyLabel(def: Pick<HotkeyDef, 'code' | 'ctrl' | 'alt' | 'shif
   const parts: string[] = [];
   if (def.ctrl) parts.push('Ctrl');
   if (def.alt) parts.push('Alt');
-  if (def.shift && def.code !== 'Slash') parts.push('Shift');
+  if (def.shift && def.code !== 'Slash' && def.code !== 'Equal') parts.push('Shift');
   const code = def.code;
   const key =
     KEY_NAMES[code] ??

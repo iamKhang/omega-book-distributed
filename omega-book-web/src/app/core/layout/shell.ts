@@ -6,7 +6,9 @@ import {
   effect,
   inject,
   signal,
+  Type,
 } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -23,7 +25,7 @@ import { UpdateRequired } from '../errors/update-required';
 import { HotkeyService } from '../hotkeys/hotkey.service';
 import { ShortcutSheet } from '../hotkeys/shortcut-sheet';
 import { CommandPalette } from './command-palette';
-import { AREAS, FEATURES, featureUrl } from './features';
+import { AREAS, FEATURES, featureUrl, isDone } from './features';
 import { ThemeService } from './theme.service';
 
 /**
@@ -44,6 +46,7 @@ import { ThemeService } from './theme.service';
     CommandPalette,
     ShortcutSheet,
     DeviceIndicator,
+    NgComponentOutlet,
   ],
   templateUrl: './shell.html',
 })
@@ -61,6 +64,8 @@ export class Shell {
   protected readonly employee = this.auth.employee;
   protected readonly storeLabel = computed(() => this.employee()?.storeName ?? 'Chưa có cửa hàng');
   protected readonly canSell = computed(() => this.access.canAnywhere('SALE_CREATE'));
+  /** Thanh ca nạp lười (kèm hộp thoại đếm tiền), chỉ khi người dùng bán hàng được. */
+  protected readonly cashBar = signal<Type<unknown> | null>(null);
   protected readonly cashLabel = computed(() => {
     const current = this.devices.current();
     if (current?.status !== 'ACTIVE') {
@@ -76,6 +81,7 @@ export class Shell {
         (f) => ({
           ...f,
           url: featureUrl(f),
+          done: isDone(f.phase),
         }),
       ),
     })).filter((group) => group.items.length > 0),
@@ -106,6 +112,11 @@ export class Shell {
     effect(() => {
       if (this.auth.isAuthenticated()) {
         void this.devices.refresh();
+      }
+    });
+    effect(() => {
+      if (this.canSell() && !this.cashBar()) {
+        void import('../cash/cash-bar').then((m) => this.cashBar.set(m.CashBar));
       }
     });
   }

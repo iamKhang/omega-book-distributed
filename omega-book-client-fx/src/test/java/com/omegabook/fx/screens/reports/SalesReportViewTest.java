@@ -235,6 +235,10 @@ class SalesReportViewTest {
 		Node second = Fx.call(() -> view.chart().pointNodes(0).get(1));
 		ReportTesting.click(second);
 		Fx.waitUntil("mở cửa sổ chứng từ", () -> ReportTesting.documentsWindow().isPresent());
+		Fx.waitUntil("tải chứng từ của dòng thứ hai", () -> {
+			PromoStub.Request last = ReportTesting.last(stub, "/api/reports/documents");
+			return last != null && THIS_MONTH.from().plusDays(1).equals(ReportTesting.param(last, "from"));
+		});
 		PromoStub.Request request = ReportTesting.last(stub, "/api/reports/documents");
 		assertEquals(THIS_MONTH.from().plusDays(1), ReportTesting.param(request, "from"));
 		assertEquals(THIS_MONTH.from().plusDays(1), ReportTesting.param(request, "to"));

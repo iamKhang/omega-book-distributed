@@ -341,7 +341,7 @@ Một trình duyệt được cửa hàng trưởng gắn với một quầy thu
 | GET | `/api/devices/current` | Máy đang gọi: `status` (`NOT_REGISTERED`, `ACTIVE`, `REVOKED`, `REGISTER_INACTIVE`), `device`, `openSessionId` (ca đang mở ở quầy) | Ai đăng nhập cũng được |
 
 Thay đổi ở API đã có (chỉ khi gọi từ bản web, `X-Omega-Client-App: web`):
-- `POST /api/cash-sessions`: quầy lấy theo cookie máy; `registerId` không bắt buộc, gửi thì phải đúng quầy của máy. Chưa đăng kí: 422 `DEVICE_NOT_REGISTERED`; bị thu hồi: 422 `DEVICE_REVOKED`; quầy khác: 422 `DEVICE_REGISTER_MISMATCH` (kèm `errors.registerId`). Bản JavaFX, Swing vẫn phải gửi `registerId` (thiếu: 400 `VALIDATION_FAILED`).
+- `POST /api/cash-sessions`: quầy lấy theo cookie máy; `registerId` không bắt buộc, gửi thì phải đúng quầy của máy. Chưa đăng kí: 422 `DEVICE_NOT_REGISTERED`; bị thu hồi: 422 `DEVICE_REVOKED`; quầy khác: 409 `DEVICE_REGISTER_MISMATCH` (kèm `registerId` của máy). Bản JavaFX, Swing vẫn phải gửi `registerId` (thiếu: 400 `VALIDATION_FAILED`).
 - `POST /api/cash-sessions/{id}/close`: thu ngân kết ca của mình phải ở máy của đúng quầy; kết hộ không xét máy. Ca ghi máy mở và máy kết (`openDeviceId`, `closeDeviceId`).
 - `POST /api/auth/login`: phiên đăng nhập ghi máy quầy web (nếu có); `lastSeenAt` của máy cập nhật khi đăng nhập và khi gọi `/api/devices/current`.
 - `GET /api/registers`: người có `DEVICE_MANAGE` tại cửa hàng cũng xem được (để chọn quầy).
@@ -363,3 +363,18 @@ PDF trả `Content-Disposition: inline` (mở hoặc in ngay trong trình duyệ
 | POST | `/api/exports/report` | Excel báo cáo nhiều phần (như xuất thống kê của JavaFX): `{"title", "subtitle", "sections": [{"title", "columns", "rows"}]}`; ô có thể là `{"value", "format"}` | Ai đăng nhập cũng được |
 
 Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiErrorCode`) và thông báo tiếng Việt trong `detail`.
+
+## Bản web: thu tiền theo máy quầy (W1)
+
+Áp cho yêu cầu của bản web: có `X-Omega-Client-App: web`, **hoặc** token thuộc phiên đăng nhập bản web (bỏ header cũng không thoát kiểm tra). JavaFX, Swing không đổi (vẫn gửi `registerId`).
+
+| Thao tác | Bản web |
+|---|---|
+| `POST /api/sales/checkout` | Hoá đơn vào ca đang mở của **quầy của máy**; `registerId` bỏ trống hoặc phải đúng quầy đó |
+| `POST /api/payment-attempts` | Mã QR thuộc ca đang mở của quầy của máy (như trên) |
+| `GET /api/payment-attempts/{id}`, `POST …/cancel`, `POST …/manual-confirm` | Chỉ ở máy của quầy tạo mã; người có `PAYMENT_RECONCILE` xem, huỷ, xác nhận được ở mọi máy |
+| `POST /api/cash-sessions/{id}/drops` | Nộp tiền giữa ca chỉ ở máy của quầy có ca đó |
+| `POST /api/returns/{id}/approve` | Duyệt (chi tiền hoàn) ở máy quầy; ca chi tiền là ca đang mở của quầy của máy |
+
+Lỗi: máy chưa đăng kí 422 `DEVICE_NOT_REGISTERED`; bị thu hồi 422 `DEVICE_REVOKED`; quầy ngưng 422 `REGISTER_INACTIVE`; quầy khác hoặc cửa hàng khác 409 `DEVICE_REGISTER_MISMATCH` (kèm `registerId` của máy); quầy chưa mở ca 409 `CASH_SESSION_REQUIRED`. Mô tả OpenAPI của hai thao tác thanh toán có thêm `summary`/`description` (không đổi DTO).
+

@@ -4495,6 +4495,7 @@
     },
     "/api/payment-attempts" : {
       "post" : {
+        "description" : "Mã thuộc ca đang mở của quầy. Bản web: quầy là quầy của máy (cookie mã máy), registerId bỏ trống hoặc phải đúng quầy đó.",
         "operationId" : "paymentAttemptStart",
         "requestBody" : {
           "content" : {
@@ -4538,6 +4539,7 @@
             "description" : "Lỗi máy chủ hoặc cổng thanh toán"
           }
         },
+        "summary" : "Tạo mã QR PayOS / MoMo cho giỏ hàng",
         "tags" : [ "payment-attempt-controller" ]
       }
     },
@@ -8538,6 +8540,7 @@
     },
     "/api/sales/checkout" : {
       "post" : {
+        "description" : "Hoá đơn vào ca đang mở của quầy. Bản web: quầy là quầy của máy (cookie mã máy), registerId bỏ trống hoặc phải đúng quầy đó.",
         "operationId" : "salesCheckout",
         "requestBody" : {
           "content" : {
@@ -8581,6 +8584,7 @@
             "description" : "Lỗi máy chủ hoặc cổng thanh toán"
           }
         },
+        "summary" : "Thanh toán tiền mặt / ATM",
         "tags" : [ "sales-controller" ]
       }
     },

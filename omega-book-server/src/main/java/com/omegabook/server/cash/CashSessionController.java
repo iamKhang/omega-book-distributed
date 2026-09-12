@@ -83,8 +83,9 @@ public class CashSessionController {
 	@PostMapping(ApiPaths.CASH_SESSIONS + "/{sessionId}" + ApiPaths.DROPS)
 	@ResponseStatus(HttpStatus.CREATED)
 	public CashDropDto drop(@AuthenticationPrincipal Jwt jwt, @PathVariable String sessionId,
-			@Valid @RequestBody CashDropRequest request) {
-		return service.drop(CurrentEmployee.from(jwt), sessionId, request);
+			@Valid @RequestBody CashDropRequest request, HttpServletRequest http) {
+		CurrentEmployee current = CurrentEmployee.from(jwt);
+		return service.drop(current, sessionId, request, devices.check(http, current));
 	}
 
 	@RequiresPermission({ SALE_CREATE, CASH_MANAGE })

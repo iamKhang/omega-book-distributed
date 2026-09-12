@@ -19,6 +19,7 @@ import com.omegabook.server.cash.CashSessionService;
 import com.omegabook.server.common.ApiException;
 import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
+import com.omegabook.server.devices.WebDevice;
 import com.omegabook.server.domain.Bill;
 import com.omegabook.server.domain.CashSession;
 import com.omegabook.server.domain.Employee;
@@ -95,10 +96,15 @@ public class SalesService {
 	 * {@code VOUCHER_NOT_APPLICABLE} lí do {@code USED} (kể cả khi {@link TransactionRetry} chạy lại).
 	 */
 	public BillDto checkout(CurrentEmployee current, CheckoutRequest request) {
-		return transactionRetry.execute(() -> doCheckout(current, request));
+		return checkout(current, request, WebDevice.NOT_WEB);
 	}
 
-	private BillDto doCheckout(CurrentEmployee current, CheckoutRequest request) {
+	/** Thanh toán; từ bản web hoá đơn vào ca của quầy của máy ({@link WebDevice#paymentRegister}). */
+	public BillDto checkout(CurrentEmployee current, CheckoutRequest request, WebDevice device) {
+		return transactionRetry.execute(() -> doCheckout(current, request, device));
+	}
+
+	private BillDto doCheckout(CurrentEmployee current, CheckoutRequest request, WebDevice device) {
 		if (request.paymentMethod().viaGateway()) {
 			// PayOS, MoMo: tạo mã QR qua /api/payment-attempts; hoá đơn chỉ được tạo khi cổng báo đã nhận tiền.
 			throw new ApiException(ApiErrorCode.PAYMENT_METHOD_NOT_SUPPORTED,
@@ -107,7 +113,7 @@ public class SalesService {
 		Employee employee = storeContext.employee(current);
 		Store store = storeContext.operatingStoreOf(employee);
 		// Chưa mở ca thì báo ngay (màn hình bán hàng mở hộp thoại mở ca); ca bị khoá tới hết transaction.
-		CashSession cashSession = cashSessionService.sessionForPayment(store, request.registerId());
+		CashSession cashSession = cashSessionService.sessionForPayment(store, request.registerId(), device);
 		requireNoLivePayment(cashSession, request.draftId());
 		return sell(employee, store, cashSession, request, request.paymentMethod(), null);
 	}

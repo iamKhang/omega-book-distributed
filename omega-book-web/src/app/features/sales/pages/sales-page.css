@@ -1,0 +1,78 @@
+.ob-chip-active {
+  background: color-mix(in srgb, var(--ob-accent) 14%, transparent);
+  border-color: var(--ob-accent);
+  color: var(--ob-accent);
+}
+.ob-sales {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: 100%;
+  min-height: 32rem;
+}
+.ob-sales-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ob-sales-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(24rem, 1fr);
+  gap: 0.75rem;
+  flex: 1;
+  min-height: 0;
+}
+.ob-sales-products,
+.ob-sales-order {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.ob-sales-grid,
+.ob-sales-cart {
+  flex: 1;
+  min-height: 8rem;
+  overflow-y: auto;
+  padding: 0 0.75rem 0.75rem;
+}
+.ob-border-b {
+  border-bottom: 1px solid var(--ob-border);
+}
+.ob-border-t {
+  border-top: 1px solid var(--ob-border);
+}
+.ob-last-sale {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0.75rem 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--ob-success) 40%, transparent);
+  border-radius: 0.5rem;
+  color: var(--ob-success);
+}
+.ob-notice {
+  font-size: 0.85rem;
+}
+.ob-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 1rem;
+  font-size: 0.9rem;
+}
+.ob-totals dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ob-total-due {
+  margin-top: 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+@media (max-width: 1000px) {
+  .ob-sales-body {
+    grid-template-columns: 1fr;
+  }
+}

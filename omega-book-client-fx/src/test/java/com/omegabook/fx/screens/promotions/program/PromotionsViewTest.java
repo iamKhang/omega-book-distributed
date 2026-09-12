@@ -323,7 +323,13 @@ class PromotionsViewTest {
 			Fx.waitUntil("trạng thái sắp diễn ra", () -> com.omegabook.client.format.Formats
 					.label(PromotionStatus.SCHEDULED).equals(ui.text("#promo-status")));
 
-			open(view, "KM0005");
+			// Sau hộp thoại, cú nhấp đầu tiên trên Monocle có thể chỉ kích hoạt cửa sổ: mở lại nếu chưa sang KM0005.
+			for (int attempt = 0; attempt < 3 && !Fx.call(() -> ui.present("#action-xoa-nhap")); attempt++) {
+				open(view, "KM0005");
+				for (int i = 0; i < 50 && !Fx.call(() -> ui.present("#action-xoa-nhap")); i++) {
+					Fx.sleep(40);
+				}
+			}
 			Fx.waitUntil("đúng chương trình", () -> ui.present("#action-xoa-nhap"));
 			ui.click("#action-xoa-nhap");
 			ui.dialogButton("Xoá nháp");

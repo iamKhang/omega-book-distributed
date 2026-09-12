@@ -83,6 +83,10 @@ type HttpClientObserveOptions = HttpClientOptions & {
 @Injectable({ providedIn: 'root' })
 export class PaymentAttemptControllerService {
   private readonly http = inject(HttpClient);
+/**
+ * Mã thuộc ca đang mở của quầy. Bản web: quầy là quầy của máy (cookie mã máy), registerId bỏ trống hoặc phải đúng quầy đó.
+ * @summary Tạo mã QR PayOS / MoMo cho giỏ hàng
+ */
  paymentAttemptStart<TData = PaymentAttemptDto>(checkoutRequest: CheckoutRequest, options?: HttpClientBodyOptions): Observable<TData>;
  paymentAttemptStart<TData = PaymentAttemptDto>(checkoutRequest: CheckoutRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  paymentAttemptStart<TData = PaymentAttemptDto>(checkoutRequest: CheckoutRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;

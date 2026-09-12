@@ -35,6 +35,7 @@ import com.omegabook.server.common.DocumentIds;
 import com.omegabook.server.common.Texts;
 import com.omegabook.server.common.TransactionRetry;
 import com.omegabook.server.config.OmegaProperties;
+import com.omegabook.server.devices.WebDevice;
 import com.omegabook.server.domain.CashSession;
 import com.omegabook.server.domain.Employee;
 import com.omegabook.server.domain.PaymentAttempt;
@@ -124,6 +125,11 @@ public class PaymentAttemptService {
 	// ---------------------------------------------------------------- tạo mã
 
 	public PaymentAttemptDto start(CurrentEmployee current, CheckoutRequest request) {
+		return start(current, request, WebDevice.NOT_WEB);
+	}
+
+	/** Tạo mã; từ bản web mã thuộc ca của quầy của máy ({@link WebDevice#paymentRegister}). */
+	public PaymentAttemptDto start(CurrentEmployee current, CheckoutRequest request, WebDevice device) {
 		PaymentProvider provider = request.paymentMethod().provider();
 		if (provider == null) {
 			throw new ApiException(ApiErrorCode.PAYMENT_METHOD_NOT_SUPPORTED,
@@ -136,7 +142,7 @@ public class PaymentAttemptService {
 			Employee employee = storeContext.employee(current);
 			Store store = storeContext.operatingStoreOf(employee);
 			// Chưa mở ca thì không tạo mã (tiền phải vào một ca). Ca bị khoá tới hết transaction.
-			CashSession session = cashSessionService.sessionForPayment(store, request.registerId());
+			CashSession session = cashSessionService.sessionForPayment(store, request.registerId(), device);
 			double amount = salesService.gatewayAmount(current, store, request);
 			if (Math.round(amount) <= 0) {
 				throw new ApiException(ApiErrorCode.PAYMENT_METHOD_NOT_SUPPORTED,
@@ -202,7 +208,7 @@ public class PaymentAttemptService {
 			// Bị huỷ trong lúc chờ cổng tạo mã (thu ngân bấm huỷ, quầy tạo mã khác).
 			cancelAtGateway(attemptId, "Da huy", current.employeeId());
 		}
-		return get(current, attemptId, false);
+		return get(current, attemptId, false, WebDevice.NOT_WEB);
 	}
 
 	/** Mã đơn gửi payOS: số nguyên duy nhất, không đoán được thứ tự (≤ 2^53 như payOS yêu cầu). */
@@ -243,12 +249,17 @@ public class PaymentAttemptService {
 	 * hạn.
 	 */
 	public PaymentAttemptDto get(CurrentEmployee current, String attemptId) {
-		return get(current, attemptId, true);
+		return get(current, attemptId, WebDevice.NOT_WEB);
 	}
 
-	private PaymentAttemptDto get(CurrentEmployee current, String attemptId, boolean refresh) {
+	/** Như {@link #get(CurrentEmployee, String)}; thu ngân trên web chỉ xem được mã của quầy của máy mình. */
+	public PaymentAttemptDto get(CurrentEmployee current, String attemptId, WebDevice device) {
+		return get(current, attemptId, true, device);
+	}
+
+	private PaymentAttemptDto get(CurrentEmployee current, String attemptId, boolean refresh, WebDevice device) {
 		PaymentAttempt attempt = find(attemptId);
-		requireAccess(current, attempt);
+		requireAccess(current, attempt, device);
 		if (refresh) {
 			refresh(attempt, false);
 			attempt = find(attemptId);
@@ -307,8 +318,13 @@ public class PaymentAttemptService {
 	// ---------------------------------------------------------------- huỷ
 
 	public PaymentAttemptDto cancel(CurrentEmployee current, String attemptId, CancelPaymentRequest request) {
+		return cancel(current, attemptId, request, WebDevice.NOT_WEB);
+	}
+
+	public PaymentAttemptDto cancel(CurrentEmployee current, String attemptId, CancelPaymentRequest request,
+			WebDevice device) {
 		PaymentAttempt found = find(attemptId);
-		requireAccess(current, found);
+		requireAccess(current, found, device);
 		String reason = request == null || request.reason() == null || request.reason().isBlank() ? "Huỷ tại quầy"
 				: request.reason().trim();
 		boolean cancelled = transactionRetry.execute(() -> {
@@ -355,8 +371,13 @@ public class PaymentAttemptService {
 	 * cổng xác nhận (tác vụ nền tự xoá vấn đề khi cổng báo đúng số tiền).
 	 */
 	public PaymentAttemptDto manualConfirm(CurrentEmployee current, String attemptId, ManualConfirmRequest request) {
+		return manualConfirm(current, attemptId, request, WebDevice.NOT_WEB);
+	}
+
+	public PaymentAttemptDto manualConfirm(CurrentEmployee current, String attemptId, ManualConfirmRequest request,
+			WebDevice device) {
 		PaymentAttempt found = find(attemptId);
-		requireAccess(current, found);
+		requireAccess(current, found, device);
 		// Hỏi cổng trước: thường tiền đã về, không cần xác nhận tay.
 		refresh(found, true);
 		PaymentAttempt latest = find(attemptId);
@@ -403,8 +424,11 @@ public class PaymentAttemptService {
 				"Không tìm thấy giao dịch thanh toán " + id, Map.of("attemptId", id)));
 	}
 
-	/** Thu ngân cùng cửa hàng với mã, hoặc người đối soát của cửa hàng. */
-	private void requireAccess(CurrentEmployee current, PaymentAttempt attempt) {
+	/**
+	 * Thu ngân cùng cửa hàng với mã, hoặc người đối soát của cửa hàng. Thu ngân trên web còn phải ở máy của quầy tạo
+	 * mã (không hỏi, huỷ, xác nhận tay mã của quầy khác).
+	 */
+	private void requireAccess(CurrentEmployee current, PaymentAttempt attempt, WebDevice device) {
 		String storeId = attempt.getStore().getStoreId();
 		if (accessService.canAt(current, Permission.PAYMENT_RECONCILE, storeId)) {
 			return;
@@ -412,6 +436,9 @@ public class PaymentAttemptService {
 		var access = accessService.of(current);
 		if (!storeId.equals(access.homeStoreId()) || !access.canAt(Permission.SALE_CREATE, storeId)) {
 			throw new ApiException(ApiErrorCode.PAYMENT_ATTEMPT_NOT_FOUND);
+		}
+		if (device.web()) {
+			device.require().requireRegister(attempt.getRegister().getRegisterId());
 		}
 	}
 

@@ -74,3 +74,19 @@ Nhóm cuối của thanh bên, chỉ có ở bản JavaFX (bản Swing không c�
 - Thẻ *Nền tảng và máy đang dùng*: mỗi hệ điều hành có bản mới nhất và phiên bản tối thiểu (để trống: không bắt buộc); đặt cao hơn bản mới nhất đã phát hành thì báo dưới ô. Bảng dưới: số máy đang đăng nhập theo ứng dụng (JavaFX, Swing), nền tảng, phiên bản, lần đăng nhập gần nhất.
 - Thẻ *Nhật ký*: tải lên, phát hành, thu hồi, xoá nháp, đổi phiên bản tối thiểu.
 - **Phiên đăng nhập** có thêm cột *Phiên bản máy* (ví dụ "JavaFX 2.1.0 · macOS (Apple Silicon)").
+
+## Bản web: Bán hàng (W1)
+
+Màn hình Bán hàng của bản web (`/sales/pos`) làm như bản JavaFX ở trên, cùng câu chữ và quy tắc; khác ở cách dùng trình duyệt:
+
+1. **Máy**: cửa hàng trưởng đăng kí trình duyệt làm quầy một lần ([README › Máy quầy web](../README.md#máy-quầy-web)). Máy chưa đăng kí hoặc bị thu hồi: trang hiện dải cảnh báo, không mở ca, không thu tiền (vẫn xem giá, lập đơn, lưu tạm được).
+2. **Mở ca**: chip ca trên thanh trên cùng ("Chưa mở ca") hoặc `Alt+C` › nhập số tờ từng mệnh giá › **Mở ca**. Đang mở ca, chip ghi "Ca …"; bấm vào để **Nộp tiền giữa ca** (quản lý nhận tiền nhập mã, mật khẩu) hoặc **Kết ca**.
+3. **Lập đơn**: chọn khách trước (gõ đủ 10 số điện thoại là tự tìm, `F8` về ô điện thoại; `Alt+L` khách lẻ; **Thêm khách** khi có quyền). Thêm hàng bằng máy quét (ở bất kì đâu), gõ mã/ISBN/tên ở ô tìm rồi `Enter`, hoặc bấm ô sản phẩm. Sửa số lượng ngay trên dòng; `Ctrl+↑/↓` chọn dòng, `+`/`−` tăng giảm, `Delete` bỏ dòng.
+4. **Khuyến mãi, voucher**: máy chủ tự chọn khuyến mãi hoá đơn tốt nhất; `Alt+K` chọn tay. `Alt+V` tới ô voucher, `Enter` áp dụng. Mã gõ mà chưa áp dụng thì không thanh toán được (bấm Áp dụng hoặc xoá ô).
+5. **Đơn tạm**: `F2` lưu tạm, tab ở đầu trang (5 tab, còn lại ở nút "…", `F3`), bấm tab để mở lại, dấu × để xoá. Tải lại trang (F5 của trình duyệt) không mất đơn đang lập; đóng thẻ hoặc đăng xuất thì đơn chưa lưu tạm bị bỏ.
+6. **Thanh toán** (`F9`): ngăn bên phải hiện số tiền phải trả. Tiền mặt: bấm tờ tiền hoặc `Alt+1..9`, `Alt+0` (500.000 … 1.000, 500) mỗi lần một tờ, `Alt+Shift+số` hoặc nút − bớt một tờ; trang tính tiền thối và cách thối ("Thối: 1 × 20.000, …"); `Enter` xác nhận. ATM `Alt+A`. PayOS `Alt+P` / MoMo `Alt+M` › `Enter` tạo mã: mã QR, số tiền, nội dung, mã giao dịch và thời gian còn lại hiện trên ngăn; khách trả xong trang tự hoàn tất đơn. `Alt+X` huỷ mã, `Alt+R` tạo lại, `Alt+N` xác nhận tay (như bản JavaFX). Đóng ngăn (`Esc`, "Quay lại") khi mã đang chờ là huỷ mã.
+7. **Hoá đơn**: thanh toán xong trang mở hộp thoại in PDF của trình duyệt; dải "Đơn … · Tiền thối …" có nút **In lại hoá đơn**.
+8. **Kết ca**: chip ca › Kết ca › đếm số tờ (không thấy tiền phải có), tiền để lại cho ca sau (điền sẵn theo cài đặt quầy), mã và mật khẩu người đồng kiểm › **Kết ca** › **Xác nhận kết ca**. Kết quả hiện tiền phải có, chênh lệch; có chênh lệch thì **Giải trình chênh lệch**; **In phiếu** in phiếu kết ca.
+
+Phím tắt bản web khác JavaFX vì trình duyệt giữ một số phím: `F5` (khuyến mãi) → `Alt+K`, `F6` (khách lẻ) → `Alt+L`, `F7` (voucher) → `Alt+V`, `F10` (ca thu ngân) → `Alt+C`. Các phím khác như bảng trên; `F1` trên trang mở bảng phím tắt đầy đủ.
+

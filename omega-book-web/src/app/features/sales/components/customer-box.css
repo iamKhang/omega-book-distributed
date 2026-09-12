@@ -1,0 +1,16 @@
+.ob-customer-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.ob-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ob-accent) 16%, transparent);
+  color: var(--ob-accent);
+  font-weight: 600;
+}

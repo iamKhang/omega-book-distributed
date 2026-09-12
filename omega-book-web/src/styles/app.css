@@ -298,3 +298,39 @@
     padding: 0;
   }
 }
+
+/* Màu theo giọng (thành công, cảnh báo...), nút đóng trên chip: dùng chung */
+@layer components {
+  .ob-tone-success {
+    color: var(--ob-success);
+  }
+  .ob-tone-info {
+    color: var(--ob-info);
+  }
+  .ob-tone-warn {
+    color: var(--ob-warning);
+  }
+  .ob-tone-danger {
+    color: var(--ob-danger);
+  }
+  .ob-tone-neutral {
+    color: var(--ob-text-secondary);
+  }
+  .ob-chip-close {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .ob-chip-close:hover {
+    background: var(--ob-surface-muted);
+  }
+  button.ob-chip {
+    background: var(--ob-surface);
+    cursor: pointer;
+  }
+}

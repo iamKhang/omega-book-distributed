@@ -57,8 +57,17 @@ export class PdfPrinter {
           if (!view) {
             throw new Error('Trình duyệt không mở được khung in');
           }
+          // print() cần khung in có tiêu điểm; in xong trả tiêu điểm về chỗ cũ để phím tắt, máy
+          // quét của trang vẫn chạy (phím gõ trong khung in không tới trang).
+          const previous = this.document.activeElement as HTMLElement | null;
           view.focus();
           view.print();
+          this.document.defaultView?.focus();
+          if (previous && previous !== frame && typeof previous.focus === 'function') {
+            previous.focus();
+          } else {
+            frame.blur();
+          }
           resolve();
         } catch (error) {
           reject(error instanceof Error ? error : new Error(String(error)));

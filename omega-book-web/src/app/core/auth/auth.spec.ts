@@ -89,12 +89,13 @@ describe('AuthService', () => {
     expect(readToken()).toBeNull();
   });
 
-  it('đăng xuất gọi máy chủ, xoá phiên, về trang đăng nhập (kể cả khi mạng lỗi)', async () => {
+  it('đăng xuất gọi máy chủ, xoá phiên và đơn đang lập, về trang đăng nhập (kể cả khi mạng lỗi)', async () => {
     setup();
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const login = firstValueFrom(auth.login({ employeeId: 'NV1', password: 'p' }));
     http.expectOne('/api/auth/login').flush(loginResponse(accessOf({})));
     await login;
+    sessionStorage.setItem('omega.sales.order.NV1', '{}');
     const logout = auth.logout();
     const request = http.expectOne('/api/auth/logout');
     expect(request.request.headers.get('Authorization')).toBe('Bearer jwt-token');

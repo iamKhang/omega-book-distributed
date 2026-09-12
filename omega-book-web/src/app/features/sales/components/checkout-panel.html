@@ -1,0 +1,283 @@
+<p-drawer
+  header="Thanh toán"
+  position="right"
+  [visible]="checkout.open()"
+  (visibleChange)="!$event && onHide()"
+  (onShow)="focusConfirm()"
+  [modal]="true"
+  [closeOnEscape]="!checkout.manualOpen()"
+  [style]="{ width: 'min(32rem, 100vw)' }"
+>
+  <div
+    class="flex h-full flex-col gap-4"
+    data-testid="checkout-panel"
+    role="group"
+    aria-label="Thanh toán"
+    tabindex="-1"
+    (keydown)="onKeydown($event)"
+  >
+    <section>
+      <p class="ob-muted text-sm">Khách phải trả</p>
+      <p class="ob-pay-due" data-testid="checkout-due">{{ money(checkout.totalDue()) }}</p>
+      @for (line of checkout.summary(); track line) {
+        <p class="ob-muted text-sm">{{ line }}</p>
+      }
+    </section>
+
+    <section
+      class="ob-pay-methods"
+      role="radiogroup"
+      aria-label="Hình thức thanh toán"
+      [attr.aria-disabled]="checkout.locked()"
+    >
+      @for (option of methods(); track option.method) {
+        <button
+          type="button"
+          role="radio"
+          class="ob-pay-method"
+          [class.ob-pay-method-active]="checkout.method() === option.method"
+          [attr.aria-checked]="checkout.method() === option.method"
+          [disabled]="checkout.locked() && checkout.method() !== option.method"
+          [attr.data-testid]="'pay-' + option.method"
+          (click)="checkout.select(option.method)"
+        >
+          <i class="pi {{ option.icon }}" aria-hidden="true"></i>
+          <span>{{ option.label }}</span>
+          <kbd class="ob-kbd">{{ option.key }}</kbd>
+        </button>
+      }
+    </section>
+
+    @if (checkout.method() === 'CASH') {
+      <section class="flex flex-col gap-3" data-testid="cash-pane">
+        <p class="ob-muted text-sm">
+          Chọn số tờ khách đưa (bấm vào tờ tiền hoặc Alt+số để thêm, − để bớt)
+        </p>
+        <div class="ob-notes">
+          @for (value of denominations; track value; let i = $index) {
+            <div class="ob-note" [class.ob-note-picked]="noteCount(i) > 0">
+              <button
+                type="button"
+                class="ob-note-add"
+                [attr.aria-label]="'Thêm một tờ ' + money(value)"
+                [attr.data-testid]="'note-' + value"
+                (click)="checkout.addNote(i, 1)"
+              >
+                <span class="font-semibold">{{ number(value) }}</span>
+                <kbd class="ob-kbd">{{ shortcut(i) }}</kbd>
+                @if (noteCount(i) > 0) {
+                  <span class="ob-note-count">× {{ noteCount(i) }}</span>
+                }
+              </button>
+              <button
+                type="button"
+                class="ob-note-minus"
+                [attr.aria-label]="'Bớt một tờ ' + money(value)"
+                [disabled]="noteCount(i) === 0"
+                (click)="checkout.addNote(i, -1)"
+              >
+                <i class="pi pi-minus" aria-hidden="true"></i>
+              </button>
+            </div>
+          }
+        </div>
+        <div class="flex items-end justify-between gap-2">
+          <div>
+            <p class="ob-muted text-sm">Khách đưa</p>
+            <p class="text-xl font-semibold" data-testid="given-total">
+              {{ money(checkout.given() ?? 0) }}
+            </p>
+          </div>
+          <p-button
+            label="Xoá hết"
+            severity="secondary"
+            [text]="true"
+            size="small"
+            [disabled]="checkout.given() === null"
+            (onClick)="checkout.clearNotes()"
+          />
+        </div>
+        <div class="ob-change" [class.ob-change-short]="checkout.change() < 0">
+          <p class="ob-muted text-sm">{{ checkout.changeLabel() }}</p>
+          <p class="text-2xl font-bold" data-testid="change">{{ checkout.changeText() }}</p>
+          @if (checkout.changeNotes(); as notes) {
+            <p class="text-sm" data-testid="change-notes">{{ notes }}</p>
+          }
+        </div>
+      </section>
+    }
+
+    @if (gateway()) {
+      <section class="flex flex-col gap-2" data-testid="gateway-pane" aria-live="polite">
+        <p class="font-semibold">{{ scanTitle() }}</p>
+        @if (checkout.pending() && checkout.attempt()?.qrCode; as qr) {
+          <ob-qr-code [text]="qr" [label]="'Mã QR ' + providerName(checkout.attempt()?.provider)" />
+        }
+        <p
+          class="text-sm"
+          [class.ob-tone-success]="checkout.attempt()?.status === 'PAID'"
+          data-testid="gateway-status"
+        >
+          {{ checkout.statusText() }}
+        </p>
+        @if (checkout.countdown(); as text) {
+          <p class="ob-muted text-sm tabular-nums" data-testid="gateway-countdown">{{ text }}</p>
+        }
+        @if (checkout.attempt(); as attempt) {
+          <p class="ob-muted text-xs">
+            Số tiền {{ money(attempt.amount) }} · nội dung {{ attempt.description }} · mã
+            {{ attempt.attemptId }}
+          </p>
+          @if (attempt.sandbox) {
+            <p class="ob-tone-warn text-xs" data-testid="gateway-sandbox">
+              Cổng {{ providerName(attempt.provider) }} đang ở môi trường thử: dùng ứng dụng thử của
+              cổng, không trừ tiền thật
+            </p>
+          }
+          @if (attempt.checkoutUrl && checkout.pending()) {
+            <a class="ob-link text-xs" [href]="attempt.checkoutUrl" target="_blank" rel="noopener">
+              Mở trang thanh toán của cổng
+            </a>
+          }
+          <div class="flex flex-wrap gap-2">
+            @if (attempt.status !== 'PAID') {
+              <p-button
+                label="Tạo lại mã (Alt+R)"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                [disabled]="checkout.working()"
+                (onClick)="checkout.regenerate()"
+              />
+            }
+            @if (checkout.pending()) {
+              <p-button
+                label="Huỷ mã (Alt+X)"
+                size="small"
+                severity="secondary"
+                [text]="true"
+                [disabled]="checkout.working()"
+                (onClick)="checkout.cancel()"
+                data-testid="gateway-cancel"
+              />
+            }
+            @if (checkout.pending() || attempt.status === 'EXPIRED') {
+              <p-button
+                label="Đã nhận tiền? Xác nhận tay (Alt+N)"
+                size="small"
+                severity="warn"
+                [text]="true"
+                [disabled]="checkout.working()"
+                (onClick)="checkout.openManual()"
+                data-testid="gateway-manual"
+              />
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (checkout.problem(); as problem) {
+      <p-message severity="error" data-testid="checkout-problem">{{ problem }}</p-message>
+    }
+
+    <div class="mt-auto flex justify-end gap-2 pt-2">
+      <p-button
+        label="Quay lại"
+        severity="secondary"
+        [text]="true"
+        data-testid="checkout-back"
+        (onClick)="onHide()"
+      />
+      <p-button
+        [label]="checkout.confirmText()"
+        icon="pi pi-check"
+        data-testid="checkout-confirm"
+        [disabled]="checkout.busy() || checkout.submitting() || checkout.locked()"
+        [loading]="checkout.submitting()"
+        (onClick)="checkout.submit()"
+      />
+    </div>
+  </div>
+</p-drawer>
+
+<p-dialog
+  [header]="'Xác nhận đã nhận tiền ' + (checkout.attempt()?.attemptId ?? '')"
+  [visible]="checkout.manualOpen()"
+  (visibleChange)="!$event && checkout.closeManual()"
+  [modal]="true"
+  [style]="{ width: 'min(34rem, 95vw)' }"
+  data-testid="manual-confirm-dialog"
+>
+  <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); submitManual()">
+    <p class="ob-muted text-sm">
+      Chỉ dùng khi chắc chắn tiền {{ money(checkout.attempt()?.amount) }} đã vào tài khoản của cửa
+      hàng (xem trên ứng dụng ngân hàng / MoMo của cửa hàng) mà cổng chưa báo. Đơn được tạo ngay,
+      giao dịch được đánh dấu để đối soát; ghi nhật kí người xác nhận.
+    </p>
+    <div class="flex flex-col gap-1">
+      <label class="ob-label" for="manual-note">Bằng chứng đã nhận tiền</label>
+      <input
+        pInputText
+        id="manual-note"
+        placeholder="Ví dụ: đã thấy tiền vào tài khoản cửa hàng lúc 10:42"
+        [value]="manualNote()"
+        (input)="manualNote.set($any($event.target).value)"
+      />
+      <small class="ob-field-error">{{ manualErrors().note }}</small>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="ob-label" for="manual-reference">Mã giao dịch (nếu có)</label>
+      <input
+        pInputText
+        id="manual-reference"
+        [value]="manualReference()"
+        (input)="manualReference.set($any($event.target).value)"
+      />
+    </div>
+    @if (needsApprover()) {
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1">
+          <label class="ob-label" for="manual-approver-id">Mã quản lí xác nhận</label>
+          <input
+            pInputText
+            id="manual-approver-id"
+            autocomplete="off"
+            [value]="manualApproverId()"
+            (input)="manualApproverId.set($any($event.target).value)"
+          />
+          <small class="ob-field-error">{{ manualErrors().employeeId }}</small>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="ob-label" for="manual-approver-password">Mật khẩu quản lí</label>
+          <input
+            pInputText
+            type="password"
+            id="manual-approver-password"
+            autocomplete="off"
+            [value]="manualApproverPassword()"
+            (input)="manualApproverPassword.set($any($event.target).value)"
+          />
+          <small class="ob-field-error">{{ manualErrors().password }}</small>
+        </div>
+      </div>
+    }
+    @if (manualError(); as message) {
+      <p class="ob-danger text-sm" role="alert">{{ message }}</p>
+    }
+    <div class="flex justify-end gap-2">
+      <p-button
+        label="Đóng"
+        severity="secondary"
+        [text]="true"
+        (onClick)="checkout.closeManual()"
+      />
+      <p-button
+        type="submit"
+        label="Xác nhận đã nhận tiền"
+        [loading]="checkout.working()"
+        data-testid="manual-confirm-submit"
+      />
+    </div>
+  </form>
+</p-dialog>

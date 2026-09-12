@@ -31,16 +31,20 @@ import com.omegabook.common.enums.ReturnType;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.Paging;
 import com.omegabook.server.access.RequiresPermission;
+import com.omegabook.server.devices.DeviceService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @RestController
 public class ReturnController {
 
 	private final ReturnService returnService;
+	private final DeviceService devices;
 
-	public ReturnController(ReturnService returnService) {
+	public ReturnController(ReturnService returnService, DeviceService devices) {
 		this.returnService = returnService;
+		this.devices = devices;
 	}
 
 	@RequiresPermission(RETURN_CREATE)
@@ -83,8 +87,9 @@ public class ReturnController {
 	@RequiresPermission(RETURN_APPROVE)
 	@PostMapping(ApiPaths.RETURNS + "/{returnOrderId}" + ApiPaths.APPROVE)
 	public ReturnOrderDto approve(@AuthenticationPrincipal Jwt jwt, @PathVariable String returnOrderId,
-			@RequestBody(required = false) ApproveReturnRequest request) {
-		return returnService.approve(CurrentEmployee.from(jwt), returnOrderId, request);
+			@RequestBody(required = false) ApproveReturnRequest request, HttpServletRequest http) {
+		CurrentEmployee current = CurrentEmployee.from(jwt);
+		return returnService.approve(current, returnOrderId, request, devices.check(http, current));
 	}
 
 	@RequiresPermission(RETURN_APPROVE)

@@ -26,6 +26,13 @@ export const AREAS: readonly AreaInfo[] = [
 /** Giai đoạn chuyển màn hình sang web (kế hoạch mục 9). */
 export type Phase = 'W0' | 'W1' | 'W2' | 'W3' | 'W4' | 'W5' | 'W6' | 'W7' | 'W8';
 
+/** Giai đoạn đã làm xong: màn hình của các giai đoạn này không còn nhãn "W.." trên menu. */
+export const DONE_PHASES: readonly Phase[] = ['W0', 'W1'];
+
+export function isDone(phase: Phase): boolean {
+  return DONE_PHASES.includes(phase);
+}
+
 export interface FeatureInfo {
   /** Tên trong enum Feature của máy quầy (DEVICES chỉ có ở web). */
   readonly key: string;
