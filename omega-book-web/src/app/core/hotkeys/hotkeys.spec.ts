@@ -54,9 +54,10 @@ describe('Bảng phím tắt', () => {
     expect(HOTKEYS.some((d) => d.phase)).toBe(false);
   });
 
-  it('các phím F5, F6, F7, F10 của máy quầy được đổi', () => {
+  it('các phím F5 (cả tải lại danh sách), F6, F7, F10 của máy quầy được đổi', () => {
     const fx = HOTKEYS.filter((d) => d.fx).map((d) => d.fx);
-    expect(fx.sort()).toEqual(['F10', 'F5', 'F6', 'F7']);
+    expect(fx.sort()).toEqual(['F10', 'F5', 'F5', 'F6', 'F7']);
+    expect(hotkeyLabel(HOTKEYS.find((d) => d.id === 'list.refresh')!)).toBe('Alt+Shift+R');
   });
 });
 

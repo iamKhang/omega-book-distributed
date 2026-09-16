@@ -2,7 +2,7 @@
 // nonce, cache, SPA, /api chuyển về máy chủ) ở cổng E2E_WEB_PORT (mặc định 4300), để e2e kiểm cả
 // CSP với PrimeNG. Cần `npm run build` trước và nginx trong PATH.
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +16,9 @@ if (!existsSync(join(dist, 'index.html'))) {
 const port = process.env.E2E_WEB_PORT ?? '4300';
 const api = process.env.OMEGA_E2E_PORT ?? '8080';
 const prefix = mkdtempSync(join(tmpdir(), 'omega-nginx-'));
+// mkdtemp tạo thư mục 0700: chạy bằng root thì tiến trình con của nginx (user nobody) không vào được
+// thư mục tạm của thân request (file tải lên lớn hơn bộ đệm, như file nhập sản phẩm) và trả 500.
+chmodSync(prefix, 0o755);
 mkdirSync(join(prefix, 'logs'));
 cpSync(join(web, 'nginx', 'snippets'), join(prefix, 'snippets'), { recursive: true });
 const mimeTypes = [

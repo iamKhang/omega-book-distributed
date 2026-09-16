@@ -1,0 +1,286 @@
+<p-dialog
+  header="Nhập sản phẩm từ Excel"
+  [visible]="visible()"
+  [modal]="true"
+  [closable]="false"
+  [closeOnEscape]="false"
+  [style]="{ width: 'min(72rem, 97vw)' }"
+  [contentStyle]="{ 'max-height': '78vh', overflow: 'auto' }"
+  (keydown.escape)="requestClose()"
+>
+  <nav class="ob-steps" aria-label="Các bước nhập">
+    @for (step of steps; track step.id) {
+      <span
+        [class.ob-step-active]="store.step() === step.id"
+        [attr.aria-current]="store.step() === step.id ? 'step' : null"
+        >{{ step.label }}</span
+      >
+    }
+  </nav>
+
+  <input
+    #file
+    type="file"
+    class="hidden"
+    accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    data-testid="import-file-input"
+    (change)="onFile($any($event.target))"
+  />
+
+  @if (store.busy(); as busy) {
+    <p class="ob-callout mb-3" role="status" data-testid="import-busy">
+      <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>{{ busy }}
+    </p>
+  }
+
+  @if (store.step() === 'FILE') {
+    <div class="grid gap-6 md:grid-cols-[20rem_minmax(0,1fr)]">
+      <div class="flex flex-col gap-6">
+        <section>
+          <h3 class="ob-section-title">Bước 1 · Lấy file mẫu</h3>
+          <p class="ob-note mb-2">
+            Mẫu có hai sheet Sach và VanPhongPham, danh sách chọn theo danh mục hiện tại. Dán ảnh
+            vào cột Ảnh.
+          </p>
+          <p-button
+            label="Tải file mẫu"
+            icon="pi pi-download"
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="!!store.busy()"
+            (onClick)="store.downloadTemplate()"
+          />
+        </section>
+        <section>
+          <h3 class="ob-section-title">Quy tắc</h3>
+          <p class="ob-note">• Chỉ thêm sản phẩm mới; tồn kho 0, giá vốn 0 như thêm tay.</p>
+          <p class="ob-note">• Dòng đã có (trùng ISBN, mã vạch) được bỏ qua.</p>
+          <p class="ob-note">• Dòng lỗi không được thêm; tải file lỗi để sửa rồi tải lên lại.</p>
+          <p class="ob-note">• Kết quả kiểm tra được giữ 24 giờ.</p>
+        </section>
+      </div>
+      <section>
+        <h3 class="ob-section-title">Bước 2 · Tải file lên để kiểm tra</h3>
+        <div
+          class="ob-dropzone"
+          [class.ob-dropzone-over]="dragging()"
+          (dragover)="onDragOver($event)"
+          (dragleave)="dragging.set(false)"
+          (drop)="onDrop($event)"
+        >
+          <i class="pi pi-cloud-upload text-3xl" aria-hidden="true"></i>
+          <span class="font-semibold">Kéo thả file Excel vào đây</span>
+          <span class="ob-note"
+            >File .xlsx theo mẫu, tối đa 50 MB và 1.000 dòng. Server kiểm tra từng dòng, chưa thêm
+            sản phẩm nào cho tới khi bạn bấm Nhập.</span
+          >
+          <p-button
+            label="Chọn file Excel..."
+            icon="pi pi-folder-open"
+            [disabled]="!!store.busy()"
+            (onClick)="choose()"
+          />
+        </div>
+        @if (store.fileMessage(); as message) {
+          <p
+            class="ob-danger mt-2 text-sm whitespace-pre-line"
+            role="alert"
+            data-testid="import-file-message"
+          >
+            {{ message }}
+          </p>
+        }
+      </section>
+    </div>
+  } @else if (store.current(); as result) {
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+      <i class="pi pi-file-excel" aria-hidden="true"></i>
+      <span class="font-semibold" data-testid="import-file-name">{{ result.fileName }}</span>
+      <p-tag
+        [value]="importStatusLabel(result.status)"
+        [severity]="importStatusTone(result.status)"
+        data-testid="import-status"
+      />
+    </div>
+    <p data-testid="import-summary">{{ summaryText() }}</p>
+    @if (hintText()) {
+      <p class="ob-note" data-testid="import-hint">{{ hintText() }}</p>
+    }
+    @if (resultMessage()) {
+      <p class="ob-callout ob-callout-success my-2" role="status" data-testid="import-result">
+        {{ resultMessage() }}
+      </p>
+    }
+    @if (store.notice(); as notice) {
+      <p
+        class="ob-callout my-2 whitespace-pre-line"
+        [class.ob-callout-warn]="notice.tone !== 'info'"
+        role="alert"
+      >
+        {{ notice.text }}
+      </p>
+    }
+
+    <div class="my-3 flex flex-wrap gap-2" role="group" aria-label="Lọc dòng">
+      @for (filter of filters; track filter.value) {
+        <button
+          type="button"
+          class="ob-counter"
+          [class.ob-counter-active]="store.filter() === filter.value"
+          [attr.aria-pressed]="store.filter() === filter.value"
+          [attr.data-testid]="'import-filter-' + filter.value"
+          (click)="store.setFilter(filter.value)"
+        >
+          <span class="font-semibold ob-tone-{{ filter.tone }}">{{
+            store.counts()[filter.value]
+          }}</span>
+          {{ filter.label }}
+        </button>
+      }
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div class="min-w-0">
+        <div class="mb-2 flex gap-1" role="tablist" aria-label="Sheet">
+          <p-button
+            role="tab"
+            [label]="'Sách (' + store.bookRows().length + ')'"
+            size="small"
+            [text]="store.sheet() !== bookSheet"
+            [attr.aria-selected]="store.sheet() === bookSheet"
+            (onClick)="store.setSheet(bookSheet)"
+          />
+          <p-button
+            role="tab"
+            [label]="'Văn phòng phẩm (' + store.stationeryRows().length + ')'"
+            size="small"
+            [text]="store.sheet() !== stationerySheet"
+            [attr.aria-selected]="store.sheet() === stationerySheet"
+            (onClick)="store.setSheet(stationerySheet)"
+          />
+        </div>
+        <p-table
+          [value]="rows()"
+          size="small"
+          styleClass="text-sm"
+          [scrollable]="true"
+          scrollHeight="22rem"
+          dataKey="rowNumber"
+        >
+          <ng-template #header>
+            <tr>
+              <th class="w-14">Dòng</th>
+              <th>Trạng thái</th>
+              <th>Tên</th>
+              <th>ISBN / Mã vạch</th>
+              <th class="text-right">Giá</th>
+              <th class="text-right">Ảnh</th>
+              <th>Thông báo</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr
+              tabindex="0"
+              class="ob-list-row"
+              [class.p-highlight]="store.selected() === row"
+              [attr.data-testid]="'import-row-' + row.rowNumber"
+              (click)="store.select(row)"
+              (keydown.enter)="store.select(row)"
+            >
+              <td>{{ row.rowNumber }}</td>
+              <td><p-tag [value]="statusText(row)" [severity]="statusTone(row)" /></td>
+              <td>{{ row.name }}</td>
+              <td>{{ code(row) }}</td>
+              <td class="text-right">{{ priceText(row) }}</td>
+              <td class="text-right">{{ row.images?.length ?? 0 }}</td>
+              <td class="max-w-80 truncate" [title]="messageSummary(row)">
+                {{ messageSummary(row) }}
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="7" class="ob-muted py-4 text-center">Không có dòng nào</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <aside class="ob-card p-3" aria-label="Dòng đang chọn" data-testid="import-row-detail">
+        @if (store.selected(); as row) {
+          <h4 class="mb-2 font-semibold">
+            Dòng {{ row.rowNumber }}{{ row.name ? ' · ' + row.name : '' }}
+          </h4>
+          @if (selectedMessages().length === 0) {
+            <p class="ob-note">Không có lỗi, cảnh báo.</p>
+          } @else {
+            <ul class="mb-3 flex flex-col gap-1 text-sm">
+              @for (line of selectedMessages(); track $index) {
+                <li [class.ob-danger]="line.startsWith('Lỗi')">{{ line }}</li>
+              }
+            </ul>
+          }
+          @if (positions(row).length > 0) {
+            <h5 class="ob-section-title">Ảnh (ảnh đầu là ảnh chính)</h5>
+            <div class="flex flex-wrap gap-2">
+              @for (position of positions(row); track position) {
+                <ob-import-image [importId]="result.importId!" [row]="row" [position]="position" />
+              }
+            </div>
+          }
+        } @else {
+          <p class="ob-note">Chọn một dòng để xem thông báo và ảnh</p>
+        }
+      </aside>
+    </div>
+  }
+
+  <ng-template #footer>
+    <div class="flex w-full flex-wrap items-center gap-2">
+      @if (store.cancellable()) {
+        <p-button
+          label="Huỷ lần nhập"
+          icon="pi pi-times"
+          severity="danger"
+          [text]="true"
+          [disabled]="!!store.busy()"
+          (onClick)="store.cancelImport()"
+        />
+      }
+      <span class="grow"></span>
+      @if (store.step() !== 'FILE') {
+        @if (store.hasErrors()) {
+          <p-button
+            label="Tải file lỗi"
+            icon="pi pi-download"
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="!!store.busy()"
+            (onClick)="store.downloadErrors()"
+          />
+        }
+        <p-button
+          label="Chọn file khác"
+          icon="pi pi-folder-open"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="!!store.busy()"
+          (onClick)="choose()"
+        />
+      }
+      @if (store.step() === 'RESULT') {
+        <p-button label="Xong" icon="pi pi-check" (onClick)="done()" />
+      } @else {
+        <p-button label="Đóng" severity="secondary" [text]="true" (onClick)="requestClose()" />
+        @if (store.step() === 'PREVIEW') {
+          <p-button
+            [label]="commitLabel()"
+            icon="pi pi-upload"
+            [disabled]="!store.committable() || !!store.busy()"
+            (onClick)="store.commit()"
+          />
+        }
+      }
+    </div>
+  </ng-template>
+</p-dialog>

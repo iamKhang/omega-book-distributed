@@ -1,0 +1,185 @@
+<ob-page-header title="Khách hàng" subtitle="Thành viên, điểm tích luỹ và hạng">
+  <div class="flex flex-wrap gap-2">
+    <p-button
+      label="Xuất Excel"
+      icon="pi pi-file-excel"
+      severity="secondary"
+      [outlined]="true"
+      [loading]="exporting()"
+      (onClick)="export()"
+    />
+    <p-button
+      *obCan="'CUSTOMER_EDIT'"
+      label="Thêm khách hàng"
+      icon="pi pi-user-plus"
+      (onClick)="openCreate()"
+    />
+  </div>
+</ob-page-header>
+
+<ob-list-view
+  [list]="list"
+  searchHint="Mã, số điện thoại hoặc tên khách hàng"
+  emptyTitle="Chưa có khách hàng nào"
+  emptyDetail="Khách hàng mới được thêm ở đây hoặc ngay ở quầy bán hàng."
+  emptyIcon="pi-id-card"
+>
+  <ng-container filters>
+    <p-select
+      inputId="filter-gender"
+      ariaLabel="Giới tính"
+      [options]="genders"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().gender"
+      (ngModelChange)="setFilter({ gender: $event })"
+    />
+    <p-select
+      inputId="filter-rank"
+      ariaLabel="Hạng"
+      [options]="ranks"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().rank"
+      (ngModelChange)="setFilter({ rank: $event })"
+    />
+    <p-select
+      inputId="filter-age"
+      ariaLabel="Độ tuổi"
+      [options]="ages"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().ageGroup"
+      (ngModelChange)="setFilter({ ageGroup: $event })"
+    />
+  </ng-container>
+
+  <p-table [value]="list.items()" dataKey="customerId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã</th>
+        <th>Tên khách hàng</th>
+        <th>Số điện thoại</th>
+        <th>Ngày sinh</th>
+        <th>Giới tính</th>
+        <th class="text-right">Điểm</th>
+        <th>Hạng</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-c>
+      <tr
+        obListRow
+        (rowOpen)="open(c)"
+        [class.p-highlight]="selected()?.customerId === c.customerId"
+        [attr.data-testid]="'customer-row-' + c.customerId"
+      >
+        <td>{{ c.customerId }}</td>
+        <td>{{ c.name }}</td>
+        <td>{{ c.phoneNumber }}</td>
+        <td>{{ date(c.dateOfBirth) }}</td>
+        <td>{{ genderLabel(c.gender) }}</td>
+        <td class="text-right">{{ number(c.score) }}</td>
+        <td><p-tag [value]="rankLabel(c.rank)" [severity]="rankTone(c.rank)" /></td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detailOpen()"
+  (visibleChange)="detailOpen.set($event)"
+  [header]="'Khách hàng ' + (selected()?.customerId ?? '')"
+  styleClass="w-full md:w-[28rem]"
+>
+  @if (selected(); as customer) {
+    <div class="flex flex-col gap-4">
+      <div>
+        <h3 class="text-lg font-semibold" data-testid="detail-name">{{ customer.name }}</h3>
+        <div class="mt-1 flex flex-wrap gap-1">
+          <p-tag
+            [value]="'Hạng ' + rankLabel(customer.rank)"
+            [severity]="rankTone(customer.rank)"
+          />
+          @if (customer.defaultCustomer) {
+            <p-tag value="Khách vãng lai" severity="secondary" />
+          }
+        </div>
+      </div>
+      @if (customer.defaultCustomer) {
+        <p class="ob-callout text-sm">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          Khách hàng mặc định dùng cho khách lẻ ở quầy: không tích điểm và không sửa được.
+        </p>
+      } @else {
+        <div class="flex flex-col gap-2">
+          <div class="ob-stat-row">
+            <div class="ob-stat">
+              <span class="ob-stat-value">{{ number(customer.score) }}</span>
+              <span class="ob-stat-label">điểm tích luỹ</span>
+            </div>
+            <div class="ob-stat">
+              <span class="ob-stat-value">{{ rankLabel(customer.rank) }}</span>
+              <span class="ob-stat-label">hạng thành viên</span>
+            </div>
+          </div>
+          @if (progress() !== null) {
+            <p-progressbar
+              [value]="progress()"
+              [showValue]="false"
+              [style]="{ height: '0.5rem' }"
+              ariaLabel="Tiến độ lên hạng"
+            />
+          }
+          <p class="ob-note">{{ toNextRank(customer) }}</p>
+        </div>
+      }
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Mã khách hàng</dt>
+            <dd>{{ customer.customerId }}</dd>
+          </div>
+          <div>
+            <dt>Số điện thoại</dt>
+            <dd>{{ customer.phoneNumber || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Ngày sinh</dt>
+            <dd>{{ birthdayText(customer.dateOfBirth) || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Giới tính</dt>
+            <dd>{{ genderLabel(customer.gender) || '—' }}</dd>
+          </div>
+          <div class="ob-wide">
+            <dt>Địa chỉ</dt>
+            <dd>{{ customer.address || '—' }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  }
+  <ng-template #footer>
+    @if (selected(); as customer) {
+      <div class="flex justify-end">
+        <span
+          [pTooltip]="
+            customer.defaultCustomer ? 'Không được sửa khách hàng mặc định (khách vãng lai)' : ''
+          "
+        >
+          <p-button
+            *obCan="'CUSTOMER_EDIT'"
+            label="Sửa"
+            icon="pi pi-pencil"
+            [disabled]="customer.defaultCustomer"
+            (onClick)="openEdit(customer)"
+          />
+        </span>
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-customer-form-dialog (saved)="onSaved($event)" />

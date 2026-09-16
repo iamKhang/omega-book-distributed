@@ -248,3 +248,42 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 - W3 (Đơn, đổi trả): duyệt đổi trả ở máy chủ đã lấy quầy theo máy; màn hình web cần gửi đúng quầy hoặc để trống. "In lại hoá đơn" của đơn cũ dùng cùng `/api/bills/{id}/pdf`.
 - W6 (Quỹ, đối soát): kết ca hộ, xác nhận chênh lệch, đối soát mã QR (`PAYMENT_RECONCILE`) dùng `CashRegisterStore` / `describeSession` / `closeSummary`.
 - Chưa có: in nhiệt / mở ngăn kéo (W9), màn hình phụ cho khách xem mã QR.
+
+## 13. W2 đã làm (22/12/2026): Hàng hoá trên web
+
+### Server
+
+- Không đổi API, không migration: web dùng đúng các API máy quầy đang dùng (`/api/products`, ảnh `/api/products/{id}/images…`, `/api/catalog-limits`, `/api/brands`, `/api/suppliers`, `/api/customers`, `/api/product-imports…`, `/api/products/{id}/barcode-labels`, `/api/exports/table`). `openapi.json` và client orval không đổi.
+- Chỉ đổi phần test: `E2eServer` có thêm `GET /import-file` trên cổng điều khiển (file nhập sản phẩm dựng từ file mẫu thật bằng `E2eImportFiles`: một sách hợp lệ có ảnh, một sách lỗi thiếu tác giả và năm xuất bản 1800, một văn phòng phẩm; mỗi lần gọi ISBN / mã vạch mới), và lưu ảnh, file nhập tạm vào thư mục tạm (`--omega.storage.dir`) thay vì `./omega-data` của mã nguồn.
+
+### Web
+
+- `features/catalog/`: **Sản phẩm** (`/catalog/products`), **Nhà cung cấp** (`/catalog/suppliers`), **Thương hiệu** (`/catalog/brands`); `features/sales/`: **Khách hàng** (`/sales/customers`). Thay trang "đang chuyển" của cả bốn (`DONE_PHASES` có W2). Chữ, lời nhắn, quy tắc kiểm tra chép từ `ProductsView`/`ProductEditor`/`ProductGallery`/`ProductSaver`/`ProductExport`/`ImportWizard`/`ImportPreview`/`BrandForm`/`SupplierForm`/`CustomerForm`/`CustomersView` của máy quầy.
+- Khung danh sách dùng chung (`shared/ui/list-view.ts` + `shared/utils/paged-list.ts`, phần danh sách của `ListDetailView`): ô tìm (Ctrl+F, gõ xong 400 ms thì tìm, Enter tìm ngay), bộ lọc, "Xoá bộ lọc", tải lại (Alt+Shift+R thay F5), 50 dòng một trang, "Hiển thị a–b trên N · Trang p/q", trạng thái đang tải / lỗi / trống / "Không có kết quả", kết quả về muộn của lần tìm cũ bị bỏ. Dòng bảng (`tr[obListRow]`) nhận Tab, ↑/↓, Enter mở khung chi tiết (ngăn kéo phải, Esc đóng). Thêm xong thì tìm theo mã mới như `Lists.searchNow`.
+- Sản phẩm: lọc loại → danh mục (khoá khi chưa chọn loại), thương hiệu, hết hàng ở cửa hàng; chi tiết có ảnh, giá, VAT, giá vốn, tồn cửa hàng / toàn chuỗi, tồn theo từng cửa hàng; biểu mẫu thêm/sửa (loại khoá khi sửa, kiểm ISBN / mã vạch có số kiểm tra, lỗi theo trường của máy chủ hiện dưới ô). Ảnh 1..n: thêm bằng nút hoặc kéo thả, kiểm JPEG/PNG/GIF theo nội dung, dung lượng và số ảnh theo `/api/catalog-limits`, 40 triệu điểm ảnh; đổi thứ tự, đặt ảnh chính, xoá; lưu theo thứ tự của `ProductSaver` (lưu sản phẩm → xoá ảnh bỏ → tải ảnh mới → sắp xếp nếu khác), lỗi ở bước ảnh thì báo "Đã lưu sản phẩm X nhưng bước … bị lỗi" và đọc lại sản phẩm. "In tem mã vạch" in PDF máy chủ dựng (`PdfPrinter`). "Xuất Excel" theo loại, danh mục (`/api/exports/table`, cùng cột, tiêu đề, tên file với `ProductExcel`).
+- Nhập từ Excel (`ImportStore` + `import-wizard`): tải file mẫu, kiểm `.xlsx` ≤ 50 MB ở máy, lỗi cả file (`IMPORT_FILE_INVALID`) hiện từng vấn đề một dòng, xem trước theo sheet Sách / Văn phòng phẩm và bộ lọc Tất cả / Hợp lệ / Lỗi / Cảnh báo / Bỏ qua, thông báo theo cột và ảnh của dòng, "Nhập N dòng hợp lệ" (hỏi xác nhận), tải file lỗi, huỷ lần nhập, chọn file khác (hỏi trước khi huỷ lần đang chờ), đóng khi còn dòng hợp lệ thì hỏi rồi huỷ ở nền; `IMPORT_ALREADY_COMMITTED`, `IMPORT_NOT_COMMITTABLE`, mất kết nối xử lí như máy quầy.
+- Thương hiệu (số văn phòng phẩm của thương hiệu), Nhà cung cấp (chiết khấu, số ngày nợ, liên hệ), Khách hàng (lọc giới tính / hạng / độ tuổi, điểm, thanh tiến độ "Còn N điểm để lên hạng …", ngày sinh kèm tuổi, khách vãng lai không sửa được, xuất Excel đúng danh sách đang lọc).
+- Hộp thoại thêm/sửa khách hàng chuyển sang `shared/ui/customer-form-dialog.ts` (quầy bán hàng và trang Khách hàng dùng chung, lời nhắn theo `CustomerForm`, `PHONE_NUMBER_IN_USE` hiện dưới ô số điện thoại). Dùng chung khác: `shared/utils/catalog-labels.ts` (tên enum), `inputs.ts` (đọc số như `Inputs`), `product-codes.ts` (ISBN, mã vạch), `local-page.ts`, `customer-form.ts`, `table-export.ts` (`TableExporter`), `ask.ts` (hỏi xác nhận trả Promise).
+- Quyền theo quyền, không theo vai trò, như `Action.permitted` (`*obCan`, có quyền ở bất kì cửa hàng nào): thêm/sửa sản phẩm `PRODUCT_EDIT`, nhập Excel `PRODUCT_IMPORT`, thương hiệu `BRAND_EDIT`, nhà cung cấp `SUPPLIER_EDIT`, khách hàng `CUSTOMER_EDIT`; xem, xuất Excel, in tem cho mọi nhân viên.
+- Phím tắt: `sales.search` đổi thành `search` (nhóm Chung, Ctrl+F về ô tìm của trang đang mở); thêm `list.refresh` Alt+Shift+R (máy quầy F5); bảng F1 ghi thêm Enter / Esc của danh sách.
+- Test: Vitest 153 (thêm 51: danh sách, tìm sản phẩm, biểu mẫu sản phẩm / thương hiệu / nhà cung cấp / khách hàng, ISBN và mã vạch, đọc số, ảnh, thư viện ảnh và thứ tự lưu, xem trước nhập, `ImportStore`, `ProductsStore`, bảng xuất Excel, chữ khách hàng, phân trang); Playwright 14 (thêm 6: thương hiệu thêm/sửa/tìm/bàn phím và nhà cung cấp; sản phẩm thêm có ảnh rồi sửa giá, thêm ảnh, đổi ảnh chính; nhập Excel có dòng lỗi rồi ghi; in tem với PDF thật của máy chủ; khách hàng thêm/sửa, khách vãng lai; kế toán chỉ xem).
+
+### Khác với kế hoạch / cần biết
+
+| Việc | Cách làm | Lí do |
+|---|---|---|
+| "Danh mục" (CRUD danh mục) | Máy quầy không có màn hình danh mục: thể loại sách, loại văn phòng phẩm là enum cố định. Dữ liệu tham chiếu sửa được là Thương hiệu và Nhà cung cấp (thêm, sửa) | Giữ đúng máy quầy; e2e "CRUD danh mục" chạy trên Thương hiệu và Nhà cung cấp |
+| Xoá thương hiệu, nhà cung cấp, khách hàng, sản phẩm | Không có | Máy quầy và máy chủ không có API xoá |
+| Lịch sử giá | Không có | Máy quầy không có |
+| F5 tải lại danh sách | Alt+Shift+R | F5 là tải lại trang của trình duyệt |
+| Hộp chọn file | Tải file (mẫu, file lỗi, Excel) về thư mục tải xuống của trình duyệt, tên file theo `Content-Disposition` hoặc như máy quầy | Trình duyệt không cho chọn chỗ lưu |
+| Ảnh sản phẩm | Tải bằng `HttpClient` (có token) thành `blob:`; ảnh tạm của lần nhập tải ở kích thước 320 | `<img src>` không gửi được Bearer |
+| Đọc kích thước ảnh trước khi gửi | `createImageBitmap` | Báo "ảnh quá lớn (W x H điểm ảnh…)" như máy quầy mà không phải gửi |
+| e2e nginx | `scripts/e2e-nginx.mjs` đặt quyền 0755 cho thư mục tạm | Chạy bằng root thì tiến trình con nginx (nobody) không ghi được thân request lớn (file Excel) và trả 500 |
+
+### Còn cho W3
+
+- `ListView` / `PagedList` / `ListRow` dùng được cho danh sách đơn hàng, đổi trả, hoàn tiền (bộ lọc chiếu vào `[filters]`, ngăn kéo chi tiết như các màn hình W2).
+- `CustomerFormDialog` và `customer-text.ts` (hạng, điểm) dùng lại khi chọn khách trong đổi trả; `TableExporter` cho "Xuất Excel" của danh sách đơn.
+- `ask()` (`shared/utils/ask.ts`) thay cho các `confirm` viết tay; trang nào dùng thì cung cấp `ConfirmationService` và đặt `<p-confirmdialog />`.
+- Chưa có: lọc theo khoảng ngày (W3 cần cho đơn hàng), chọn nhiều dòng.

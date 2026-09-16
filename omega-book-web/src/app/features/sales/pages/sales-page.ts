@@ -206,7 +206,7 @@ export class SalesPage {
     bind('sales.walkIn', () => s.selectDefaultCustomer());
     bind('sales.orderPromotion', () => s.showPromotions());
     bind('sales.voucher', () => s.focus('voucher'));
-    bind('sales.search', () => this.focusSearch());
+    bind('search', () => this.focusSearch());
     bind('sales.cartUp', () => s.move(-1));
     bind('sales.cartDown', () => s.move(1));
     bind('sales.increase', () => s.step(1));

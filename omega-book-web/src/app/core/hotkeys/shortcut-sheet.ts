@@ -76,6 +76,16 @@ export class ShortcutSheet {
                 ? '+ / − (Num + / Num −)'
                 : hotkeyLabel(def);
       add(groups, def, keys, def.label);
+      if (def.id === 'list.refresh') {
+        // Phím của bảng (không qua HotkeyService): dòng đang có con trỏ nhận Enter, ↑/↓
+        add(
+          groups,
+          { ...def, fx: undefined },
+          'Enter',
+          'Mở chi tiết dòng đang chọn (↑/↓ chuyển dòng)',
+        );
+        add(groups, { ...def, fx: undefined }, 'Esc', 'Đóng chi tiết, hộp thoại');
+      }
     }
     return [...groups.entries()].map(([title, rows]) => ({ title, rows }));
   });

@@ -90,3 +90,25 @@ Màn hình Bán hàng của bản web (`/sales/pos`) làm như bản JavaFX ở 
 
 Phím tắt bản web khác JavaFX vì trình duyệt giữ một số phím: `F5` (khuyến mãi) → `Alt+K`, `F6` (khách lẻ) → `Alt+L`, `F7` (voucher) → `Alt+V`, `F10` (ca thu ngân) → `Alt+C`. Các phím khác như bảng trên; `F1` trên trang mở bảng phím tắt đầy đủ.
 
+
+## Bản web: Hàng hoá và khách hàng (W2)
+
+Các màn hình **Sản phẩm**, **Nhà cung cấp**, **Thương hiệu** (nhóm Hàng hoá) và **Khách hàng** (nhóm Bán hàng) của bản web làm như bản JavaFX ở mục [Danh mục](#danh-mục-sản-phẩm-nhập-excel-khách-hàng-nhà-cung-cấp-thương-hiệu), cùng câu chữ, quy tắc và quyền. Cách dùng chung của các danh sách:
+
+1. **Tìm**: gõ vào ô tìm (`Ctrl+F` về ô tìm), ngừng gõ là tìm; `Enter` tìm ngay. Sản phẩm: chữ bắt đầu bằng SP hoặc có từ 8 chữ số (ISBN, mã vạch) thì tìm theo mã, còn lại theo tên. Bộ lọc nằm cạnh ô tìm; **Xoá bộ lọc** bỏ chữ tìm và bộ lọc. Nút ↻ hoặc `Alt+Shift+R` tải lại (F5 của trình duyệt là tải lại cả trang).
+2. **Xem chi tiết**: bấm một dòng, hoặc `Tab` tới bảng, `↑`/`↓` chọn dòng, `Enter` mở. Chi tiết hiện ở ngăn bên phải (`Esc` đóng); nút **Sửa**, **In tem mã vạch** nằm cuối ngăn. Mỗi trang 50 dòng, nút ‹ › chuyển trang.
+3. **Thêm, sửa**: nút **Thêm …** ở đầu trang, **Sửa** trong ngăn chi tiết (chỉ hiện khi có quyền). Ô sai báo ngay dưới ô khi bấm lưu; lỗi máy chủ trả về (trùng ISBN, trùng số điện thoại…) cũng hiện dưới đúng ô. Thêm xong, danh sách tìm theo mã mới và mở chi tiết.
+
+**Sản phẩm** (`/catalog/products`):
+
+- Lọc **Loại** rồi **Danh mục** (thể loại sách / loại văn phòng phẩm; chọn loại trước), **Thương hiệu**, **Hết hàng ở cửa hàng**.
+- **Ảnh**: trong hộp thoại thêm/sửa bấm **Thêm ảnh** hoặc kéo thả ảnh vào khung (JPEG, PNG, GIF; dung lượng và số ảnh theo Cài đặt hệ thống, mặc định 5 MB, 10 ảnh). Ảnh đầu là ảnh chính: **Đặt làm ảnh chính**, mũi tên trái/phải đổi thứ tự, thùng rác xoá ảnh đang chọn. Ảnh chỉ được gửi khi bấm **Thêm sản phẩm** / **Cập nhật**; nếu sản phẩm lưu được mà ảnh bị lỗi, trang báo bước bị lỗi, mở lại sản phẩm để kiểm tra ảnh.
+- **In tem mã vạch**: máy chủ dựng file PDF tem, trình duyệt mở hộp thoại in.
+- **Xuất Excel**: chọn loại, danh mục (mặc định theo bộ lọc đang chọn) › **Xuất Excel**; file `DanhSachSanPham.xlsx` / `DanhSachSach.xlsx` / `DanhSachVanPhongPham.xlsx` tải về thư mục tải xuống.
+- **Nhập từ Excel** (quyền nhập sản phẩm): **Tải file mẫu**, điền sheet Sach và VanPhongPham (dán ảnh vào cột Ảnh), **Chọn file Excel...** hoặc kéo thả file. Máy chủ kiểm tra từng dòng, chưa thêm gì: xem số dòng hợp lệ / lỗi / cảnh báo / bỏ qua, bấm ô số để lọc, bấm một dòng để xem thông báo theo cột và ảnh. **Nhập N dòng hợp lệ** › xác nhận để thêm. **Tải file lỗi** lấy các dòng lỗi (cột "Lỗi" ghi lí do) để sửa rồi tải lên lại; **Huỷ lần nhập** nếu không nhập nữa. Đóng khi còn dòng hợp lệ chưa nhập thì trang hỏi và huỷ lần kiểm tra đó.
+
+**Thương hiệu** (`/catalog/brands`): tên, quốc gia (nước của thương hiệu); chi tiết ghi số văn phòng phẩm của thương hiệu. **Nhà cung cấp** (`/catalog/suppliers`): địa chỉ, điện thoại, email, mã số thuế, chiết khấu sách mặc định, số ngày được nợ (trống là 30 ngày).
+
+**Khách hàng** (`/sales/customers`): lọc giới tính, hạng, độ tuổi; chi tiết có điểm, hạng và số điểm còn thiếu để lên hạng. Khách vãng lai (khách hàng mặc định) không sửa được. **Xuất Excel** xuất đúng danh sách đang lọc (mọi trang) ra `DanhSachKhachHang.xlsx`. Hộp thoại thêm khách giống hộp thoại **Thêm khách** ở quầy bán hàng.
+
+Bản web không có xoá sản phẩm, thương hiệu, nhà cung cấp, khách hàng (bản JavaFX cũng không).

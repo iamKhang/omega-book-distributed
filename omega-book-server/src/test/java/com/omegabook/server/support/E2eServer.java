@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -17,6 +19,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import com.omegabook.server.OmegaBookServerApplication;
+import com.omegabook.server.catalog.imports.E2eImportFiles;
 import com.sun.net.httpserver.HttpServer;
 
 /**
@@ -30,15 +33,21 @@ import com.sun.net.httpserver.HttpServer;
  * "khách quét mã và trả", một cổng điều khiển nhỏ chỉ nghe ở 127.0.0.1:{@code OMEGA_E2E_CONTROL_PORT} (mặc định
  * 8091): {@code POST /pay/payos}, {@code POST /pay/momo} trả đủ tiền cho mã mới nhất của cổng đó. Máy quầy hỏi trạng
  * thái thì server hỏi cổng giả và thấy đã nhận tiền.
+ * <p>
+ * {@code GET /import-file} trên cổng điều khiển trả một file Excel nhập sản phẩm dựng từ file mẫu thật
+ * ({@link E2eImportFiles}: dòng hợp lệ có ảnh, dòng lỗi, văn phòng phẩm) để test trình nhập sản phẩm của web.
  */
 public final class E2eServer {
 
 	private E2eServer() {
 	}
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws IOException {
 		String port = System.getenv().getOrDefault("OMEGA_E2E_PORT", "8080");
-		List<String> arguments = new ArrayList<>(List.of("--server.port=" + port,
+		// Ảnh sản phẩm, file nhập tạm của lần chạy này: thư mục tạm (cơ sở dữ liệu cũng mới mỗi lần), không ghi vào
+		// ./omega-data của mã nguồn
+		Path storage = Files.createTempDirectory("omega-e2e-storage-");
+		List<String> arguments = new ArrayList<>(List.of("--server.port=" + port, "--omega.storage.dir=" + storage,
 				"--spring.jpa.hibernate.ddl-auto=validate",
 				"--omega.security.jwt.secret=e2e-test-secret-0123456789abcdef-0123456789",
 				"--omega.security.bootstrap-admin=" + IntegrationTest.ADMIN, "--omega.sales.draft-cleanup.enabled=false",
@@ -73,6 +82,15 @@ public final class E2eServer {
 				byte[] body = (paid == null ? "{}" : "{\"paid\":\"" + paid + "\"}").getBytes(StandardCharsets.UTF_8);
 				exchange.getResponseHeaders().add("Content-Type", "application/json");
 				exchange.sendResponseHeaders(paid == null ? 404 : 200, body.length);
+				try (OutputStream out = exchange.getResponseBody()) {
+					out.write(body);
+				}
+			});
+			server.createContext("/import-file", exchange -> {
+				byte[] body = E2eImportFiles.sample();
+				exchange.getResponseHeaders().add("Content-Type",
+						"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+				exchange.sendResponseHeaders(200, body.length);
 				try (OutputStream out = exchange.getResponseBody()) {
 					out.write(body);
 				}

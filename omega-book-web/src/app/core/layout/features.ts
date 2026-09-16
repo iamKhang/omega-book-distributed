@@ -27,7 +27,7 @@ export const AREAS: readonly AreaInfo[] = [
 export type Phase = 'W0' | 'W1' | 'W2' | 'W3' | 'W4' | 'W5' | 'W6' | 'W7' | 'W8';
 
 /** Giai đoạn đã làm xong: màn hình của các giai đoạn này không còn nhãn "W.." trên menu. */
-export const DONE_PHASES: readonly Phase[] = ['W0', 'W1'];
+export const DONE_PHASES: readonly Phase[] = ['W0', 'W1', 'W2'];
 
 export function isDone(phase: Phase): boolean {
   return DONE_PHASES.includes(phase);

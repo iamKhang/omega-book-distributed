@@ -28,6 +28,7 @@ export const GROUP_ORDER = 'Đơn hàng';
 export const GROUP_CUSTOMER = 'Khách hàng, giảm giá';
 export const GROUP_CART = 'Sản phẩm, giỏ hàng';
 export const GROUP_PAYMENT = 'Bảng thanh toán';
+export const GROUP_LIST = 'Danh sách (sản phẩm, khách hàng...)';
 
 const NOTES = [
   '500.000',
@@ -66,6 +67,25 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     group: GROUP_GENERAL,
     label: 'Ẩn/hiện thanh menu',
     inInput: true,
+  },
+  {
+    id: 'search',
+    code: 'KeyF',
+    ctrl: true,
+    group: GROUP_GENERAL,
+    label: 'Về ô tìm (Bán hàng: ô tìm/quét, Esc cũng về đây)',
+    inInput: true,
+  },
+
+  {
+    id: 'list.refresh',
+    code: 'KeyR',
+    alt: true,
+    shift: true,
+    group: GROUP_LIST,
+    label: 'Tải lại danh sách',
+    inInput: true,
+    fx: 'F5',
   },
 
   {
@@ -149,14 +169,6 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     fx: 'F7',
   },
 
-  {
-    id: 'sales.search',
-    code: 'KeyF',
-    ctrl: true,
-    group: GROUP_CART,
-    label: 'Ô tìm/quét (Esc cũng về đây)',
-    inInput: true,
-  },
   // Esc và Enter (bảng thanh toán) do màn hình tự nghe ở pha nổi bọt để không cướp phím của hộp
   // thoại, nút đang có con trỏ; hai dòng này chỉ để bảng phím tắt liệt kê.
   {

@@ -1,0 +1,227 @@
+<ob-page-header title="Nhà cung cấp" subtitle="Liên hệ, chiết khấu sách mặc định và hạn công nợ">
+  <p-button
+    *obCan="'SUPPLIER_EDIT'"
+    label="Thêm nhà cung cấp"
+    icon="pi pi-plus"
+    (onClick)="openForm(null)"
+  />
+</ob-page-header>
+
+<ob-list-view
+  [list]="list"
+  searchHint="Mã, tên nhà cung cấp hoặc địa chỉ"
+  emptyTitle="Chưa có nhà cung cấp nào"
+  emptyDetail="Thêm nhà cung cấp để lập đơn đặt hàng và phiếu nhập."
+  emptyIcon="pi-building"
+>
+  <p-table [value]="list.items()" dataKey="supplierId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th class="w-28">Mã</th>
+        <th>Tên nhà cung cấp</th>
+        <th>Địa chỉ</th>
+        <th>Điện thoại</th>
+        <th class="text-right">Chiết khấu sách</th>
+        <th class="text-right">Số ngày nợ</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-s>
+      <tr
+        obListRow
+        (rowOpen)="open(s)"
+        [class.p-highlight]="selected()?.supplierId === s.supplierId"
+        [attr.data-testid]="'supplier-row-' + s.supplierId"
+      >
+        <td>{{ s.supplierId }}</td>
+        <td>{{ s.name }}</td>
+        <td>{{ s.address }}</td>
+        <td>{{ s.phone }}</td>
+        <td class="text-right">{{ percent(s.defaultDiscount) }}</td>
+        <td class="text-right">{{ number(s.paymentTermDays) }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detailOpen()"
+  (visibleChange)="detailOpen.set($event)"
+  [header]="'Nhà cung cấp ' + (selected()?.supplierId ?? '')"
+  styleClass="w-full md:w-[28rem]"
+>
+  @if (selected(); as supplier) {
+    <div class="flex flex-col gap-4">
+      <div>
+        <h3 class="text-lg font-semibold" data-testid="detail-name">{{ supplier.name }}</h3>
+        <p class="ob-muted">{{ supplier.address }}</p>
+      </div>
+      <div class="ob-stat-row">
+        <div class="ob-stat">
+          <span class="ob-stat-value">{{ percent(supplier.defaultDiscount) }}</span>
+          <span class="ob-stat-label">chiết khấu sách mặc định</span>
+        </div>
+        <div class="ob-stat">
+          <span class="ob-stat-value">{{ number(supplier.paymentTermDays) }} ngày</span>
+          <span class="ob-stat-label">được nợ kể từ ngày nhận hàng</span>
+        </div>
+      </div>
+      <section>
+        <h4 class="ob-section-title">Liên hệ</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Mã nhà cung cấp</dt>
+            <dd>{{ supplier.supplierId }}</dd>
+          </div>
+          <div>
+            <dt>Điện thoại</dt>
+            <dd>{{ supplier.phone || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>{{ supplier.email || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Mã số thuế</dt>
+            <dd>{{ supplier.taxCode || '—' }}</dd>
+          </div>
+          <div class="ob-wide">
+            <dt>Địa chỉ</dt>
+            <dd>{{ supplier.address || '—' }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  }
+  <ng-template #footer>
+    @if (selected(); as supplier) {
+      <div class="flex justify-end">
+        <p-button
+          *obCan="'SUPPLIER_EDIT'"
+          label="Sửa"
+          icon="pi pi-pencil"
+          (onClick)="openForm(supplier)"
+        />
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<p-dialog
+  [header]="editing() ? 'Sửa nhà cung cấp ' + editing()!.supplierId : 'Thêm nhà cung cấp'"
+  [visible]="formOpen()"
+  (visibleChange)="formOpen.set($event)"
+  [modal]="true"
+  [style]="{ width: 'min(36rem, 95vw)' }"
+>
+  <form
+    class="grid grid-cols-2 gap-3"
+    novalidate
+    aria-label="Thông tin nhà cung cấp"
+    (submit)="$event.preventDefault(); submit()"
+  >
+    <div class="col-span-2 flex flex-col gap-1">
+      <label class="ob-label" for="supplier-name">Tên nhà cung cấp</label>
+      <input
+        pInputText
+        id="supplier-name"
+        name="name"
+        autocomplete="off"
+        [ngModel]="value().name"
+        (ngModelChange)="patch({ name: $event })"
+      />
+      <small class="ob-field-error">{{ errors()['name'] }}</small>
+    </div>
+    <div class="col-span-2 flex flex-col gap-1">
+      <label class="ob-label" for="supplier-address">Địa chỉ</label>
+      <input
+        pInputText
+        id="supplier-address"
+        name="address"
+        autocomplete="off"
+        [ngModel]="value().address"
+        (ngModelChange)="patch({ address: $event })"
+      />
+      <small class="ob-field-error">{{ errors()['address'] }}</small>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="ob-label" for="supplier-phone">Số điện thoại</label>
+      <input
+        pInputText
+        id="supplier-phone"
+        name="phone"
+        autocomplete="off"
+        inputmode="tel"
+        [ngModel]="value().phone"
+        (ngModelChange)="patch({ phone: $event })"
+      />
+      <small class="ob-field-error">{{ errors()['phone'] }}</small>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="ob-label" for="supplier-email">Email</label>
+      <input
+        pInputText
+        id="supplier-email"
+        name="email"
+        autocomplete="off"
+        inputmode="email"
+        [ngModel]="value().email"
+        (ngModelChange)="patch({ email: $event })"
+      />
+      <small class="ob-field-error">{{ errors()['email'] }}</small>
+    </div>
+    <div class="col-span-2 flex flex-col gap-1">
+      <label class="ob-label" for="supplier-taxCode">Mã số thuế</label>
+      <input
+        pInputText
+        id="supplier-taxCode"
+        name="taxCode"
+        autocomplete="off"
+        [ngModel]="value().taxCode"
+        (ngModelChange)="patch({ taxCode: $event })"
+      />
+      <small class="ob-field-error">{{ errors()['taxCode'] }}</small>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="ob-label" for="supplier-defaultDiscount">Chiết khấu sách (%)</label>
+      <input
+        pInputText
+        id="supplier-defaultDiscount"
+        name="defaultDiscount"
+        autocomplete="off"
+        inputmode="decimal"
+        placeholder="Ví dụ: 30"
+        [ngModel]="value().defaultDiscount"
+        (ngModelChange)="patch({ defaultDiscount: $event })"
+      />
+      <small class="ob-note">Giá nhập = giá bìa × (100 − CK)%</small>
+      <small class="ob-field-error">{{ errors()['defaultDiscount'] }}</small>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="ob-label" for="supplier-paymentTermDays">Số ngày nợ</label>
+      <input
+        pInputText
+        id="supplier-paymentTermDays"
+        name="paymentTermDays"
+        autocomplete="off"
+        inputmode="numeric"
+        placeholder="30"
+        [ngModel]="value().paymentTermDays"
+        (ngModelChange)="patch({ paymentTermDays: $event })"
+      />
+      <small class="ob-note">Tính hạn thanh toán công nợ, trống là 30 ngày</small>
+      <small class="ob-field-error">{{ errors()['paymentTermDays'] }}</small>
+    </div>
+    @if (error(); as message) {
+      <p class="ob-danger col-span-2 text-sm" role="alert">{{ message }}</p>
+    }
+    <div class="col-span-2 flex justify-end gap-2">
+      <p-button label="Đóng" severity="secondary" [text]="true" (onClick)="formOpen.set(false)" />
+      <p-button
+        type="submit"
+        [label]="editing() ? 'Lưu thay đổi' : 'Thêm nhà cung cấp'"
+        [loading]="saving()"
+      />
+    </div>
+  </form>
+</p-dialog>
