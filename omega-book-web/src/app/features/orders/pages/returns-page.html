@@ -1,0 +1,310 @@
+<ob-page-header
+  title="Quản lí đơn đổi trả"
+  subtitle="Xác nhận đơn để nhập lại kho, xuất hàng đổi và mở khoản hoàn tiền"
+/>
+
+<ob-list-view
+  [list]="list"
+  searchHint="Mã đơn, hoá đơn, SĐT, tên khách"
+  emptyTitle="Chưa có đơn đổi trả nào"
+  emptyDetail="Đơn lập ở màn hình Tạo đơn đổi trả sẽ chờ xác nhận ở đây."
+  emptyIcon="pi-history"
+>
+  <ng-container filters>
+    <p-select
+      inputId="filter-type"
+      ariaLabel="Loại"
+      [options]="types"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().type"
+      (ngModelChange)="setFilter({ type: $event })"
+    />
+    <p-select
+      inputId="filter-status"
+      ariaLabel="Trạng thái"
+      [options]="statuses"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().status"
+      (ngModelChange)="setFilter({ status: $event })"
+    />
+    <p-select
+      inputId="filter-refund"
+      ariaLabel="Hoàn tiền"
+      [options]="refunds"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().refundStatus"
+      (ngModelChange)="setFilter({ refundStatus: $event })"
+    />
+    <ob-date-range-filter
+      name="Ngày lập"
+      [from]="list.filters().from"
+      [to]="list.filters().to"
+      (rangeChange)="setDates($event)"
+    />
+  </ng-container>
+
+  <p-button
+    empty
+    *obCan="'RETURN_CREATE'"
+    label="Tạo đơn đổi trả"
+    icon="pi pi-plus"
+    routerLink="/sales/returns/new"
+  />
+
+  <p-table [value]="list.items()" dataKey="returnOrderId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã đơn</th>
+        <th>Hoá đơn</th>
+        <th>Ngày lập</th>
+        <th>Loại</th>
+        <th>Trạng thái</th>
+        <th>Khách hàng</th>
+        <th>Nhân viên lập</th>
+        <th class="text-right">Hoàn cho khách</th>
+        <th class="text-right">Khách trả thêm</th>
+        <th>Hoàn tiền</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-r>
+      <tr
+        obListRow
+        (rowOpen)="store.open(r)"
+        [class.p-highlight]="store.selectedId() === r.returnOrderId"
+        [attr.data-testid]="'return-row-' + r.returnOrderId"
+      >
+        <td class="whitespace-nowrap">{{ r.returnOrderId }}</td>
+        <td class="whitespace-nowrap">{{ r.orderId }}</td>
+        <td class="whitespace-nowrap">{{ date(r.createdAt, 'datetime') }}</td>
+        <td><p-tag [value]="typeLabel(r.type)" [severity]="typeTone(r.type)" /></td>
+        <td><p-tag [value]="statusLabel(r.status)" [severity]="statusTone(r.status)" /></td>
+        <td>{{ r.customerName }}</td>
+        <td>{{ r.employeeName }}</td>
+        <td class="text-right whitespace-nowrap">{{ r.refund > 0 ? money(r.refund) : '' }}</td>
+        <td class="text-right whitespace-nowrap">
+          {{ r.amountDue > 0 ? money(r.amountDue) : '' }}
+        </td>
+        <td>
+          @if (r.refundStatus && r.refundStatus !== 'NONE') {
+            <p-tag
+              [value]="refundStatusLabel(r.refundStatus)"
+              [severity]="refundTone(r.refundStatus)"
+            />
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="store.detailOpen()"
+  (visibleChange)="$event ? null : store.close()"
+  [header]="'Đơn đổi trả ' + (store.selectedId() ?? '')"
+  styleClass="w-full md:w-[34rem]"
+>
+  @if (store.selected(); as order) {
+    <div class="flex flex-col gap-4" data-testid="return-detail">
+      <div>
+        <h3 class="text-lg font-semibold">{{ order.returnOrderId }}</h3>
+        <p class="ob-muted text-sm">
+          Lập {{ date(order.createdAt, 'datetime') }} · hoá đơn {{ order.orderId }}
+        </p>
+        <div class="mt-1 flex flex-wrap gap-1">
+          <p-tag [value]="typeLabel(order.type)" [severity]="typeTone(order.type)" />
+          <p-tag
+            data-testid="return-status"
+            [value]="statusLabel(order.status)"
+            [severity]="statusTone(order.status)"
+          />
+          @if (order.refundStatus && order.refundStatus !== 'NONE') {
+            <p-tag
+              [value]="refundStatusLabel(order.refundStatus)"
+              [severity]="refundTone(order.refundStatus)"
+            />
+          }
+          @if (order.legacy) {
+            <p-tag value="Hệ thống cũ" severity="secondary" />
+          }
+        </div>
+      </div>
+      <ob-money-box testId="return-headline" [headline]="headline(order)" />
+      @if (!order.legacy) {
+        <ob-breakdown [rows]="totals(order)" />
+      }
+      @if (order.legacy && pending(order)) {
+        <p class="ob-callout ob-callout-warn text-sm">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          Đơn hệ thống cũ thiếu thông tin: chỉ có thể từ chối và lập đơn mới.
+        </p>
+      }
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Hoá đơn</dt>
+            <dd>{{ order.orderId }}</dd>
+          </div>
+          <div>
+            <dt>Ngày lập</dt>
+            <dd>{{ date(order.createdAt, 'datetime') }}</dd>
+          </div>
+          <div>
+            <dt>Nhân viên lập</dt>
+            <dd>{{ order.employeeName }}</dd>
+          </div>
+          <div>
+            <dt>Khách hàng</dt>
+            <dd>{{ customerText(order.customer) || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Xử lí</dt>
+            <dd data-testid="return-decided">{{ decidedText(order) }}</dd>
+          </div>
+          <div>
+            <dt>Điểm tích luỹ</dt>
+            <dd>{{ points(order.pointsChange) }}</dd>
+          </div>
+          <div class="ob-wide">
+            <dt>Lí do</dt>
+            <dd>{{ order.reason }}</dd>
+          </div>
+          @if (order.bankAccount) {
+            <div class="ob-wide">
+              <dt>Tài khoản hoàn</dt>
+              <dd>{{ bankText(order.bankAccount) }}</dd>
+            </div>
+          }
+          <div class="ob-wide">
+            <dt>Hoàn tiền</dt>
+            <dd data-testid="return-refund">{{ refundDetail(order) }}</dd>
+          </div>
+        </dl>
+      </section>
+      <section>
+        <h4 class="ob-section-title">Hàng khách trả</h4>
+        <table class="ob-mini-table" data-testid="return-lines">
+          <thead>
+            <tr>
+              <th scope="col">Sản phẩm</th>
+              <th scope="col" class="ob-num">SL trả</th>
+              <th scope="col" class="ob-num">Nhập lại kho</th>
+              <th scope="col" class="ob-num">Hàng lỗi</th>
+              <th scope="col" class="ob-num">Tiền hoàn</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of order.lines ?? []; track $index) {
+              <tr>
+                <td>
+                  {{ line.productName }}<span class="ob-mini-sub">{{ line.productId }}</span>
+                </td>
+                <td class="ob-num">{{ number(line.quantity) }}</td>
+                <td class="ob-num">{{ number(line.restockQuantity) }}</td>
+                <td class="ob-num">
+                  {{
+                    number(
+                      line.quantity - line.restockQuantity > 0
+                        ? line.quantity - line.restockQuantity
+                        : 0
+                    )
+                  }}
+                </td>
+                <td class="ob-num">{{ money(line.amount) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+      @if ((order.exchangeItems ?? []).length > 0) {
+        <section>
+          <h4 class="ob-section-title">Hàng khách nhận (đổi)</h4>
+          <table class="ob-mini-table" data-testid="return-exchange">
+            <thead>
+              <tr>
+                <th scope="col">Sản phẩm</th>
+                <th scope="col" class="ob-num">SL</th>
+                <th scope="col" class="ob-num">Đơn giá</th>
+                <th scope="col" class="ob-num">Giảm/SP</th>
+                <th scope="col" class="ob-num">Thành tiền</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of order.exchangeItems ?? []; track $index) {
+                <tr>
+                  <td>
+                    {{ item.productName }}<span class="ob-mini-sub">{{ item.productId }}</span>
+                  </td>
+                  <td class="ob-num">{{ number(item.quantity) }}</td>
+                  <td class="ob-num">{{ money(item.unitPrice) }}</td>
+                  <td class="ob-num">
+                    {{ item.unitDiscount > 0 ? '−' + money(item.unitDiscount) : '' }}
+                  </td>
+                  <td class="ob-num">{{ money(item.lineTotal) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+    </div>
+  } @else if (store.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được đơn đổi trả: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải đơn đổi trả..." />
+  }
+  <ng-template #footer>
+    @if (store.selected(); as order) {
+      <div class="flex flex-wrap justify-end gap-2">
+        <p-button
+          label="In phiếu"
+          icon="pi pi-print"
+          severity="secondary"
+          [outlined]="true"
+          [loading]="store.printing()"
+          (onClick)="store.print(order)"
+        />
+        <ng-container *obCan="'RETURN_APPROVE'">
+          <span [pTooltip]="pending(order) ? '' : 'Đơn đã được xử lí'">
+            <p-button
+              label="Từ chối"
+              icon="pi pi-times"
+              severity="danger"
+              [outlined]="true"
+              [disabled]="!pending(order) || store.deciding()"
+              (onClick)="reject(order)"
+            />
+          </span>
+          <span
+            [pTooltip]="
+              approvable(order)
+                ? ''
+                : 'Chỉ xác nhận được đơn đang chờ; đơn hệ thống cũ chỉ từ chối được'
+            "
+          >
+            <p-button
+              label="Xác nhận"
+              icon="pi pi-check"
+              data-testid="return-approve"
+              [disabled]="!approvable(order) || store.deciding()"
+              [loading]="store.deciding()"
+              (onClick)="store.showApprove(order)"
+            />
+          </span>
+        </ng-container>
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-approve-dialog
+  [order]="store.approving()"
+  [busy]="store.deciding()"
+  (confirmed)="approve($event)"
+  (cancelled)="store.cancelApprove()"
+/>
+<p-confirmdialog />

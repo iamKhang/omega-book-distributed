@@ -10,6 +10,7 @@ const FEATURES = [
   'login',
   'home',
   'sales',
+  'orders',
   'catalog',
   'purchasing',
   'inventory',

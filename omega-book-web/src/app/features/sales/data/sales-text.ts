@@ -233,16 +233,8 @@ export function cancelQuestion(draftId: string | null): string {
     : `Bạn có muốn hủy hóa đơn lưu tạm ${draftId}? Đơn lưu tạm sẽ bị xóa.`;
 }
 
-const METHODS: Record<string, string> = {
-  CASH: 'Tiền mặt',
-  ATM: 'ATM',
-  PAYOS: 'Chuyển khoản (PayOS)',
-  MOMO: 'Ví MoMo',
-};
-
-export function methodName(method: string | null | undefined): string {
-  return method ? (METHODS[method] ?? method) : '';
-}
+/** Tên hình thức thanh toán (dùng chung với màn hình Đơn bán, Đổi trả). */
+export { methodName } from '../../../shared/utils/payment-methods';
 
 /** Tên cổng như PaymentProvider.displayName. */
 export function providerName(provider: string | null | undefined): string {

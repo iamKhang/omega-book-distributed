@@ -1,0 +1,327 @@
+<ob-page-header
+  title="Hoàn tiền"
+  subtitle="Chuyển khoản cho khách trong 7 ngày sau khi đơn đổi trả được xác nhận, rồi ghi mã giao dịch"
+>
+  <p-button
+    label="Xuất Excel"
+    icon="pi pi-file-excel"
+    severity="secondary"
+    [outlined]="true"
+    [loading]="store.exporting()"
+    (onClick)="store.export()"
+  />
+</ob-page-header>
+
+<div class="mb-3 flex flex-col gap-2">
+  <div class="ob-stat-row max-w-2xl">
+    <div class="ob-stat" data-testid="kpi-refund-count">
+      <span class="ob-stat-label">Số khoản</span>
+      <span class="ob-stat-value">{{ number(store.total()) }}</span>
+      <span class="ob-stat-label">khoản</span>
+    </div>
+    @if (store.pendingShown()) {
+      <div class="ob-stat" data-testid="kpi-refund-overdue">
+        <span class="ob-stat-label">Quá hạn (trang này)</span>
+        <span class="ob-stat-value" [class.ob-overdue]="store.overdue() > 0">
+          {{ number(store.overdue()) }}
+        </span>
+        <span class="ob-stat-label">khoản</span>
+      </div>
+    }
+    <div class="ob-stat" data-testid="kpi-refund-amount">
+      <span class="ob-stat-label">Tổng tiền (trang này)</span>
+      <span class="ob-stat-value">{{ money(store.amount()) }}</span>
+    </div>
+  </div>
+  <p class="ob-muted text-sm" data-testid="refund-summary">{{ store.summary() }}</p>
+</div>
+
+<ob-list-view
+  [list]="list"
+  [searchable]="false"
+  emptyTitle="Không có khoản nào"
+  emptyDetail="Khoản chờ hoàn xuất hiện khi đơn trả hàng (hoặc đổi sang hàng rẻ hơn) được xác nhận."
+  emptyIcon="pi-money-bill"
+>
+  <ng-container filters>
+    <p-select
+      inputId="filter-refund-status"
+      ariaLabel="Trạng thái"
+      [options]="statuses"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().status"
+      (ngModelChange)="setStatus($event)"
+    />
+  </ng-container>
+
+  <p-table [value]="list.items()" dataKey="returnOrderId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã đơn</th>
+        <th>Hoá đơn</th>
+        <th>Khách hàng</th>
+        <th>Số điện thoại</th>
+        <th class="text-right">Số tiền</th>
+        <th>Hoàn qua</th>
+        <th>Ngân hàng</th>
+        <th>Số tài khoản</th>
+        <th>Chủ tài khoản</th>
+        <th>Xác nhận lúc</th>
+        <th>Hạn chót</th>
+        <th>Hoàn lúc</th>
+        <th>Người hoàn</th>
+        <th>Mã giao dịch</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-r>
+      <tr
+        obListRow
+        (rowOpen)="store.open(r)"
+        [class.p-highlight]="store.selected()?.returnOrderId === r.returnOrderId"
+        [attr.data-testid]="'refund-row-' + r.returnOrderId"
+      >
+        <td class="whitespace-nowrap">{{ r.returnOrderId }}</td>
+        <td class="whitespace-nowrap">{{ r.orderId }}</td>
+        <td>{{ r.customerName }}</td>
+        <td>{{ r.customerPhone }}</td>
+        <td class="text-right whitespace-nowrap">{{ money(r.amount) }}</td>
+        <td>{{ channel(r) }}</td>
+        <td>{{ r.bankAccount?.bankName }}</td>
+        <td>{{ r.bankAccount?.accountNumber }}</td>
+        <td>{{ r.bankAccount?.accountHolder }}</td>
+        <td class="whitespace-nowrap">{{ date(r.approvedAt, 'datetime') }}</td>
+        <td class="whitespace-nowrap" [class.ob-overdue]="r.overdue">{{ dueText(r) }}</td>
+        <td class="whitespace-nowrap">{{ date(r.refundedAt, 'datetime') }}</td>
+        <td>{{ r.refundedByName }}</td>
+        <td>{{ r.reference }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="store.detailOpen()"
+  (visibleChange)="$event ? null : store.close()"
+  [header]="'Hoàn tiền đơn ' + (store.selected()?.returnOrderId ?? '')"
+  styleClass="w-full md:w-[30rem]"
+>
+  @if (store.selected(); as refund) {
+    <div class="flex flex-col gap-4" data-testid="refund-detail">
+      <div>
+        <h3 class="text-lg font-semibold">{{ refund.returnOrderId }}</h3>
+        <p class="ob-muted text-sm">Hoá đơn {{ refund.orderId }}</p>
+        <div class="mt-1 flex flex-wrap gap-1">
+          <p-tag
+            data-testid="refund-status"
+            [value]="refundStatusLabel(refund.status)"
+            [severity]="refundTone(refund.status)"
+          />
+          @if (refund.overdue) {
+            <p-tag value="Quá hạn" severity="danger" />
+          }
+        </div>
+      </div>
+      @if (refund.status === 'PENDING') {
+        <ob-money-box
+          testId="refund-amount"
+          label="Cần chuyển cho khách"
+          [value]="money(refund.amount)"
+          [caption]="
+            'Hạn chót ' + date(refund.dueAt, 'datetime') + (refund.overdue ? ' (đã quá hạn)' : '')
+          "
+          [tone]="refund.overdue ? 'danger' : 'warn'"
+        />
+      } @else {
+        <ob-money-box
+          testId="refund-amount"
+          label="Đã chuyển cho khách"
+          [value]="money(refund.amount)"
+          [caption]="'Lúc ' + date(refund.refundedAt, 'datetime')"
+          tone="success"
+        />
+      }
+      @if (gatewayNote(refund); as note) {
+        <p [class]="gatewayClass(refund) + ' text-sm'" data-testid="refund-gateway">
+          <i class="pi pi-info-circle" aria-hidden="true"></i><span>{{ note.text }}</span>
+        </p>
+      }
+      @if (refund.bankAccount; as bank) {
+        <section>
+          <h4 class="ob-section-title">Tài khoản nhận tiền</h4>
+          <div class="flex flex-col gap-2">
+            @for (
+              row of [
+                ['Số tài khoản', bank.accountNumber],
+                ['Chủ tài khoản', bank.accountHolder],
+                ['Ngân hàng', bank.bankName],
+              ];
+              track row[0]
+            ) {
+              <div class="flex items-center gap-2">
+                <div class="grow">
+                  <span class="ob-stat-label block">{{ row[0] }}</span>
+                  <span class="font-medium">{{ row[1] }}</span>
+                </div>
+                <p-button
+                  icon="pi pi-copy"
+                  severity="secondary"
+                  [text]="true"
+                  [ariaLabel]="'Sao chép ' + row[0].toLowerCase()"
+                  (onClick)="store.copy(row[0], row[1])"
+                />
+              </div>
+            }
+          </div>
+        </section>
+      } @else if (!refund.gatewayStatus) {
+        <p class="ob-callout ob-callout-warn text-sm">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          Đơn không có tài khoản ngân hàng của khách.
+        </p>
+      }
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Khách hàng</dt>
+            <dd>{{ refund.customerName }}</dd>
+          </div>
+          <div>
+            <dt>Số điện thoại</dt>
+            <dd>{{ refund.customerPhone }}</dd>
+          </div>
+          <div>
+            <dt>Xác nhận lúc</dt>
+            <dd>{{ date(refund.approvedAt, 'datetime') }}</dd>
+          </div>
+          <div>
+            <dt>Hạn chót</dt>
+            <dd>{{ date(refund.dueAt, 'datetime') }}</dd>
+          </div>
+          @if (refund.status !== 'PENDING') {
+            <div>
+              <dt>Hoàn lúc</dt>
+              <dd>{{ date(refund.refundedAt, 'datetime') }}</dd>
+            </div>
+            <div>
+              <dt>Người hoàn</dt>
+              <dd>{{ refund.refundedByName }}</dd>
+            </div>
+            <div class="ob-wide">
+              <dt>Mã giao dịch</dt>
+              <dd data-testid="refund-reference">{{ refund.reference }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    </div>
+  }
+  <ng-template #footer>
+    @if (store.selected(); as refund) {
+      <div class="flex flex-wrap justify-end gap-2">
+        <span [pTooltip]="refund.bankAccount ? '' : 'Đơn không có tài khoản ngân hàng'">
+          <p-button
+            label="Sao chép số tài khoản"
+            icon="pi pi-copy"
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="!refund.bankAccount"
+            (onClick)="store.copyAccount(refund)"
+          />
+        </span>
+        <ng-container *obCan="'REFUND_PROCESS'">
+          @if (refund.gatewayStatus) {
+            <span
+              [pTooltip]="
+                canRetryGateway(refund) ? '' : 'Chỉ gửi lại khi MoMo đã từ chối lệnh hoàn'
+              "
+            >
+              <p-button
+                label="Gửi lại lệnh hoàn MoMo"
+                icon="pi pi-refresh"
+                severity="secondary"
+                [outlined]="true"
+                [disabled]="!canRetryGateway(refund) || store.busy()"
+                (onClick)="store.retryGateway(refund)"
+              />
+            </span>
+          }
+          <span
+            [pTooltip]="
+              canComplete(refund) ? '' : 'Khoản này đã được hoàn, hoặc đang chờ MoMo trả kết quả'
+            "
+          >
+            <p-button
+              label="Đã chuyển khoản"
+              icon="pi pi-check"
+              data-testid="refund-complete"
+              [disabled]="!canComplete(refund) || store.busy()"
+              (onClick)="showComplete(refund)"
+            />
+          </span>
+        </ng-container>
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<p-dialog
+  header="Xác nhận đã hoàn tiền"
+  [visible]="!!store.completing()"
+  (visibleChange)="$event ? null : store.cancelComplete()"
+  (onShow)="focusReference()"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '28rem' }"
+>
+  @if (store.completing(); as refund) {
+    <form class="flex flex-col gap-3" (ngSubmit)="complete()" data-testid="refund-complete-form">
+      <ob-money-box
+        testId="refund-confirm-amount"
+        label="Số tiền đã chuyển"
+        [value]="money(refund.amount)"
+        [caption]="refund.customerName ?? ''"
+        tone="success"
+      />
+      @if (refund.bankAccount) {
+        <p class="ob-note">{{ bankText(refund.bankAccount) }}</p>
+      }
+      <div class="flex flex-col gap-1">
+        <label for="refund-reference" class="ob-label">Mã giao dịch chuyển khoản</label>
+        <input
+          #referenceInput
+          pInputText
+          id="refund-reference"
+          name="reference"
+          autocomplete="off"
+          placeholder="Mã giao dịch trên sao kê ngân hàng"
+          [class.ng-invalid]="!!referenceError()"
+          [class.ng-dirty]="!!referenceError()"
+          [attr.aria-invalid]="!!referenceError()"
+          aria-describedby="refund-reference-error"
+          [value]="reference()"
+          (input)="typeReference($any($event.target).value)"
+        />
+        <span id="refund-reference-error" class="ob-field-error">{{ referenceError() }}</span>
+      </div>
+      <button type="submit" class="hidden" tabindex="-1" aria-hidden="true"></button>
+    </form>
+  }
+  <ng-template #footer>
+    <p-button
+      label="Quay lại"
+      severity="secondary"
+      [text]="true"
+      (onClick)="store.cancelComplete()"
+    />
+    <p-button
+      label="Đã chuyển khoản"
+      icon="pi pi-check"
+      data-testid="refund-complete-ok"
+      [loading]="store.busy()"
+      (onClick)="complete()"
+    />
+  </ng-template>
+</p-dialog>

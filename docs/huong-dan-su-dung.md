@@ -112,3 +112,23 @@ Các màn hình **Sản phẩm**, **Nhà cung cấp**, **Thương hiệu** (nhó
 **Khách hàng** (`/sales/customers`): lọc giới tính, hạng, độ tuổi; chi tiết có điểm, hạng và số điểm còn thiếu để lên hạng. Khách vãng lai (khách hàng mặc định) không sửa được. **Xuất Excel** xuất đúng danh sách đang lọc (mọi trang) ra `DanhSachKhachHang.xlsx`. Hộp thoại thêm khách giống hộp thoại **Thêm khách** ở quầy bán hàng.
 
 Bản web không có xoá sản phẩm, thương hiệu, nhà cung cấp, khách hàng (bản JavaFX cũng không).
+
+## Bản web: Đơn hàng, đổi trả, hoàn tiền (W3)
+
+Bốn màn hình của nhóm Bán hàng làm như bản JavaFX ở mục đổi trả, cùng câu chữ, quy tắc và quyền. Danh sách dùng như ở W2 (`Ctrl+F` tìm, `Alt+Shift+R` tải lại, bấm dòng hoặc `Enter` mở ngăn chi tiết, `Esc` đóng). Lọc theo ngày: bấm chip **Ngày mua** / **Ngày lập** › chọn nhanh *Hôm nay*, *7 ngày qua*, *Tháng này*, *Tháng trước*, hoặc nhập hai ô ngày rồi **Áp dụng** (`Enter`); **Bỏ lọc** về *Tất cả*.
+
+**Quản lí đơn bán** (`/sales/bills`, quyền xem hoá đơn): ô tìm là mã hoá đơn; lọc khách hàng (mã, tên hoặc số điện thoại), ngày mua, tổng tiền. Ngăn chi tiết có số tiền khách đã trả, khuyến mãi, voucher, điểm, tiền khách đưa / tiền thối, danh sách sản phẩm. **In lại hoá đơn** mở hộp thoại in của trình duyệt với hoá đơn PDF của máy chủ. **Tạo đổi trả** (khi có quyền lập đơn đổi trả) mở Tạo đơn đổi trả với hoá đơn đang xem. **Xuất Excel** xuất mọi hoá đơn khớp bộ lọc ra `DanhSachHoaDon.xlsx`.
+
+**Tạo đơn đổi trả** (`/sales/returns/new`): đổi hoặc trả trong 7 ngày kể từ ngày mua.
+
+1. **Hoá đơn**: nhập hoặc quét mã hoá đơn, `Enter`. Thẻ hoá đơn ghi *Còn được đổi trả* / *Không đổi trả được* (kèm lí do) và hạn đổi trả.
+2. **Hàng trả**: nhập **SL trả** cho từng sản phẩm (hoặc **Trả hết**), **Nguyên vẹn** là số nhập lại kho, phần còn lại là hàng lỗi. Hàng khuyến mãi "chỉ đổi hàng lỗi 1-1" chỉ đổi đúng sản phẩm đó.
+3. **Hình thức**: *Trả hàng (hoàn tiền)* hoặc *Đổi hàng*; đổi hàng thì nhập mã sản phẩm / ISBN / mã vạch khách nhận, số lượng, **Thêm** (`Enter`).
+4. **Xác nhận**: kiểm tra lại, nhập lí do; có tiền hoàn thì nhập tài khoản ngân hàng của khách (kế toán chuyển khoản trong 7 ngày sau khi đơn được xác nhận, nhân viên không chi tiền mặt từ két). **Tạo đơn đổi trả**: đơn chờ xác nhận.
+
+Cột **Tóm tắt** bên phải luôn ghi số tiền máy chủ tính: *Hoàn cho khách*, *Khách trả thêm* hoặc *Không phát sinh tiền*. Màn hình kết quả có **In phiếu**, **Mở Quản lí đơn đổi trả**, **Đổi trả tiếp hoá đơn này**, **Lập đơn mới**.
+
+**Quản lí đơn đổi trả** (`/sales/returns`): tìm theo mã đơn, hoá đơn, số điện thoại, tên khách; lọc loại, trạng thái, hoàn tiền, ngày lập. **In phiếu** ở mọi trạng thái. Người có quyền xác nhận: **Từ chối** (hỏi lại; kho, điểm, tiền không đổi) và **Xác nhận** (hộp thoại liệt kê việc sẽ xảy ra: nhập lại kho, xuất hàng đổi, thu thêm, chuyển kế toán hoàn tiền). Đơn khách trả thêm: chọn *Tiền mặt* hoặc *ATM*; tiền vào ca đang mở của quầy gắn với máy này. Máy chưa đăng kí quầy hoặc bị thu hồi thì không xác nhận được (hộp thoại ghi lí do); quầy chưa mở ca thì bấm **Mở ca** trong hộp thoại, đếm tiền đầu ca, rồi xác nhận lại.
+
+**Hoàn tiền** (`/sales/refunds`, kế toán): lọc *Chờ hoàn tiền* / *Đã hoàn tiền*; ô đầu trang ghi số khoản, số khoản quá hạn và tổng tiền của trang. Mở một khoản, chép số tài khoản (nút sao chép cạnh từng ô), chuyển khoản ở ngân hàng, rồi bấm **Đã chuyển khoản** và nhập mã giao dịch trên sao kê. Khoản hoàn về ví MoMo bị từ chối: **Gửi lại lệnh hoàn MoMo** hoặc chuyển khoản tay rồi ghi nhận. **Xuất Excel** xuất danh sách đang xem.
+

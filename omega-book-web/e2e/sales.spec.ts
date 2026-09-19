@@ -1,6 +1,17 @@
 import { Page, expect, test } from '@playwright/test';
 
-import { MANAGER, PASSWORD, STAFF, collectConsoleErrors, login, logout } from './support';
+import {
+  MANAGER,
+  PASSWORD,
+  STAFF,
+  capturePdfs,
+  collectConsoleErrors,
+  login,
+  logout,
+  nb,
+  registerDevice,
+  toast,
+} from './support';
 
 /**
  * Bán hàng trên web (W1) với máy chủ thật: đăng kí máy, mở ca, quét/tìm, giỏ, tiền mặt theo tờ, in
@@ -8,22 +19,6 @@ import { MANAGER, PASSWORD, STAFF, collectConsoleErrors, login, logout } from '.
  * hình: chỉ kiểm chữ và vai trò trên DOM.
  */
 const CONTROL = `http://127.0.0.1:${process.env['OMEGA_E2E_CONTROL_PORT'] ?? '8091'}`;
-const nb = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ');
-
-/** Quản lý đăng kí trình duyệt này làm quầy rồi đăng xuất. */
-async function registerDevice(page: Page, register: string, name: string): Promise<void> {
-  await login(page, MANAGER);
-  await page.goto('/admin/devices');
-  // chờ danh sách quầy tải xong (ô chọn sẵn quầy đầu tiên) rồi mới mở
-  const select = page.getByRole('combobox', { name: /^Quầy \d/ });
-  await expect(select).toBeVisible();
-  await select.click();
-  await page.getByRole('option', { name: register }).click();
-  await page.getByLabel('Tên máy').fill(name);
-  await page.getByTestId('register-device').click();
-  await expect(page.getByTestId('device-indicator')).toContainText(register);
-  await logout(page);
-}
 
 async function openSales(page: Page): Promise<void> {
   await page.goto('/sales/pos');
@@ -40,31 +35,7 @@ async function walkInWith(page: Page, ...codes: string[]): Promise<void> {
   }
 }
 
-async function toast(page: Page, text: string | RegExp): Promise<void> {
-  await expect(page.locator('.p-toast').getByText(text).first()).toBeVisible();
-}
-
 test.describe.configure({ mode: 'serial' });
-
-/**
- * PDF do máy chủ tạo thật (kiểm mã trả về, kiểu PDF), nhưng trình duyệt nhận bản chữ để Chromium
- * không bật trình in PDF (chạy không màn hình dễ treo). Trả danh sách đường dẫn PDF đã in.
- */
-async function capturePdfs(page: Page): Promise<string[]> {
-  const printed: string[] = [];
-  await page.addInitScript(() => {
-    window.print = () => undefined;
-  });
-  await page.route(/\/api\/(bills|cash-sessions)\/[^/]+\/pdf$/, async (route) => {
-    const response = await route.fetch();
-    expect(response.status()).toBe(200);
-    expect(response.headers()['content-type']).toContain('application/pdf');
-    expect((await response.body()).subarray(0, 4).toString()).toBe('%PDF');
-    printed.push(new URL(route.request().url()).pathname);
-    await route.fulfill({ status: 200, contentType: 'text/plain', body: 'PDF' });
-  });
-  return printed;
-}
 
 test('mở ca, bán bằng tiền mặt theo tờ, in hoá đơn, kết ca', async ({ page }) => {
   const errors = collectConsoleErrors(page);

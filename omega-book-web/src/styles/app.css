@@ -421,3 +421,155 @@
     cursor: pointer;
   }
 }
+
+/* Đơn bán, đổi trả, hoàn tiền (W3): khối số tiền lớn, bảng nhỏ chỉ đọc, các bước tạo đơn */
+@layer components {
+  .ob-money {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.6rem;
+    border: 1px solid color-mix(in srgb, var(--ob-accent) 30%, transparent);
+    background: color-mix(in srgb, var(--ob-accent) 8%, transparent);
+    --ob-money-color: var(--ob-accent);
+  }
+  .ob-money-success {
+    --ob-money-color: var(--ob-success);
+    border-color: color-mix(in srgb, var(--ob-success) 40%, transparent);
+    background: color-mix(in srgb, var(--ob-success) 10%, transparent);
+  }
+  .ob-money-warn {
+    --ob-money-color: var(--ob-warning);
+    border-color: color-mix(in srgb, var(--ob-warning) 40%, transparent);
+    background: color-mix(in srgb, var(--ob-warning) 10%, transparent);
+  }
+  .ob-money-danger {
+    --ob-money-color: var(--ob-danger);
+    border-color: color-mix(in srgb, var(--ob-danger) 40%, transparent);
+    background: color-mix(in srgb, var(--ob-danger) 10%, transparent);
+  }
+  .ob-money-label {
+    font-size: 0.8rem;
+    color: var(--ob-text-secondary);
+  }
+  .ob-money-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ob-money-color);
+  }
+  .ob-money-caption {
+    font-size: 0.78rem;
+    color: var(--ob-text-secondary);
+  }
+  .ob-mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  .ob-mini-table th {
+    padding: 0.3rem 0.4rem;
+    border-bottom: 1px solid var(--ob-border);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: left;
+    color: var(--ob-text-secondary);
+  }
+  .ob-mini-table td {
+    padding: 0.35rem 0.4rem;
+    border-bottom: 1px solid var(--ob-border);
+    vertical-align: top;
+  }
+  .ob-mini-table .ob-num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .ob-mini-sub {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--ob-text-secondary);
+  }
+  .ob-breakdown {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  .ob-breakdown dt {
+    color: var(--ob-text-secondary);
+  }
+  .ob-breakdown dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 500;
+  }
+  .ob-overdue {
+    color: var(--ob-danger);
+    font-weight: 600;
+  }
+  .ob-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ob-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--ob-border);
+    border-radius: 999px;
+    background: var(--ob-surface);
+    color: var(--ob-text-secondary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .ob-step:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+  .ob-step-index {
+    display: inline-grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 999px;
+    background: var(--ob-surface-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .ob-step-active {
+    border-color: var(--ob-accent);
+    color: var(--ob-accent);
+    font-weight: 600;
+  }
+  .ob-step-active .ob-step-index,
+  .ob-step-done .ob-step-index {
+    background: var(--ob-accent);
+    color: #fff;
+  }
+  .ob-step-done {
+    color: var(--ob-text-primary);
+  }
+  .ob-return-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid var(--ob-border);
+    border-radius: 0.6rem;
+  }
+  .ob-return-line-selected {
+    border-color: var(--ob-accent);
+    background: color-mix(in srgb, var(--ob-accent) 5%, transparent);
+  }
+  .ob-return-line-disabled {
+    opacity: 0.6;
+  }
+}

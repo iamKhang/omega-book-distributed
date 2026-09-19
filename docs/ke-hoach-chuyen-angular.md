@@ -287,3 +287,42 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 - `CustomerFormDialog` và `customer-text.ts` (hạng, điểm) dùng lại khi chọn khách trong đổi trả; `TableExporter` cho "Xuất Excel" của danh sách đơn.
 - `ask()` (`shared/utils/ask.ts`) thay cho các `confirm` viết tay; trang nào dùng thì cung cấp `ConfirmationService` và đặt `<p-confirmdialog />`.
 - Chưa có: lọc theo khoảng ngày (W3 cần cho đơn hàng), chọn nhiều dòng.
+
+## 14. W3 đã làm (22/12/2026): Đơn hàng, đổi trả, hoàn tiền trên web
+
+### Server
+
+- Không đổi API, không migration, không đổi test máy chủ: web dùng đúng các API máy quầy đang dùng (`/api/bills`, `/api/bills/{id}`, `/api/bills/{id}/returnable`, `/api/bills/{id}/pdf`, `/api/returns`, `/api/returns/quote`, `/api/returns/{id}`, `/approve`, `/reject`, `/api/returns/{id}/pdf`, `/api/refunds`, `/api/refunds/{id}/complete`, `/gateway-retry`, `/api/products/lookup`, `/api/exports/table`). `openapi.json` và client orval không đổi.
+- Xác nhận đơn có khách trả thêm: web không gửi `registerId`; máy chủ lấy quầy theo cookie mã máy (như thanh toán W1) và ghi tiền vào ca đang mở của quầy đó.
+
+### Web
+
+- Thư mục mới `features/orders/` (đúng mục 3), gắn dưới nhóm Bán hàng như máy quầy: **Quản lí đơn bán** (`/sales/bills`), **Tạo đơn đổi trả** (`/sales/returns/new`), **Quản lí đơn đổi trả** (`/sales/returns`), **Hoàn tiền** (`/sales/refunds`). `DONE_PHASES` có W3. Route `sales` thứ hai có `canMatch: areaPartMatch('SALES', ORDER_FEATURES)` (`core/layout/feature-routes.ts`) nên `/sales/pos` không nạp mã của `orders` và ngược lại; `features/sales` lọc bỏ bốn màn hình này (`featureRoutes(area, pages, keys)`). ESLint thêm `orders` vào danh sách tính năng không được import lẫn nhau.
+- Chữ, quy tắc, thứ tự chép từ `BillsView`, `ReturnsView`, `ApproveDialog`, `RefundsView`, `CreateReturnView`, `LineRow`, `ReturnDraft`, `OrderText`, `OrderParts`, `OrderExcel` của máy quầy:
+  - Quản lí đơn bán: tìm theo đầu mã hoá đơn, lọc khách hàng (mã, tên, SĐT; gõ xong 400 ms), **Ngày mua**, **Tổng tiền** (4 khoảng của bản Swing, máy chủ lọc `minTotal ≤ tiền < maxTotal`); cột "Đổi trả" ghi số đơn; ngăn chi tiết (khách đã trả, thông tin, sản phẩm có khuyến mãi / không đổi trả, tổng tiền, ghi chú hàng khuyến mãi chỉ đổi lỗi); **In lại hoá đơn** (PDF máy chủ); **Tạo đổi trả** (`RETURN_CREATE`) mở Tạo đơn đổi trả với `?bill=HD...`; **Xuất Excel** mọi hoá đơn khớp bộ lọc (`DanhSachHoaDon.xlsx`).
+  - Tạo đơn đổi trả: bốn bước Hoá đơn → Hàng trả → Hình thức → Xác nhận, cột **Tóm tắt** luôn hiện số tiền máy chủ tính (`/api/returns/quote`, chờ 250 ms sau thao tác cuối, kết quả cũ về muộn bị bỏ, không lập đơn khi số tiền chưa khớp lựa chọn); SL trả / Nguyên vẹn / hàng lỗi, "Trả hết", hàng khuyến mãi không đổi trả chỉ đổi 1-1 (đơn tự thành "Đổi hàng", tự thêm hàng đổi); đổi hàng: tra mã / ISBN / mã vạch rồi chỉ thêm khi máy chủ tính được giá; lí do, tài khoản ngân hàng (chỉ khi có tiền hoàn; hoá đơn trả ví MoMo thì không bắt buộc), lỗi theo ô (cả lỗi máy chủ `bankAccount.*`); ghi chú voucher, khách trả thêm; lỗi cho thấy hoá đơn vừa đổi ở nơi khác (`RETURN_WINDOW_EXPIRED`, `RETURN_QUANTITY_EXCEEDED`, `BILL_NOT_FOUND`) thì tải lại hoá đơn; màn hình kết quả: In phiếu, Mở Quản lí đơn đổi trả (`RETURN_VIEW`), Đổi trả tiếp hoá đơn này, Lập đơn mới.
+  - Quản lí đơn đổi trả: tìm mã đơn / hoá đơn / SĐT / tên khách, lọc Loại, Trạng thái, Hoàn tiền, **Ngày lập**; chi tiết (số tiền nổi bật, tiền hàng trả / đổi, hệ thống cũ, xử lí, hoàn tiền, hàng trả, hàng nhận); **In phiếu**; **Từ chối** (hỏi xác nhận) và **Xác nhận** (`RETURN_APPROVE`; hộp thoại liệt kê việc sẽ xảy ra, đơn khách trả thêm hỏi Tiền mặt / ATM). Lỗi thì tải lại danh sách và chi tiết; `CASH_SESSION_REQUIRED`, `REGISTER_REQUIRED` thêm gợi ý mở ca.
+  - Hoàn tiền (`REFUND_PROCESS`): lọc Chờ hoàn / Đã hoàn, ô số khoản, quá hạn (trang này), tổng tiền (trang này), dòng tóm tắt; hạn chót tô đỏ "· Quá hạn"; chi tiết có tài khoản nhận tiền và nút sao chép từng ô; **Đã chuyển khoản** (mã giao dịch bắt buộc, ≤ 100 kí tự), **Gửi lại lệnh hoàn MoMo**, **Sao chép số tài khoản**, **Xuất Excel** (`ChoHoanTien.xlsx` / `DaHoanTien.xlsx`); `REFUND_NOT_PENDING` đóng chi tiết, tải lại.
+- Tiền mặt: hộp thoại xác nhận đơn khách trả thêm hỏi lại trạng thái máy, quầy, ca (`CashRegisterStore.refresh`); máy chưa đăng kí / bị thu hồi / quầy ngưng thì hiện đúng câu W1, quầy chưa mở ca thì khoá nút và có nút **Mở ca** (mở hộp thoại mở ca của thanh ca). Lỗi máy quầy từ máy chủ báo "Máy này chưa thu tiền được" như thanh toán. Hoàn tiền không chi tiền mặt tại quầy (như máy quầy).
+- Dùng chung mới: `shared/ui/date-range-filter.ts` (chip "Ngày mua: …", chọn nhanh Hôm nay / 7 ngày qua / Tháng này / Tháng trước như `ReportPeriod`, hai ô ngày, kiểm đầu ≤ cuối, Bỏ lọc, Enter áp dụng), `shared/utils/date-range.ts` (khoảng ngày là chuỗi `yyyy-MM-dd` nên `PagedList` so được), `shared/utils/payment-methods.ts` (tên hình thức thanh toán, `sales-text` dùng lại). `ListView` có thêm `[searchable]` (Hoàn tiền không có ô tìm chữ, như `textSearch()`) và chỗ `[empty]` cho nút ở trạng thái trống. CSS: `.ob-money*` (khối số tiền), `.ob-mini-table`, `.ob-breakdown`, `.ob-steps`, `.ob-return-line`.
+- Quyền chỉ qua `*obCan` / `canAnywhere`: Tạo đổi trả `RETURN_CREATE`, Xác nhận / Từ chối `RETURN_APPROVE`, Hoàn tiền `REFUND_PROCESS`, Mở Quản lí đơn đổi trả `RETURN_VIEW`. Máy chủ vẫn kiểm tại cửa hàng của đơn.
+- Test: Vitest 188 (thêm 35: khoảng ngày, chia route nhóm Bán hàng, `ReturnDraft`, chữ đơn hàng / hoàn tiền, tham số tìm, `CreateReturnStore`, `ReturnsStore`, `RefundsStore`); Playwright 17 (thêm 3 ở `e2e/orders.spec.ts`: bán rồi tìm hoá đơn theo ngày và mã, in lại PDF kiểm `%PDF` phía máy chủ, lập đơn trả hàng và đơn đổi hàng từ hoá đơn đó, xác nhận; kế toán hoàn tiền với mã giao dịch, không lập / không xác nhận được đơn đổi trả, nhân viên bán hàng không vào được Hoàn tiền; quản lý xác nhận đơn khách trả thêm tiền mặt trên quầy chưa mở ca, mở ca trong hộp thoại, kết ca thấy tiền phải có = đầu ca + tiền trả thêm, khớp). `registerDevice`, `capturePdfs` (thêm PDF phiếu đổi trả), `toast`, `nb` chuyển vào `e2e/support.ts`.
+
+### Khác với kế hoạch / cần biết
+
+| Việc | Cách làm | Lí do |
+|---|---|---|
+| "Hoàn tiền mặt ảnh hưởng ca" | Máy chủ và máy quầy không chi tiền mặt khi hoàn (chỉ kế toán chuyển khoản). Dòng tiền mặt duy nhất của đổi trả là khách trả thêm khi đổi sang hàng đắt hơn: e2e kiểm tiền đó vào ca của quầy và khớp khi kết ca | Giữ đúng quy tắc nghiệp vụ, không đổi máy chủ |
+| "Quản lý duyệt" | Không có nhập mã quản lý: ai có `RETURN_APPROVE` ở cửa hàng của đơn thì xác nhận (e2e: nhân viên xác nhận đơn trả hàng, cửa hàng trưởng xác nhận đơn trả thêm) | Như `ReturnsView` |
+| Chọn nhiều dòng | Không làm | Các màn hình W3 của máy quầy không có |
+| Phím tắt | Không thêm phím mới: Ctrl+F, Alt+Shift+R (thay F5), Enter mở dòng, Esc đóng ngăn, Enter trong ô (tìm hoá đơn, thêm hàng đổi, mã giao dịch) | Máy quầy chỉ có các phím của danh sách |
+| Mở Tạo đơn đổi trả từ hoá đơn | `?bill=HD...` trên đường dẫn | Thay `OrdersNav` (tính năng không được import nhau) |
+| Sao chép số tài khoản | `navigator.clipboard`; trình duyệt chặn thì báo kèm số | Bộ nhớ tạm của trình duyệt cần https hoặc localhost |
+
+### Còn cho W4
+
+- `DateRangeFilter` / `date-range.ts` dùng cho ngày lập của đơn đặt hàng, phiếu nhập, trả nhà cung cấp, chuyển kho, kiểm kê, công nợ; khoảng ngày là chuỗi nên đặt thẳng vào bộ lọc của `PagedList`.
+- `areaPartMatch` cho nhóm nào cần tách thư mục tính năng mà vẫn chung tiền tố đường dẫn.
+- `ob-money-box`, `ob-breakdown` đang ở `features/orders/components`; W4 cần (công nợ, trả nhà cung cấp) thì chuyển sang `shared/ui`.
+- Mẫu hộp thoại xác nhận có "Khi xác nhận:" (`approve-dialog.ts`) dùng cho duyệt phiếu nhập / trả hàng nhà cung cấp; mẫu thu tiền theo quầy của máy (`CashRegisterStore.deviceProblem`, `refresh`, `showOpen`) cho trả công nợ bằng tiền mặt nếu có.
+- Chưa có: chọn nhiều dòng (nếu màn hình kho của máy quầy có).

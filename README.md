@@ -86,7 +86,7 @@ Mô tả từng màn hình: [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.m
 - **Ứng dụng máy quầy** có hai bản dùng chung server và cấu hình:
   - `omega-book-client-fx`: giao diện **JavaFX**, bản khuyên dùng;
   - `omega-book-client`: giao diện **Swing** cũ, vẫn đầy đủ chức năng và được giữ song song.
-- **Bản web** (`omega-book-web`, Angular + PrimeNG): đang chuyển toàn bộ giao diện sang trình duyệt ([kế hoạch](docs/ke-hoach-chuyen-angular.md)). Hiện có đăng nhập, khung menu theo quyền, trang chủ, đăng kí máy quầy web, **Bán hàng** (giỏ, khuyến mãi, voucher, đơn tạm, tiền mặt theo tờ, ATM, PayOS, MoMo, in hoá đơn), thanh ca (mở ca, nộp tiền, kết ca), **Hàng hoá** (sản phẩm có ảnh, nhập sản phẩm từ Excel, in tem mã vạch, xuất Excel, thương hiệu, nhà cung cấp) và **Khách hàng**; các màn hình khác ghi giai đoạn sẽ làm. nginx phục vụ trang và chuyển `/api` về server (cùng một địa chỉ). Xem [Cài bản web](#7-cài-bản-web).
+- **Bản web** (`omega-book-web`, Angular + PrimeNG): đang chuyển toàn bộ giao diện sang trình duyệt ([kế hoạch](docs/ke-hoach-chuyen-angular.md)). Hiện có đăng nhập, khung menu theo quyền, trang chủ, đăng kí máy quầy web, **Bán hàng** (giỏ, khuyến mãi, voucher, đơn tạm, tiền mặt theo tờ, ATM, PayOS, MoMo, in hoá đơn), thanh ca (mở ca, nộp tiền, kết ca), **Hàng hoá** (sản phẩm có ảnh, nhập sản phẩm từ Excel, in tem mã vạch, xuất Excel, thương hiệu, nhà cung cấp), **Khách hàng**, **Đơn hàng và đổi trả** (quản lí đơn bán, in lại hoá đơn, tạo và xác nhận đơn đổi trả, hoàn tiền); các màn hình khác ghi giai đoạn sẽ làm. nginx phục vụ trang và chuyển `/api` về server (cùng một địa chỉ). Xem [Cài bản web](#7-cài-bản-web).
 - **Trình cập nhật** (`omega-book-launcher`, nằm trong bộ cài máy quầy): tải bản JavaFX mà quản trị đã phát hành trên server, kiểm tra chữ ký rồi mới chạy, giữ bản trước để quay lại khi lỗi (xem [Cài ứng dụng máy quầy](#6-cài-ứng-dụng-máy-quầy) và [Phát hành bản máy quầy](#phát-hành-bản-máy-quầy)).
 - Cấu trúc mã nguồn, build và test: [docs/phat-trien.md](docs/phat-trien.md). Danh sách API: [docs/api.md](docs/api.md).
 
@@ -370,6 +370,8 @@ Mỗi trình duyệt dùng làm quầy thu ngân phải được gắn với m�
 
 **Hàng hoá trên web** (Hàng hoá › **Sản phẩm**, **Nhà cung cấp**, **Thương hiệu**; Bán hàng › **Khách hàng**): cùng chữ, quy tắc và quyền với máy quầy JavaFX. Mọi nhân viên xem, xuất Excel, in tem mã vạch; thêm, sửa cần `PRODUCT_EDIT` / `BRAND_EDIT` / `SUPPLIER_EDIT` / `CUSTOMER_EDIT`, nhập sản phẩm từ Excel cần `PRODUCT_IMPORT`. File (mẫu nhập, file lỗi, Excel xuất) tải về thư mục tải xuống của trình duyệt. Cách dùng: [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.md#bản-web-hàng-hoá-và-khách-hàng-w2).
 
+**Đơn hàng, đổi trả trên web** (Bán hàng › **Quản lí đơn bán**, **Tạo đơn đổi trả**, **Quản lí đơn đổi trả**, **Hoàn tiền**): cùng chữ, quy tắc và quyền với máy quầy JavaFX. Xem, in lại hoá đơn cần `BILL_VIEW`; lập đơn đổi trả `RETURN_CREATE`; xác nhận, từ chối `RETURN_APPROVE`; hoàn tiền `REFUND_PROCESS` (kế toán chuyển khoản, không chi tiền mặt tại quầy). Đơn đổi sang hàng đắt hơn: khách trả phần chênh lệch (tiền mặt hoặc ATM) khi xác nhận, tiền vào ca đang mở của quầy gắn với máy đang dùng, nên máy xác nhận phải là máy quầy đã đăng kí và quầy đã mở ca. Cách dùng: [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.md#bản-web-đơn-hàng-đổi-trả-hoàn-tiền-w3).
+
 Máy nhận một mã ngẫu nhiên trong cookie (trình duyệt giữ, JavaScript không đọc được); server chỉ lưu mã băm. Xoá dữ liệu trình duyệt, đổi trình duyệt hoặc dùng cửa sổ ẩn danh thì phải đăng kí lại. Máy mất, hỏng, đổi chỗ: **Thu hồi** trong danh sách (máy đó không mở, kết ca được nữa). Mã máy không thay mật khẩu: không đăng nhập thì không làm được gì. Server phải chạy https (`OMEGA_DEVICE_COOKIE_SECURE=true`, mặc định).
 
 ### Máy quét mã vạch
@@ -548,4 +550,4 @@ Thêm `--server-url http://192.168.1.10:8080` (`-ServerUrl` trên Windows) để
 | [docs/phat-trien.md](docs/phat-trien.md) | Mã nguồn, migration, build, test, dữ liệu mẫu |
 | [docs/nang-cap-tu-he-thong-cu.md](docs/nang-cap-tu-he-thong-cu.md) | Chuyển từ hệ thống cũ, thay đổi so với bản cũ, lộ trình |
 | [docs/ke-hoach-chuyen-javafx.md](docs/ke-hoach-chuyen-javafx.md) | Kế hoạch giao diện JavaFX |
-| [docs/ke-hoach-chuyen-angular.md](docs/ke-hoach-chuyen-angular.md) | Kế hoạch chuyển giao diện sang web (Angular), việc đã làm ở W0, W1 |
+| [docs/ke-hoach-chuyen-angular.md](docs/ke-hoach-chuyen-angular.md) | Kế hoạch chuyển giao diện sang web (Angular), việc đã làm ở W0–W3 |

@@ -42,22 +42,24 @@ import { EmptyState, ErrorState, LoadingState } from './states';
   template: `
     <div class="ob-card p-3">
       <div class="mb-3 flex flex-wrap items-center gap-2" role="search">
-        <p-iconfield class="min-w-64 grow md:max-w-md">
-          <p-inputicon styleClass="pi pi-search" />
-          <input
-            #search
-            pInputText
-            type="search"
-            class="w-full"
-            id="list-search"
-            [attr.aria-label]="searchHint()"
-            [placeholder]="searchHint() + ' (Ctrl+F)'"
-            autocomplete="off"
-            [value]="list().text()"
-            (input)="list().setText($any($event.target).value)"
-            (keydown.enter)="list().searchNow()"
-          />
-        </p-iconfield>
+        @if (searchable()) {
+          <p-iconfield class="min-w-64 grow md:max-w-md">
+            <p-inputicon styleClass="pi pi-search" />
+            <input
+              #search
+              pInputText
+              type="search"
+              class="w-full"
+              id="list-search"
+              [attr.aria-label]="searchHint()"
+              [placeholder]="searchHint() + ' (Ctrl+F)'"
+              autocomplete="off"
+              [value]="list().text()"
+              (input)="list().setText($any($event.target).value)"
+              (keydown.enter)="list().searchNow()"
+            />
+          </p-iconfield>
+        }
         <ng-content select="[filters]" />
         @if (list().filtered()) {
           <p-button
@@ -103,7 +105,9 @@ import { EmptyState, ErrorState, LoadingState } from './states';
             />
           </ob-empty-state>
         } @else {
-          <ob-empty-state [title]="emptyTitle()" [detail]="emptyDetail()" [icon]="emptyIcon()" />
+          <ob-empty-state [title]="emptyTitle()" [detail]="emptyDetail()" [icon]="emptyIcon()">
+            <ng-content select="[empty]" />
+          </ob-empty-state>
         }
       } @else {
         @if (list().error(); as error) {
@@ -138,6 +142,8 @@ export class ListView {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly list = input.required<PagedList<any, any>>();
   readonly searchHint = input('Tìm theo mã');
+  /** Có ô tìm chữ (Hoàn tiền thì không, như textSearch() của máy quầy). */
+  readonly searchable = input(true);
   readonly emptyTitle = input('Chưa có dữ liệu');
   readonly emptyDetail = input<string | null>(null);
   readonly emptyIcon = input('pi-inbox');
