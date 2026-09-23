@@ -35,7 +35,12 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
     await nav.getByRole('link', { name: /Tồn kho/ }).click();
     await expect(page).toHaveURL(/\/inventory\/stock$/);
     await expect(page.getByRole('heading', { name: 'Tồn kho' })).toBeVisible();
-    await expect(page.getByTestId('phase')).toHaveText('W4');
+    await expect(page.getByTestId('phase')).toHaveCount(0);
+
+    // Màn hình của giai đoạn sau: trang "đang chuyển" ghi giai đoạn sẽ làm
+    await nav.getByRole('link', { name: /Chương trình khuyến mãi/ }).click();
+    await expect(page).toHaveURL(/\/catalog\/promotions$/);
+    await expect(page.getByTestId('phase')).toHaveText('W5');
 
     // Gõ thẳng địa chỉ màn hình không có quyền: về trang chủ, báo như máy quầy
     await page.goto('/admin/settings');

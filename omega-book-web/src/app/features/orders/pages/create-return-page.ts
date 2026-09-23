@@ -21,7 +21,7 @@ import type { ReturnType as ReturnKind } from '../../../core/api/model';
 import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/format';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { EmptyState, LoadingState } from '../../../shared/ui/states';
-import { Breakdown, MoneyBox } from '../components/order-parts';
+import { Breakdown, MoneyBox } from '../../../shared/ui/money-box';
 import { CreateReturnStore, ReturnField, STEP_NAMES, STEPS } from '../data/create-return.store';
 import { REASON_MAX } from '../data/return-draft';
 import { createdMessage, customerText, headline, orderHeadline } from '../data/order-text';

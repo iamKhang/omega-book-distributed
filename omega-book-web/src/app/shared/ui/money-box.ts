@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { formatMoney } from '../../../shared/pipes/format';
-import { Headline, Tone } from '../data/order-text';
+import { formatMoney } from '../pipes/format';
+import type { Headline, Tone } from '../utils/tone';
 
 /**
- * Khối số tiền lớn của chi tiết (OrderParts.money của máy quầy): hoàn cho khách, khách trả thêm,
- * khách đã trả. Dùng `headline` hoặc ba ô label / value / caption.
+ * Khối số tiền lớn của chi tiết (OrderParts.money, StockParts.total của máy quầy): hoàn cho khách,
+ * khách trả thêm, tổng tiền đơn đặt hàng, còn phải trả nhà cung cấp... Dùng `headline` hoặc ba ô
+ * label / value / caption.
  */
 @Component({
   selector: 'ob-money-box',

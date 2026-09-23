@@ -27,7 +27,7 @@ export const AREAS: readonly AreaInfo[] = [
 export type Phase = 'W0' | 'W1' | 'W2' | 'W3' | 'W4' | 'W5' | 'W6' | 'W7' | 'W8';
 
 /** Giai đoạn đã làm xong: màn hình của các giai đoạn này không còn nhãn "W.." trên menu. */
-export const DONE_PHASES: readonly Phase[] = ['W0', 'W1', 'W2', 'W3'];
+export const DONE_PHASES: readonly Phase[] = ['W0', 'W1', 'W2', 'W3', 'W4'];
 
 /** Màn hình của nhóm Bán hàng nằm ở thư mục features/orders (Đơn bán, đổi trả, hoàn tiền). */
 export const ORDER_FEATURES: readonly string[] = ['BILLS', 'RETURN_CREATE', 'RETURNS', 'REFUNDS'];

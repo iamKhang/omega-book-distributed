@@ -1,0 +1,266 @@
+<ob-page-header
+  title="Kiểm kê"
+  subtitle="Đếm thực tế, ghi nguyên nhân lệch, cân bằng kho theo chênh lệch lúc đếm"
+>
+  <p-button
+    *obCan="'STOCKTAKE_OPEN'"
+    label="Mở phiếu kiểm kê"
+    icon="pi pi-plus"
+    data-testid="stocktake-open"
+    (onClick)="store.startOpen()"
+  />
+</ob-page-header>
+
+<ob-list-view
+  [list]="list"
+  searchHint="Mã phiếu kiểm kê"
+  emptyTitle="Chưa có phiếu kiểm kê"
+  emptyDetail="Mở phiếu kiểm kê toàn bộ hoặc một phần, đếm hàng rồi cân bằng kho theo số đếm."
+  emptyIcon="pi-check-square"
+>
+  <ng-container filters>
+    <ob-doc-filters
+      view="STOCKTAKE_VIEW"
+      [statuses]="statuses"
+      [value]="list.filters()"
+      (changed)="setFilters($event)"
+    />
+  </ng-container>
+  <p-table [value]="list.items()" dataKey="stocktakeId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã phiếu</th>
+        <th>Ngày mở</th>
+        <th>Cửa hàng</th>
+        <th>Phạm vi</th>
+        <th>Trạng thái</th>
+        <th class="text-right">Đã đếm</th>
+        <th class="text-right">Thừa</th>
+        <th class="text-right">Thiếu</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-s>
+      <tr
+        obListRow
+        (rowOpen)="store.open(s)"
+        [class.p-highlight]="detail.selectedId() === s.stocktakeId"
+        [attr.data-testid]="'stocktake-row-' + s.stocktakeId"
+      >
+        <td class="whitespace-nowrap">{{ s.stocktakeId }}</td>
+        <td class="whitespace-nowrap">{{ date(s.createdAt, 'datetime') }}</td>
+        <td>{{ s.storeName }}</td>
+        <td>{{ s.scope }}</td>
+        <td><p-tag [value]="statusLabel(s.status)" [severity]="statusTone(s.status)" /></td>
+        <td class="text-right">
+          <ob-progress-cell [done]="s.countedCount" [total]="s.lineCount" label="Đã đếm" />
+        </td>
+        <td class="text-right whitespace-nowrap">
+          {{ s.surplusValue ? money(s.surplusValue) : '' }}
+        </td>
+        <td class="text-right whitespace-nowrap">
+          {{ s.shortageValue ? money(s.shortageValue) : '' }}
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detail.open()"
+  (visibleChange)="$event ? null : detail.close()"
+  [header]="'Phiếu kiểm kê ' + (detail.selectedId() ?? '')"
+  styleClass="w-full md:w-[46rem]"
+>
+  @if (detail.selected(); as s) {
+    <div class="flex flex-col gap-4" data-testid="stocktake-detail">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-lg font-semibold">{{ s.stocktakeId }}</h3>
+          <p-tag
+            data-testid="stocktake-status"
+            [value]="statusLabel(s.status)"
+            [severity]="statusTone(s.status)"
+          />
+        </div>
+        <p class="ob-muted text-sm">{{ s.storeName }} · {{ s.scope }}</p>
+      </div>
+      <ob-status-timeline [steps]="steps(s)" />
+      <div class="ob-stat-row">
+        <div class="ob-stat">
+          <span class="ob-stat-value" data-testid="stocktake-counted">
+            {{ number(s.countedCount) }}/{{ number(s.lineCount) }}
+          </span>
+          <span class="ob-stat-label">Sản phẩm đã đếm</span>
+        </div>
+        <div class="ob-stat">
+          <span
+            class="ob-stat-value"
+            [class]="signedClass(s.surplusQuantity)"
+            data-testid="stocktake-surplus"
+          >
+            {{ signed(s.surplusQuantity) }}
+          </span>
+          <span class="ob-stat-label">Thừa · {{ money(s.surplusValue) }}</span>
+        </div>
+        <div class="ob-stat">
+          <span
+            class="ob-stat-value"
+            [class]="signedClass(-s.shortageQuantity)"
+            data-testid="stocktake-shortage"
+          >
+            {{ signed(-s.shortageQuantity) }}
+          </span>
+          <span class="ob-stat-label">Thiếu · {{ money(s.shortageValue) }}</span>
+        </div>
+      </div>
+      @if (isOpen(s) && missing(s).length > 0) {
+        <p class="ob-callout ob-callout-warn text-sm" data-testid="stocktake-missing">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          {{ missing(s).length }} sản phẩm bị lệch chưa ghi nguyên nhân; cần ghi trước khi cân bằng
+          kho.
+        </p>
+      }
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Cửa hàng</dt>
+            <dd>{{ s.storeName }}</dd>
+          </div>
+          <div>
+            <dt>Phạm vi</dt>
+            <dd>{{ orDash(s.scope) }}</dd>
+          </div>
+          <div>
+            <dt>Người mở</dt>
+            <dd>{{ orDash(s.createdByName) }} lúc {{ date(s.createdAt, 'datetime') }}</dd>
+          </div>
+          @if (!isOpen(s)) {
+            <div>
+              <dt>{{ s.status === 'CANCELLED' ? 'Người huỷ' : 'Người cân bằng' }}</dt>
+              <dd>
+                {{ orDash(s.closedByName)
+                }}{{ s.closedAt ? ' lúc ' + date(s.closedAt, 'datetime') : '' }}
+              </dd>
+            </div>
+          }
+          <div class="ob-wide">
+            <dt>Ghi chú</dt>
+            <dd>{{ orDash(s.note) }}</dd>
+          </div>
+        </dl>
+      </section>
+      <section>
+        <h4 class="ob-section-title">Bảng đếm ({{ (s.lines ?? []).length }})</h4>
+        <div class="overflow-x-auto">
+          <table class="ob-mini-table" data-testid="stocktake-lines">
+            <thead>
+              <tr>
+                <th scope="col">Mã sản phẩm</th>
+                <th scope="col">Tên sản phẩm</th>
+                <th scope="col" class="ob-num">Tồn hệ thống</th>
+                <th scope="col" class="ob-num">Thực đếm</th>
+                <th scope="col" class="ob-num">Chênh lệch</th>
+                <th scope="col" class="ob-num">Giá trị lệch</th>
+                <th scope="col">Nguyên nhân</th>
+                <th scope="col">Người đếm</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of s.lines ?? []; track line.productId) {
+                <tr [attr.data-testid]="'stocktake-line-' + line.productId">
+                  <td class="whitespace-nowrap">{{ line.productId }}</td>
+                  <td>{{ line.productName }}</td>
+                  <td class="ob-num">
+                    {{
+                      line.systemQuantity !== undefined && line.systemQuantity !== null
+                        ? number(line.systemQuantity)
+                        : ''
+                    }}
+                  </td>
+                  <td class="ob-num">
+                    {{
+                      line.countedQuantity !== undefined && line.countedQuantity !== null
+                        ? number(line.countedQuantity)
+                        : ''
+                    }}
+                  </td>
+                  <td class="ob-num" [class]="signedClass(line.difference)">
+                    {{ line.difference ? signed(line.difference) : '' }}
+                  </td>
+                  <td class="ob-num">
+                    {{ line.differenceValue ? money(line.differenceValue) : '' }}
+                  </td>
+                  <td>{{ line.reason }}</td>
+                  <td class="text-xs">
+                    {{ line.countedByName ?? '' }}
+                    {{ line.countedAt ? date(line.countedAt, 'datetime') : '' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  } @else if (detail.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được phiếu kiểm kê: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải phiếu kiểm kê..." />
+  }
+  <ng-template #footer>
+    @if (detail.selected(); as s) {
+      @if (isOpen(s)) {
+        <div class="flex flex-wrap justify-end gap-2">
+          <ng-container *obCan="'STOCKTAKE_BALANCE'">
+            <span [pTooltip]="store.canBalance(s) ? '' : NO_CANCEL">
+              <p-button
+                label="Huỷ phiếu"
+                icon="pi pi-times"
+                severity="danger"
+                [outlined]="true"
+                data-testid="stocktake-cancel"
+                [disabled]="!store.canBalance(s) || detail.acting()"
+                (onClick)="cancel(s)"
+              />
+            </span>
+            <span [pTooltip]="store.canBalance(s) ? '' : NO_BALANCE">
+              <p-button
+                label="Cân bằng kho"
+                icon="pi pi-check-circle"
+                severity="secondary"
+                [outlined]="true"
+                data-testid="stocktake-balance"
+                [disabled]="!store.canBalance(s) || detail.acting()"
+                [loading]="store.loading() || detail.acting()"
+                (onClick)="balance(s)"
+              />
+            </span>
+          </ng-container>
+          <span *obCan="'STOCKTAKE_COUNT'" [pTooltip]="store.canCount(s) ? '' : NOT_MINE_COUNT">
+            <p-button
+              label="Đếm hàng"
+              icon="pi pi-pencil"
+              data-testid="stocktake-count"
+              [disabled]="!store.canCount(s) || detail.acting()"
+              (onClick)="store.startCount(s)"
+            />
+          </span>
+        </div>
+      }
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-stocktake-open-dialog
+  [visible]="store.opening()"
+  (opened)="store.opened($event)"
+  (cancelled)="store.closeOpen()"
+/>
+<ob-count-sheet-dialog
+  [stocktake]="store.counting()"
+  (saved)="store.countSaved($event)"
+  (closed)="store.closeCount()"
+/>
+<p-confirmdialog />

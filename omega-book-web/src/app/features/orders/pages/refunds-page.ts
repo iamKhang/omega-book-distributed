@@ -21,7 +21,7 @@ import type { RefundDto, RefundStatus } from '../../../core/api/model';
 import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/format';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
-import { MoneyBox } from '../components/order-parts';
+import { MoneyBox } from '../../../shared/ui/money-box';
 import {
   REFUND_STATUSES,
   bankText,

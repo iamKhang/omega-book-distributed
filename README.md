@@ -372,6 +372,8 @@ Mỗi trình duyệt dùng làm quầy thu ngân phải được gắn với m�
 
 **Đơn hàng, đổi trả trên web** (Bán hàng › **Quản lí đơn bán**, **Tạo đơn đổi trả**, **Quản lí đơn đổi trả**, **Hoàn tiền**): cùng chữ, quy tắc và quyền với máy quầy JavaFX. Xem, in lại hoá đơn cần `BILL_VIEW`; lập đơn đổi trả `RETURN_CREATE`; xác nhận, từ chối `RETURN_APPROVE`; hoàn tiền `REFUND_PROCESS` (kế toán chuyển khoản, không chi tiền mặt tại quầy). Đơn đổi sang hàng đắt hơn: khách trả phần chênh lệch (tiền mặt hoặc ATM) khi xác nhận, tiền vào ca đang mở của quầy gắn với máy đang dùng, nên máy xác nhận phải là máy quầy đã đăng kí và quầy đã mở ca. Cách dùng: [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.md#bản-web-đơn-hàng-đổi-trả-hoàn-tiền-w3).
 
+**Nhập hàng và kho trên web** (Nhập hàng › **Đơn đặt hàng**, **Phiếu nhập kho**, **Trả hàng nhà cung cấp**, **Công nợ nhà cung cấp**; Kho › **Tồn kho**, **Thẻ kho**, **Chuyển kho**, **Kiểm kê**, **Xuất huỷ**): cùng chữ, quy tắc, luồng trạng thái và quyền với máy quầy JavaFX. Lập / đặt / huỷ / đóng đơn cần `PURCHASE_ORDER_MANAGE`; nhận hàng `GOODS_RECEIPT_CREATE` (nhân viên bán hàng cũng có); trả nhà cung cấp `SUPPLIER_RETURN_CREATE`; thanh toán công nợ `PAYABLE_PAY` (kế toán); chuyển, nhận, huỷ chuyển kho `TRANSFER_CREATE` / `TRANSFER_RECEIVE` / `TRANSFER_CANCEL`; mở, đếm, cân bằng kiểm kê `STOCKTAKE_OPEN` / `STOCKTAKE_COUNT` / `STOCKTAKE_BALANCE`; xuất huỷ `WRITE_OFF_CREATE`. Thao tác gắn cửa hàng chỉ làm được ở cửa hàng của chứng từ. Bảng dòng hàng nhận súng quét. Excel (tồn kho, thẻ kho, nhập – xuất – tồn) tải về thư mục tải xuống. Cách dùng: [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.md#bản-web-nhập-hàng-và-kho-w4).
+
 Máy nhận một mã ngẫu nhiên trong cookie (trình duyệt giữ, JavaScript không đọc được); server chỉ lưu mã băm. Xoá dữ liệu trình duyệt, đổi trình duyệt hoặc dùng cửa sổ ẩn danh thì phải đăng kí lại. Máy mất, hỏng, đổi chỗ: **Thu hồi** trong danh sách (máy đó không mở, kết ca được nữa). Mã máy không thay mật khẩu: không đăng nhập thì không làm được gì. Server phải chạy https (`OMEGA_DEVICE_COOKIE_SECURE=true`, mặc định).
 
 ### Máy quét mã vạch
@@ -550,4 +552,4 @@ Thêm `--server-url http://192.168.1.10:8080` (`-ServerUrl` trên Windows) để
 | [docs/phat-trien.md](docs/phat-trien.md) | Mã nguồn, migration, build, test, dữ liệu mẫu |
 | [docs/nang-cap-tu-he-thong-cu.md](docs/nang-cap-tu-he-thong-cu.md) | Chuyển từ hệ thống cũ, thay đổi so với bản cũ, lộ trình |
 | [docs/ke-hoach-chuyen-javafx.md](docs/ke-hoach-chuyen-javafx.md) | Kế hoạch giao diện JavaFX |
-| [docs/ke-hoach-chuyen-angular.md](docs/ke-hoach-chuyen-angular.md) | Kế hoạch chuyển giao diện sang web (Angular), việc đã làm ở W0–W3 |
+| [docs/ke-hoach-chuyen-angular.md](docs/ke-hoach-chuyen-angular.md) | Kế hoạch chuyển giao diện sang web (Angular), việc đã làm ở W0–W4 |

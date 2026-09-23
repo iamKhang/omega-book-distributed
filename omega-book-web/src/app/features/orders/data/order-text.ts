@@ -16,14 +16,14 @@ import type {
 import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/format';
 import { Choice, labelOf } from '../../../shared/utils/catalog-labels';
 import { methodName } from '../../../shared/utils/payment-methods';
+import type { Headline, Tone } from '../../../shared/utils/tone';
 
 /**
  * Câu chữ và màu của các màn hình Đơn bán, Đổi trả, Hoàn tiền (OrderText của máy quầy JavaFX, giữ
  * câu chữ của bản Swing). Hàm thuần, kiểm thử được.
  */
 
-/** Màu nhãn (severity của p-tag); `undefined` là màu nhấn. */
-export type Tone = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' | undefined;
+export type { Headline, Tone } from '../../../shared/utils/tone';
 
 // ---------------------------------------------------------------- tên enum (displayName)
 
@@ -257,14 +257,6 @@ export function moneySummary(order: ReturnOrderDto): string {
     }
   }
   return money;
-}
-
-/** Số tiền nổi bật của một đơn đổi trả: hoàn cho khách, khách trả thêm hoặc không phát sinh tiền. */
-export interface Headline {
-  readonly label: string;
-  readonly amount: number;
-  readonly tone: Tone;
-  readonly caption: string;
 }
 
 /** Số tiền nổi bật: hoàn cho khách (xanh), khách trả thêm (cam) hoặc không phát sinh tiền. */

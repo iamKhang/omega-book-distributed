@@ -132,3 +132,26 @@ Cột **Tóm tắt** bên phải luôn ghi số tiền máy chủ tính: *Hoàn 
 
 **Hoàn tiền** (`/sales/refunds`, kế toán): lọc *Chờ hoàn tiền* / *Đã hoàn tiền*; ô đầu trang ghi số khoản, số khoản quá hạn và tổng tiền của trang. Mở một khoản, chép số tài khoản (nút sao chép cạnh từng ô), chuyển khoản ở ngân hàng, rồi bấm **Đã chuyển khoản** và nhập mã giao dịch trên sao kê. Khoản hoàn về ví MoMo bị từ chối: **Gửi lại lệnh hoàn MoMo** hoặc chuyển khoản tay rồi ghi nhận. **Xuất Excel** xuất danh sách đang xem.
 
+## Bản web: Nhập hàng và kho (W4)
+
+Chín màn hình của nhóm Nhập hàng và Kho làm như bản JavaFX, cùng câu chữ, quy tắc và quyền. Danh sách dùng như ở W2, W3 (`Ctrl+F` tìm, `Alt+Shift+R` tải lại, bấm dòng hoặc `Enter` mở ngăn chi tiết, `Esc` đóng); lọc theo trạng thái, nhà cung cấp, cửa hàng (khi xem được nhiều cửa hàng) và **Ngày lập**. Ngăn chi tiết có dòng trạng thái của chứng từ. Nút của thao tác chỉ làm được ở cửa hàng khác thì bị khoá, rê chuột vào để xem lí do.
+
+**Bảng dòng hàng** (lập đơn đặt hàng, trả hàng nhà cung cấp, chuyển kho, xuất huỷ): gõ mã sản phẩm, ISBN hoặc mã vạch rồi `Enter` (hoặc quét bằng súng quét) để thêm; thêm lại cùng sản phẩm thì cộng số lượng. Sửa số lượng ngay trong bảng; chọn dòng rồi bấm **Bỏ dòng** hoặc phím `Delete` để bỏ.
+
+**Đơn đặt hàng** (`/purchasing/orders`): **Lập đơn đặt hàng** › chọn nhà cung cấp (dòng dưới ghi chiết khấu sách mặc định và số ngày nợ) › thêm sản phẩm hoặc **Thêm hàng sắp hết (gợi ý)**. Sách lấy chiết khấu mặc định của nhà cung cấp, văn phòng phẩm lấy giá vốn; sửa *Chiết khấu* hoặc *Giá nhập* của từng dòng. **Lưu nháp**, rồi **Đặt hàng** để chốt đơn (không sửa được nữa). Đơn đã đặt: **Nhận hàng**; chưa nhận lần nào thì **Huỷ đơn**; nhà cung cấp không giao nốt thì **Đóng đơn**. Huỷ và đóng đều phải ghi lí do.
+
+**Nhận hàng** (từ đơn đặt hàng hoặc **Nhận hàng** ở `/purchasing/receipts`, chọn đơn chờ giao): mỗi sản phẩm ghi *Nhận đạt* (mặc định bằng số còn chưa giao), *Hỏng/thiếu* và *Ghi chú* (bắt buộc khi có hỏng/thiếu); **Nhận đủ tất cả** / **Xoá số nhận**; nhập số hoá đơn của nhà cung cấp; **Lập phiếu nhập kho**. Hàng đạt vào tồn bán được ngay; đơn còn hàng chưa giao thì ở trạng thái *Đang nhận*.
+
+**Trả hàng nhà cung cấp** (`/purchasing/supplier-returns`): chọn nhà cung cấp, lí do, sản phẩm và cột *Lấy từ* (hàng bán được hoặc hàng lỗi), xác nhận. Tiền hàng trả trừ vào công nợ.
+
+**Công nợ nhà cung cấp** (`/purchasing/payables`, kế toán): mặc định chỉ hiện nhà cung cấp còn nợ; ô đầu trang ghi tổng còn nợ, quá hạn. Mở một nhà cung cấp để xem sổ công nợ. **Thanh toán**: nhập số tiền (hoặc **Trả phần quá hạn** / **Trả hết**), hình thức, mã giao dịch, ghi chú. Không trả quá số còn nợ; tiền trả trừ vào khoản nợ cũ nhất trước.
+
+**Tồn kho** (`/inventory/stock`): tồn bán được, hàng lỗi, tồn tối thiểu, hàng đang về; lọc loại và *Cần nhập*. Mở một dòng để xem 10 biến động gần nhất, **Đặt tồn tối thiểu** (cửa hàng mình) hoặc **Xem thẻ kho**. **Xuất Excel** ra `TonKho.xlsx`.
+
+**Thẻ kho** (`/inventory/stock-card`): tìm theo mã sản phẩm; lọc nghiệp vụ, kho, mã chứng từ, ngày; **Xuất Excel** (`TheKho.xlsx`). Thẻ **Nhập – xuất – tồn**: chọn kỳ (mặc định đầu tháng đến hôm nay), **Xem báo cáo**, **Xuất Excel** (`NhapXuatTon.xlsx`).
+
+**Chuyển kho** (`/inventory/transfers`): **Lập phiếu chuyển** › chọn cửa hàng nhận, thêm sản phẩm, **Xuất chuyển** (hàng xuất khỏi kho ngay). Cửa hàng nhận mở phiếu *Đang chuyển* › **Nhận hàng** › sửa *Thực nhận* nếu thiếu (ghi chú lí do) › xác nhận. Cửa hàng chuyển có thể **Huỷ phiếu** khi hàng chưa được nhận.
+
+**Kiểm kê** (`/inventory/stocktakes`): **Mở phiếu kiểm kê** theo toàn bộ sản phẩm, một loại, hoặc danh sách mã. **Đếm** mở bảng đếm: quét hoặc gõ mã rồi `Enter` để cộng 1, hoặc sửa thẳng ô *Thực đếm*; dòng lệch ghi *Nguyên nhân*; **Lưu số đếm** (nhiều người đếm cùng phiếu được, mỗi lần chỉ gửi các dòng đã sửa). Đếm xong, người có quyền bấm **Cân bằng kho**: tồn kho được đặt bằng số đếm, phần lệch ghi vào thẻ kho.
+
+**Xuất huỷ** (`/inventory/write-offs`): lí do, sản phẩm, *Lấy từ* (mặc định hàng lỗi), xác nhận. Không khôi phục được sau khi xuất huỷ.

@@ -15,7 +15,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import type { PaymentMethod, ReturnOrderDto } from '../../../core/api/model';
 import { CashRegisterStore } from '../../../core/cash/cash-register.store';
 import { approvalEffects, orderHeadline } from '../data/order-text';
-import { MoneyBox } from './order-parts';
+import { MoneyBox } from '../../../shared/ui/money-box';
 
 /**
  * Hộp thoại xác nhận đơn đổi trả (ApproveDialog của máy quầy): nói rõ việc sẽ xảy ra (nhập lại kho,

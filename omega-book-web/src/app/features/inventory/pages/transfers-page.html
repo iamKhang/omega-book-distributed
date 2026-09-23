@@ -1,0 +1,224 @@
+<ob-page-header
+  title="Chuyển kho"
+  subtitle="Xuất chuyển sang cửa hàng khác; cửa hàng nhận xác nhận số thực nhận"
+>
+  <p-button
+    *obCan="'TRANSFER_CREATE'"
+    label="Lập phiếu chuyển"
+    icon="pi pi-plus"
+    data-testid="transfer-create"
+    [loading]="store.opening() && !store.receiving()"
+    (onClick)="store.startCreate()"
+  />
+</ob-page-header>
+
+<ob-list-view
+  [list]="list"
+  searchHint="Mã phiếu chuyển"
+  emptyTitle="Chưa có phiếu chuyển kho"
+  emptyDetail="Lập phiếu chuyển để điều hàng bán được sang cửa hàng khác trong chuỗi."
+  emptyIcon="pi-arrow-right-arrow-left"
+>
+  <ng-container filters>
+    <ob-doc-filters
+      view="TRANSFER_VIEW"
+      [statuses]="statuses"
+      [value]="list.filters()"
+      (changed)="setFilters($event)"
+    />
+  </ng-container>
+  <p-table [value]="list.items()" dataKey="transferId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã phiếu</th>
+        <th>Ngày lập</th>
+        <th>Từ cửa hàng</th>
+        <th>Đến cửa hàng</th>
+        <th>Trạng thái</th>
+        <th class="text-right">Số lượng</th>
+        <th class="text-right">Thiếu</th>
+        <th>Người lập</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-t>
+      <tr
+        obListRow
+        (rowOpen)="store.open(t)"
+        [class.p-highlight]="detail.selectedId() === t.transferId"
+        [attr.data-testid]="'transfer-row-' + t.transferId"
+      >
+        <td class="whitespace-nowrap">{{ t.transferId }}</td>
+        <td class="whitespace-nowrap">{{ date(t.createdAt, 'datetime') }}</td>
+        <td>{{ t.fromStoreName }}</td>
+        <td>{{ t.toStoreName }}</td>
+        <td><p-tag [value]="statusLabel(t.status)" [severity]="statusTone(t.status)" /></td>
+        <td class="text-right">{{ number(t.totalQuantity) }}</td>
+        <td class="text-right">{{ blankZero(t.shortage) }}</td>
+        <td>{{ t.createdByName }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detail.open()"
+  (visibleChange)="$event ? null : detail.close()"
+  [header]="'Phiếu chuyển ' + (detail.selectedId() ?? '')"
+  styleClass="w-full md:w-[40rem]"
+>
+  @if (detail.selected(); as t) {
+    <div class="flex flex-col gap-4" data-testid="transfer-detail">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-lg font-semibold">{{ t.transferId }}</h3>
+          <p-tag
+            data-testid="transfer-status"
+            [value]="statusLabel(t.status)"
+            [severity]="statusTone(t.status)"
+          />
+        </div>
+        <p class="ob-muted text-sm">{{ t.fromStoreName }} → {{ t.toStoreName }}</p>
+      </div>
+      <ob-status-timeline [steps]="steps(t)" />
+      <div class="grid gap-2 md:grid-cols-2">
+        <ob-money-box label="Số lượng chuyển" [value]="number(t.totalQuantity) + ' cái'" />
+        <ob-money-box
+          label="Nhận thiếu"
+          [value]="t.status === 'RECEIVED' ? number(t.shortage) + ' cái' : '—'"
+          [tone]="t.status === 'RECEIVED' && t.shortage > 0 ? 'danger' : 'secondary'"
+          testId="transfer-shortage"
+        />
+      </div>
+      @if (t.status === 'RECEIVED' && t.shortage > 0) {
+        <p class="ob-callout ob-callout-warn text-sm">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          Cửa hàng nhận báo thiếu {{ number(t.shortage) }} sản phẩm; số thiếu không nhập kho nơi
+          nhận.
+        </p>
+      }
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Từ cửa hàng</dt>
+            <dd>{{ t.fromStoreName }}</dd>
+          </div>
+          <div>
+            <dt>Đến cửa hàng</dt>
+            <dd>{{ t.toStoreName }}</dd>
+          </div>
+          <div>
+            <dt>Người lập</dt>
+            <dd>{{ orDash(t.createdByName) }}</dd>
+          </div>
+          @if (t.status !== 'IN_TRANSIT') {
+            <div>
+              <dt>{{ t.status === 'CANCELLED' ? 'Người huỷ' : 'Người nhận' }}</dt>
+              <dd>
+                {{ orDash(t.closedByName)
+                }}{{ t.closedAt ? ' lúc ' + date(t.closedAt, 'datetime') : '' }}
+              </dd>
+            </div>
+          }
+          <div class="ob-wide">
+            <dt>Ghi chú</dt>
+            <dd>{{ orDash(t.note) }}</dd>
+          </div>
+          @if (t.receiveNote) {
+            <div class="ob-wide">
+              <dt>{{ t.status === 'CANCELLED' ? 'Lí do huỷ' : 'Ghi chú khi nhận' }}</dt>
+              <dd data-testid="transfer-receive-note">{{ t.receiveNote }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+      <section>
+        <h4 class="ob-section-title">Dòng hàng ({{ (t.lines ?? []).length }})</h4>
+        <table class="ob-mini-table" data-testid="transfer-lines">
+          <thead>
+            <tr>
+              <th scope="col">Mã sản phẩm</th>
+              <th scope="col">Tên sản phẩm</th>
+              <th scope="col" class="ob-num">Chuyển</th>
+              <th scope="col" class="ob-num">Thực nhận</th>
+              <th scope="col" class="ob-num">Lệch</th>
+              <th scope="col">Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of t.lines ?? []; track $index) {
+              <tr [attr.data-testid]="'transfer-line-' + line.productId">
+                <td class="whitespace-nowrap">{{ line.productId }}</td>
+                <td>{{ line.productName }}</td>
+                <td class="ob-num">{{ number(line.quantity) }}</td>
+                <td class="ob-num">
+                  {{
+                    line.receivedQuantity !== undefined && line.receivedQuantity !== null
+                      ? number(line.receivedQuantity)
+                      : ''
+                  }}
+                </td>
+                <td class="ob-num" [class]="signedClass(diff(line))">
+                  {{ diff(line) ? signed(diff(line)) : '' }}
+                </td>
+                <td>{{ line.note }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    </div>
+  } @else if (detail.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được phiếu chuyển: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải phiếu chuyển..." />
+  }
+  <ng-template #footer>
+    @if (detail.selected(); as t) {
+      @if (inTransit(t)) {
+        <div class="flex flex-wrap justify-end gap-2">
+          <span *obCan="'TRANSFER_CANCEL'" [pTooltip]="store.canCancel(t) ? '' : NOT_SENDER">
+            <p-button
+              label="Huỷ phiếu"
+              icon="pi pi-times"
+              severity="danger"
+              [outlined]="true"
+              data-testid="transfer-cancel"
+              [disabled]="!store.canCancel(t) || detail.acting()"
+              (onClick)="askCancel(t)"
+            />
+          </span>
+          <span *obCan="'TRANSFER_RECEIVE'" [pTooltip]="store.canReceive(t) ? '' : NOT_RECEIVER">
+            <p-button
+              label="Nhận hàng"
+              icon="pi pi-download"
+              data-testid="transfer-receive"
+              [disabled]="!store.canReceive(t) || detail.acting()"
+              [loading]="store.opening()"
+              (onClick)="store.startReceive(t)"
+            />
+          </span>
+        </div>
+      }
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-transfer-create-dialog
+  [targets]="store.targets()"
+  [fromName]="store.homeName()"
+  (created)="store.created($event)"
+  (cancelled)="store.closeCreate()"
+/>
+<ob-transfer-receive-dialog
+  [transfer]="store.receiving()"
+  (received)="store.received($event)"
+  (cancelled)="store.closeReceive()"
+/>
+<ob-reason-dialog
+  [question]="question()"
+  [busy]="detail.acting()"
+  (confirmed)="reasonGiven($event)"
+  (cancelled)="closeReason()"
+/>

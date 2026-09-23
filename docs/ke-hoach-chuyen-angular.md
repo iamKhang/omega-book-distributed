@@ -326,3 +326,45 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 - `ob-money-box`, `ob-breakdown` đang ở `features/orders/components`; W4 cần (công nợ, trả nhà cung cấp) thì chuyển sang `shared/ui`.
 - Mẫu hộp thoại xác nhận có "Khi xác nhận:" (`approve-dialog.ts`) dùng cho duyệt phiếu nhập / trả hàng nhà cung cấp; mẫu thu tiền theo quầy của máy (`CashRegisterStore.deviceProblem`, `refresh`, `showOpen`) cho trả công nợ bằng tiền mặt nếu có.
 - Chưa có: chọn nhiều dòng (nếu màn hình kho của máy quầy có).
+
+## 15. W4 đã làm (22/12/2026): Mua hàng và kho trên web
+
+### Server
+
+- Không đổi API, không migration, không đổi test máy chủ. Web dùng đúng các API máy quầy đang dùng: `/api/purchase-orders` (+ `/suggestions`, `/{id}/place`, `/cancel`, `/close`), `/api/goods-receipts`, `/api/supplier-returns`, `/api/payables` (+ `/{id}/transactions`, `/{id}/payments`), `/api/stock/levels` (+ `/{productId}/min-quantity`), `/api/stock/movements`, `/api/stock/summary`, `/api/stores`, `/api/transfers` (+ `/receive`, `/cancel`), `/api/stocktakes` (+ `/counts`, `/balance`, `/cancel`), `/api/write-offs`, `/api/products/lookup`, `/api/exports/table`. `openapi.json` và client orval không đổi.
+
+### Web
+
+- Hai thư mục tính năng mới, nạp lười: `features/purchasing/` (**Đơn đặt hàng** `/purchasing/orders`, **Phiếu nhập kho** `/purchasing/receipts`, **Trả hàng nhà cung cấp** `/purchasing/supplier-returns`, **Công nợ nhà cung cấp** `/purchasing/payables`) và `features/inventory/` (**Tồn kho** `/inventory/stock`, **Thẻ kho** `/inventory/stock-card` có thẻ *Nhập – xuất – tồn*, **Chuyển kho** `/inventory/transfers`, **Kiểm kê** `/inventory/stocktakes`, **Xuất huỷ** `/inventory/write-offs`). `DONE_PHASES` có W4.
+- Chữ, quy tắc, luồng trạng thái chép từ các màn hình JavaFX tương ứng (`PurchaseOrdersView`, `PurchaseOrderEditor`, `ReceiveGoodsDialog`, `GoodsReceiptsView`, `SupplierReturnsView`, `PayablesView`, `PaymentDialog`, `StockLevelsView`, `StockCardView`, `TransfersView`, `StocktakesView`, `CountSheet`, `WriteOffsView`, `LineEditor`, `StockText`, `Stores`):
+  - Đơn đặt hàng: Nháp → Đã đặt → Đang nhận → Đã nhận đủ / Đã đóng, hoặc Đã huỷ; dòng trạng thái trên ngăn chi tiết. Lập / sửa nháp: chọn NCC (điều khoản "Chiết khấu sách x% · nợ n ngày"), sách theo chiết khấu mặc định của NCC, văn phòng phẩm theo giá vốn; đổi NCC thì dòng đang theo chiết khấu cũ chuyển sang chiết khấu mới; **Thêm hàng sắp hết (gợi ý)**; sửa chiết khấu hoặc giá nhập (loại trừ nhau). **Đặt hàng** (hỏi lại), **Huỷ đơn** (chưa nhận lần nào, lí do bắt buộc), **Đóng đơn** (đang nhận, lí do bắt buộc), **Nhận hàng**. Đơn cửa hàng khác: nút bị khoá kèm chú thích như máy quầy. Trước khi sửa / nhận, đọc lại đơn: đã đổi ở máy khác thì báo và hiện trạng thái mới.
+  - Nhận hàng: mỗi dòng còn hàng chưa giao có *Nhận đạt*, *Hỏng/thiếu*, *Ghi chú* (bắt buộc khi có hỏng/thiếu), **Nhận đủ tất cả**, **Xoá số nhận**, số hoá đơn NCC, ghi chú, giá trị nhập; kiểm như bản JavaFX. Phiếu nhập kho có **Nhận hàng** chọn đơn chờ giao của cửa hàng mình (đặt sớm nhất trên đầu).
+  - Trả hàng NCC: chọn NCC, lí do, dòng hàng có cột *Lấy từ* (hàng bán được / hàng lỗi), hỏi lại rồi lập.
+  - Công nợ NCC (toàn chuỗi): mặc định chỉ NCC còn nợ; ô tổng còn nợ, quá hạn, số NCC; chi tiết có sổ công nợ (20 dòng một trang); **Thanh toán**: số tiền (gợi ý trả phần quá hạn, **Trả phần quá hạn**, **Trả hết**), hình thức (mặc định chuyển khoản), mã giao dịch, ghi chú; không vượt số còn nợ (cả lỗi `PAYMENT_EXCEEDS_BALANCE` của máy chủ). Thanh toán trừ vào khoản nợ cũ nhất trước.
+  - Tồn kho: lọc cửa hàng (khi xem được nhiều cửa hàng), loại, chỉ hàng cần nhập; cột tồn bán được, hàng lỗi, tồn tối thiểu, đang về, tình trạng; chi tiết có 10 biến động gần nhất, **Đặt tồn tối thiểu** (chỉ ở cửa hàng mình, `STOCK_LEVEL_EDIT`), **Xem thẻ kho**; **Xuất Excel** (`TonKho.xlsx`).
+  - Thẻ kho: tìm theo mã sản phẩm; lọc cửa hàng (*Tất cả cửa hàng* khi xem toàn chuỗi), nghiệp vụ, kho, mã chứng từ, ngày; **Xuất Excel** (`TheKho.xlsx`). Thẻ *Nhập – xuất – tồn*: cửa hàng, kho, từ ngày (mặc định đầu tháng) đến ngày (hôm nay), **Xem báo cáo**, dòng tổng, **Xuất Excel** (`NhapXuatTon.xlsx`).
+  - Chuyển kho: lập phiếu (đến cửa hàng đang hoạt động khác cửa hàng mình, hàng bán được xuất ngay); cửa hàng nhận **Nhận hàng** với *Thực nhận* mặc định bằng số chuyển, nhận thiếu thì ghi chú bắt buộc; cửa hàng chuyển **Huỷ phiếu** (lí do) khi đang chuyển.
+  - Kiểm kê: **Mở phiếu kiểm kê** theo toàn bộ / một loại / danh sách mã; bảng đếm: ô quét (gõ mã hoặc súng quét +1, không phân biệt hoa thường), sửa *Thực đếm*, *Nguyên nhân*, lọc (tất cả / chưa đếm / lệch / chưa lưu), **Lưu số đếm** chỉ gửi dòng đã sửa, đóng khi còn dòng chưa lưu thì hỏi lại; **Cân bằng kho** đọc lại phiếu, dòng lệch chưa có nguyên nhân thì báo, đủ thì hỏi lại với số thừa / thiếu và giá trị; **Huỷ phiếu**.
+  - Xuất huỷ: lí do, dòng hàng (*Lấy từ* mặc định hàng lỗi), hỏi lại ("không khôi phục được"), báo giá trị huỷ.
+- Dùng chung mới (`shared/`): `ui/money-box.ts` (chuyển từ `features/orders/components/order-parts.ts`, `orders` import lại từ đây), `utils/tone.ts`, `utils/stock-text.ts` (tên, màu trạng thái và nghiệp vụ kho, số có dấu, dòng trạng thái chứng từ), `ui/status-timeline.ts`, `utils/line-draft.ts` + `ui/line-editor.ts` (bảng dòng hàng: Enter thêm theo mã / ISBN / mã vạch, súng quét, cộng dồn cùng sản phẩm và loại hàng, Delete bỏ dòng, chiết khấu / giá nhập), `utils/store-scope.ts` (cửa hàng mặc định, có được chọn cửa hàng không), `utils/doc-query.ts` + `ui/doc-filters.ts` (lọc trạng thái, NCC, cửa hàng, ngày lập), `utils/document-detail.ts` (ngăn chi tiết: bỏ kết quả về muộn, thao tác rồi tải lại, lỗi thì đọc lại), `ui/reason-dialog.ts`, `ui/progress-cell.ts`, `ui/stock-lines.ts`. CSS thêm khối W4 trong `styles/app.css`.
+- Quyền chỉ qua `*obCan` / `canAnywhere` / `canAt`: lập / sửa / đặt / huỷ / đóng đơn `PURCHASE_ORDER_MANAGE`, nhận hàng `GOODS_RECEIPT_CREATE`, trả NCC `SUPPLIER_RETURN_CREATE`, thanh toán `PAYABLE_PAY`, đặt tồn tối thiểu `STOCK_LEVEL_EDIT`, chuyển / nhận / huỷ `TRANSFER_CREATE` / `TRANSFER_RECEIVE` / `TRANSFER_CANCEL`, mở / đếm / cân bằng kiểm kê `STOCKTAKE_OPEN` / `STOCKTAKE_COUNT` / `STOCKTAKE_BALANCE`, xuất huỷ `WRITE_OFF_CREATE`. Thao tác gắn cửa hàng chỉ bật ở cửa hàng của chứng từ (như `Stores.canAt`). Máy chủ vẫn kiểm.
+- Test: Vitest 236 (thêm 48: `LineDraft`, chữ kho và dòng trạng thái, tham số tìm chứng từ, `DocumentDetail`, giá nhập theo NCC, dòng nhận hàng, quy tắc thanh toán, bảng đếm kiểm kê, nhận chuyển kho, tồn tối thiểu, tham số tồn kho / thẻ kho, Excel tồn kho, `PurchaseOrdersStore`, `GoodsReceiptsStore`, `PayablesStore`, `StockLevelsStore`, `TransfersStore`, `StocktakesStore`); Playwright 23 (thêm 6: `e2e/inventory.spec.ts`: chuyển 2 cuốn ST001 → ST002, nhân viên ST002 nhận 1 có ghi chú, báo thiếu, tồn hai nơi đúng; kiểm kê theo danh sách, đếm bằng ô quét và súng quét, sửa số đếm, chưa có nguyên nhân thì không cân bằng, ghi nguyên nhân, cân bằng, tồn = số đếm; xuất huỷ hàng bán được, thẻ kho từ chi tiết tồn kho, lọc theo mã chứng từ, báo cáo nhập – xuất – tồn; `e2e/purchasing.spec.ts`: lập đơn, đặt hàng, nhận một phần có hàng hỏng, tồn tăng, hàng đang về, đóng đơn có lí do, thấy phiếu nhập; kế toán thanh toán công nợ, vượt số nợ bị chặn, sổ công nợ có dòng thanh toán; nhân viên bán hàng không có Lập đơn, Mở phiếu kiểm kê, bị chặn ở Công nợ, Xuất huỷ, Trả hàng NCC). `e2e/login-shell.spec.ts`: Tồn kho không còn nhãn giai đoạn, lấy Chương trình khuyến mãi (W5) làm ví dụ trang đang chuyển. `e2e/support.ts` thêm `searchList`, `choose`, `numberOf`, `stockOf`, `confirmButton`.
+
+### Khác với kế hoạch / cần biết
+
+| Việc | Cách làm | Lí do |
+|---|---|---|
+| Cân bằng kho khi còn dòng lệch chưa có nguyên nhân | Thông báo cảnh báo (toast) "Chưa cân bằng được kho" kèm danh sách mã, không mở hộp thoại | Cùng nội dung; tránh hộp thoại chồng ngăn chi tiết |
+| **Xem thẻ kho** từ Tồn kho | Mở trong trang (`/inventory/stock-card?store=&product=`) | Không mở cửa sổ mới như JavaFX |
+| Câu hỏi xác nhận nhiều dòng | Gộp một đoạn | `p-confirmdialog` bỏ xuống dòng |
+| Xuất Excel | Báo "Đã xuất … ra file", không ghi tên file đầy đủ | Trình duyệt tự lưu vào thư mục tải về |
+| F5 (tải lại) | Alt+Shift+R | F5 là phím của trình duyệt |
+| Đếm kiểm kê | Bảng đếm không đóng bằng Esc khi còn dòng chưa lưu (hỏi lại); ô quét giữ con trỏ | Như `CountSheet` |
+
+### Còn cho W5
+
+- `LineDraft` / `ob-line-editor` dùng được cho danh sách sản phẩm của khuyến mãi (bỏ cột số lượng nếu cần, `withBucket` false).
+- `DocumentDetail`, `ob-doc-filters`, `ob-reason-dialog`, `ob-status-timeline` dùng cho chương trình khuyến mãi / voucher (trạng thái nháp → kích hoạt → kết thúc, lí do huỷ).
+- `StoreScope` cho phạm vi cửa hàng của khuyến mãi.
+- `ob-money-box` đã ở `shared/ui`.
+- Chưa có: phím tắt riêng cho bảng dòng hàng trong bảng phím tắt (Enter thêm, Delete bỏ dòng đã chạy nhưng chưa ghi vào `Ctrl+/`).

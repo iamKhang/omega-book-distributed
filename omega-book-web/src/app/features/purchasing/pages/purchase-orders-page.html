@@ -1,0 +1,323 @@
+<ob-page-header
+  title="Đơn đặt hàng"
+  subtitle="Lập nháp, đặt hàng, nhận nhiều đợt; đóng hoặc huỷ theo trạng thái"
+>
+  <p-button
+    *obCan="'PURCHASE_ORDER_MANAGE'"
+    label="Lập đơn"
+    icon="pi pi-plus"
+    data-testid="order-create"
+    [loading]="store.opening()"
+    (onClick)="store.startCreate()"
+  />
+</ob-page-header>
+
+<ob-list-view
+  [list]="list"
+  searchHint="Mã đơn hoặc tên nhà cung cấp"
+  emptyTitle="Chưa có đơn đặt hàng"
+  emptyDetail="Lập đơn nháp, thêm sản phẩm theo mã hoặc từ gợi ý hàng sắp hết, rồi đặt hàng."
+  emptyIcon="pi-file-edit"
+>
+  <ng-container filters>
+    <ob-doc-filters
+      view="PURCHASE_ORDER_VIEW"
+      [statuses]="statuses"
+      [suppliers]="true"
+      [value]="list.filters()"
+      (changed)="setFilters($event)"
+    />
+  </ng-container>
+
+  <p-table [value]="list.items()" dataKey="purchaseOrderId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã đơn</th>
+        <th>Ngày lập</th>
+        <th>Nhà cung cấp</th>
+        <th>Cửa hàng</th>
+        <th>Trạng thái</th>
+        <th class="text-right">Tổng tiền</th>
+        <th class="text-right">Đã nhận</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-o>
+      <tr
+        obListRow
+        (rowOpen)="store.open(o)"
+        [class.p-highlight]="detail.selectedId() === o.purchaseOrderId"
+        [attr.data-testid]="'order-row-' + o.purchaseOrderId"
+      >
+        <td class="whitespace-nowrap">{{ o.purchaseOrderId }}</td>
+        <td class="whitespace-nowrap">{{ date(o.createdAt, 'datetime') }}</td>
+        <td>{{ o.supplierName }}</td>
+        <td>{{ o.storeName }}</td>
+        <td><p-tag [value]="statusLabel(o.status)" [severity]="statusTone(o.status)" /></td>
+        <td class="text-right whitespace-nowrap">{{ money(o.total) }}</td>
+        <td class="text-right whitespace-nowrap">
+          {{ o.receivedValue > 0 ? money(o.receivedValue) : '' }}
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detail.open()"
+  (visibleChange)="$event ? null : detail.close()"
+  [header]="'Đơn đặt hàng ' + (detail.selectedId() ?? '')"
+  styleClass="w-full md:w-[46rem]"
+>
+  @if (detail.selected(); as order) {
+    <div class="flex flex-col gap-4" data-testid="order-detail">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-lg font-semibold">{{ order.purchaseOrderId }}</h3>
+          <p-tag
+            data-testid="order-status"
+            [value]="statusLabel(order.status)"
+            [severity]="statusTone(order.status)"
+          />
+        </div>
+        <p class="ob-muted text-sm">{{ order.supplierName }} · {{ order.storeName }}</p>
+      </div>
+      <ob-status-timeline [steps]="steps(order)" />
+      <div class="grid gap-2 md:grid-cols-3">
+        <ob-money-box label="Tổng tiền" [value]="money(order.total)" testId="order-total" />
+        <ob-money-box
+          label="Giá trị đã nhận"
+          [value]="money(order.receivedValue)"
+          [tone]="order.receivedValue > 0 ? 'success' : 'secondary'"
+          testId="order-received"
+        />
+        @if (remaining(order); as r) {
+          <ob-money-box
+            label="Còn chờ giao"
+            [value]="number(r.left) + '/' + number(r.ordered) + ' cái'"
+            [tone]="is(order, 'RECEIVING') && r.left > 0 ? 'warn' : 'secondary'"
+            testId="order-remaining"
+          />
+        }
+      </div>
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Nhà cung cấp</dt>
+            <dd>{{ order.supplierId }} - {{ order.supplierName }}</dd>
+          </div>
+          <div>
+            <dt>Cửa hàng</dt>
+            <dd>{{ order.storeName }}</dd>
+          </div>
+          <div>
+            <dt>Người lập</dt>
+            <dd>{{ orDash(order.createdByName) }}</dd>
+          </div>
+          <div>
+            <dt>Ngày lập</dt>
+            <dd>{{ date(order.createdAt, 'datetime') }}</dd>
+          </div>
+          <div>
+            <dt>Ngày đặt</dt>
+            <dd>{{ order.orderedAt ? date(order.orderedAt, 'datetime') : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Lần nhận gần nhất</dt>
+            <dd>{{ order.lastReceivedAt ? date(order.lastReceivedAt, 'datetime') : '—' }}</dd>
+          </div>
+          <div class="ob-wide">
+            <dt>Ghi chú</dt>
+            <dd>{{ orDash(order.note) }}</dd>
+          </div>
+          @if (is(order, 'CLOSED', 'CANCELLED')) {
+            <div>
+              <dt>{{ is(order, 'CLOSED') ? 'Ngày đóng' : 'Ngày huỷ' }}</dt>
+              <dd>{{ order.closedAt ? date(order.closedAt, 'datetime') : '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ is(order, 'CLOSED') ? 'Lí do đóng' : 'Lí do huỷ' }}</dt>
+              <dd data-testid="order-close-reason">{{ orDash(order.closeReason) }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+      <section>
+        <h4 class="ob-section-title">Dòng hàng ({{ (order.lines ?? []).length }})</h4>
+        <div class="overflow-x-auto">
+          <table class="ob-mini-table" data-testid="order-lines">
+            <thead>
+              <tr>
+                <th scope="col">Mã sản phẩm</th>
+                <th scope="col">Tên sản phẩm</th>
+                <th scope="col" class="ob-num">Giá bìa/bán</th>
+                <th scope="col" class="ob-num">CK</th>
+                <th scope="col" class="ob-num">Giá nhập</th>
+                <th scope="col" class="ob-num">Đã nhận/đặt</th>
+                <th scope="col" class="ob-num">Còn lại</th>
+                <th scope="col" class="ob-num">Thành tiền</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of order.lines ?? []; track $index) {
+                <tr [attr.data-testid]="'order-line-' + line.productId">
+                  <td class="whitespace-nowrap">{{ line.productId }}</td>
+                  <td>{{ line.productName }}</td>
+                  <td class="ob-num">{{ money(line.price) }}</td>
+                  <td class="ob-num">
+                    {{
+                      line.discountPercent !== undefined && line.discountPercent !== null
+                        ? number(line.discountPercent) + '%'
+                        : ''
+                    }}
+                  </td>
+                  <td class="ob-num">{{ money(line.unitCost) }}</td>
+                  <td class="ob-num">
+                    <ob-progress-cell
+                      [done]="line.receivedQuantity"
+                      [total]="line.quantity"
+                      label="Đã nhận"
+                    />
+                  </td>
+                  <td class="ob-num">{{ blankZero(line.remainingQuantity) }}</td>
+                  <td class="ob-num">{{ money(line.lineTotal) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      @if ((order.receipts ?? []).length > 0) {
+        <section>
+          <h4 class="ob-section-title">Phiếu nhập kho ({{ (order.receipts ?? []).length }})</h4>
+          <table class="ob-mini-table" data-testid="order-receipts">
+            <thead>
+              <tr>
+                <th scope="col">Mã phiếu</th>
+                <th scope="col">Ngày nhận</th>
+                <th scope="col">Người nhận</th>
+                <th scope="col">Số chứng từ NCC</th>
+                <th scope="col" class="ob-num">Hỏng/thiếu</th>
+                <th scope="col" class="ob-num">Giá trị</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (receipt of order.receipts ?? []; track receipt.receiptId) {
+                <tr>
+                  <td class="whitespace-nowrap">{{ receipt.receiptId }}</td>
+                  <td class="whitespace-nowrap">{{ date(receipt.receivedAt, 'datetime') }}</td>
+                  <td>{{ receipt.employeeName }}</td>
+                  <td>{{ receipt.supplierDocument }}</td>
+                  <td class="ob-num">{{ blankZero(receipt.rejectedQuantity) }}</td>
+                  <td class="ob-num">{{ money(receipt.total) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+    </div>
+  } @else if (detail.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được đơn đặt hàng: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải đơn đặt hàng..." />
+  }
+  <ng-template #footer>
+    @if (detail.selected(); as order) {
+      <div class="flex flex-wrap justify-end gap-2">
+        <ng-container *obCan="'PURCHASE_ORDER_MANAGE'">
+          @if (is(order, 'DRAFT', 'ORDERED')) {
+            <span
+              [pTooltip]="
+                store.cancellable(order) ? '' : store.mine(order) ? RECEIVED_NO_CANCEL : NOT_MINE
+              "
+            >
+              <p-button
+                label="Huỷ đơn"
+                icon="pi pi-times"
+                severity="danger"
+                [outlined]="true"
+                data-testid="order-cancel"
+                [disabled]="!store.cancellable(order) || detail.acting()"
+                (onClick)="askCancel(order)"
+              />
+            </span>
+          }
+          @if (is(order, 'RECEIVING')) {
+            <span [pTooltip]="store.mine(order) ? '' : NOT_MINE">
+              <p-button
+                label="Đóng đơn"
+                icon="pi pi-lock"
+                severity="secondary"
+                [outlined]="true"
+                data-testid="order-close"
+                [disabled]="!store.mine(order) || detail.acting()"
+                (onClick)="askClose(order)"
+              />
+            </span>
+          }
+          @if (is(order, 'DRAFT')) {
+            <span [pTooltip]="store.mine(order) ? '' : NOT_MINE">
+              <p-button
+                label="Sửa nháp"
+                icon="pi pi-pencil"
+                severity="secondary"
+                [outlined]="true"
+                data-testid="order-edit"
+                [disabled]="!store.mine(order) || detail.acting()"
+                [loading]="store.opening()"
+                (onClick)="store.startEdit(order)"
+              />
+            </span>
+          }
+        </ng-container>
+        @if (is(order, 'ORDERED', 'RECEIVING')) {
+          <span
+            *obCan="'GOODS_RECEIPT_CREATE'"
+            [pTooltip]="store.mine(order) ? '' : NOT_MINE_RECEIVE"
+          >
+            <p-button
+              label="Nhận hàng"
+              icon="pi pi-download"
+              data-testid="order-receive"
+              [disabled]="!store.mine(order) || detail.acting()"
+              [loading]="store.receive.opening()"
+              (onClick)="store.startReceive(order)"
+            />
+          </span>
+        }
+        @if (is(order, 'DRAFT')) {
+          <span *obCan="'PURCHASE_ORDER_MANAGE'" [pTooltip]="store.mine(order) ? '' : NOT_MINE">
+            <p-button
+              label="Đặt hàng"
+              icon="pi pi-send"
+              data-testid="order-place"
+              [disabled]="!store.mine(order) || detail.acting()"
+              [loading]="detail.acting()"
+              (onClick)="place(order)"
+            />
+          </span>
+        }
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-purchase-order-editor
+  [data]="store.editor()"
+  (saved)="store.saved($event)"
+  (cancelled)="store.closeEditor()"
+/>
+<ob-receive-goods-dialog
+  [order]="store.receive.order()"
+  (received)="store.received($event)"
+  (cancelled)="store.receive.close()"
+/>
+<ob-reason-dialog
+  [question]="reasonQuestion()"
+  [busy]="detail.acting()"
+  (confirmed)="reasonGiven($event)"
+  (cancelled)="closeReason()"
+/>
+<p-confirmdialog />

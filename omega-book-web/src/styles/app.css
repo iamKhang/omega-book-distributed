@@ -573,3 +573,203 @@
     opacity: 0.6;
   }
 }
+
+/* Nhập hàng và Kho (W4): dòng trạng thái chứng từ, bảng dòng hàng sửa được, số nhập/xuất. */
+@layer components {
+  .ob-timeline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ob-timeline-step {
+    display: flex;
+    flex: 1 1 6rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    min-width: 5.5rem;
+    color: var(--ob-text-secondary);
+    font-size: 0.78rem;
+    text-align: center;
+  }
+  .ob-timeline-dot {
+    display: inline-grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 2px solid var(--ob-border);
+    border-radius: 999px;
+    background: var(--ob-surface);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .ob-timeline-dot .pi {
+    font-size: 0.7rem;
+  }
+  .ob-timeline-label {
+    font-weight: 600;
+  }
+  .ob-timeline-date {
+    font-size: 0.7rem;
+  }
+  .ob-timeline-done {
+    color: var(--ob-text-primary);
+  }
+  .ob-timeline-done .ob-timeline-dot {
+    border-color: var(--ob-success);
+    background: var(--ob-success);
+    color: var(--ob-surface);
+  }
+  .ob-timeline-active {
+    color: var(--ob-accent);
+  }
+  .ob-timeline-active .ob-timeline-dot {
+    border-color: var(--ob-accent);
+    color: var(--ob-accent);
+  }
+  .ob-timeline-stopped {
+    color: var(--ob-danger);
+  }
+  .ob-timeline-stopped .ob-timeline-dot {
+    border-color: var(--ob-danger);
+    background: var(--ob-danger);
+    color: var(--ob-surface);
+  }
+  .ob-timeline-closed {
+    color: var(--ob-neutral);
+  }
+  .ob-timeline-closed .ob-timeline-dot {
+    border-color: var(--ob-neutral);
+    background: var(--ob-neutral);
+    color: var(--ob-surface);
+  }
+  .ob-timeline-pending {
+    opacity: 0.65;
+  }
+  .ob-line-table-wrap {
+    max-height: 22rem;
+    overflow: auto;
+    border: 1px solid var(--ob-border);
+    border-radius: 0.6rem;
+  }
+  .ob-line-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  .ob-line-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--ob-border);
+    background: var(--ob-surface-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: left;
+    color: var(--ob-text-secondary);
+  }
+  .ob-line-table td {
+    padding: 0.3rem 0.5rem;
+    border-bottom: 1px solid var(--ob-border);
+    vertical-align: middle;
+  }
+  .ob-line-table .ob-num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .ob-line-table tbody tr:focus-visible {
+    outline: 2px solid var(--ob-accent);
+    outline-offset: -2px;
+  }
+  .ob-line-selected {
+    background: color-mix(in srgb, var(--ob-accent) 8%, transparent);
+  }
+  .ob-line-error {
+    background: color-mix(in srgb, var(--ob-danger) 10%, transparent);
+  }
+  .ob-line-empty {
+    padding: 1.25rem 0.5rem;
+    text-align: center;
+  }
+  .ob-line-empty strong,
+  .ob-line-empty span {
+    display: block;
+  }
+  .ob-cell-input {
+    padding: 0.25rem 0.4rem;
+    text-align: right;
+  }
+  .ob-cell-edit {
+    background: color-mix(in srgb, var(--ob-accent) 7%, var(--ob-surface));
+  }
+  .ob-native-select {
+    padding: 0.25rem 0.4rem;
+    border: 1px solid var(--ob-border);
+    border-radius: 0.4rem;
+    background: var(--ob-surface);
+    color: var(--ob-text-primary);
+    font: inherit;
+  }
+  .ob-qty-in {
+    color: var(--ob-success);
+    font-weight: 600;
+  }
+  .ob-qty-out {
+    color: var(--ob-danger);
+    font-weight: 600;
+  }
+  .ob-row-alert > td {
+    background: color-mix(in srgb, var(--ob-danger) 8%, transparent);
+  }
+  .ob-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .ob-progress-bar {
+    display: inline-block;
+    width: 3.5rem;
+    height: 0.4rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--ob-surface-muted);
+  }
+  .ob-progress-fill {
+    display: block;
+    height: 100%;
+    background: var(--ob-accent);
+  }
+  .ob-choice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-height: 24rem;
+    overflow: auto;
+  }
+  .ob-choice {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--ob-border);
+    border-radius: 0.6rem;
+    background: var(--ob-surface);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ob-choice:focus-visible {
+    outline: 2px solid var(--ob-accent);
+    outline-offset: 1px;
+  }
+  .ob-choice-selected {
+    border-color: var(--ob-accent);
+    background: color-mix(in srgb, var(--ob-accent) 7%, transparent);
+  }
+}

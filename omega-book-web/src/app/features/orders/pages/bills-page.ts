@@ -35,7 +35,7 @@ import { PagedList, SEARCH_DELAY } from '../../../shared/utils/paged-list';
 import { methodName } from '../../../shared/utils/payment-methods';
 import { PdfPrinter } from '../../../shared/utils/pdf-printer';
 import { TableExporter } from '../../../shared/utils/table-export';
-import { Breakdown, MoneyBox } from '../components/order-parts';
+import { Breakdown, MoneyBox } from '../../../shared/ui/money-box';
 import { BillFilters, NO_BILL_FILTERS, billParams } from '../data/order-queries';
 import {
   PRICE_RANGES,

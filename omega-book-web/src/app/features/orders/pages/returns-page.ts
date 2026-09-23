@@ -20,7 +20,7 @@ import { LoadingState } from '../../../shared/ui/states';
 import { ask } from '../../../shared/utils/ask';
 import { DateRange } from '../../../shared/utils/date-range';
 import { ApproveDialog } from '../components/approve-dialog';
-import { Breakdown, MoneyBox } from '../components/order-parts';
+import { Breakdown, MoneyBox } from '../../../shared/ui/money-box';
 import { ReturnFilters } from '../data/order-queries';
 import {
   REFUND_STATUSES,

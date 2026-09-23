@@ -1,4 +1,4 @@
-import { Page, expect } from '@playwright/test';
+import { Locator, Page, expect } from '@playwright/test';
 
 export const PASSWORD = 'OmegaTest2026';
 export const MANAGER = 'NV120032023002';
@@ -80,4 +80,47 @@ export async function capturePdfs(page: Page): Promise<string[]> {
     await route.fulfill({ status: 200, contentType: 'text/plain', body: 'PDF' });
   });
   return printed;
+}
+
+/** Tìm trong danh sách đang mở: Ctrl+F rồi gõ và Enter (sau khi danh sách tải xong). */
+export async function searchList(page: Page, text: string): Promise<void> {
+  await expect(page.locator('tr.ob-list-row, .ob-state').first()).toBeVisible();
+  await page.keyboard.press('Control+KeyF');
+  await expect(page.locator('#list-search')).toBeFocused();
+  await page.locator('#list-search').fill(text);
+  await page.locator('#list-search').press('Enter');
+}
+
+/** Chọn một mục của ô chọn PrimeNG theo nhãn. */
+export async function choose(
+  page: Page,
+  label: string | RegExp,
+  option: string,
+  scope: Page | Locator = page,
+): Promise<void> {
+  await scope.getByRole('combobox', { name: label }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
+/** Số trong chữ ("1.250.000 ₫" → 1250000; "−2" → -2). */
+export function numberOf(text: string | null): number {
+  const clean = nb(text).trim();
+  const value = Number(clean.replace(/[^\d]/g, '') || '0');
+  return /^[−-]/.test(clean) ? -value : value;
+}
+
+/** Tồn bán được của sản phẩm ở cửa hàng mặc định (màn hình Tồn kho). */
+export async function stockOf(page: Page, productId: string): Promise<number> {
+  await page.goto('/inventory/stock');
+  await expect(page.getByRole('heading', { name: 'Tồn kho' })).toBeVisible();
+  await searchList(page, productId);
+  const row = page.getByTestId('stock-row-' + productId);
+  await expect(page.locator('tr.ob-list-row')).toHaveCount(1);
+  await expect(row).toBeVisible();
+  return numberOf(await row.getByTestId('stock-on-hand').textContent());
+}
+
+/** Nút xác nhận của hộp thoại hỏi lại (p-confirmdialog). */
+export function confirmButton(page: Page, name: string) {
+  return page.locator('.p-confirmdialog').getByRole('button', { name, exact: true });
 }
