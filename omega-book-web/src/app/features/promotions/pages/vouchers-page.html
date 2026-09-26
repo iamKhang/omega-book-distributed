@@ -1,0 +1,208 @@
+<ob-page-header title="Voucher" subtitle="Mã giảm giá dùng một lần, phát hành theo đợt">
+  <ng-container *obCan="'VOUCHER_MANAGE'">
+    <p-button
+      label="Mở khoá nhập voucher"
+      icon="pi pi-lock-open"
+      severity="secondary"
+      [text]="true"
+      data-testid="voucher-unlock"
+      (onClick)="unlockOpen.set(true)"
+    />
+    <p-button
+      label="Tra mã"
+      icon="pi pi-search"
+      severity="secondary"
+      [outlined]="true"
+      data-testid="voucher-lookup"
+      (onClick)="lookupOpen.set(true)"
+    />
+    <p-button
+      label="Thêm đợt"
+      icon="pi pi-plus"
+      data-testid="voucher-create"
+      [loading]="store.opening()"
+      (onClick)="store.startCreate()"
+    />
+  </ng-container>
+</ob-page-header>
+
+<ob-list-view
+  [list]="list"
+  searchHint="Mã hoặc tên đợt"
+  emptyTitle="Chưa có đợt voucher nào"
+  emptyDetail="Tạo đợt, sinh hoặc nhập mã, kích hoạt rồi phát hành mã cho khách."
+  emptyIcon="pi-ticket"
+>
+  <ng-container filters>
+    <p-select
+      inputId="filter-status"
+      ariaLabel="Trạng thái"
+      [options]="statusOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().status"
+      (ngModelChange)="setFilters({ status: $event })"
+    />
+    <p-select
+      inputId="filter-store"
+      ariaLabel="Cửa hàng"
+      [options]="storeOptions()"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().storeId"
+      (ngModelChange)="setFilters({ storeId: $event })"
+    />
+  </ng-container>
+
+  <p-table [value]="list.items()" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã đợt</th>
+        <th>Tên đợt</th>
+        <th>Mức giảm</th>
+        <th class="text-right">Đơn tối thiểu</th>
+        <th>Hạn dùng</th>
+        <th>Áp dụng tại</th>
+        <th>Mã</th>
+        <th>Trạng thái</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr
+        obListRow
+        (rowOpen)="store.open(item)"
+        [class.p-highlight]="detail.selectedId() === item.batch?.batchId"
+        [attr.data-testid]="'batch-row-' + item.batch?.batchId"
+      >
+        <td class="whitespace-nowrap">{{ item.batch?.batchId }}</td>
+        <td>{{ item.batch?.name }}</td>
+        <td class="whitespace-nowrap">{{ discount(item.batch) }}</td>
+        <td class="text-right whitespace-nowrap">
+          {{ item.batch?.minSubtotal > 0 ? money(item.batch?.minSubtotal) : 'Mọi đơn' }}
+        </td>
+        <td>{{ validity(item.batch) }}</td>
+        <td>{{ whereOf(item) }}</td>
+        <td class="min-w-40">
+          <div class="flex flex-col gap-1">
+            <span class="ob-voucher-bar ob-voucher-bar-sm" aria-hidden="true">
+              @for (part of bar(item); track part.key) {
+                <span
+                  [class]="'ob-voucher-seg ob-voucher-' + part.key"
+                  [style.width.%]="part.percent"
+                ></span>
+              }
+            </span>
+            <span class="text-xs">{{ progress(item.counts) }}</span>
+          </div>
+        </td>
+        <td>
+          <p-tag [value]="statusLabel(item.status)" [severity]="statusTone(item.status)" />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detail.open()"
+  (visibleChange)="$event ? null : detail.close()"
+  [header]="'Đợt ' + (detail.selectedId() ?? '')"
+  styleClass="w-full md:w-[60rem]"
+>
+  @if (detail.selected(); as d) {
+    <ob-batch-panel [detail]="d" (changed)="store.changed($event)" />
+  } @else if (detail.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được đợt: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải đợt..." />
+  }
+  <ng-template #footer>
+    @if (detail.selected(); as d) {
+      <div class="flex flex-wrap justify-end gap-2" *obCan="'VOUCHER_MANAGE'">
+        @if (is(d, 'DRAFT')) {
+          <span [pTooltip]="d.manageable ? '' : NO_MANAGE">
+            <p-button
+              label="Xoá nháp"
+              icon="pi pi-trash"
+              severity="danger"
+              [outlined]="true"
+              data-testid="batch-delete"
+              [disabled]="!d.manageable || detail.acting()"
+              (onClick)="remove(d)"
+            />
+          </span>
+        }
+        @if (is(d, 'ACTIVE', 'ENDED')) {
+          <span [pTooltip]="d.manageable ? '' : NO_MANAGE">
+            <p-button
+              label="Dừng"
+              icon="pi pi-stop-circle"
+              severity="danger"
+              [outlined]="true"
+              data-testid="batch-stop"
+              [disabled]="!d.manageable || detail.acting()"
+              (onClick)="askStop(d)"
+            />
+          </span>
+        }
+        @if (editable(d.status)) {
+          <span [pTooltip]="d.manageable ? '' : NO_MANAGE">
+            <p-button
+              label="Sửa"
+              icon="pi pi-pencil"
+              severity="secondary"
+              [outlined]="true"
+              data-testid="batch-edit"
+              [disabled]="!d.manageable || detail.acting()"
+              [loading]="store.opening()"
+              (onClick)="store.startEdit(d)"
+            />
+          </span>
+        }
+        @if (is(d, 'DRAFT')) {
+          <span [pTooltip]="d.manageable ? '' : NO_MANAGE">
+            <p-button
+              label="Kích hoạt"
+              icon="pi pi-check"
+              data-testid="batch-activate"
+              [disabled]="!d.manageable || detail.acting()"
+              [loading]="detail.acting()"
+              (onClick)="activate(d)"
+            />
+          </span>
+        }
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-voucher-batch-editor
+  [editing]="store.editing()"
+  (saved)="store.saved($event)"
+  (cancelled)="store.closeEditor()"
+/>
+<ob-voucher-lookup-dialog [visible]="lookupOpen()" (closed)="lookupOpen.set(false)" />
+<ob-voucher-unlock-dialog [visible]="unlockOpen()" (closed)="unlockOpen.set(false)" />
+<ob-reason-dialog
+  [question]="reasonQuestion()"
+  [busy]="detail.acting()"
+  (confirmed)="reasonGiven($event)"
+  (cancelled)="closeReason()"
+/>
+<p-dialog
+  [header]="'Cảnh báo về đợt ' + (store.warnings()?.batchId ?? '')"
+  [visible]="!!store.warnings()"
+  (visibleChange)="$event ? null : store.closeWarnings()"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: 'min(32rem, 95vw)' }"
+>
+  <p class="whitespace-pre-line text-sm" data-testid="batch-warnings">
+    {{ store.warnings()?.message }}
+  </p>
+  <ng-template #footer>
+    <p-button label="Đã hiểu" (onClick)="store.closeWarnings()" />
+  </ng-template>
+</p-dialog>
+<p-confirmdialog />

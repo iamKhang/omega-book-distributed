@@ -85,6 +85,11 @@ export class ShortcutSheet {
           'Mở chi tiết dòng đang chọn (↑/↓ chuyển dòng)',
         );
         add(groups, { ...def, fx: undefined }, 'Esc', 'Đóng chi tiết, hộp thoại');
+        // Bảng dòng hàng của phiếu (nhập, chuyển, kiểm kê; W4): phím của ô, không qua HotkeyService
+        const lines = { ...def, fx: undefined };
+        add(groups, lines, 'Enter', 'Ô mã hàng của phiếu: thêm dòng theo mã, ISBN, mã vạch');
+        add(groups, lines, 'Delete', 'Bỏ dòng hàng đang chọn của phiếu');
+        add(groups, lines, 'Enter', 'Ô quét của phiếu kiểm kê: cộng 1 vào số đếm của mặt hàng');
       }
     }
     return [...groups.entries()].map(([title, rows]) => ({ title, rows }));

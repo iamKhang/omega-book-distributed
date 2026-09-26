@@ -27,10 +27,13 @@ export const AREAS: readonly AreaInfo[] = [
 export type Phase = 'W0' | 'W1' | 'W2' | 'W3' | 'W4' | 'W5' | 'W6' | 'W7' | 'W8';
 
 /** Giai đoạn đã làm xong: màn hình của các giai đoạn này không còn nhãn "W.." trên menu. */
-export const DONE_PHASES: readonly Phase[] = ['W0', 'W1', 'W2', 'W3', 'W4'];
+export const DONE_PHASES: readonly Phase[] = ['W0', 'W1', 'W2', 'W3', 'W4', 'W5'];
 
 /** Màn hình của nhóm Bán hàng nằm ở thư mục features/orders (Đơn bán, đổi trả, hoàn tiền). */
 export const ORDER_FEATURES: readonly string[] = ['BILLS', 'RETURN_CREATE', 'RETURNS', 'REFUNDS'];
+
+/** Màn hình của nhóm Hàng hoá nằm ở thư mục features/promotions (khuyến mãi, voucher). */
+export const PROMOTION_FEATURES: readonly string[] = ['PROMOTIONS', 'VOUCHERS'];
 
 export function isDone(phase: Phase): boolean {
   return DONE_PHASES.includes(phase);

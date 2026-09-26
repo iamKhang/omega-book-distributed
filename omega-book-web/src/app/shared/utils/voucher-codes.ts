@@ -37,7 +37,8 @@ function inAlphabet(text: string): boolean {
   return [...text].every((c) => VOUCHER_ALPHABET.includes(c));
 }
 
-function checkChar(body: string): string {
+/** Kí tự kiểm tra của phần thân mã (tiền tố + phần ngẫu nhiên), như `VoucherCodes.checkChar`. */
+export function checkChar(body: string): string {
   let sum = 0;
   for (let i = 0; i < body.length; i++) {
     sum = (sum + (i + 1) * VOUCHER_ALPHABET.indexOf(body[i])) % VOUCHER_ALPHABET.length;
@@ -45,7 +46,8 @@ function checkChar(body: string): string {
   return VOUCHER_ALPHABET[sum];
 }
 
-function looksGenerated(normalized: string): boolean {
+/** Có dạng mã sinh tự động (chỉ kí tự trong bảng, dài 9..15), chưa xét kí tự kiểm tra. */
+export function looksGenerated(normalized: string): boolean {
   return (
     normalized.length >= MIN_GENERATED &&
     normalized.length <= MAX_GENERATED &&
@@ -53,7 +55,7 @@ function looksGenerated(normalized: string): boolean {
   );
 }
 
-function wellFormed(normalized: string): boolean {
+export function wellFormed(normalized: string): boolean {
   return (
     looksGenerated(normalized) &&
     checkChar(normalized.slice(0, -1)) === normalized[normalized.length - 1]
@@ -88,4 +90,76 @@ export function checkVoucherInput(input: string | null | undefined): VoucherInpu
 /** Mã sinh tự động hợp lệ từ phần thân (cho test). */
 export function withCheckChar(body: string): string {
   return body + checkChar(body);
+}
+
+/**
+ * Chuỗi có thể là một mã voucher (sinh tự động hoặc của đối tác): chỉ A-Z, 0-9, dài 4..20 kí tự,
+ * không có dạng mã sản phẩm (`VoucherCodes.isPossibleCode`).
+ */
+export function isPossibleVoucher(input: string | null | undefined): boolean {
+  const normalized = normalizeVoucher(input ?? '');
+  return (
+    normalized.length >= MIN_IMPORTED &&
+    normalized.length <= MAX_IMPORTED &&
+    /^[A-Z0-9]+$/.test(normalized) &&
+    !startsWithProductPrefix(normalized)
+  );
+}
+
+/** Lí do mã của đối tác không nhập được, `null` nếu nhập được (`VoucherCodes.importProblem`). */
+export function importProblem(code: string | null | undefined): string | null {
+  const normalized = normalizeVoucher(code ?? '');
+  if (normalized === '') {
+    return 'Mã trống';
+  }
+  if (!/^[A-Z0-9]+$/.test(normalized)) {
+    return 'Mã chỉ được gồm chữ A-Z và số 0-9';
+  }
+  if (normalized.length < MIN_IMPORTED || normalized.length > MAX_IMPORTED) {
+    return `Mã phải dài từ ${MIN_IMPORTED} đến ${MAX_IMPORTED} kí tự`;
+  }
+  if (startsWithProductPrefix(normalized)) {
+    return 'Mã không được bắt đầu bằng SP và chữ số (dạng mã sản phẩm)';
+  }
+  return null;
+}
+
+/** Tiền tố đã chuẩn hoá (`null` thành chuỗi rỗng). */
+export function normalizePrefix(prefix: string | null | undefined): string {
+  return normalizeVoucher(prefix ?? '');
+}
+
+/** Lí do tiền tố không dùng được, `null` nếu dùng được (`VoucherCodes.prefixProblem`). */
+export function prefixProblem(prefix: string | null | undefined): string | null {
+  const normalized = normalizePrefix(prefix);
+  if (normalized.length > MAX_PREFIX_LENGTH) {
+    return `Tiền tố tối đa ${MAX_PREFIX_LENGTH} kí tự`;
+  }
+  if (!inAlphabet(normalized)) {
+    return 'Tiền tố chỉ gồm chữ số 2-9 và chữ cái trừ I, L, O';
+  }
+  if (startsWithProductPrefix(normalized)) {
+    return 'Tiền tố không được bắt đầu bằng SP và chữ số (dạng mã sản phẩm)';
+  }
+  return null;
+}
+
+/**
+ * Mã để hiển thị (`VoucherCodes.format`): mã sinh tự động hợp lệ theo tiền tố
+ * (`TET26-K7QM-8XPA-R`), mã khác chia nhóm 4 kí tự (`ABCD-EFGH-12`).
+ */
+export function formatVoucher(code: string): string {
+  const normalized = normalizeVoucher(code);
+  if (wellFormed(normalized)) {
+    const prefixLength = normalized.length - RANDOM_LENGTH - 1;
+    const parts: string[] = [];
+    if (prefixLength > 0) {
+      parts.push(normalized.slice(0, prefixLength));
+    }
+    parts.push(normalized.slice(prefixLength, prefixLength + 4));
+    parts.push(normalized.slice(prefixLength + 4, prefixLength + RANDOM_LENGTH));
+    parts.push(normalized[normalized.length - 1]);
+    return parts.join('-');
+  }
+  return normalized.replace(/(.{4})(?=.)/g, '$1-');
 }

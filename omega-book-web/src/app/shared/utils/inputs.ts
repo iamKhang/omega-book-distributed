@@ -59,3 +59,23 @@ export function plain(value: number | null | undefined): string {
 export function phone(value: string | null | undefined): string {
   return (value ?? '').replace(/\s/g, '');
 }
+
+/**
+ * Số tiền người dùng gõ (`Formats.parseMoney` của máy quầy): bỏ khoảng trắng, dấu chấm, dấu phẩy
+ * ngăn hàng nghìn và chữ đ, ₫, VND (`20.000`, `50,000 đ`); trống hoặc sai → `null`.
+ */
+export function money(text: string | null | undefined): number | null {
+  if (text === null || text === undefined) {
+    return null;
+  }
+  const digits = text
+    .trim()
+    .replace(SPACES, '')
+    .replace(/[.,]/g, '')
+    .replace(/đ|₫|VND|vnd/g, '');
+  if (digits === '' || !/^[+-]?\d+(e[+-]?\d+)?$/i.test(digits)) {
+    return null;
+  }
+  const number = Number(digits);
+  return Number.isFinite(number) ? number : null;
+}

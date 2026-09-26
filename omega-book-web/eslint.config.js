@@ -12,6 +12,7 @@ const FEATURES = [
   'sales',
   'orders',
   'catalog',
+  'promotions',
   'purchasing',
   'inventory',
   'cash',

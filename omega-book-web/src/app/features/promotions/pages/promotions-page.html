@@ -1,0 +1,363 @@
+<ob-page-header
+  title="Chương trình khuyến mãi"
+  subtitle="Giảm giá theo sản phẩm hoặc theo hoá đơn, theo thời gian và cửa hàng"
+>
+  <ng-container *obCan="'PROMOTION_MANAGE'">
+    <p-button
+      label="Khuyến mãi hoá đơn"
+      icon="pi pi-receipt"
+      severity="secondary"
+      [outlined]="true"
+      data-testid="promo-create-order"
+      [loading]="store.opening()"
+      (onClick)="store.startCreate('ORDER')"
+    />
+    <p-button
+      label="Khuyến mãi sản phẩm"
+      icon="pi pi-plus"
+      data-testid="promo-create-product"
+      [loading]="store.opening()"
+      (onClick)="store.startCreate('PRODUCT')"
+    />
+  </ng-container>
+</ob-page-header>
+
+<ob-list-view
+  [list]="list"
+  searchHint="Mã hoặc tên chương trình"
+  emptyTitle="Chưa có chương trình khuyến mãi"
+  emptyDetail="Tạo chương trình giảm giá cho sản phẩm hoặc cho hoá đơn; lưu nháp rồi kích hoạt khi sẵn sàng."
+  emptyIcon="pi-percentage"
+>
+  <ng-container filters>
+    <p-select
+      inputId="filter-kind"
+      ariaLabel="Loại"
+      [options]="kindOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().kind"
+      (ngModelChange)="setFilters({ kind: $event })"
+    />
+    <p-select
+      inputId="filter-status"
+      ariaLabel="Trạng thái"
+      [options]="statusOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().status"
+      (ngModelChange)="setFilters({ status: $event })"
+    />
+    <p-select
+      inputId="filter-store"
+      ariaLabel="Áp dụng tại"
+      [options]="storeOptions()"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().storeId"
+      (ngModelChange)="setFilters({ storeId: $event })"
+    />
+  </ng-container>
+
+  <p-table [value]="list.items()" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã</th>
+        <th>Tên chương trình</th>
+        <th>Loại</th>
+        <th class="text-right">Mức giảm</th>
+        <th>Điều kiện</th>
+        <th>Thời gian</th>
+        <th>Áp dụng tại</th>
+        <th>Trạng thái</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr
+        obListRow
+        (rowOpen)="store.open(item)"
+        [class.p-highlight]="detail.selectedId() === item.promotion?.promotionId"
+        [attr.data-testid]="'promo-row-' + item.promotion?.promotionId"
+      >
+        <td class="whitespace-nowrap">{{ item.promotion?.promotionId }}</td>
+        <td>{{ item.promotion?.name }}</td>
+        <td class="whitespace-nowrap">{{ kindLabel(item.promotion?.kind) }}</td>
+        <td class="text-right whitespace-nowrap">
+          {{ discountText(item.promotion?.discountType, item.promotion?.discount ?? 0) }}
+        </td>
+        <td>{{ conditions(item) }}</td>
+        <td class="whitespace-nowrap">
+          {{ period(item.promotion?.startedDate, item.promotion?.endedDate) }}
+        </td>
+        <td>{{ whereOf(item) }}</td>
+        <td>
+          <p-tag [value]="statusLabel(item.status)" [severity]="statusTone(item.status)" />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detail.open()"
+  (visibleChange)="$event ? null : detail.close()"
+  [header]="'Chương trình ' + (detail.selectedId() ?? '')"
+  styleClass="w-full md:w-[48rem]"
+>
+  @if (detail.selected(); as d) {
+    <div class="flex flex-col gap-4" data-testid="promo-detail">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-lg font-semibold">{{ d.promotion?.name }}</h3>
+          <p-tag
+            data-testid="promo-status"
+            [value]="statusLabel(d.status)"
+            [severity]="statusTone(d.status)"
+          />
+          <p-tag [value]="kindLabel(d.promotion?.kind)" />
+        </div>
+        <p class="ob-muted text-sm" data-testid="promo-id">{{ d.promotion?.promotionId }}</p>
+      </div>
+
+      @if (summary(d); as s) {
+        <div class="ob-card flex flex-col gap-1 p-3">
+          <span class="ob-section-title">Chương trình này</span>
+          <strong data-testid="promo-summary">{{ s.headline }}</strong>
+          <ul class="ob-muted list-disc pl-5 text-sm">
+            @for (line of s.lines; track $index) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="grid gap-2 md:grid-cols-3">
+        <ob-money-box
+          label="Mức giảm"
+          [value]="discountText(d.promotion?.discountType, d.promotion?.discount ?? 0)"
+          testId="promo-discount-value"
+        />
+        @if (d.promotion?.kind === 'PRODUCT') {
+          <ob-money-box
+            label="Sản phẩm"
+            [value]="number((d.products ?? []).length)"
+            tone="secondary"
+            testId="promo-product-total"
+          />
+        } @else {
+          <ob-money-box
+            label="Đơn tối thiểu"
+            [value]="
+              (d.promotion?.minSubtotal ?? 0) > 0 ? money(d.promotion?.minSubtotal) : 'Mọi đơn'
+            "
+            tone="secondary"
+            testId="promo-min-value"
+          />
+        }
+        <ob-money-box
+          [label]="timingOf(d) || 'Thời gian (tính cả hai ngày)'"
+          [value]="period(d.promotion?.startedDate, d.promotion?.endedDate)"
+          tone="secondary"
+          testId="promo-period"
+        />
+      </div>
+
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Áp dụng tại</dt>
+            <dd>{{ whereDetail(d) }}</dd>
+          </div>
+          @if (d.promotion?.kind === 'PRODUCT') {
+            <div>
+              <dt>Đổi trả</dt>
+              <dd>
+                {{
+                  d.promotion?.allowReturns ? 'Cho đổi trả' : 'Không đổi trả (chỉ đổi hàng lỗi 1-1)'
+                }}
+              </dd>
+            </div>
+          } @else {
+            <div>
+              <dt>Giảm tối đa</dt>
+              <dd>
+                {{
+                  d.promotion?.maxDiscount === undefined || d.promotion?.maxDiscount === null
+                    ? 'Không giới hạn'
+                    : money(d.promotion?.maxDiscount)
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Đối tượng</dt>
+              <dd>{{ audience(!!d.promotion?.membersOnly, d.promotion?.minimumRank) }}</dd>
+            </div>
+            <div>
+              <dt>Hàng đang giảm giá</dt>
+              <dd>
+                {{
+                  d.promotion?.excludeDiscountedItems
+                    ? 'Không tính vào đơn, không giảm thêm'
+                    : 'Vẫn tính và được giảm thêm'
+                }}
+              </dd>
+            </div>
+          }
+          <div class="ob-wide">
+            <dt>Mô tả</dt>
+            <dd>{{ d.description || '—' }}</dd>
+          </div>
+          @if (d.stoppedAt) {
+            <div>
+              <dt>Dừng lúc</dt>
+              <dd>{{ date(d.stoppedAt, 'datetime') }} bởi {{ d.stoppedByName }}</dd>
+            </div>
+            <div>
+              <dt>Lí do dừng</dt>
+              <dd data-testid="promo-stop-reason">{{ d.stopReason }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      @if ((d.warnings ?? []).length > 0) {
+        <section data-testid="promo-warnings">
+          <h4 class="ob-section-title">Cảnh báo ({{ (d.warnings ?? []).length }})</h4>
+          <div class="flex flex-col gap-2">
+            @for (warning of d.warnings ?? []; track $index) {
+              <p class="ob-callout ob-callout-warn text-sm">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                <span>{{ warningText(warning) }}</span>
+              </p>
+            }
+          </div>
+        </section>
+      }
+
+      @if (d.promotion?.kind === 'PRODUCT') {
+        <section>
+          <h4 class="ob-section-title">Sản phẩm ({{ (d.products ?? []).length }})</h4>
+          <div class="overflow-x-auto">
+            <table class="ob-mini-table" data-testid="promo-detail-products">
+              <thead>
+                <tr>
+                  <th scope="col">Mã sản phẩm</th>
+                  <th scope="col">Tên sản phẩm</th>
+                  <th scope="col" class="ob-num">Giá bán</th>
+                  <th scope="col" class="ob-num">Giá khuyến mãi</th>
+                  <th scope="col" class="ob-num">Giá vốn</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of d.products ?? []; track row.productId) {
+                  <tr [attr.data-testid]="'promo-detail-product-' + row.productId">
+                    <td class="whitespace-nowrap">{{ row.productId }}</td>
+                    <td>{{ row.name }}</td>
+                    <td class="ob-num">{{ money(row.price) }}</td>
+                    <td
+                      class="ob-num"
+                      [class.ob-danger]="
+                        row.costPrice !== undefined &&
+                        row.costPrice !== null &&
+                        row.promotionPrice < row.costPrice
+                      "
+                    >
+                      {{ money(row.promotionPrice) }}
+                    </td>
+                    <td class="ob-num">{{ money(row.costPrice) }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="ob-muted">Chưa có sản phẩm nào</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <section>
+        <h4 class="ob-section-title">Lịch sử</h4>
+        <ob-event-list [events]="history(d)" testId="promo-history" />
+      </section>
+    </div>
+  } @else if (detail.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được chương trình: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải chương trình..." />
+  }
+  <ng-template #footer>
+    @if (detail.selected(); as d) {
+      <div class="flex flex-wrap justify-end gap-2" *obCan="'PROMOTION_MANAGE'">
+        @if (is(d, 'DRAFT')) {
+          <span [pTooltip]="store.canManage(d) ? '' : NO_RIGHT">
+            <p-button
+              label="Xoá nháp"
+              icon="pi pi-trash"
+              severity="danger"
+              [outlined]="true"
+              data-testid="promo-delete"
+              [disabled]="!store.canManage(d) || detail.acting()"
+              (onClick)="remove(d)"
+            />
+          </span>
+        }
+        @if (is(d, 'SCHEDULED', 'RUNNING')) {
+          <span [pTooltip]="store.canManage(d) ? '' : NO_RIGHT">
+            <p-button
+              label="Dừng"
+              icon="pi pi-stop-circle"
+              severity="danger"
+              [outlined]="true"
+              data-testid="promo-stop"
+              [disabled]="!store.canManage(d) || detail.acting()"
+              (onClick)="askStop(d)"
+            />
+          </span>
+        }
+        @if (editable(d.status)) {
+          <span [pTooltip]="store.canManage(d) ? '' : NO_RIGHT">
+            <p-button
+              label="Sửa"
+              icon="pi pi-pencil"
+              severity="secondary"
+              [outlined]="true"
+              data-testid="promo-edit"
+              [disabled]="!store.canManage(d) || detail.acting()"
+              [loading]="store.opening()"
+              (onClick)="store.startEdit(d)"
+            />
+          </span>
+        }
+        @if (is(d, 'DRAFT')) {
+          <span [pTooltip]="store.canManage(d) ? '' : NO_RIGHT">
+            <p-button
+              label="Kích hoạt"
+              icon="pi pi-check"
+              data-testid="promo-activate"
+              [disabled]="!store.canManage(d) || detail.acting()"
+              [loading]="detail.acting()"
+              (onClick)="activate(d)"
+            />
+          </span>
+        }
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-promotion-editor
+  [editing]="store.editing()"
+  (saved)="store.saved($event)"
+  (cancelled)="store.closeEditor()"
+/>
+<ob-reason-dialog
+  [question]="reasonQuestion()"
+  [busy]="detail.acting()"
+  (confirmed)="reasonGiven($event)"
+  (cancelled)="closeReason()"
+/>
+<p-confirmdialog />

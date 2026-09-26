@@ -5,6 +5,8 @@ export const MANAGER = 'NV120032023002';
 export const STAFF = 'NV020032023001';
 /** Kế toán: xem hoá đơn, đơn đổi trả, hoàn tiền; không lập hay xác nhận đơn đổi trả. */
 export const ACCOUNTANT = 'NV220032023003';
+/** Quản trị hệ thống: mọi quyền ở mọi cửa hàng (cả xem toàn bộ mã voucher, xuất, in phiếu). */
+export const ADMIN = 'NV119902020001';
 
 /** Lỗi CSP, lỗi script ghi ra console: test nào cũng kiểm là không có. */
 export function collectConsoleErrors(page: Page): string[] {
@@ -66,12 +68,15 @@ export async function toast(page: Page, text: string | RegExp): Promise<void> {
  * PDF do máy chủ tạo thật (kiểm mã trả về, kiểu PDF), nhưng trình duyệt nhận bản chữ để Chromium
  * không bật trình in PDF (chạy không màn hình dễ treo). Trả danh sách đường dẫn PDF đã in.
  */
-export async function capturePdfs(page: Page): Promise<string[]> {
+export async function capturePdfs(
+  page: Page,
+  pattern = /\/api\/(bills|cash-sessions|returns)\/[^/]+\/pdf$/,
+): Promise<string[]> {
   const printed: string[] = [];
   await page.addInitScript(() => {
     window.print = () => undefined;
   });
-  await page.route(/\/api\/(bills|cash-sessions|returns)\/[^/]+\/pdf$/, async (route) => {
+  await page.route(pattern, async (route) => {
     const response = await route.fetch();
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('application/pdf');

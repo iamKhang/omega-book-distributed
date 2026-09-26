@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
 import { APP_NAME } from './core/config/client-info';
 import { areaPartMatch } from './core/layout/feature-routes';
-import { ORDER_FEATURES } from './core/layout/features';
+import { ORDER_FEATURES, PROMOTION_FEATURES } from './core/layout/features';
 import { Shell } from './core/layout/shell';
 
 /**
@@ -30,6 +30,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/orders/orders.routes'),
       },
       { path: 'sales', loadChildren: () => import('./features/sales/sales.routes') },
+      // Khuyến mãi, voucher (W5) cùng nhóm menu Hàng hoá nhưng ở thư mục features/promotions
+      {
+        path: 'catalog',
+        canMatch: [areaPartMatch('CATALOG', PROMOTION_FEATURES)],
+        loadChildren: () => import('./features/promotions/promotions.routes'),
+      },
       { path: 'catalog', loadChildren: () => import('./features/catalog/catalog.routes') },
       { path: 'purchasing', loadChildren: () => import('./features/purchasing/purchasing.routes') },
       { path: 'inventory', loadChildren: () => import('./features/inventory/inventory.routes') },

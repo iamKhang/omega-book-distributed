@@ -772,4 +772,66 @@
     border-color: var(--ob-accent);
     background: color-mix(in srgb, var(--ob-accent) 7%, transparent);
   }
+
+  /* Khuyến mãi, voucher (W5): câu hỏi xác nhận nhiều dòng, dòng thời gian, thanh tiến độ mã */
+  .p-confirmdialog .p-confirmdialog-message {
+    white-space: pre-line;
+  }
+  .ob-events {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ob-event {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.6rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--ob-border);
+  }
+  .ob-event:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  .ob-voucher-bar {
+    display: flex;
+    overflow: hidden;
+    height: 0.6rem;
+    border-radius: 999px;
+    background: var(--ob-surface-muted);
+    box-shadow: inset 0 0 0 1px var(--ob-border);
+  }
+  .ob-voucher-bar-sm {
+    height: 0.4rem;
+  }
+  .ob-voucher-seg {
+    display: block;
+    height: 100%;
+  }
+  .ob-voucher-dot {
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 999px;
+  }
+  .ob-voucher-unissued {
+    background: var(--ob-surface-muted);
+    box-shadow: inset 0 0 0 1px var(--ob-border);
+  }
+  .ob-voucher-issued {
+    background: var(--ob-info);
+  }
+  .ob-voucher-used {
+    background: var(--ob-success);
+  }
+  .ob-voucher-expired {
+    background: var(--ob-warning);
+  }
+  .ob-voucher-cancelled {
+    background: var(--ob-danger);
+  }
 }

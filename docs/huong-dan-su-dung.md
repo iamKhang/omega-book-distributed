@@ -155,3 +155,20 @@ Chín màn hình của nhóm Nhập hàng và Kho làm như bản JavaFX, cùng 
 **Kiểm kê** (`/inventory/stocktakes`): **Mở phiếu kiểm kê** theo toàn bộ sản phẩm, một loại, hoặc danh sách mã. **Đếm** mở bảng đếm: quét hoặc gõ mã rồi `Enter` để cộng 1, hoặc sửa thẳng ô *Thực đếm*; dòng lệch ghi *Nguyên nhân*; **Lưu số đếm** (nhiều người đếm cùng phiếu được, mỗi lần chỉ gửi các dòng đã sửa). Đếm xong, người có quyền bấm **Cân bằng kho**: tồn kho được đặt bằng số đếm, phần lệch ghi vào thẻ kho.
 
 **Xuất huỷ** (`/inventory/write-offs`): lí do, sản phẩm, *Lấy từ* (mặc định hàng lỗi), xác nhận. Không khôi phục được sau khi xuất huỷ.
+
+## Bản web: Khuyến mãi và voucher (W5)
+
+Hai màn hình của nhóm Hàng hoá làm như bản JavaFX, cùng câu chữ, quy tắc và quyền. Danh sách dùng như ở W2–W4 (`Ctrl+F` tìm, `Alt+Shift+R` tải lại, bấm dòng hoặc `Enter` mở ngăn chi tiết, `Esc` đóng). Nút của thao tác cần quyền ở mọi cửa hàng của chương trình / đợt; thiếu quyền thì nút bị khoá, rê chuột vào để xem lí do.
+
+**Chương trình khuyến mãi** (`/catalog/promotions`): lọc theo loại, trạng thái, cửa hàng áp dụng. **Khuyến mãi sản phẩm** hoặc **Khuyến mãi hoá đơn** › tên, cách giảm (%, tiền; khuyến mãi sản phẩm có thêm *Đồng giá*), mức giảm, thời gian (tính cả hai ngày), nơi áp dụng (toàn chuỗi hoặc chọn cửa hàng). Khuyến mãi hoá đơn có giảm tối đa (chỉ với %), đơn tối thiểu, đối tượng (mọi khách hoặc thành viên từ hạng nào), "Không áp dụng cho hàng đang giảm giá". Khuyến mãi sản phẩm: gõ mã, ISBN hoặc mã vạch rồi `Enter` để thêm, hoặc **Thêm theo bộ lọc…** (loại, tên, danh mục, NXB, loại văn phòng phẩm, thương hiệu); chọn dòng rồi `Delete` hoặc **Bỏ dòng chọn**; mặc định hàng khuyến mãi không đổi trả (bật "Cho đổi trả" nếu muốn). Bên phải là câu xem trước. **Lưu nháp**, rồi mở chương trình › **Kích hoạt**: hộp xác nhận liệt kê cảnh báo (giá khuyến mãi dưới giá vốn, trùng chương trình khác), không chặn. Đang diễn ra chỉ sửa được tên, mô tả, ngày kết thúc (và cho đổi trả). **Dừng** cần lí do; hoá đơn tính tiền sau lúc dừng không còn được hưởng. Nháp thì **Xoá nháp**.
+
+**Voucher** (`/catalog/vouchers`, cần quyền quản lí voucher hoặc xem toàn bộ mã):
+- **Thêm đợt** › tên, mô tả (in lên phiếu), tiền tố mã (tối đa 6 kí tự, có ví dụ mã), cách giảm, mức giảm, giảm tối đa, đơn tối thiểu, đối tượng, "Dùng cùng khuyến mãi hoá đơn", "Không áp dụng cho hàng đang giảm giá", "Mã gắn tên", từ / đến ngày, số ngày dùng kể từ ngày phát hành, nơi áp dụng. **Lưu nháp**; nếu voucher có thể làm hoá đơn được giảm quá 50% thì hiện hộp cảnh báo (không chặn).
+- Mở đợt: thẻ **Mã** › **Sinh mã** (1 đến 10.000 mã mỗi lần, mã có kí tự kiểm tra ở cuối) hoặc **Nhập mã** (bấm **Tải file mẫu**, điền mỗi dòng một mã ở cột "Mã", **Chọn file…**; có một mã sai thì không mã nào được nhập, danh sách ghi rõ dòng lỗi). Rồi **Kích hoạt** đợt (sau khi kích hoạt chỉ sửa được tên, mô tả, ngày kết thúc).
+- Thẻ **Phát hành**: mọi mã chưa phát hành, các mã đang chọn ở thẻ Mã, một khoảng mã (mã đầu, mã cuối in trên phiếu), hoặc một mã cho một khách (tìm theo số điện thoại; mã vừa phát hành hiện đầy đủ để đọc cho khách). Đợt "mã gắn tên" chỉ phát hành cho từng khách.
+- **Huỷ mã**: các mã đang chọn hoặc một khoảng mã (ví dụ khi mất một xấp phiếu), phải ghi lí do; mã đã dùng không huỷ được.
+- **Xuất Excel** (`Voucher_<mã đợt>.xlsx`, tải về) và **In phiếu** (PDF A4, 8 phiếu một trang có mã vạch; các mã đang chọn hoặc mọi mã chưa dùng) cần quyền xem toàn bộ mã. Không có quyền này thì mã hiện bị che một phần.
+- Thẻ **Điều kiện**: điều kiện in trên phiếu, cảnh báo; thẻ **Lịch sử**: các thao tác trên đợt.
+- **Tra mã**: gõ hoặc quét mã (có hoặc không có dấu gạch); xem trạng thái, khách, hạn dùng và dòng thời gian (phát hành, dùng ở hoá đơn nào, khôi phục khi trả hàng).
+- **Mở khoá nhập voucher**: thu ngân nhập sai mã nhiều lần bị khoá ô voucher; chọn nhân viên rồi **Mở khoá**.
+- **Dừng** đợt (lí do; mọi mã chưa dùng mất hiệu lực, không chạy lại được), **Xoá nháp** (xoá cả mã của đợt).
