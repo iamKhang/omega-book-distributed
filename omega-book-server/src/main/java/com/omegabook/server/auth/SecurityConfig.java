@@ -26,6 +26,7 @@ import org.springframework.security.web.SecurityFilterChain;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.omegabook.common.api.ApiPaths;
+import com.omegabook.common.enums.EmployeeRole;
 import com.omegabook.server.config.OmegaProperties;
 import com.omegabook.server.repository.ShiftRepository;
 
@@ -47,6 +48,9 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(HttpMethod.POST, ApiPaths.AUTH_LOGIN, ApiPaths.AUTH_CHANGE_PASSWORD).permitAll()
 						.requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
+						// Như menu hệ thống cũ: nhân viên bán hàng được xem nhưng không được thêm/sửa nhà cung cấp.
+						.requestMatchers(HttpMethod.POST, ApiPaths.SUPPLIERS).hasRole(EmployeeRole.STORE_MANAGER.name())
+						.requestMatchers(HttpMethod.PUT, ApiPaths.SUPPLIERS + "/**").hasRole(EmployeeRole.STORE_MANAGER.name())
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(oauth -> oauth
 						.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
