@@ -1,0 +1,378 @@
+<ob-page-header
+  title="Nhân viên"
+  subtitle="Hồ sơ, tài khoản và phân quyền của nhân viên các cửa hàng"
+>
+  <p-button
+    *obCan="'EMPLOYEE_MANAGE'"
+    label="Thêm nhân viên"
+    icon="pi pi-user-plus"
+    data-testid="employee-create"
+    (onClick)="store.startEdit('new')"
+  />
+  <p-button
+    label="Xuất Excel"
+    icon="pi pi-file-excel"
+    severity="secondary"
+    [outlined]="true"
+    data-testid="employee-export"
+    [loading]="store.exporting()"
+    (onClick)="store.export()"
+  />
+</ob-page-header>
+
+<ob-list-view
+  [list]="list"
+  searchHint="Mã, họ tên hoặc SĐT"
+  emptyTitle="Chưa có nhân viên"
+  emptyDetail="Thêm nhân viên để tạo tài khoản đăng nhập, rồi phân công vai trò."
+  emptyIcon="pi-users"
+>
+  <ng-container filters>
+    <ob-doc-filters
+      view="EMPLOYEE_VIEW"
+      [dates]="false"
+      [value]="storeFilterValue()"
+      (changed)="setStoreFilter($event)"
+    />
+    <p-select
+      inputId="filter-employee-status"
+      ariaLabel="Trạng thái"
+      [options]="statuses"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().status"
+      (ngModelChange)="setFilters({ status: $event })"
+    />
+  </ng-container>
+  <p-table [value]="list.items()" dataKey="employeeId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Nhân viên</th>
+        <th>Chức danh</th>
+        <th>SĐT</th>
+        <th>Cửa hàng</th>
+        <th>Trạng thái</th>
+        <th>Vai trò</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-e>
+      <tr
+        obListRow
+        (rowOpen)="openRow(e)"
+        [class.p-highlight]="detail.selectedId() === e.employeeId"
+        [attr.data-testid]="'employee-row-' + e.employeeId"
+      >
+        <td>
+          <div class="flex items-center gap-2">
+            <span class="ob-avatar" [class.ob-avatar-off]="!e.active" aria-hidden="true">{{
+              initials(e.name)
+            }}</span>
+            <div class="min-w-0">
+              <div class="font-medium">{{ e.name }}</div>
+              <div class="ob-muted text-xs">{{ e.employeeId }}</div>
+            </div>
+          </div>
+        </td>
+        <td>{{ e.title }}</td>
+        <td class="whitespace-nowrap">{{ e.phoneNumber }}</td>
+        <td>{{ e.storeName }}</td>
+        <td>
+          <p-tag
+            [value]="e.active ? 'Đang làm' : 'Đã nghỉ'"
+            [severity]="e.active ? 'success' : 'secondary'"
+          />
+        </td>
+        <td [attr.data-testid]="'employee-roles-' + e.employeeId">
+          {{ (e.roles ?? []).length > 0 ? e.roles.join(', ') : '(chưa phân công)' }}
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detail.open()"
+  (visibleChange)="$event ? null : detail.close()"
+  [header]="'Nhân viên ' + (detail.selectedId() ?? '')"
+  styleClass="w-full md:w-[48rem]"
+>
+  @if (detail.selected(); as e) {
+    <div class="flex flex-col gap-4" data-testid="employee-detail">
+      <div class="flex items-center gap-3">
+        <span class="ob-avatar-lg" aria-hidden="true">{{ initials(e.name) }}</span>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-lg font-semibold">{{ e.name }}</h3>
+            <p-tag
+              data-testid="employee-status"
+              [value]="e.active ? 'Đang làm việc' : 'Đã nghỉ việc'"
+              [severity]="e.active ? 'success' : 'secondary'"
+            />
+          </div>
+          <p class="ob-muted text-sm">
+            {{ e.employeeId }}{{ e.title ? ' · ' + e.title : '' }} · {{ e.storeName }}
+          </p>
+        </div>
+      </div>
+      <p-tabs [value]="tab()" (valueChange)="setTab($event)">
+        <p-tablist>
+          <p-tab value="info" data-testid="employee-tab-info">Thông tin</p-tab>
+          <p-tab value="access" data-testid="employee-tab-access">Phân quyền</p-tab>
+          <p-tab value="audit" data-testid="employee-tab-audit">Nhật ký</p-tab>
+        </p-tablist>
+      </p-tabs>
+      @switch (tab()) {
+        @case ('info') {
+          <section>
+            <h4 class="ob-section-title">Hồ sơ</h4>
+            <dl class="ob-detail-grid">
+              <div>
+                <dt>Mã nhân viên</dt>
+                <dd>{{ e.employeeId }}</dd>
+              </div>
+              <div>
+                <dt>Chức danh</dt>
+                <dd>{{ e.title }}</dd>
+              </div>
+              <div>
+                <dt>Giới tính</dt>
+                <dd>{{ e.male ? 'Nam' : 'Nữ' }}</dd>
+              </div>
+              <div>
+                <dt>Ngày sinh</dt>
+                <dd>{{ date(e.dateOfBirth) }}</dd>
+              </div>
+              <div>
+                <dt>Số điện thoại</dt>
+                <dd>{{ e.phoneNumber }}</dd>
+              </div>
+              <div>
+                <dt>Số CCCD</dt>
+                <dd>{{ e.citizenId }}</dd>
+              </div>
+              <div>
+                <dt>Cửa hàng gốc</dt>
+                <dd>{{ e.storeName }}</dd>
+              </div>
+              <div>
+                <dt>Trạng thái</dt>
+                <dd>{{ e.active ? 'Đang làm việc' : 'Đã nghỉ việc' }}</dd>
+              </div>
+              <div class="ob-wide">
+                <dt>Địa chỉ</dt>
+                <dd>{{ e.address }}</dd>
+              </div>
+            </dl>
+          </section>
+          <section>
+            <h4 class="ob-section-title">Vai trò</h4>
+            @if (rolesOf(e.employeeId); as roles) {
+              @if (roles.length > 0) {
+                <div class="flex flex-wrap gap-2" data-testid="employee-role-chips">
+                  @for (role of roles; track role) {
+                    <span class="ob-chip">{{ role }}</span>
+                  }
+                </div>
+              } @else {
+                <p class="ob-muted text-sm">
+                  Chưa phân công vai trò nào: bấm "Phân quyền" để phân công.
+                </p>
+              }
+            }
+          </section>
+        }
+        @case ('access') {
+          @if (store.access(); as a) {
+            <section>
+              <h4 class="ob-section-title">Vai trò được phân công</h4>
+              <ul class="flex flex-col gap-1" data-testid="employee-assignments">
+                @for (r of a.assignments ?? []; track $index) {
+                  <li class="flex items-center gap-2">
+                    <span class="grow">{{ r.roleName }}</span>
+                    <span class="ob-chip ob-chip-muted">{{
+                      r.storeId ? r.storeName : 'Toàn chuỗi'
+                    }}</span>
+                  </li>
+                } @empty {
+                  <li class="ob-muted text-sm">Chưa được phân công vai trò nào.</li>
+                }
+              </ul>
+            </section>
+            <section>
+              <h4 class="ob-section-title">Quyền lẻ</h4>
+              <ul class="flex flex-col gap-1">
+                @for (o of a.overrides ?? []; track $index) {
+                  <li class="flex items-center gap-2">
+                    <p-tag
+                      [value]="o.grant ? 'Cộng' : 'Trừ'"
+                      [severity]="o.grant ? 'success' : 'danger'"
+                    />
+                    <span class="grow">{{ permissionName(o.permission) }}</span>
+                    <span class="ob-chip ob-chip-muted">{{
+                      o.storeId ? o.storeName : 'Toàn chuỗi'
+                    }}</span>
+                  </li>
+                } @empty {
+                  <li class="ob-muted text-sm">Không có quyền lẻ.</li>
+                }
+              </ul>
+            </section>
+            @if (a.effective; as eff) {
+              @if (eff.admin) {
+                <p class="ob-callout text-sm">
+                  <i class="pi pi-shield" aria-hidden="true"></i>
+                  Quản trị hệ thống: có mọi quyền ở mọi cửa hàng (quyền lẻ không áp dụng).
+                </p>
+              }
+              <section>
+                <div class="mb-2 flex flex-wrap items-center gap-2">
+                  <h4 class="ob-section-title grow">Quyền thực tế theo cửa hàng</h4>
+                  <span class="ob-muted text-sm" data-testid="employee-effective-count"
+                    >{{
+                      effectiveCount(
+                        eff,
+                        storeColumns().map((s) => s.storeId)
+                      )
+                    }}
+                    quyền dùng được</span
+                  >
+                  <p-checkbox
+                    inputId="employee-only-held"
+                    [binary]="true"
+                    [ngModel]="heldOnly()"
+                    (ngModelChange)="heldOnly.set($event)"
+                  />
+                  <label for="employee-only-held" class="text-sm">Chỉ hiện quyền đang có</label>
+                </div>
+                <ob-effective-grid
+                  [access]="eff"
+                  [stores]="storeColumns()"
+                  [heldOnly]="heldOnly()"
+                />
+              </section>
+            }
+          } @else if (store.accessError(); as error) {
+            <ob-empty-state icon="pi-lock" title="Không xem được phân quyền" [detail]="error" />
+          } @else {
+            <ob-loading-state text="Đang tải phân quyền..." />
+          }
+        }
+        @case ('audit') {
+          @if (!canAudit()) {
+            <ob-empty-state
+              icon="pi-lock"
+              title="Không xem được nhật ký"
+              detail='Cần quyền "Tạo, sửa, xoá vai trò; xem nhật ký phân quyền" để xem nhật ký phân quyền.'
+            />
+          } @else if (store.audit(); as audit) {
+            <ul class="flex flex-col gap-2" data-testid="employee-audit">
+              @for (item of audit; track item.id) {
+                <li class="ob-card p-3">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p-tag [value]="auditLabel(item.action)" [severity]="auditTone(item.action)" />
+                    <span class="ob-muted text-sm">{{ date(item.at, 'datetime') }}</span>
+                  </div>
+                  <p class="mt-1 text-sm whitespace-pre-line">{{ item.detail }}</p>
+                  <p class="ob-muted text-xs">Bởi {{ item.actorName ?? '(hệ thống)' }}</p>
+                </li>
+              } @empty {
+                <li><ob-empty-state icon="pi-history" title="Chưa có thay đổi nào" /></li>
+              }
+            </ul>
+            @if (store.auditMore()) {
+              <p class="ob-muted mt-2 text-sm">
+                Chỉ hiện {{ audit.length }} thay đổi gần nhất; xem đầy đủ ở màn hình Vai trò và
+                quyền › Nhật ký phân quyền.
+              </p>
+            }
+          } @else if (store.auditError(); as error) {
+            <ob-empty-state icon="pi-lock" title="Không xem được nhật ký" [detail]="error" />
+          } @else {
+            <ob-loading-state text="Đang tải nhật ký..." />
+          }
+        }
+      }
+    </div>
+  } @else if (detail.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được nhân viên: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải nhân viên..." />
+  }
+  <ng-template #footer>
+    @if (detail.selected(); as e) {
+      <div class="flex flex-wrap justify-end gap-2">
+        <span
+          *obCan="'ACCESS_ASSIGN'"
+          [pTooltip]="store.isMe(e.employeeId) ? SELF_ACCESS_HINT : ''"
+        >
+          <p-button
+            label="Phân quyền"
+            icon="pi pi-key"
+            data-testid="employee-access"
+            [disabled]="store.isMe(e.employeeId) || detail.acting()"
+            (onClick)="store.startAccess(e.employeeId!)"
+          />
+        </span>
+        <span *obCan="'EMPLOYEE_MANAGE'" [pTooltip]="store.manageHere(e) ? '' : MANAGE_HINT">
+          <p-button
+            label="Sửa hồ sơ"
+            icon="pi pi-pencil"
+            severity="secondary"
+            [outlined]="true"
+            data-testid="employee-edit"
+            [disabled]="!store.manageHere(e) || detail.acting()"
+            (onClick)="store.startEdit(e)"
+          />
+        </span>
+        <span
+          *obCan="'EMPLOYEE_MANAGE'"
+          [pTooltip]="store.manageHere(e) && !store.isMe(e.employeeId) ? '' : RESET_HINT"
+        >
+          <p-button
+            label="Đặt lại mật khẩu"
+            icon="pi pi-lock"
+            severity="secondary"
+            [outlined]="true"
+            data-testid="employee-reset-password"
+            [disabled]="!store.manageHere(e) || store.isMe(e.employeeId) || detail.acting()"
+            (onClick)="resetPassword(e)"
+          />
+        </span>
+        @if (e.active) {
+          <span
+            *obCan="'EMPLOYEE_MANAGE'"
+            [pTooltip]="store.manageHere(e) && !store.isMe(e.employeeId) ? '' : TERMINATE_HINT"
+          >
+            <p-button
+              label="Cho thôi việc"
+              icon="pi pi-sign-out"
+              severity="danger"
+              [outlined]="true"
+              data-testid="employee-terminate"
+              [disabled]="!store.manageHere(e) || store.isMe(e.employeeId) || detail.acting()"
+              (onClick)="terminate(e)"
+            />
+          </span>
+        } @else {
+          <span *obCan="'EMPLOYEE_MANAGE'" [pTooltip]="store.manageHere(e) ? '' : MANAGE_HINT">
+            <p-button
+              label="Cho làm việc lại"
+              icon="pi pi-refresh"
+              severity="secondary"
+              [outlined]="true"
+              data-testid="employee-reactivate"
+              [disabled]="!store.manageHere(e) || detail.acting()"
+              (onClick)="reactivate(e)"
+            />
+          </span>
+        }
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-employee-form-dialog (created)="showPassword($event)" />
+<ob-access-editor />
+<ob-password-dialog [shown]="password()" (closed)="closePassword()" />
+<p-confirmdialog />

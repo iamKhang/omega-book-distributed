@@ -1,0 +1,317 @@
+<ob-page-header
+  title="Ca thu ngân"
+  subtitle="Tiền đầu ca, nộp giữa ca, kết ca và chênh lệch của từng quầy"
+/>
+
+<ob-list-view
+  [list]="list"
+  [searchable]="false"
+  emptyTitle="Chưa có ca thu ngân nào"
+  emptyDetail="Ca được mở ở màn hình bán hàng, mỗi quầy một ca."
+  emptyIcon="pi-wallet"
+>
+  <ng-container filters>
+    <ob-doc-filters
+      view="CASH_VIEW"
+      [statuses]="statuses"
+      [value]="list.filters()"
+      (changed)="setFilters($event)"
+    />
+  </ng-container>
+  <p-table [value]="list.items()" dataKey="sessionId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã ca</th>
+        <th>Ngày</th>
+        <th>Cửa hàng</th>
+        <th>Quầy</th>
+        <th>Trạng thái</th>
+        <th>Người mở ca</th>
+        <th>Mở lúc</th>
+        <th>Kết lúc</th>
+        <th class="text-right">Tiền đếm</th>
+        <th>Chênh lệch</th>
+        <th>Xử lí chênh lệch</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-s>
+      <tr
+        obListRow
+        (rowOpen)="store.open(s)"
+        [class.p-highlight]="detail.selectedId() === s.sessionId"
+        [class.ob-row-alert]="attention(s)"
+        [attr.data-testid]="'cash-row-' + s.sessionId"
+      >
+        <td class="whitespace-nowrap">{{ s.sessionId }}</td>
+        <td class="whitespace-nowrap">{{ date(s.businessDate) }}</td>
+        <td>{{ s.storeName }}</td>
+        <td>{{ s.registerName }}</td>
+        <td>
+          <p-tag
+            [value]="statusLabel(s.status)"
+            [severity]="s.status === 'OPEN' ? 'info' : 'secondary'"
+          />
+        </td>
+        <td>{{ s.openedByName }}</td>
+        <td class="whitespace-nowrap">{{ date(s.openedAt, 'datetime') }}</td>
+        <td class="whitespace-nowrap">{{ date(s.closedAt, 'datetime') }}</td>
+        <td class="text-right whitespace-nowrap">
+          {{ s.counted === null || s.counted === undefined ? '' : money(s.counted) }}
+        </td>
+        <td class="whitespace-nowrap" [attr.data-testid]="'cash-variance-' + s.sessionId">
+          @if (s.variance !== null && s.variance !== undefined) {
+            <p-tag [value]="varianceText(s.variance)" [severity]="varianceTone(s.variance)" />
+          }
+        </td>
+        <td [attr.data-testid]="'cash-handling-' + s.sessionId">
+          @if (handling(s); as h) {
+            <p-tag [value]="h" [severity]="handlingTone(h)" />
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detail.open()"
+  (visibleChange)="$event ? null : detail.close()"
+  [header]="'Ca ' + (detail.selectedId() ?? '')"
+  styleClass="w-full md:w-[44rem]"
+>
+  @if (detail.selected(); as s) {
+    <div class="flex flex-col gap-4" data-testid="cash-detail">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-lg font-semibold">Ca {{ s.sessionId }}</h3>
+          <p-tag
+            data-testid="cash-status"
+            [value]="statusLabel(s.status)"
+            [severity]="s.status === 'OPEN' ? 'info' : 'secondary'"
+          />
+        </div>
+        <p class="ob-muted text-sm">
+          {{ s.registerName }} · {{ s.storeName }} · ngày {{ date(s.businessDate) }}
+        </p>
+      </div>
+      @if (s.status === 'CLOSED') {
+        <div class="grid gap-2 md:grid-cols-3">
+          <ob-money-box label="Tiền phải có" [value]="moneyOrDash(s.expected)" tone="secondary" />
+          <ob-money-box label="Tiền đếm được" [value]="moneyOrDash(s.counted)" />
+          <ob-money-box
+            label="Chênh lệch"
+            testId="cash-variance"
+            [value]="
+              s.variance === null || s.variance === undefined ? '—' : varianceText(s.variance)
+            "
+            [tone]="varianceTone(s.variance)"
+          />
+        </div>
+      } @else {
+        <p class="ob-callout text-sm">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          Ca đang mở: tiền phải có và chênh lệch chỉ hiện sau khi kết ca (đếm mù).
+        </p>
+      }
+      @if (pendingReview(s)) {
+        <p class="ob-callout ob-callout-warn text-sm" data-testid="cash-review-callout">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          {{
+            s.explanation
+              ? 'Chênh lệch vượt ngưỡng: chờ quản lý xác nhận trước khi kết toán ngày.'
+              : 'Chênh lệch vượt ngưỡng: thu ngân cần ghi lí do, rồi quản lý xác nhận trước khi kết toán ngày.'
+          }}
+        </p>
+      } @else if (closedWithVariance(s) && !s.explanation) {
+        <p class="ob-callout ob-callout-warn text-sm">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          Ca có chênh lệch nhưng chưa ghi lí do.
+        </p>
+      }
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Cửa hàng, quầy</dt>
+            <dd>{{ s.storeName }} - {{ s.registerName }}</dd>
+          </div>
+          <div>
+            <dt>Trạng thái</dt>
+            <dd>{{ statusLabel(s.status) }} (ngày {{ date(s.businessDate) }})</dd>
+          </div>
+          <div>
+            <dt>Mở ca</dt>
+            <dd>{{ s.openedByName }} lúc {{ date(s.openedAt, 'datetime') }}</dd>
+          </div>
+          <div>
+            <dt>Tiền đầu ca</dt>
+            <dd>{{ openingText(s) }}</dd>
+          </div>
+          @if (s.status === 'CLOSED') {
+            <div>
+              <dt>Kết ca</dt>
+              <dd data-testid="cash-closed-by">
+                {{ s.closedByName }} lúc {{ date(s.closedAt, 'datetime')
+                }}{{ s.closedOnBehalf ? ' (kết hộ)' : '' }}
+              </dd>
+            </div>
+            <div>
+              <dt>Người đồng kiểm</dt>
+              <dd>{{ s.witnessName }}</dd>
+            </div>
+          }
+          @if (s.totals; as t) {
+            <div>
+              <dt>Tiền mặt bán hàng</dt>
+              <dd>{{ money(t.cashSales) }} ({{ t.billCount }} hoá đơn)</dd>
+            </div>
+            <div>
+              <dt>Tiền mặt đổi hàng</dt>
+              <dd>{{ money(t.cashExchange) }}</dd>
+            </div>
+            <div>
+              <dt>Thu ATM</dt>
+              <dd>{{ money(atmIn(t)) }}</dd>
+            </div>
+            <div>
+              <dt>Chuyển khoản PayOS (không vào két)</dt>
+              <dd>{{ money(t.payosSales) }}</dd>
+            </div>
+            <div>
+              <dt>Ví MoMo (không vào két)</dt>
+              <dd>{{ money(t.momoSales) }}</dd>
+            </div>
+            <div>
+              <dt>Đã nộp giữa ca</dt>
+              <dd>{{ money(t.drops) }}</dd>
+            </div>
+          }
+          @if (s.status === 'CLOSED') {
+            <div>
+              <dt>Để lại / nộp</dt>
+              <dd>{{ money(s.keptFloat ?? 0) }} / {{ moneyOrDash(s.handedOver) }}</dd>
+            </div>
+          }
+          @if (s.explanation) {
+            <div class="ob-wide">
+              <dt>Lí do chênh lệch</dt>
+              <dd data-testid="cash-explanation">{{ s.explanation }}</dd>
+            </div>
+          }
+          @if (s.reviewedByName) {
+            <div class="ob-wide">
+              <dt>Quản lý xác nhận</dt>
+              <dd data-testid="cash-review">
+                {{ s.reviewedByName }} lúc {{ date(s.reviewedAt, 'datetime') }}:
+                {{ s.reviewNote }}
+              </dd>
+            </div>
+          } @else if (pendingReview(s)) {
+            <div class="ob-wide">
+              <dt>Quản lý xác nhận</dt>
+              <dd data-testid="cash-review">Chờ quản lý xác nhận (chênh lệch vượt ngưỡng)</dd>
+            </div>
+          }
+        </dl>
+      </section>
+      <section>
+        <h4 class="ob-section-title">Các bước</h4>
+        <div class="overflow-x-auto">
+          <table class="ob-mini-table" data-testid="cash-steps">
+            <thead>
+              <tr>
+                <th scope="col">Bước</th>
+                <th scope="col">Thời gian</th>
+                <th scope="col">Người thực hiện</th>
+                <th scope="col">Người xác nhận</th>
+                <th scope="col" class="ob-num">Số tiền</th>
+                <th scope="col">Theo mệnh giá</th>
+                <th scope="col">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (step of steps(s); track $index) {
+                <tr>
+                  <td class="whitespace-nowrap">{{ step.title }}</td>
+                  <td class="whitespace-nowrap">{{ date(step.at, 'datetime') }}</td>
+                  <td>{{ step.by }}</td>
+                  <td>{{ step.confirmedBy }}</td>
+                  <td class="ob-num whitespace-nowrap">
+                    {{
+                      step.amount === null || step.amount === undefined ? '' : money(step.amount)
+                    }}
+                  </td>
+                  <td>{{ step.counts }}</td>
+                  <td>{{ step.note }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  } @else if (detail.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được ca: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải ca..." />
+  }
+  <ng-template #footer>
+    @if (detail.selected(); as s) {
+      <div class="flex flex-wrap justify-end gap-2">
+        @if (closedWithVariance(s)) {
+          <span [pTooltip]="store.canExplain(s) ? '' : EXPLAIN_HINT">
+            <p-button
+              label="Giải trình chênh lệch"
+              icon="pi pi-pencil"
+              severity="secondary"
+              [outlined]="true"
+              data-testid="cash-explain"
+              [disabled]="!store.canExplain(s) || detail.acting()"
+              (onClick)="askExplain(s)"
+            />
+          </span>
+        }
+        @if (pendingReview(s)) {
+          <span *obCan="'CASH_MANAGE'" [pTooltip]="store.canReview(s) ? '' : REVIEW_HINT">
+            <p-button
+              label="Xác nhận chênh lệch"
+              icon="pi pi-check-circle"
+              data-testid="cash-review-button"
+              [disabled]="!store.canReview(s) || detail.acting()"
+              (onClick)="askReview(s)"
+            />
+          </span>
+        }
+        @if (s.status === 'OPEN') {
+          <span [pTooltip]="store.canClose(s) ? '' : CLOSE_HINT">
+            <p-button
+              label="Kết ca"
+              icon="pi pi-lock"
+              severity="danger"
+              [outlined]="true"
+              data-testid="cash-close"
+              [disabled]="!store.canClose(s) || detail.acting()"
+              (onClick)="store.startClose(s)"
+            />
+          </span>
+        }
+        <p-button
+          label="In phiếu"
+          icon="pi pi-print"
+          severity="secondary"
+          [outlined]="true"
+          data-testid="cash-print"
+          (onClick)="store.print(s)"
+        />
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-note-dialog
+  [question]="question()"
+  [busy]="detail.acting()"
+  (confirmed)="noteGiven($event)"
+  (cancelled)="closeNote()"
+/>

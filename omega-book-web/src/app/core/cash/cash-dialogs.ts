@@ -71,7 +71,7 @@ export class CashDialogs {
     const kept = this.keptValue();
     return kept === null ? null : this.total() - kept;
   });
-  protected readonly onBehalf = computed(() => !this.cash.mine());
+  protected readonly onBehalf = computed(() => !this.cash.closingMine());
   protected readonly closed = this.cash.closed;
   protected readonly closedLines = computed(() => {
     const closed = this.closed();

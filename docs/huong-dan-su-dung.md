@@ -172,3 +172,30 @@ Hai màn hình của nhóm Hàng hoá làm như bản JavaFX, cùng câu chữ, 
 - **Tra mã**: gõ hoặc quét mã (có hoặc không có dấu gạch); xem trạng thái, khách, hạn dùng và dòng thời gian (phát hành, dùng ở hoá đơn nào, khôi phục khi trả hàng).
 - **Mở khoá nhập voucher**: thu ngân nhập sai mã nhiều lần bị khoá ô voucher; chọn nhân viên rồi **Mở khoá**.
 - **Dừng** đợt (lí do; mọi mã chưa dùng mất hiệu lực, không chạy lại được), **Xoá nháp** (xoá cả mã của đợt).
+
+## Bản web: Quỹ tiền mặt và nhân sự (W6)
+
+Các màn hình của nhóm Quỹ tiền mặt và Nhân sự làm như bản JavaFX, cùng câu chữ, quy tắc và quyền. Danh sách dùng như ở W2–W5 (`Ctrl+F` tìm, `Alt+Shift+R` tải lại, bấm dòng hoặc `Enter` mở ngăn chi tiết, `Esc` đóng). Nút cần quyền ở cửa hàng của ca / quầy / nhân viên; thiếu quyền thì nút bị khoá, rê chuột vào để xem lí do.
+
+**Ca thu ngân** (`/cash/sessions`): lọc cửa hàng, trạng thái (*Đang mở*, *Đã kết ca*, *Chờ quản lý xác nhận*), ngày. Cột *Xử lí* cho biết ca lệch đã giải trình, đang chờ hay đã được quản lý xác nhận. Ca đang mở không hiện tiền phải có (đếm mù). Mở một ca:
+- **Giải trình chênh lệch** (người trong ca hoặc quản lý): ghi lí do.
+- **Xác nhận chênh lệch** (quản lý, khi chênh lệch vượt ngưỡng): cần có lí do trước; người mở ca không tự xác nhận ca của mình.
+- **Kết ca** / **Kết ca hộ**: thu ngân về mà quên kết ca thì quản lý kết hộ từ bất kì máy nào (đếm mù, người đồng kiểm là nhân viên khác cùng cửa hàng). Hộp kết ca là hộp của thanh ca, như ở màn hình Bán hàng.
+- **In phiếu** kết ca (PDF máy chủ).
+
+**Kết toán ngày** (`/cash/day-close`): **Xem số liệu ngày** chọn cửa hàng và ngày để xem tiền mặt phải nộp, chênh lệch các ca, ATM, PayOS, MoMo và các ca trong ngày. **Kết toán ngày** (quản lý): ngày còn ca chưa kết, ca lệch chưa giải trình hoặc chưa được xác nhận thì không chốt được (danh sách ghi rõ ca nào); nhập *Tổng tiền theo phiếu chốt máy POS* (0 nếu không có giao dịch thẻ; lệch so với hệ thống hiện ngay), ghi chú, **Chốt kết toán** › **Chốt sổ**. Sau khi chốt không mở thêm ca, không giải trình ca trong ngày đó được. Hỏi **In phiếu** kết toán (PDF), rồi mở phiếu vừa lập.
+
+**Quầy thu ngân** (`/cash/registers`): chọn cửa hàng; danh sách quầy, ca đang mở; **Thêm quầy**, **Sửa quầy** (tên, đang dùng). *Cài đặt quỹ tiền mặt*: tiền lẻ đầu ca mặc định và ngưỡng chênh lệch cần quản lý xác nhận. Chỉ xem nếu không có quyền quản lý quỹ ở cửa hàng đó.
+
+**Đối soát thanh toán** (`/cash/payments`): mọi lần thu PayOS, MoMo; lọc cổng, trạng thái, cửa hàng, ngày tạo, *Cần xử lí*. Cột *Vấn đề*: tiền tới sau khi mã hết hạn, số tiền lệch, đã nhận tiền nhưng chưa tạo được hoá đơn, xác nhận tay mà cổng chưa báo, hoàn qua cổng thất bại; ngăn chi tiết có lời khuyên xử lí, các lần hoàn, nhật ký cổng. **Hỏi lại cổng** (đọc lại trạng thái, có thể tạo hoá đơn còn thiếu), **Hoàn qua MoMo** (giao dịch MoMo đã trả mà không có hoá đơn), **Đánh dấu đã xử lí** (ghi cách đã xử lí). Xác nhận tay đã nhận tiền làm ở bảng thanh toán của màn hình Bán hàng (`Alt+N`); thu ngân không có quyền thì nhập mã, mật khẩu của quản lý.
+
+**Phiếu hệ thống cũ** (`/cash/legacy`): phiếu kết toán, kiểm tiền của phần mềm cũ, chỉ xem.
+
+**Quản lí nhân viên** (`/staff/employees`): tìm theo mã, họ tên, số điện thoại; lọc cửa hàng, trạng thái (mặc định *Đang làm việc*); **Xuất Excel**. Ngăn chi tiết có ba thẻ: *Thông tin*, *Phân quyền* (vai trò, quyền lẻ, bảng quyền thực tế theo cửa hàng), *Nhật ký* (30 thay đổi gần nhất, cần quyền sửa vai trò).
+- **Thêm nhân viên**: họ tên, chức danh, giới tính, ngày sinh (dd/MM/yyyy, đủ 15 tuổi), số điện thoại (10 số), CCCD (12 số), cửa hàng gốc, địa chỉ. Mã do máy chủ đặt. Mật khẩu tạm hiện **một lần** (nút **Sao chép**); giao cho nhân viên rồi bấm **Đã giao mật khẩu**. Nhân viên mới chưa có vai trò: bấm **Phân quyền**.
+- **Phân quyền**: thêm vai trò ở một cửa hàng hoặc toàn chuỗi, thêm quyền lẻ *Cộng* / *Trừ* (Trừ luôn thắng); bảng quyền thực tế xem trước ngay khi sửa; **Lưu phân quyền**. Chỉ giao được vai trò, quyền mình đang có ở đúng phạm vi đó; không tự sửa quyền của mình.
+- **Sửa hồ sơ**, **Đặt lại mật khẩu** (mật khẩu cũ hết dùng được, phiên đang mở của nhân viên bị đóng), **Cho thôi việc** (không đăng nhập được nữa) / **Cho làm việc lại**: cần quyền quản lý nhân viên tại cửa hàng của nhân viên.
+
+**Vai trò và quyền** (`/staff/roles`): bảng quyền theo nhóm của từng vai trò, ô tìm quyền (không dấu, theo tên, nhóm hoặc mã), ô chọn cả nhóm. Tích / bỏ tích nhiều vai trò rồi **Lưu thay đổi** một lần (**Bỏ thay đổi** để về như trên máy chủ). Ô khoá: vai trò Quản trị (luôn có mọi quyền), chỉ xem (không có quyền sửa vai trò), quyền bạn chưa có ở mọi cửa hàng. **Thêm vai trò** (có thể chép quyền từ vai trò khác), **Sửa tên**, **Xoá** (vai trò còn phân công thì phải gỡ trước). Thẻ **Nhật ký phân quyền**: mọi thay đổi vai trò, phân công, tài khoản nhân viên; lọc mã nhân viên, hành động, thời gian. Lưu xong, menu và nút của chính bạn cập nhật ngay nếu vai trò của bạn vừa đổi; nhân viên khác thấy quyền mới ở lần đăng nhập sau.
+
+**Phiên đăng nhập** (`/staff/sessions`): ai đang đăng nhập ở máy nào (địa chỉ máy, JavaFX / Web, phiên bản), lọc mã nhân viên, cửa hàng, *Đang đăng nhập*, ngày. **Đăng xuất từ xa** phiên bị bỏ quên của người khác (quyền quản lý nhân viên tại cửa hàng của phiên); máy đó về màn hình đăng nhập ở lần thao tác tiếp theo. Phiên của chính bạn: đăng xuất ở menu tài khoản.

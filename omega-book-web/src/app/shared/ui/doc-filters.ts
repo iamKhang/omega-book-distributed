@@ -73,12 +73,14 @@ interface Option {
         (ngModelChange)="changed.emit({ storeId: $event })"
       />
     }
-    <ob-date-range-filter
-      [name]="dateName()"
-      [from]="value().from"
-      [to]="value().to"
-      (rangeChange)="setDates($event)"
-    />
+    @if (dates()) {
+      <ob-date-range-filter
+        [name]="dateName()"
+        [from]="value().from"
+        [to]="value().to"
+        (rangeChange)="setDates($event)"
+      />
+    }
   `,
 })
 export class DocFilters implements OnInit {
@@ -89,6 +91,8 @@ export class DocFilters implements OnInit {
   /** Có lọc theo nhà cung cấp. */
   readonly suppliers = input(false);
   readonly dateName = input('Ngày');
+  /** Có lọc theo khoảng ngày (danh sách nhân viên thì không). */
+  readonly dates = input(true);
   readonly value = input.required<DocFilterValue>();
   readonly changed = output<Partial<DocFilterValue>>();
 

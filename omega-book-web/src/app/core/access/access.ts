@@ -62,6 +62,20 @@ export class Access {
   }
 
   /** Các cửa hàng có một quyền gắn cửa hàng, theo thứ tự mã. */
+  /**
+   * Quyền có trong phân quyền ở một cửa hàng, không xét giới hạn "tại cửa hàng gốc" (để xét giao
+   * quyền cho người khác, như AccessMath.holds của máy quầy). Quyền toàn chuỗi: có ở toàn chuỗi.
+   */
+  holdsAt(permission: Permission, storeId: string): boolean {
+    if (this.admin) {
+      return true;
+    }
+    if (PERMISSION_SCOPES[permission] === 'CHAIN') {
+      return this.chain.has(permission);
+    }
+    return this.stores.get(storeId)?.has(permission) ?? false;
+  }
+
   storesWith(permission: Permission): string[] {
     return [...this.stores.keys()].filter((store) => this.canAt(permission, store)).sort();
   }

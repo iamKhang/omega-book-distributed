@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TagModule } from 'primeng/tag';
 
-import type { Tone } from '../../../shared/utils/tone';
+import type { Tone } from '../utils/tone';
 
 /** Một thao tác của dòng thời gian: nhãn có màu, dòng phụ (lúc, ai), chi tiết. */
 export interface EventItem {

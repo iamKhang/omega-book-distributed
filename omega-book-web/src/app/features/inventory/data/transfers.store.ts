@@ -19,7 +19,7 @@ import { toPage } from '../../../shared/utils/local-page';
 import { PagedList } from '../../../shared/utils/paged-list';
 import { StoreScope } from '../../../shared/utils/store-scope';
 import { transferStatusLabel } from '../../../shared/utils/stock-text';
-import { StoresList } from './stores-list';
+import { StoresList } from '../../../shared/utils/stores-list';
 
 export const NOT_RECEIVER = 'Chỉ cửa hàng nhận mới xác nhận nhận hàng';
 export const NOT_SENDER = 'Chỉ cửa hàng chuyển mới huỷ được phiếu';

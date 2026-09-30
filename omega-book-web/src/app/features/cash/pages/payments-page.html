@@ -1,0 +1,294 @@
+<ob-page-header
+  title="Đối soát thanh toán"
+  subtitle="Chuyển khoản PayOS, ví MoMo: giao dịch lệch, tiền tới muộn, xác nhận tay, hoàn tiền"
+/>
+
+<ob-list-view
+  [list]="list"
+  [searchable]="false"
+  emptyTitle="Chưa có giao dịch nào"
+  emptyDetail="Giao dịch xuất hiện khi thu ngân tạo mã QR PayOS hoặc MoMo ở màn hình bán hàng."
+  emptyIcon="pi-qrcode"
+>
+  <ng-container filters>
+    <p-select
+      inputId="filter-provider"
+      ariaLabel="Cổng"
+      [options]="providerOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().provider"
+      (ngModelChange)="setFilters({ provider: $event })"
+    />
+    <ob-doc-filters
+      view="PAYMENT_RECONCILE"
+      [statuses]="statuses"
+      dateName="Ngày tạo"
+      [value]="list.filters()"
+      (changed)="setFilters($event)"
+    />
+    <p-select
+      inputId="filter-issues"
+      ariaLabel="Vấn đề"
+      [options]="issueOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().issuesOnly"
+      (ngModelChange)="setFilters({ issuesOnly: $event })"
+    />
+  </ng-container>
+  <p-table [value]="list.items()" dataKey="attemptId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã</th>
+        <th>Tạo lúc</th>
+        <th>Cổng</th>
+        <th>Trạng thái</th>
+        <th class="text-right">Số tiền</th>
+        <th class="text-right">Đã nhận</th>
+        <th>Hoá đơn</th>
+        <th>Quầy</th>
+        <th>Thu ngân</th>
+        <th>Vấn đề</th>
+        <th>Mã giao dịch cổng</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-t>
+      <tr
+        obListRow
+        (rowOpen)="store.open(t)"
+        [class.p-highlight]="detail.selectedId() === t.attemptId"
+        [class.ob-row-alert]="needsAttention(t)"
+        [attr.data-testid]="'payment-row-' + t.attemptId"
+      >
+        <td class="whitespace-nowrap">{{ t.attemptId }}</td>
+        <td class="whitespace-nowrap">{{ date(t.createdAt, 'datetime') }}</td>
+        <td class="whitespace-nowrap">
+          {{ providerLabel(t.provider) }}{{ t.sandbox ? ' (thử)' : '' }}
+        </td>
+        <td><p-tag [value]="statusLabel(t.status)" [severity]="statusTone(t.status)" /></td>
+        <td class="text-right whitespace-nowrap">{{ money(t.amount) }}</td>
+        <td class="text-right whitespace-nowrap">
+          {{ t.paidAmount === null || t.paidAmount === undefined ? '' : money(t.paidAmount) }}
+        </td>
+        <td>{{ t.orderId }}</td>
+        <td>{{ t.registerId }}</td>
+        <td>{{ t.employeeName }}</td>
+        <td [attr.data-testid]="'payment-issue-' + t.attemptId">{{ issueText(t) }}</td>
+        <td>{{ t.providerTransactionId }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detail.open()"
+  (visibleChange)="$event ? null : detail.close()"
+  [header]="'Giao dịch ' + (detail.selectedId() ?? '')"
+  styleClass="w-full md:w-[44rem]"
+>
+  @if (detail.selected()?.transaction; as t) {
+    <div class="flex flex-col gap-4" data-testid="payment-detail">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-lg font-semibold">Giao dịch {{ t.attemptId }}</h3>
+          <p-tag
+            data-testid="payment-status"
+            [value]="statusLabel(t.status)"
+            [severity]="statusTone(t.status)"
+          />
+        </div>
+        <p class="ob-muted text-sm">
+          {{ providerLabel(t.provider) }}{{ t.sandbox ? ' (môi trường thử)' : '' }} ·
+          {{ t.storeName }} · {{ t.registerId }}
+        </p>
+      </div>
+      <div class="grid gap-2 md:grid-cols-3">
+        <ob-money-box label="Số tiền của đơn" [value]="money(t.amount)" tone="secondary" />
+        <ob-money-box
+          label="Cổng đã nhận"
+          testId="payment-paid"
+          [value]="t.paidAmount === null || t.paidAmount === undefined ? '—' : money(t.paidAmount)"
+          [tone]="paidDiffers(t) ? 'warn' : undefined"
+        />
+        <ob-money-box label="Đã hoàn" [value]="money(t.refundedAmount ?? 0)" tone="secondary" />
+      </div>
+      @if (t.issue) {
+        <p
+          data-testid="payment-issue"
+          class="ob-callout text-sm whitespace-pre-line"
+          [class.ob-callout-warn]="!t.resolvedAt"
+        >
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span
+            >{{ issueText(t) }}{{ t.issueDetail ? ': ' + t.issueDetail : ''
+            }}{{ t.resolvedAt ? '' : '\n' + advice(t) }}</span
+          >
+        </p>
+      }
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Tạo lúc</dt>
+            <dd>{{ date(t.createdAt, 'datetime') }} bởi {{ t.employeeName }}</dd>
+          </div>
+          <div>
+            <dt>Hết hạn lúc</dt>
+            <dd>{{ date(t.expiresAt, 'datetime') }}</dd>
+          </div>
+          <div>
+            <dt>Mã đơn ở cổng</dt>
+            <dd>{{ t.providerOrderId }}</dd>
+          </div>
+          <div>
+            <dt>Mã giao dịch cổng</dt>
+            <dd>{{ t.providerTransactionId }}</dd>
+          </div>
+          <div>
+            <dt>Trả lúc</dt>
+            <dd>{{ t.paidAt ? date(t.paidAt, 'datetime') : '' }}</dd>
+          </div>
+          <div>
+            <dt>Người trả</dt>
+            <dd>{{ t.payer }}</dd>
+          </div>
+          <div>
+            <dt>Hoá đơn</dt>
+            <dd data-testid="payment-order">{{ t.orderId }}</dd>
+          </div>
+          <div>
+            <dt>Đơn tạm</dt>
+            <dd>{{ t.draftId }}</dd>
+          </div>
+          @if (t.manualConfirmedByName) {
+            <div class="ob-wide">
+              <dt>Xác nhận tay</dt>
+              <dd data-testid="payment-manual">
+                {{ t.manualConfirmedByName }}: {{ t.manualNote }}
+              </dd>
+            </div>
+          }
+          @if (t.resolvedAt) {
+            <div class="ob-wide">
+              <dt>Đã xử lí</dt>
+              <dd data-testid="payment-resolved">
+                {{ t.resolvedByName }} lúc {{ date(t.resolvedAt, 'datetime') }}:
+                {{ t.resolutionNote }}
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+      @if ((detail.selected()?.refunds ?? []).length > 0) {
+        <section>
+          <h4 class="ob-section-title">Hoàn tiền</h4>
+          <table class="ob-mini-table" data-testid="payment-refunds">
+            <thead>
+              <tr>
+                <th scope="col">Mã</th>
+                <th scope="col">Lúc</th>
+                <th scope="col" class="ob-num">Số tiền</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col">Đơn đổi trả</th>
+                <th scope="col">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of detail.selected()?.refunds ?? []; track r.refundId) {
+                <tr>
+                  <td>{{ r.refundId }}</td>
+                  <td class="whitespace-nowrap">{{ date(r.createdAt, 'datetime') }}</td>
+                  <td class="ob-num whitespace-nowrap">{{ money(r.amount) }}</td>
+                  <td>{{ refundStatusLabel(r.status) }}</td>
+                  <td>{{ r.returnOrderId }}</td>
+                  <td>{{ r.message }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+      <section>
+        <h4 class="ob-section-title">Nhật kí cổng thanh toán</h4>
+        <div class="overflow-x-auto">
+          <table class="ob-mini-table" data-testid="payment-events">
+            <thead>
+              <tr>
+                <th scope="col">Lúc</th>
+                <th scope="col">Việc</th>
+                <th scope="col">Kết quả</th>
+                <th scope="col">Mã cổng</th>
+                <th scope="col">Nhân viên</th>
+                <th scope="col">Nội dung</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of detail.selected()?.events ?? []; track e.eventId) {
+                <tr>
+                  <td class="whitespace-nowrap">{{ date(e.at, 'datetime') }}</td>
+                  <td>{{ e.kind }}</td>
+                  <td>{{ e.outcome }}</td>
+                  <td>{{ e.resultCode }}</td>
+                  <td>{{ e.employeeName }}</td>
+                  <td>{{ e.message }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="ob-muted">Chưa có sự kiện nào</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  } @else if (detail.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được giao dịch: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải giao dịch..." />
+  }
+  <ng-template #footer>
+    @if (detail.selected()?.transaction; as t) {
+      <div *obCan="'PAYMENT_RECONCILE'" class="flex flex-wrap justify-end gap-2">
+        <p-button
+          label="Hỏi lại cổng"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          data-testid="payment-recheck"
+          [disabled]="detail.acting()"
+          (onClick)="store.recheck(t.attemptId!)"
+        />
+        @if (canRefund(t)) {
+          <p-button
+            label="Hoàn qua MoMo"
+            icon="pi pi-undo"
+            severity="danger"
+            [outlined]="true"
+            data-testid="payment-refund"
+            [disabled]="detail.acting()"
+            (onClick)="askRefund(t)"
+          />
+        }
+        <span [pTooltip]="needsAttention(t) ? '' : 'Giao dịch không có vấn đề cần xử lí'">
+          <p-button
+            label="Đánh dấu đã xử lí"
+            icon="pi pi-check"
+            data-testid="payment-resolve"
+            [disabled]="!needsAttention(t) || detail.acting()"
+            (onClick)="askResolve(t)"
+          />
+        </span>
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-note-dialog
+  [question]="question()"
+  [busy]="detail.acting()"
+  (confirmed)="noteGiven($event)"
+  (cancelled)="closeNote()"
+/>

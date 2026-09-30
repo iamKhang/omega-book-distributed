@@ -27,7 +27,7 @@ import { PagedList } from '../../../shared/utils/paged-list';
 import { StoreScope } from '../../../shared/utils/store-scope';
 import { TableExporter } from '../../../shared/utils/table-export';
 import { movementTable, summaryTable } from './stock-excel';
-import { StoresList } from './stores-list';
+import { StoresList } from '../../../shared/utils/stores-list';
 
 /** Giá trị lọc "Tất cả cửa hàng" (khác `null` là cửa hàng mặc định). */
 export const ALL_STORES = '*';

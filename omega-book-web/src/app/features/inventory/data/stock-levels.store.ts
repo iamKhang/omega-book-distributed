@@ -25,7 +25,7 @@ import { PagedList } from '../../../shared/utils/paged-list';
 import { StoreScope } from '../../../shared/utils/store-scope';
 import { TableExporter } from '../../../shared/utils/table-export';
 import { stockLevelTable } from './stock-excel';
-import { StoresList } from './stores-list';
+import { StoresList } from '../../../shared/utils/stores-list';
 
 export interface StockLevelFilters {
   readonly storeId: string | null;

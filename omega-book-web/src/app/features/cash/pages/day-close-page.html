@@ -1,0 +1,241 @@
+<ob-page-header title="Kết toán ngày" subtitle="Chốt sổ quỹ tiền mặt cuối ngày, đối soát máy POS">
+  <p-button
+    *obCan="'CASH_VIEW'"
+    label="Xem số liệu ngày"
+    icon="pi pi-chart-bar"
+    severity="secondary"
+    [outlined]="true"
+    data-testid="day-preview"
+    (onClick)="store.showDialog('view')"
+  />
+  <p-button
+    *obCan="'CASH_MANAGE'"
+    label="Kết toán ngày"
+    icon="pi pi-lock"
+    data-testid="day-close-create"
+    (onClick)="store.showDialog('close')"
+  />
+</ob-page-header>
+
+<ob-list-view
+  [list]="list"
+  [searchable]="false"
+  emptyTitle="Chưa có phiếu kết toán"
+  emptyDetail='Bấm "Kết toán ngày" sau khi mọi ca trong ngày đã kết.'
+  emptyIcon="pi-calendar"
+>
+  <ng-container filters>
+    <ob-doc-filters view="CASH_VIEW" [value]="list.filters()" (changed)="setFilters($event)" />
+  </ng-container>
+  <p-table [value]="list.items()" dataKey="dayCloseId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã phiếu</th>
+        <th>Ngày</th>
+        <th>Cửa hàng</th>
+        <th>Người lập</th>
+        <th class="text-right">Tiền mặt thu</th>
+        <th class="text-right">Thu ATM</th>
+        <th>Chênh lệch các ca</th>
+        <th class="text-right">Tiền mặt phải nộp</th>
+        <th>Lệch máy POS</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-d>
+      <tr
+        obListRow
+        (rowOpen)="store.open(d)"
+        [class.p-highlight]="detail.selectedId() === d.dayCloseId"
+        [attr.data-testid]="'day-row-' + d.dayCloseId"
+      >
+        <td class="whitespace-nowrap">{{ d.dayCloseId }}</td>
+        <td class="whitespace-nowrap">{{ date(d.businessDate) }}</td>
+        <td>{{ d.storeName }}</td>
+        <td>{{ d.createdByName }}</td>
+        <td class="text-right whitespace-nowrap">{{ money(cashIn(d.totals)) }}</td>
+        <td class="text-right whitespace-nowrap">{{ money(atmIn(d.totals)) }}</td>
+        <td>
+          <p-tag
+            [value]="varianceText(d.varianceTotal)"
+            [severity]="varianceTone(d.varianceTotal)"
+          />
+        </td>
+        <td class="text-right whitespace-nowrap">{{ money(d.cashToDeposit) }}</td>
+        <td>
+          <p-tag
+            [value]="varianceText(d.atmDifference)"
+            [severity]="varianceTone(d.atmDifference)"
+          />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detail.open()"
+  (visibleChange)="$event ? null : detail.close()"
+  [header]="'Phiếu kết toán ' + (detail.selectedId() ?? '')"
+  styleClass="w-full md:w-[44rem]"
+>
+  @if (detail.selected(); as d) {
+    <div class="flex flex-col gap-4" data-testid="day-detail">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-lg font-semibold">Ngày {{ date(d.businessDate) }}</h3>
+          <p-tag
+            [value]="
+              differs(d.varianceTotal) || differs(d.atmDifference) ? 'Có chênh lệch' : 'Khớp'
+            "
+            [severity]="differs(d.varianceTotal) || differs(d.atmDifference) ? 'warn' : 'success'"
+          />
+        </div>
+        <p class="ob-muted text-sm">
+          {{ d.dayCloseId }} · {{ d.storeName }} · lập bởi {{ d.createdByName }} lúc
+          {{ date(d.createdAt, 'datetime') }}
+        </p>
+      </div>
+      <div class="grid gap-2 md:grid-cols-3">
+        <ob-money-box label="Tiền mặt phải nộp" [value]="money(d.cashToDeposit)" />
+        <ob-money-box
+          label="Chênh lệch các ca"
+          [value]="varianceText(d.varianceTotal)"
+          [tone]="varianceTone(d.varianceTotal)"
+        />
+        <ob-money-box
+          label="Lệch máy POS"
+          testId="day-atm-difference"
+          [value]="varianceText(d.atmDifference)"
+          [tone]="varianceTone(d.atmDifference)"
+        />
+      </div>
+      <section>
+        <h4 class="ob-section-title">Tóm tắt</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Cửa hàng</dt>
+            <dd>{{ d.storeName }}</dd>
+          </div>
+          <div>
+            <dt>Ngày làm việc</dt>
+            <dd>{{ date(d.businessDate) }}</dd>
+          </div>
+          <div>
+            <dt>Người lập</dt>
+            <dd>{{ d.createdByName }} lúc {{ date(d.createdAt, 'datetime') }}</dd>
+          </div>
+          @if (d.totals; as t) {
+            <div>
+              <dt>Số hoá đơn</dt>
+              <dd>{{ t.billCount }}</dd>
+            </div>
+            <div>
+              <dt>Tiền mặt bán hàng</dt>
+              <dd>{{ money(t.cashSales) }}</dd>
+            </div>
+            <div>
+              <dt>Tiền mặt đổi hàng</dt>
+              <dd>{{ money(t.cashExchange) }}</dd>
+            </div>
+            <div>
+              <dt>ATM bán hàng</dt>
+              <dd>{{ money(t.atmSales) }}</dd>
+            </div>
+            <div>
+              <dt>ATM đổi hàng</dt>
+              <dd>{{ money(t.atmExchange) }}</dd>
+            </div>
+            <div>
+              <dt>Chuyển khoản PayOS</dt>
+              <dd>{{ money(t.payosSales) }}</dd>
+            </div>
+            <div>
+              <dt>Ví MoMo</dt>
+              <dd>{{ money(t.momoSales) }}</dd>
+            </div>
+            <div>
+              <dt>Đã nộp giữa ca</dt>
+              <dd>{{ money(t.drops) }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Đối soát máy POS</dt>
+            <dd data-testid="day-atm-settlement">
+              {{ money(d.atmSettlement) }} ({{ lower(varianceText(d.atmDifference)) }} so với hệ
+              thống)
+            </dd>
+          </div>
+          @if (d.note) {
+            <div class="ob-wide">
+              <dt>Ghi chú</dt>
+              <dd>{{ d.note }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+      <section>
+        <h4 class="ob-section-title">Các ca trong ngày</h4>
+        @if ((d.sessions ?? []).length === 0) {
+          <p class="ob-muted text-sm">Không có ca nào trong ngày</p>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="ob-mini-table" data-testid="day-close-sessions">
+              <thead>
+                <tr>
+                  <th scope="col">Mã ca</th>
+                  <th scope="col">Quầy</th>
+                  <th scope="col">Thu ngân</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col">Mở lúc</th>
+                  <th scope="col">Kết lúc</th>
+                  <th scope="col" class="ob-num">Tiền đếm</th>
+                  <th scope="col">Chênh lệch</th>
+                  <th scope="col">Xử lí chênh lệch</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of d.sessions ?? []; track s.sessionId) {
+                  <tr>
+                    <td>{{ s.sessionId }}</td>
+                    <td>{{ s.registerName }}</td>
+                    <td>{{ s.openedByName }}</td>
+                    <td>{{ statusLabel(s.status) }}</td>
+                    <td class="whitespace-nowrap">{{ date(s.openedAt, 'datetime') }}</td>
+                    <td class="whitespace-nowrap">{{ date(s.closedAt, 'datetime') }}</td>
+                    <td class="ob-num whitespace-nowrap">
+                      {{ s.counted === null || s.counted === undefined ? '' : money(s.counted) }}
+                    </td>
+                    <td>{{ varianceText(s.variance) }}</td>
+                    <td>{{ handling(s) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+  } @else if (detail.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được phiếu kết toán: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải phiếu kết toán..." />
+  }
+  <ng-template #footer>
+    @if (detail.selected(); as d) {
+      <div class="flex justify-end">
+        <p-button
+          label="In phiếu"
+          icon="pi pi-print"
+          severity="secondary"
+          [outlined]="true"
+          data-testid="day-print"
+          (onClick)="store.print(d.dayCloseId!)"
+        />
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-day-close-dialog />
+<p-confirmdialog />

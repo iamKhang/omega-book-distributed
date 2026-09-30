@@ -404,3 +404,45 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 - `ob-event-list` (dòng thời gian nhãn màu + dòng phụ + chi tiết) và `ob-store-picker` (toàn chuỗi / chọn cửa hàng theo quyền) nằm trong `features/promotions/components`; cần dùng ở W6 (vai trò theo cửa hàng, lịch sử phiên) thì chuyển sang `shared/ui`.
 - `splitServerErrors` (`features/promotions/data/field-errors.ts`) tách lỗi từng ô của máy chủ khỏi lỗi chung: ứng viên cho `shared/utils` khi W6 làm biểu mẫu nhân viên, vai trò.
 - Màn hình Ca thu ngân, Kết toán ngày, Đối soát… vẫn là trang "đang chuyển" (W6).
+
+## 17. W6 đã làm (22/12/2026): Nhân viên, ca, quỹ, đối soát trên web
+
+### Server
+
+- Không đổi API, không migration, không đổi test máy chủ. Web dùng đúng các API máy quầy đang dùng: `/api/cash-sessions` (+ `/{id}`, `/{id}/close`, `/{id}/explanation`, `/{id}/review`, `/{id}/pdf`), `/api/day-closes` (+ `/preview`, `/{id}`, `/{id}/pdf`), `/api/registers` (+ `/{id}`), `/api/cash-settings/{storeId}`, `/api/payment-transactions` (+ `/{id}`, `/recheck`, `/gateway-refund`, `/resolve`), `/api/legacy/cash-counts`, `/api/legacy/accounting-vouchers`, `/api/employees` (+ `/{id}`, `/{id}/access`, `/{id}/reset-password`, xuất Excel qua `TableExporter`), `/api/roles`, `/api/access-audit`, `/api/sessions` (+ `/{id}/end`), `/api/stores`. `openapi.json` và client orval không đổi.
+
+### Web
+
+- Hai thư mục tính năng nạp lười (đã có trong danh sách tách biệt của ESLint): `features/cash/` (**Ca thu ngân** `/cash/sessions`, **Kết toán ngày** `/cash/day-close`, **Quầy thu ngân** `/cash/registers`, **Đối soát thanh toán** `/cash/payments`, **Phiếu hệ thống cũ** `/cash/legacy`) và `features/staff/` (**Quản lí nhân viên** `/staff/employees`, **Vai trò và quyền** `/staff/roles`, **Phiên đăng nhập** `/staff/sessions`). `DONE_PHASES` có W6.
+- Chữ, quy tắc, luồng chép từ JavaFX (`CashSessionsView`, `CashRules`, `DayCloseView`, `DayCloseDialog`, `RegistersView`, `PaymentTransactionsView`, `LegacyCashView`, `EmployeesView`, `EmployeeForm`, `EmployeeRules`, `PasswordDialog`, `AccessEditor`, `AccessMath`, `AccessErrors`, `EffectiveGrid`, `RolesView`, `PermissionMatrix`, `AuditView`, `LoginSessionsView`):
+  - Ca thu ngân: lọc cửa hàng, trạng thái (*Chờ quản lý xác nhận* là `pendingReview`), ngày; cột chênh lệch tô màu, cột *Xử lí*; ngăn chi tiết (đếm mù khi đang mở, tiền đầu ca kèm "ca trước để lại", các bước mở / nộp / kết với số tờ, người, ghi chú; giải trình; xác nhận); **Giải trình chênh lệch**, **Xác nhận chênh lệch** (`ob-note-dialog`), **Kết ca** / **Kết ca hộ**, **In phiếu**.
+  - Kết toán ngày: danh sách phiếu, ngăn chi tiết (tiền phải nộp, chênh lệch các ca, lệch POS, các ca), **Xem số liệu ngày** (`CASH_VIEW`) và **Kết toán ngày** (`CASH_MANAGE`): chọn cửa hàng, ngày, số liệu đọc lại mỗi lần đổi (bỏ kết quả cũ), câu chặn từng ca, tổng tiền máy POS và lệch tính ngay, hỏi **Chốt sổ**, hỏi **In phiếu** (PDF máy chủ), rồi mở phiếu.
+  - Quầy thu ngân: chọn cửa hàng, bảng quầy (ca đang mở), **Thêm quầy** / **Sửa quầy**, cài đặt quỹ (tiền lẻ đầu ca, ngưỡng chênh lệch).
+  - Đối soát thanh toán: lọc cổng, trạng thái, cửa hàng, ngày tạo, *Cần xử lí*; ngăn chi tiết (số tiền, cổng đã nhận, đã hoàn, vấn đề và lời khuyên, xác nhận tay, đã xử lí, các lần hoàn, nhật ký cổng); **Hỏi lại cổng**, **Hoàn qua MoMo**, **Đánh dấu đã xử lí** (`PAYMENT_RECONCILE`).
+  - Nhân viên: danh sách (chữ viết tắt, trạng thái mặc định *Đang làm việc*, cửa hàng), **Xuất Excel**; ngăn chi tiết ba thẻ Thông tin / Phân quyền (vai trò, quyền lẻ, bảng quyền thực tế theo cửa hàng `ob-effective-grid`, "Chỉ hiện quyền đang có") / Nhật ký (`ROLE_MANAGE`); **Thêm nhân viên** / **Sửa hồ sơ** (kiểm từng ô như `EmployeeRules`, lỗi từng ô của máy chủ qua `splitServerErrors`), **Phân quyền** (`ob-access-editor`: thêm vai trò / quyền lẻ theo phạm vi, xem trước quyền thực tế, hỏi trước khi bỏ thay đổi), **Đặt lại mật khẩu**, **Cho thôi việc** / **Cho làm việc lại**; mật khẩu tạm trong `ob-password-dialog`.
+  - Vai trò và quyền: danh sách vai trò (số quyền, số phân công, dấu chưa lưu), bảng quyền theo nhóm có ô tìm không dấu, ô chọn cả nhóm (báo số quyền bỏ qua), ô khoá (Quản trị, chỉ xem, quyền chưa có ở mọi cửa hàng), cột phạm vi; **Lưu thay đổi** lần lượt từng vai trò, dừng ở vai trò bị từ chối và báo vai trò đã lưu; **Bỏ thay đổi**, **Tải lại** hỏi trước; **Thêm vai trò** (chép quyền), **Sửa tên**, **Xoá**; thẻ **Nhật ký phân quyền** (lọc mã nhân viên, hành động, thời gian).
+  - Phiên đăng nhập: lọc mã nhân viên, cửa hàng, *Đang đăng nhập*, ngày; ngăn chi tiết; **Đăng xuất từ xa** (không cho phiên của chính mình).
+- Quyền chỉ qua `*obCan` / `canAt` / `canAnywhere`, không theo tên vai trò. Kết ca hộ, xác nhận chênh lệch, sửa quầy, cài đặt `CASH_MANAGE` tại cửa hàng của ca / quầy; giải trình: người trong ca hoặc `CASH_MANAGE`; người mở ca không tự xác nhận. Sửa hồ sơ, đặt lại mật khẩu, cho thôi việc `EMPLOYEE_MANAGE` tại cửa hàng của nhân viên, không cho chính mình (trừ sửa hồ sơ, cửa hàng gốc bị khoá); **Phân quyền** `ACCESS_ASSIGN`, khoá với chính mình. Bảng vai trò chỉ thêm được quyền mình có ở mọi cửa hàng (`Access.holdsAt` mới, như `AccessMath.holdsEverywhere`); `PermissionMatrix` đọc quyền sửa vai trò mỗi lần nên mất `ROLE_MANAGE` thì bảng thành chỉ xem ngay. Máy chủ vẫn kiểm mọi thứ; lỗi chốt chặn (`SELF_ACCESS_CHANGE`, `EMPLOYEE_OUTRANKS`, `PERMISSION_NOT_HELD`, `LAST_ADMIN`, `ADMIN_ROLE_LOCKED`, `ROLE_IN_USE`) hiện kèm câu gợi ý của `AccessErrors`.
+- Bảo mật: mật khẩu tạm (thêm nhân viên, đặt lại) chỉ nằm trong signal của trang tới khi bấm **Đã giao mật khẩu** (hộp không đóng bằng `Esc` hay nút X), không vào store, không ghi log; các ô mật khẩu đồng kiểm dùng lại hộp của W1. Không hiện mã băm mật khẩu (API không trả). Lưu vai trò xong gọi `AuthService.reload()` để menu, nút của chính mình đúng ngay; phiên bị đăng xuất từ xa nhận 401 ở lần gọi sau và về trang đăng nhập (`AuthService.expire`).
+- Dùng chung: chuyển `ob-event-list` sang `shared/ui/event-list.ts`, `splitServerErrors` sang `shared/utils/field-errors.ts`, `StoresList` (từ `features/inventory`) sang `shared/utils/stores-list.ts`; mới `ob-note-dialog` (`shared/ui/note-dialog.ts`), `core/access/permission-catalog.ts` (tên, nhóm, phạm vi của từng quyền theo `Permission` của Java; test so với `openapi.json`), `ob-doc-filters` có `[dates]`. `CashRegisterStore` có `target` / `closing()` / `closingMine()` / `showCloseFor(ca)` để kết ca hộ bằng hộp kết ca của khung; tiền lẻ mặc định lấy theo cửa hàng của ca. CSS thêm `ob-avatar` (chữ viết tắt).
+- Phím tắt: danh sách như W2–W5 (`Ctrl+F`, `Alt+Shift+R`, `Enter`, `Esc`); Quầy thu ngân và Vai trò và quyền (không phải danh sách) cũng nhận `Alt+Shift+R` tải lại.
+- Test: Vitest 310 (thêm 34: tên quyền so với `openapi.json`, `AccessMath`, `AccessDraft`, `PermissionMatrix`, lọc quyền không dấu, kiểm hồ sơ nhân viên, phiên đăng nhập, `CashRules`, câu kết toán, đối soát, `CashRegisterStore.showCloseFor`, `CashSessionsStore`, `DayCloseStore`, `PaymentsStore`, `EmployeesStore` (mật khẩu tạm không nằm trong store), `RolesStore` (lưu lần lượt, dừng khi bị từ chối, đọc lại quyền của mình), `LoginSessionsStore`); Playwright 37 (thêm 9 ở `e2e/shifts.spec.ts`, `e2e/staff.spec.ts`, xem [phat-trien.md](phat-trien.md#ứng-dụng-web-omega-book-web)). `e2e/login-shell.spec.ts` lấy Doanh thu (W7) làm ví dụ trang đang chuyển.
+
+### Khác với kế hoạch / cần biết
+
+| Việc | Cách làm | Lí do |
+|---|---|---|
+| Kết ca hộ | Dùng hộp kết ca của thanh ca (`CashRegisterStore.showCloseFor`), đóng ngăn chi tiết trước | Một hộp kết ca duy nhất (đếm mù, đồng kiểm, kết quả, giải trình, in phiếu) như W1 |
+| Xác nhận tay giao dịch QR | Vẫn ở bảng thanh toán của Bán hàng (W1); đối soát chỉ xem, hỏi lại cổng, hoàn, đánh dấu đã xử lí | Như máy quầy: `PaymentTransactionsView` không có xác nhận tay |
+| Lỗi chốt chặn ở thao tác nhân viên | Thông báo lỗi (toast) kèm câu gợi ý; hộp Phân quyền, Vai trò hiện ngay trong hộp | Máy quầy dùng hộp cảnh báo; web dùng thông báo như các màn hình trước |
+| Vai trò Quản trị / vai trò còn phân công | Bấm Sửa tên, Xoá hiện thông báo (không mở hộp) | Như trên |
+| Kết toán xong | Hỏi in phiếu trước rồi mới mở ngăn chi tiết phiếu | Ngăn chi tiết đè lên hộp hỏi |
+| Ngày làm việc | Ô `type="date"` của trình duyệt | Không có DatePicker như JavaFX |
+| Xuất Excel nhân viên | `TableExporter` (bảng đang lọc, mọi trang) như W4 | Không có API xuất riêng |
+
+### Còn cho W7
+
+- Báo cáo (W7) có thể dùng `ob-money-box`, `ob-stat-row`, `ob-mini-table` và `ob-date-range-filter`; danh sách cửa hàng theo quyền: `StoreScope.choices(quyền, StoresList)` (`shared/utils/stores-list.ts`).
+- `ob-store-picker` (toàn chuỗi / chọn nhiều cửa hàng) vẫn ở `features/promotions/components` (W6 không cần); chuyển sang `shared/ui` nếu báo cáo cần chọn nhiều cửa hàng.
+- Ngăn chi tiết PrimeNG đôi khi không đóng bằng `Esc` sau khi mở hộp thoại / bấm thẻ bên trong (so z-index của PrimeNG); test e2e của nhân viên đóng bằng nút X. Nếu W7 gặp lại, xem `bindDocumentEscapeListener` của `p-drawer`.
+- Màn hình Thống kê (Doanh thu, Hàng hoá, …) và Quản trị (Cửa hàng, Cài đặt) vẫn là trang "đang chuyển" (W7, W8).

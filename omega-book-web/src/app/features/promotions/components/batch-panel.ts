@@ -70,7 +70,7 @@ import {
   issuedText,
 } from './code-dialogs';
 import { batchEvent } from '../data/voucher-events';
-import { EventList } from './event-list';
+import { EventList } from '../../../shared/ui/event-list';
 import { IssuePanel, NO_EXPORT, NO_MANAGE } from './issue-panel';
 
 const CODE_PAGE_SIZE = 100;

@@ -94,4 +94,25 @@ describe('CashRegisterStore', () => {
     expect(all).toContain('Đã mở ca CA0002 tại Quầy 2, tiền đầu ca 500.000 ₫');
     expect(all).toContain('Tiền đầu ca lệch +200.000 ₫ so với số ca trước để lại (300.000 ₫)');
   });
+  it('kết ca hộ ca của quầy khác: dùng tiền lẻ mặc định của cửa hàng ca đó, không đụng ca của máy', async () => {
+    await refresh({ status: 'NOT_REGISTERED' });
+    const other = { sessionId: 'CA0009', storeId: 'ST002', status: 'OPEN', registerName: 'Quầy 1' };
+    const showing = cash.showCloseFor(other as never);
+    http.expectOne('/api/cash-settings/ST002').flush({ openingFloat: 300000 });
+    await showing;
+    expect(cash.dialog()).toBe('close');
+    expect(cash.closing()?.sessionId).toBe('CA0009');
+    expect(cash.closingMine()).toBe(false);
+    const closing = cash.close({ counts: [], note: undefined } as never);
+    http
+      .expectOne({ method: 'POST', url: '/api/cash-sessions/CA0009/close' })
+      .flush({ ...other, status: 'CLOSED', variance: 0 });
+    await settle();
+    http.expectOne('/api/devices/current').flush({ status: 'NOT_REGISTERED' });
+    expect((await closing)?.status).toBe('CLOSED');
+    expect(cash.dialog()).toBe('result');
+    expect(cash.target()).toBeNull();
+    cash.closeDialog();
+    expect(cash.closing()).toBeNull();
+  });
 });

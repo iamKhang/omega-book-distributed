@@ -129,7 +129,7 @@
     (submit)="$event.preventDefault(); confirming() ? submitClose() : checkClose()"
   >
     <div class="ob-muted text-sm">
-      @if (cash.session(); as session) {
+      @if (cash.closing(); as session) {
         <p>{{ describeSession(session) }}</p>
       }
       @if (onBehalf()) {

@@ -38,9 +38,9 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
     await expect(page.getByTestId('phase')).toHaveCount(0);
 
     // Màn hình của giai đoạn sau: trang "đang chuyển" ghi giai đoạn sẽ làm
-    await nav.getByRole('link', { name: /Ca thu ngân/ }).click();
-    await expect(page).toHaveURL(/\/cash\/sessions$/);
-    await expect(page.getByTestId('phase')).toHaveText('W6');
+    await nav.getByRole('link', { name: /Doanh thu/ }).click();
+    await expect(page).toHaveURL(/\/reports\/sales$/);
+    await expect(page.getByTestId('phase')).toHaveText('W7');
 
     // Gõ thẳng địa chỉ màn hình không có quyền: về trang chủ, báo như máy quầy
     await page.goto('/admin/settings');

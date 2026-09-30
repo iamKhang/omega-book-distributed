@@ -304,6 +304,23 @@
     font-size: 1.2rem;
     font-weight: 600;
   }
+  /* Chữ viết tắt tên nhân viên trong danh sách (StaffParts.avatar); nhân viên đã nghỉ thì nhạt. */
+  .ob-avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ob-accent) 16%, transparent);
+    color: var(--ob-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .ob-avatar-off {
+    background: var(--ob-surface-muted);
+    color: var(--ob-text-secondary);
+  }
   .ob-note {
     font-size: 0.8rem;
     color: var(--ob-text-secondary);

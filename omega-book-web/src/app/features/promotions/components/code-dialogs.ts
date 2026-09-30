@@ -30,7 +30,7 @@ import { toProblem } from '../../../core/errors/problem';
 import { formatNumber } from '../../../shared/pipes/format';
 import { ask } from '../../../shared/utils/ask';
 import { saveBlob } from '../../../shared/utils/files';
-import { splitServerErrors } from '../data/field-errors';
+import { splitServerErrors } from '../../../shared/utils/field-errors';
 import {
   Parsed,
   TEMPLATE_FILE,

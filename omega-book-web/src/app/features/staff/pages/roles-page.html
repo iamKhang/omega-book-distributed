@@ -1,0 +1,265 @@
+<ob-page-header
+  title="Vai trò và quyền"
+  [subtitle]="
+    store.canManage()
+      ? 'Tích quyền cho từng vai trò rồi bấm &quot;Lưu thay đổi&quot;. Chỉ thêm được quyền mà bạn có ở mọi cửa hàng.'
+      : 'Chỉ xem: cần quyền &quot;Tạo, sửa, xoá vai trò; xem nhật ký phân quyền&quot; để sửa vai trò.'
+  "
+/>
+
+@if (canAudit()) {
+  <p-tabs [value]="tab()" (valueChange)="setTab($event)">
+    <p-tablist>
+      <p-tab value="roles" data-testid="tab-roles">Vai trò và quyền</p-tab>
+      <p-tab value="audit" data-testid="tab-audit">Nhật ký phân quyền</p-tab>
+    </p-tablist>
+  </p-tabs>
+}
+
+@if (tab() === 'roles') {
+  @if (store.error(); as error) {
+    <ob-error-state [message]="error" (retry)="store.load()" />
+  } @else if (store.loading() && store.roles().length === 0) {
+    <ob-loading-state text="Đang tải vai trò..." />
+  } @else {
+    <div class="mt-4 grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <section class="ob-card flex flex-col gap-2 p-3" aria-label="Vai trò">
+        <ul class="flex flex-col gap-1" data-testid="role-list">
+          @for (role of store.roles(); track role.roleId) {
+            <li>
+              <button
+                type="button"
+                class="ob-choice w-full flex-col items-stretch gap-0 text-left"
+                [class.ob-choice-selected]="store.selectedId() === role.roleId"
+                [attr.aria-pressed]="store.selectedId() === role.roleId"
+                [attr.data-testid]="'role-' + role.roleId"
+                (click)="store.select(role.roleId!)"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="grow font-medium">{{ role.name }}{{ dirty(role) ? ' •' : '' }}</span>
+                  @if (role.admin) {
+                    <i
+                      class="pi pi-lock ob-muted"
+                      pTooltip="Vai trò Quản trị luôn có mọi quyền, không sửa được"
+                      aria-label="Vai trò Quản trị luôn có mọi quyền, không sửa được"
+                    ></i>
+                  }
+                </span>
+                <span class="ob-muted block text-xs">{{ meta(role) }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (store.canManage()) {
+          <div class="flex flex-wrap gap-2">
+            <p-button
+              label="Thêm vai trò"
+              icon="pi pi-plus"
+              size="small"
+              data-testid="role-add"
+              [disabled]="store.busy()"
+              (onClick)="store.openDialog({ mode: 'create' })"
+            />
+            @if (store.selected(); as role) {
+              <p-button
+                label="Sửa tên"
+                icon="pi pi-pencil"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                data-testid="role-rename"
+                [disabled]="store.busy()"
+                (onClick)="rename(role)"
+              />
+              <p-button
+                label="Xoá"
+                icon="pi pi-trash"
+                size="small"
+                severity="danger"
+                [outlined]="true"
+                data-testid="role-delete"
+                [disabled]="store.busy()"
+                (onClick)="remove(role)"
+              />
+            }
+          </div>
+        }
+      </section>
+
+      <section class="flex min-w-0 flex-col gap-3" aria-label="Quyền của vai trò">
+        <p-iconfield>
+          <p-inputicon styleClass="pi pi-search" />
+          <input
+            pInputText
+            type="search"
+            class="w-full"
+            placeholder="Tìm quyền theo tên, nhóm hoặc mã"
+            aria-label="Tìm quyền theo tên, nhóm hoặc mã"
+            data-testid="permission-search"
+            [value]="store.filter()"
+            (input)="store.setFilter($any($event.target).value)"
+          />
+        </p-iconfield>
+        @if (store.selected(); as role) {
+          <div>
+            <h2 class="text-lg font-semibold" data-testid="role-title">{{ role.name }}</h2>
+            <p class="ob-muted text-sm">
+              {{ role.description ? role.description + ' · ' : '' }}{{ role.assignmentCount }} phân
+              công
+            </p>
+          </div>
+          @if (role.admin) {
+            <p class="ob-callout text-sm">
+              <i class="pi pi-shield" aria-hidden="true"></i>
+              Quản trị hệ thống luôn có mọi quyền ở mọi cửa hàng; vai trò này không sửa hay xoá
+              được.
+            </p>
+          }
+          @for (group of store.groups(); track group.group) {
+            <section class="ob-card p-3" [attr.data-testid]="'group-' + group.group">
+              <div class="mb-2 flex items-center gap-2">
+                <p-checkbox
+                  [inputId]="'group-check-' + group.group"
+                  [binary]="true"
+                  [ngModel]="groupState(role, group.permissions) === 'ALL'"
+                  [indeterminate]="groupState(role, group.permissions) === 'SOME'"
+                  [disabled]="!groupEditable(role, group.permissions) || store.busy()"
+                  (onChange)="store.toggleGroup(role.roleId!, group.permissions)"
+                />
+                <label [for]="'group-check-' + group.group" class="grow font-semibold">{{
+                  group.label
+                }}</label>
+                <span class="ob-muted text-xs">{{ groupCount(role, group.permissions) }}</span>
+              </div>
+              <ul class="flex flex-col gap-1">
+                @for (p of group.permissions; track p) {
+                  <li class="flex flex-wrap items-center gap-2" [attr.data-testid]="'perm-' + p">
+                    <p-checkbox
+                      [inputId]="'perm-check-' + p"
+                      [binary]="true"
+                      [ngModel]="has(role, p)"
+                      [disabled]="lock(role, p) !== 'NONE' || store.busy()"
+                      (ngModelChange)="store.toggle(role.roleId!, p, $event)"
+                    />
+                    <label [for]="'perm-check-' + p" class="grow">
+                      {{ info[p].name }}
+                      <span class="ob-muted text-xs">{{ p }}</span>
+                    </label>
+                    @if (flag(role, p); as f) {
+                      <span class="ob-chip ob-chip-muted" [attr.data-testid]="'perm-flag-' + p">
+                        @if (lock(role, p) === 'NOT_HELD') {
+                          <i class="pi pi-lock" aria-hidden="true"></i>
+                        }
+                        {{ f }}
+                      </span>
+                    }
+                    <span class="ob-chip ob-chip-muted" [pTooltip]="hint(p)">{{
+                      scopeLabel(p)
+                    }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          } @empty {
+            <ob-empty-state
+              icon="pi-search"
+              title="Không có quyền nào khớp"
+              detail="Thử từ khoá khác."
+            />
+          }
+        } @else {
+          <ob-empty-state icon="pi-key" title="Chọn một vai trò" />
+        }
+      </section>
+    </div>
+
+    <footer class="ob-card mt-4 flex flex-wrap items-center gap-2 p-3">
+      <span class="grow text-sm" data-testid="roles-status">{{ status() }}</span>
+      <p-button
+        icon="pi pi-refresh"
+        severity="secondary"
+        [text]="true"
+        ariaLabel="Tải lại (Alt+Shift+R)"
+        pTooltip="Tải lại (Alt+Shift+R)"
+        data-testid="roles-reload"
+        [disabled]="store.busy()"
+        (onClick)="reloadAsked()"
+      />
+      @if (store.canManage()) {
+        <p-button
+          label="Bỏ thay đổi"
+          severity="secondary"
+          [outlined]="true"
+          data-testid="roles-discard"
+          [disabled]="store.dirtyCount() === 0 || store.busy()"
+          (onClick)="discardAll()"
+        />
+        <p-button
+          label="Lưu thay đổi"
+          icon="pi pi-save"
+          data-testid="roles-save"
+          [disabled]="store.dirtyCount() === 0"
+          [loading]="store.busy()"
+          (onClick)="store.saveAll()"
+        />
+      }
+    </footer>
+  }
+} @else {
+  <div class="mt-4">
+    <ob-page-header
+      title="Nhật ký phân quyền"
+      subtitle="Mọi thay đổi vai trò, phân công, quyền lẻ và tài khoản nhân viên"
+    />
+    <ob-list-view
+      [list]="store.audit"
+      searchHint="Mã nhân viên"
+      emptyTitle="Chưa có thay đổi nào"
+      emptyDetail="Mọi thay đổi phân quyền sẽ được ghi lại ở đây."
+      emptyIcon="pi-history"
+    >
+      <ng-container filters>
+        <p-select
+          inputId="filter-audit-action"
+          ariaLabel="Hành động"
+          [options]="actionOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="store.audit.filters().action"
+          (ngModelChange)="setAuditFilters({ action: $event })"
+        />
+        <ob-date-range-filter
+          name="Thời gian"
+          [from]="store.audit.filters().from"
+          [to]="store.audit.filters().to"
+          (rangeChange)="setAuditDates($event)"
+        />
+      </ng-container>
+      <p-table [value]="store.audit.items()" dataKey="id" styleClass="text-sm">
+        <ng-template #header>
+          <tr>
+            <th>Thời điểm</th>
+            <th>Người thực hiện</th>
+            <th>Hành động</th>
+            <th>Nhân viên</th>
+            <th>Vai trò</th>
+            <th>Chi tiết</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-a>
+          <tr [attr.data-testid]="'audit-row-' + a.id">
+            <td class="whitespace-nowrap">{{ date(a.at, 'datetime') }}</td>
+            <td>{{ actor(a) }}</td>
+            <td><p-tag [value]="auditLabel(a.action)" [severity]="auditTone(a.action)" /></td>
+            <td>{{ a.employeeId ? a.employeeId + ' - ' + (a.employeeName ?? '') : '' }}</td>
+            <td>{{ a.roleName }}</td>
+            <td class="whitespace-pre-line">{{ a.detail }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </ob-list-view>
+  </div>
+}
+
+<ob-role-dialog />
+<p-confirmdialog />

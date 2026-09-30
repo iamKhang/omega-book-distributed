@@ -36,7 +36,7 @@ import { formatMoney, formatNumber } from '../../../shared/pipes/format';
 import { CUSTOMER_RANKS } from '../../../shared/utils/catalog-labels';
 import { plain } from '../../../shared/utils/inputs';
 import { StoreScope } from '../../../shared/utils/store-scope';
-import { splitServerErrors } from '../data/field-errors';
+import { splitServerErrors } from '../../../shared/utils/field-errors';
 import { DISCOUNT_TYPES, promotionFullyEditable } from '../data/promo-labels';
 import {
   FieldErrors,

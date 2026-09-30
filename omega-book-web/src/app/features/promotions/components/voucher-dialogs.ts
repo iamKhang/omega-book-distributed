@@ -37,7 +37,7 @@ import {
 import { lookupEvents } from '../data/voucher-events';
 import { lookupProblem } from '../data/voucher-rules';
 import { codeValidity, lastAttempt, voucherHeadline } from '../data/voucher-text';
-import { EventList } from './event-list';
+import { EventList } from '../../../shared/ui/event-list';
 
 /** Tra một mã voucher: trạng thái, đợt, khách, dòng thời gian phát hành, dùng, khôi phục. */
 @Component({

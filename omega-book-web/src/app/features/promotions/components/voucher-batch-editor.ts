@@ -32,7 +32,7 @@ import { CUSTOMER_RANKS } from '../../../shared/utils/catalog-labels';
 import { plain } from '../../../shared/utils/inputs';
 import { StoreScope } from '../../../shared/utils/store-scope';
 import { prefixProblem } from '../../../shared/utils/voucher-codes';
-import { splitServerErrors } from '../data/field-errors';
+import { splitServerErrors } from '../../../shared/utils/field-errors';
 import { DISCOUNT_TYPES } from '../data/promo-labels';
 import type { FieldErrors } from '../data/promotion-rules';
 import { number, plusDays, todayIso } from '../data/promotion-text';

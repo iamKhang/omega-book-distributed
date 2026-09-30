@@ -2,7 +2,13 @@ import { Routes } from '@angular/router';
 
 import { featureRoutes } from '../../core/layout/feature-routes';
 
-/** Nhóm "Quỹ tiền mặt": các màn hình chưa chuyển mở trang "đang chuyển". */
-const routes: Routes = featureRoutes('CASH');
+/** Nhóm "Quỹ tiền mặt" (W6): ca thu ngân, kết toán ngày, quầy, đối soát thanh toán, phiếu cũ. */
+const routes: Routes = featureRoutes('CASH', {
+  CASH_SESSIONS: () => import('./pages/cash-sessions-page').then((m) => m.CashSessionsPage),
+  DAY_CLOSE: () => import('./pages/day-close-page').then((m) => m.DayClosePage),
+  REGISTERS: () => import('./pages/registers-page').then((m) => m.RegistersPage),
+  PAYMENT_TRANSACTIONS: () => import('./pages/payments-page').then((m) => m.PaymentsPage),
+  LEGACY_CASH: () => import('./pages/legacy-cash-page').then((m) => m.LegacyCashPage),
+});
 
 export default routes;

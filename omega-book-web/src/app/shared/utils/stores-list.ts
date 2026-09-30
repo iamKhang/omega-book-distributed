@@ -1,11 +1,11 @@
 import { signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { StockControllerService } from '../../../core/api/endpoints/stock-controller/stock-controller.service';
-import type { StoreDto } from '../../../core/api/model';
-import { silentErrors } from '../../../core/errors/http-context';
-import { Notifier } from '../../../core/errors/notifier';
-import { toProblem } from '../../../core/errors/problem';
+import { StockControllerService } from '../../core/api/endpoints/stock-controller/stock-controller.service';
+import type { StoreDto } from '../../core/api/model';
+import { silentErrors } from '../../core/errors/http-context';
+import { Notifier } from '../../core/errors/notifier';
+import { toProblem } from '../../core/errors/problem';
 
 /**
  * Danh sách cửa hàng của chuỗi (`/api/stock/stores`) cho bộ lọc, tên cửa hàng trong bảng và chọn

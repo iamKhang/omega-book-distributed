@@ -34,6 +34,11 @@ interface CashState {
   dialog: CashDialog;
   /** Tiền để lại mặc định cho ca sau (cài đặt quỹ của cửa hàng), `null` khi chưa tải được. */
   defaultFloat: number | null;
+  /**
+   * Ca đang kết từ màn hình Ca thu ngân (kết ca hộ, hoặc ca của mình ở quầy khác), `null` khi kết ca
+   * của quầy máy này từ thanh ca.
+   */
+  target: CashSessionDto | null;
 }
 
 const EPSILON = 0.5;
@@ -98,6 +103,7 @@ export const CashRegisterStore = signalStore(
     error: null,
     dialog: null,
     defaultFloat: null,
+    target: null,
   }),
   withComputed((store) => {
     const devices = inject(DeviceService);
@@ -113,8 +119,16 @@ export const CashRegisterStore = signalStore(
       const me = auth.employee()?.employeeId;
       return !!session && !!me && session.openedById === me;
     });
+    /** Ca của hộp thoại kết ca: ca chọn ở màn hình Ca thu ngân, không thì ca của quầy máy này. */
+    const closing = computed(() => store.target() ?? store.session());
     return {
       device,
+      closing,
+      /** Người đăng nhập là người mở ca đang kết (không phải kết hộ). */
+      closingMine: computed(() => {
+        const me = auth.employee()?.employeeId;
+        return !!me && closing()?.openedById === me;
+      }),
       registered,
       openSessionId,
       isOpen: computed(() => openSessionId() !== null),
@@ -192,8 +206,7 @@ export const CashRegisterStore = signalStore(
       }
     }
 
-    async function loadDefaultFloat(): Promise<void> {
-      const storeId = store.device()?.storeId;
+    async function loadDefaultFloat(storeId: string | null | undefined): Promise<void> {
       if (!storeId) {
         return;
       }
@@ -212,7 +225,7 @@ export const CashRegisterStore = signalStore(
       refresh,
       loadSession,
       closeDialog(): void {
-        patchState(store, { dialog: null });
+        patchState(store, { dialog: null, target: null });
       },
       /**
        * Alt+C (F10 của máy quầy): chưa mở ca thì mở hộp thoại mở ca, đang mở ca thì chọn nộp tiền
@@ -252,8 +265,21 @@ export const CashRegisterStore = signalStore(
           );
           return;
         }
-        patchState(store, { dialog: 'close' });
-        await loadDefaultFloat();
+        patchState(store, { dialog: 'close', target: null });
+        await loadDefaultFloat(store.device()?.storeId);
+      },
+
+      /**
+       * Kết ca từ màn hình Ca thu ngân (CashSessionsView.close → CashDialogs.close): ca của người khác
+       * là kết hộ (máy chủ kiểm quyền quản lý quỹ tại cửa hàng, máy nào cũng được). Cùng hộp thoại
+       * đếm mù, đồng kiểm, kết quả và giải trình với thanh ca.
+       */
+      async showCloseFor(session: CashSessionDto): Promise<void> {
+        if (store.dialog() !== null) {
+          return;
+        }
+        patchState(store, { target: session, closed: null, dialog: 'close' });
+        await loadDefaultFloat(session.storeId);
       },
       showResult(): void {
         if (store.closed() && store.dialog() === 'explain') {
@@ -343,7 +369,7 @@ export const CashRegisterStore = signalStore(
       },
 
       async close(request: CloseCashSessionRequest): Promise<CashSessionDto | null> {
-        const session = store.session();
+        const session = store.closing();
         if (!session?.sessionId) {
           return null;
         }
@@ -351,7 +377,14 @@ export const CashRegisterStore = signalStore(
           const closed = await firstValueFrom(
             api.cashSessionClose(session.sessionId, request, { context: silentErrors() }),
           );
-          patchState(store, { closed, dialog: 'result', session: null });
+          const own =
+            store.target() === null || store.target()?.sessionId === store.session()?.sessionId;
+          patchState(store, {
+            closed,
+            dialog: 'result',
+            target: null,
+            session: own ? null : store.session(),
+          });
           await devices.refresh();
           return closed;
         } catch (error) {
@@ -388,7 +421,7 @@ export const CashRegisterStore = signalStore(
       },
 
       finishClose(): void {
-        patchState(store, { dialog: null, closed: null });
+        patchState(store, { dialog: null, closed: null, target: null });
       },
     };
   }),

@@ -31,7 +31,7 @@ import { toProblem } from '../../../core/errors/problem';
 import { formatNumber } from '../../../shared/pipes/format';
 import { ask } from '../../../shared/utils/ask';
 import { CUSTOMER_RANKS, labelOf } from '../../../shared/utils/catalog-labels';
-import { splitServerErrors } from '../data/field-errors';
+import { splitServerErrors } from '../../../shared/utils/field-errors';
 import { batchStatusLabel } from '../data/promo-labels';
 import { rangeProblem } from '../data/voucher-rules';
 import { codeValidity } from '../data/voucher-text';

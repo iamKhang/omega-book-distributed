@@ -24,7 +24,7 @@ import { ReasonDialog, ReasonQuestion } from '../../../shared/ui/reason-dialog';
 import { LoadingState } from '../../../shared/ui/states';
 import { ask } from '../../../shared/utils/ask';
 import { labelOf } from '../../../shared/utils/catalog-labels';
-import { EventItem, EventList } from '../components/event-list';
+import { EventItem, EventList } from '../../../shared/ui/event-list';
 import { PromotionEditor } from '../components/promotion-editor';
 import {
   PROMOTION_ACTIONS,

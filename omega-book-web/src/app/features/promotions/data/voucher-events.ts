@@ -1,7 +1,7 @@
 import type { VoucherEventDto, VoucherLookupDto } from '../../../core/api/model';
 import { formatDate, formatMoney } from '../../../shared/pipes/format';
 import { labelOf } from '../../../shared/utils/catalog-labels';
-import type { EventItem } from '../components/event-list';
+import type { EventItem } from '../../../shared/ui/event-list';
 import { VOUCHER_ACTIONS, voucherActionTone } from './promo-labels';
 
 /** Một thao tác của đợt hoặc của mã (BatchPanel.event của máy quầy). */

@@ -1,6 +1,7 @@
 import spec from '../../../../openapi/openapi.json';
 import { Access } from './access';
 import { PERMISSION_SCOPES } from './permission-scopes';
+import { ALL_PERMISSIONS, PERMISSION_INFO, permissionLabel } from './permission-catalog';
 import { accessOf } from '../testing';
 
 describe('Access (cùng cách hiểu với AccessDto của Java)', () => {
@@ -50,5 +51,20 @@ describe('Access (cùng cách hiểu với AccessDto của Java)', () => {
     expect(Object.keys(PERMISSION_SCOPES).sort()).toEqual(
       [...(permission['enum'] as string[])].sort(),
     );
+  });
+
+  it('tên, nhóm quyền khớp máy chủ, cùng thứ tự enum', () => {
+    const permission = (
+      spec as { components: { schemas: Record<string, Record<string, unknown>> } }
+    ).components.schemas['Permission'];
+    const server = permission['x-omega-permissions'] as Record<
+      string,
+      { displayName: string; group: string }
+    >;
+    expect(ALL_PERMISSIONS).toEqual(permission['enum']);
+    for (const p of ALL_PERMISSIONS) {
+      expect(PERMISSION_INFO[p]).toEqual({ group: server[p].group, name: server[p].displayName });
+    }
+    expect(permissionLabel('CASH_VIEW')).toBe('Quỹ tiền mặt › Xem ca thu ngân, kết toán ngày');
   });
 });

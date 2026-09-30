@@ -1,4 +1,4 @@
-import { toProblem } from '../../../core/errors/problem';
+import { toProblem } from '../../core/errors/problem';
 
 /**
  * Lỗi máy chủ của một biểu mẫu (FieldTargets của máy quầy): lỗi theo trường có ô thì hiện dưới ô,
