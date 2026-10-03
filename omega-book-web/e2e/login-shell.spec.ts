@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { MANAGER, STAFF, collectConsoleErrors, login, logout } from './support';
+import { ADMIN, MANAGER, STAFF, collectConsoleErrors, login, logout } from './support';
 
 test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
   test('báo lỗi như máy quầy khi bỏ trống, sai mật khẩu', async ({ page }) => {
@@ -37,10 +37,11 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
     await expect(page.getByRole('heading', { name: 'Tồn kho' })).toBeVisible();
     await expect(page.getByTestId('phase')).toHaveCount(0);
 
-    // Màn hình của giai đoạn sau: trang "đang chuyển" ghi giai đoạn sẽ làm
+    // Thống kê đã chuyển ở W7: không còn trang "đang chuyển"
     await nav.getByRole('link', { name: /Doanh thu/ }).click();
     await expect(page).toHaveURL(/\/reports\/sales$/);
-    await expect(page.getByTestId('phase')).toHaveText('W7');
+    await expect(page.getByRole('heading', { name: 'Thống kê doanh thu' })).toBeVisible();
+    await expect(page.getByTestId('phase')).toHaveCount(0);
 
     // Gõ thẳng địa chỉ màn hình không có quyền: về trang chủ, báo như máy quầy
     await page.goto('/admin/settings');
@@ -63,6 +64,18 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
     await logout(page);
     await page.goto('/');
     await expect(page).toHaveURL(/\/login/);
+    expect(errors).toEqual([]);
+  });
+
+  test('màn hình của giai đoạn sau: trang "đang chuyển" ghi giai đoạn sẽ làm', async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    await login(page, ADMIN);
+    const nav = page.getByRole('navigation');
+    // Quản trị cửa hàng (W8) chỉ quản trị hệ thống có quyền
+    await nav.getByRole('link', { name: /^Cửa hàng/ }).click();
+    await expect(page).toHaveURL(/\/stores$/);
+    await expect(page.getByTestId('phase')).toHaveText('W8');
+    await logout(page);
     expect(errors).toEqual([]);
   });
 

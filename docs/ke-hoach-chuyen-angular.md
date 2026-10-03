@@ -446,3 +446,45 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 - `ob-store-picker` (toàn chuỗi / chọn nhiều cửa hàng) vẫn ở `features/promotions/components` (W6 không cần); chuyển sang `shared/ui` nếu báo cáo cần chọn nhiều cửa hàng.
 - Ngăn chi tiết PrimeNG đôi khi không đóng bằng `Esc` sau khi mở hộp thoại / bấm thẻ bên trong (so z-index của PrimeNG); test e2e của nhân viên đóng bằng nút X. Nếu W7 gặp lại, xem `bindDocumentEscapeListener` của `p-drawer`.
 - Màn hình Thống kê (Doanh thu, Hàng hoá, …) và Quản trị (Cửa hàng, Cài đặt) vẫn là trang "đang chuyển" (W7, W8).
+
+## 18. W7 đã làm (22/12/2026): Thống kê trên web
+
+### Server
+
+- Không đổi API, không migration, không đổi test máy chủ, không đổi Java. Web dùng đúng các API máy quầy đang dùng: `/api/reports/sales`, `/products`, `/slow-movers`, `/promotions`, `/vouchers`, `/customers`, `/employees`, `/documents`; chi tiết chứng từ `/api/bills/{id}`, `/api/returns/{id}`; Excel `/api/exports/report` (`ReportExcel` dựng file từ số liệu gửi lên, như máy quầy); chỉ số trang chủ `/api/cash-sessions`, `/api/stock/levels`, `/api/returns`. `openapi.json` và client orval không đổi.
+
+### Web
+
+- Thư mục `features/reports/` (đã có trong danh sách tách biệt của ESLint), nạp lười: **Thống kê doanh thu** `/reports/sales`, **Thống kê hàng hoá** `/reports/products`, **Thống kê khuyến mãi** `/reports/promotions`, **Thống kê voucher** `/reports/vouchers`, **Thống kê khách hàng** `/reports/customers`, **Thống kê nhân viên** `/reports/employees`. `DONE_PHASES` có W7. Trang chủ thay ô "Chỉ số hôm nay … từ W7" bằng các ô số thật (`features/home/data/home-figures.ts`, chép `HomeController.buildFigures`: doanh số, số hoá đơn hôm nay so với hôm qua, ca đang mở, hàng sắp hết ở cửa hàng gốc hoặc cửa hàng đầu tiên được xem tồn, đổi trả chờ duyệt; mỗi ô theo quyền, ô hỏng ghi "—" / "Không tải được").
+- Chữ, chỉ số, bộ lọc, cột, ghi chú, câu trống, tên file và các trang tính Excel chép từ JavaFX (`ReportPage`, `ReportFilterBar`, `ReportParts`, `ReportColumn`, `ReportTable`, `ReportTile`, `ReportChart`, `ChartPoint`, `SalesReportView`, `SalesData`, `DocumentsDialog`, `ProductReportView`, `PromotionReportView`, `VoucherReportView`, `CampaignData`, `CustomerReportView`, `CustomerData`, `EmployeeReportView`) và client-core (`ReportFilter`, `ReportPeriod`, `ProductGroups`, `SummarySheet`, `ReportText`, `ReportFormat`, `ReportDelta`):
+  - Khung chung (`ob-report-frame`): **Làm mới** (tính lại kỳ chọn nhanh theo hôm nay), **Xuất Excel** (khoá khi đang tải / chưa có số liệu), thanh lọc (cửa hàng có `REPORT_VIEW` + *Tất cả cửa hàng được xem*; không tải được danh sách thì dùng mã cửa hàng của quyền; kỳ chọn nhanh, hai ngày, *So sánh* ở Doanh thu và Khách hàng), dòng trạng thái (phạm vi số liệu máy chủ trả, lỗi của kỳ), thông báo kỳ không có số liệu, trạng thái lỗi *Không tải được số liệu* có **Thử lại** (xoá số liệu cũ, không để nửa cũ nửa mới); chỉ kết quả của lần tải mới nhất được hiện.
+  - Doanh thu: 6 ô số có so sánh, cảnh báo doanh thu chưa có giá vốn, biểu đồ cột theo ngày / tuần / tháng (cột kỳ so sánh, "Không có ngày tương ứng"), *Nhóm theo* tự chọn theo độ dài kỳ; thẻ Theo thời gian (mở dòng → chứng từ), Theo cửa hàng (khi nhiều cửa hàng), Thuế GTGT, Thanh toán (biểu đồ tròn + 9 khoản); Excel: Tổng quan (ô `{value, format}`), Theo thời gian, Theo cửa hàng, Thuế GTGT, Thanh toán.
+  - Cửa sổ chứng từ (`ob-documents-dialog`, `ReportDocumentsStore`): danh sách sắp được, chi tiết hoá đơn / đơn đổi trả của dòng chọn sau cùng, cảnh báo danh sách bị cắt, Excel `ChungTu_<từ>_<đến>.xlsx`.
+  - Hàng hoá: lọc trên máy (tìm, loại, thể loại, loại VPP, NXB, thương hiệu; ô của loại kia bị khoá), Theo sản phẩm / Theo nhóm (4 cách nhóm, 3 chỉ số, biểu đồ 15 nhóm), Hàng chậm bán (tải khi mở thẻ, đánh dấu cũ khi đổi bộ lọc, Excel riêng `HangChamBan_<n>ngay_<từ ngày>.xlsx`).
+  - Khuyến mãi, voucher: hoá đơn có / không có, biểu đồ tròn, 10 chương trình / đợt giảm nhiều nhất, tiền voucher theo thuế suất, bảng từng chương trình / đợt.
+  - Khách hàng: 6 ô số (tỉ lệ so bằng điểm %), theo hạng (thứ tự hạng, không rõ cuối), giới tính × tuổi (đủ mọi nhóm, "Không rõ"; thanh xếp chồng theo số khách / doanh thu), khách mua nhiều nhất (số điện thoại máy chủ đã che).
+  - Nhân viên: người bán theo tên (không xếp hạng), ca thu ngân chỉ khi máy chủ trả (`CASH_VIEW`).
+- Quyền chỉ qua route (`REPORT_VIEW` của menu) và `canAt` / `canAnywhere` (ô chọn cửa hàng, ô trang chủ). Cột giá vốn / lợi nhuận theo `header.profitVisible` của máy chủ (có `REPORT_PROFIT_VIEW` ở mọi cửa hàng đang xem), ẩn hẳn cả trong Excel; số điện thoại khách đã che từ máy chủ.
+- Biểu đồ: **chart.js 4** (MIT, nhỏ, còn bảo trì, không phụ thuộc Angular), nạp lười bằng `import('./chart-setup')` khi vẽ lần đầu: gói đầu 927,7 kB (dưới ngưỡng cảnh báo 950 kB), chart.js nằm ở chunk `chart-setup` (~183 kB chưa nén). Chỉ đăng ký cột, tròn, hai trục, chú thích, tooltip; tắt hình động; màu lấy từ `--ob-accent`, `--ob-chart-compare`, `--ob-chart-1..6` lúc vẽ, vẽ lại khi `ThemeService.dark()` đổi. Trợ năng: `canvas role="img"` có câu tóm tắt (`chartSummary`), nút **Bảng số liệu** (`aria-expanded`) mở bảng các giá trị; ở Doanh thu, mỗi ngày trong bảng là nút mở chứng từ (bàn phím, trình đọc màn hình dùng được thay cho bấm cột). CSP không đổi (chart.js chỉ đặt style qua CSSOM, không chèn `<style>`).
+- Bảng số liệu `ob-report-table` tự viết (không dùng `p-table`): tiêu đề cột là nút sắp (tăng / giảm / bỏ, cột số bấm lần đầu là giảm dần) có `aria-sort`, dòng *Tổng* ở `tfoot` luôn cuối, dòng mở được bằng bấm / `Enter`. Thứ tự sắp nằm trong store để Excel ghi đúng thứ tự đang xem.
+- Dùng chung: `ReportExporter` (`shared/utils/table-export.ts`, `/api/exports/report`), `shared/utils/return-labels.ts` (nhãn, màu đơn đổi trả, `customerText`, `decidedText`; chuyển từ `features/orders/data/order-text.ts`, file đó xuất lại). CSS thêm `ob-report-tiles`, `ob-tile*`, `ob-delta*`, `ob-period*`, `ob-report-*`, `ob-sort` (trong `styles/app.css`, không tốn ngân sách style thành phần).
+- Phím tắt: `Alt+Shift+R` (*Tải lại*, thay F5 của máy quầy) ở mọi màn hình thống kê; `Esc` đóng cửa sổ chứng từ.
+- Test: Vitest 347 (thêm 37: kỳ chọn nhanh qua đầu năm / năm nhuận, số ngày, cách nhóm, lỗi kỳ, `ReportFilters`, định dạng tiền rút gọn, % và điểm %, câu phạm vi, nhãn ngày / tuần / tháng, cột / sắp xếp / bảng Excel, `SalesData` (ghép kỳ so sánh, biểu đồ, ô số, thanh toán, trang Tổng quan), `ProductGroups`, khuyến mãi / voucher, khách hàng / nhân viên, các store với `HttpTestingController` (bỏ kết quả muộn, lỗi xoá số liệu, Excel, chứng từ chọn sau cùng, hàng chậm bán tải lười, không có ca thu ngân), `HomeFigures`); Playwright 41 (thêm 3 ở `e2e/reports.spec.ts`, 1 ở `e2e/login-shell.spec.ts`; xem [phat-trien.md](phat-trien.md#ứng-dụng-web-omega-book-web)). `e2e/login-shell.spec.ts` lấy Cửa hàng (W8, `ADMIN`) làm ví dụ trang đang chuyển.
+
+### Khác với kế hoạch / cần biết
+
+| Việc | Cách làm | Lí do |
+|---|---|---|
+| Báo cáo tồn kho / giá trị tồn | Không có màn hình riêng: giá trị tồn ở thẻ *Hàng chậm bán* của Thống kê hàng hoá, Nhập – xuất – tồn đã làm ở W4 | Máy quầy JavaFX cũng chỉ có sáu màn hình thống kê |
+| Đóng cửa sổ chứng từ bằng `Esc` | Thêm nghe `keydown.escape` của document trong `ob-documents-dialog` | `p-dialog` chỉ đóng khi nằm trên cùng theo z-index; thông báo nổi "Đã xuất…" nằm trên nó (cùng hiện tượng `p-drawer` ở W6) |
+| Ô chọn nhiều cửa hàng | Không cần: thống kê chọn một cửa hàng hoặc tất cả như máy quầy; `ob-store-picker` vẫn ở `features/promotions` | Như `ReportFilterBar` |
+| Ngày của kỳ | Ô `type="date"` của trình duyệt | Không có DatePicker như JavaFX |
+| Bảng số liệu | Bảng tự viết thay `p-table` | Cần dòng tổng cố định cuối, sắp ba trạng thái theo store, tiêu đề cột là nút có `aria-sort` |
+| Tooltip cột | Chú thích của chart.js (nhiều dòng) | Như `ChartPoint.tooltip` |
+
+### Còn cho W8
+
+- Quản trị hệ thống (Cửa hàng, Cài đặt hệ thống, Thông tin doanh nghiệp, Phiên bản máy quầy) là các trang "đang chuyển" còn lại (`STORE_MANAGE`, `SYSTEM_SETTINGS`, `CLIENT_RELEASE_MANAGE`, chỉ `ADMIN` của dữ liệu test có).
+- Thêm cửa hàng mới thì danh sách cửa hàng của thống kê (`StoresList`) đọc lại khi mở màn hình; không cần sửa gì ở `features/reports`.
+- `chart.js` đã có sẵn (chunk `chart-setup`) nếu W8 cần biểu đồ; `ob-report-chart` nằm trong `features/reports/components` — chuyển sang `shared/ui` nếu tính năng khác dùng.
+- Hộp thoại / ngăn PrimeNG không đóng bằng `Esc` khi có thông báo nổi ở trên: nghe `document:keydown.escape` như `ob-documents-dialog` nếu cần.

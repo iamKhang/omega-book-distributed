@@ -852,3 +852,169 @@
     background: var(--ob-danger);
   }
 }
+
+/* Thống kê (W7): ô số, nút chọn kỳ, bảng số liệu sắp xếp được */
+@layer components {
+  .ob-report-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 0.75rem;
+  }
+  .ob-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--ob-border);
+    border-radius: 0.75rem;
+    background: var(--ob-surface);
+    box-shadow: 0 1px 2px var(--ob-shadow);
+  }
+  .ob-tile-label {
+    font-size: 0.8rem;
+    color: var(--ob-text-secondary);
+  }
+  .ob-tile-value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--ob-accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .ob-tile-detail {
+    font-size: 0.78rem;
+    color: var(--ob-text-secondary);
+  }
+  .ob-tile-delta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+  }
+  .ob-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: var(--ob-surface-muted);
+    color: var(--ob-text-secondary);
+    font-weight: 600;
+  }
+  .ob-delta .pi {
+    font-size: 0.65rem;
+  }
+  .ob-delta-better {
+    color: var(--ob-success);
+    background: color-mix(in srgb, var(--ob-success) 12%, transparent);
+  }
+  .ob-delta-worse {
+    color: var(--ob-danger);
+    background: color-mix(in srgb, var(--ob-danger) 12%, transparent);
+  }
+  .ob-period {
+    display: inline-flex;
+    flex-wrap: wrap;
+    border: 1px solid var(--ob-border);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+  .ob-period-button {
+    padding: 0.45rem 0.7rem;
+    border: 0;
+    border-right: 1px solid var(--ob-border);
+    background: var(--ob-surface);
+    color: var(--ob-text-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .ob-period-button:last-child {
+    border-right: 0;
+  }
+  .ob-period-button:focus-visible {
+    outline: 2px solid var(--ob-accent);
+    outline-offset: -2px;
+  }
+  .ob-period-active {
+    background: var(--ob-accent);
+    color: var(--ob-accent-text);
+  }
+  .ob-report-card {
+    padding: 0.9rem 1rem;
+  }
+  .ob-report-card-title {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .ob-report-scroll {
+    overflow: auto;
+    border: 1px solid var(--ob-border);
+    border-radius: 0.5rem;
+  }
+  .ob-report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .ob-report-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0;
+    background: var(--ob-surface-muted);
+    border-bottom: 1px solid var(--ob-border);
+    text-align: left;
+    vertical-align: bottom;
+  }
+  .ob-report-table td {
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--ob-border);
+  }
+  .ob-report-table .ob-num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .ob-report-table th.ob-num .ob-sort {
+    justify-content: flex-end;
+  }
+  .ob-report-table tbody tr:hover {
+    background: color-mix(in srgb, var(--ob-accent) 6%, transparent);
+  }
+  .ob-sort {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.45rem 0.6rem;
+    border: 0;
+    background: transparent;
+    color: var(--ob-text-secondary);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: inherit;
+    cursor: pointer;
+  }
+  .ob-sort:focus-visible {
+    outline: 2px solid var(--ob-accent);
+    outline-offset: -2px;
+  }
+  .ob-sort .pi {
+    font-size: 0.65rem;
+  }
+  .ob-sort-idle {
+    opacity: 0.35;
+  }
+  .ob-report-total td {
+    position: sticky;
+    bottom: 0;
+    background: var(--ob-surface-muted);
+    font-weight: 700;
+  }
+  .ob-report-placeholder {
+    padding: 1.5rem 0.6rem !important;
+    text-align: center;
+    color: var(--ob-text-secondary);
+  }
+}

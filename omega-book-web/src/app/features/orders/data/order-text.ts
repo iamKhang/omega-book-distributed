@@ -3,14 +3,11 @@ import type {
   BillDto,
   BillLineDto,
   BillSummaryDto,
-  CustomerDto,
   GatewayRefundStatus,
   PaymentMethod,
   RefundDto,
   RefundStatus,
   ReturnOrderDto,
-  ReturnStatus,
-  ReturnType,
   TableExportRequest,
 } from '../../../core/api/model';
 import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/format';
@@ -24,19 +21,18 @@ import type { Headline, Tone } from '../../../shared/utils/tone';
  */
 
 export type { Headline, Tone } from '../../../shared/utils/tone';
+export {
+  RETURN_STATUSES,
+  RETURN_TYPES,
+  customerText,
+  decidedText,
+  statusLabel,
+  statusTone,
+  typeLabel,
+  typeTone,
+} from '../../../shared/utils/return-labels';
 
 // ---------------------------------------------------------------- tên enum (displayName)
-
-export const RETURN_TYPES: Choice<ReturnType>[] = [
-  { label: 'Trả hàng', value: 'REFUND' },
-  { label: 'Đổi hàng', value: 'EXCHANGE' },
-];
-
-export const RETURN_STATUSES: Choice<ReturnStatus>[] = [
-  { label: 'Đang chờ', value: 'PENDING' },
-  { label: 'Đã xác nhận', value: 'APPROVED' },
-  { label: 'Đã từ chối', value: 'REJECTED' },
-];
 
 export const REFUND_STATUSES: Choice<RefundStatus>[] = [
   { label: 'Không', value: 'NONE' },
@@ -52,9 +48,6 @@ const GATEWAY_STATUSES: Choice<GatewayRefundStatus>[] = [
   { label: 'Đã hoàn tay', value: 'DONE_MANUALLY' },
 ];
 
-export const typeLabel = (type: ReturnType | null | undefined) => labelOf(RETURN_TYPES, type);
-export const statusLabel = (status: ReturnStatus | null | undefined) =>
-  labelOf(RETURN_STATUSES, status);
 export const refundStatusLabel = (status: RefundStatus | null | undefined) =>
   labelOf(REFUND_STATUSES, status);
 export const gatewayLabel = (status: GatewayRefundStatus | null | undefined) =>
@@ -101,14 +94,6 @@ export function promotionText(bill: BillDto): string {
 /** Ghi chú khuyến mãi của một dòng hoá đơn, rỗng nếu không có. */
 export function lineNote(line: BillLineDto): string {
   return line.promotionName ? line.promotionName + (line.returnable ? '' : ' - không đổi trả') : '';
-}
-
-/** "Tên - số điện thoại" của khách. */
-export function customerText(customer: CustomerDto | null | undefined): string {
-  if (!customer) {
-    return '';
-  }
-  return (customer.name ?? '') + (customer.phoneNumber?.trim() ? ` - ${customer.phoneNumber}` : '');
 }
 
 export function points(value: number): string {
@@ -183,23 +168,6 @@ export function billTable(bills: readonly BillSummaryDto[]): TableExportRequest 
 
 // ---------------------------------------------------------------- đơn đổi trả
 
-export function statusTone(status: ReturnStatus | null | undefined): Tone {
-  switch (status) {
-    case 'PENDING':
-      return 'warn';
-    case 'APPROVED':
-      return 'success';
-    case 'REJECTED':
-      return 'danger';
-    default:
-      return 'secondary';
-  }
-}
-
-export function typeTone(type: ReturnType | null | undefined): Tone {
-  return type === 'EXCHANGE' ? undefined : 'info';
-}
-
 export function refundTone(status: RefundStatus | null | undefined): Tone {
   switch (status) {
     case 'PENDING':
@@ -229,13 +197,6 @@ export function refundDetail(order: ReturnOrderDto): string {
     default:
       return order.refund > 0 ? 'Mở khi đơn được xác nhận' : 'Không';
   }
-}
-
-/** Ai xử lí đơn, lúc nào. */
-export function decidedText(order: ReturnOrderDto): string {
-  return order.decidedByName
-    ? `${statusLabel(order.status)} bởi ${order.decidedByName} lúc ${formatDate(order.decidedAt, 'datetime')}`
-    : 'Chưa xử lí';
 }
 
 /** Một dòng tóm tắt tiền như bản Swing: "Trả … / Đổi … → hoàn …", "→ khách trả thêm … (Tiền mặt)". */
