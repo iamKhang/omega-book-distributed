@@ -1,0 +1,96 @@
+package com.omegabook.server.catalog;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.omegabook.common.dto.catalog.BrandDto;
+import com.omegabook.common.dto.catalog.BrandRequest;
+import com.omegabook.common.dto.catalog.SupplierDto;
+import com.omegabook.common.dto.catalog.SupplierRequest;
+import com.omegabook.server.support.IntegrationTest;
+
+import tools.jackson.core.type.TypeReference;
+
+class BrandSupplierIntegrationTest extends IntegrationTest {
+
+	private <T> List<T> list(String token, String path, TypeReference<List<T>> type, Object... uriVariables)
+			throws Exception {
+		byte[] body = getWith(token, path, uriVariables).andExpect(status().isOk()).andReturn().getResponse()
+				.getContentAsByteArray();
+		return json.readValue(body, type);
+	}
+
+	@Test
+	void brandsCanBeCreatedSearchedAndUpdatedByStaff() throws Exception {
+		String token = login(STAFF);
+
+		// Hệ thống cũ dùng câu SQL trong HQL nên mã luôn là "TH" và không thêm được thương hiệu nào.
+		BrandDto created = read(postJson(token, "/api/brands", new BrandRequest(" Hồng Hà ", "Việt Nam"))
+				.andExpect(status().isCreated()).andReturn(), BrandDto.class);
+		assertThat(created).isEqualTo(new BrandDto("TH0003", "Hồng Hà", "Việt Nam"));
+
+		TypeReference<List<BrandDto>> brands = new TypeReference<>() {
+		};
+		assertThat(list(token, "/api/brands", brands)).extracting(BrandDto::brandId).containsExactly("TH0001",
+				"TH0002", "TH0003");
+		assertThat(list(token, "/api/brands?search={s}", brands, "việt nam")).extracting(BrandDto::brandId)
+				.containsExactly("TH0001", "TH0003");
+		assertThat(list(token, "/api/brands?search={s}", brands, "th0002")).extracting(BrandDto::brandId)
+				.containsExactly("TH0002");
+
+		putJson(token, "/api/brands/TH0002", new BrandRequest("Deli Group", "Trung Quốc")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.name").value("Deli Group"));
+		getWith(token, "/api/brands/TH0002").andExpect(jsonPath("$.name").value("Deli Group"));
+
+		getWith(token, "/api/brands/TH9999").andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("BRAND_NOT_FOUND"));
+		postJson(token, "/api/brands", new BrandRequest("", " ")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.name").exists()).andExpect(jsonPath("$.errors.country").exists());
+	}
+
+	@Test
+	void brandIdsKeepCountingPastNinetyNine() throws Exception {
+		jdbc.update("insert into Brand (brandID, name, country) values ('TH0123', N'Cũ', N'Nhật Bản')");
+		BrandDto created = read(postJson(login(STAFF), "/api/brands", new BrandRequest("Mới", "Nhật Bản"))
+				.andExpect(status().isCreated()).andReturn(), BrandDto.class);
+		assertThat(created.brandId()).isEqualTo("TH0124");
+	}
+
+	@Test
+	void onlyStoreManagerCanChangeSuppliers() throws Exception {
+		String staff = login(STAFF);
+		postJson(staff, "/api/suppliers", new SupplierRequest("Fahasa", "TP HCM")).andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+		putJson(staff, "/api/suppliers/NCC0001", new SupplierRequest("Đổi tên", "Hà Nội"))
+				.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+		assertThat(list(staff, "/api/suppliers", new TypeReference<List<SupplierDto>>() {
+		})).hasSize(2);
+		assertThat(row("select name from Supplier where supplierID = 'NCC0001'")).containsEntry("name", "Kim Đồng");
+	}
+
+	@Test
+	void managerCreatesSuppliersEvenAfterLegacyBadId() throws Exception {
+		// Hệ thống cũ lưu nhà cung cấp đầu tiên với mã "NCC" (không có số thứ tự).
+		jdbc.update("insert into Supplier (supplierID, name, address) values ('NCC', N'Mã lỗi', N'TP HCM')");
+		String manager = login(MANAGER);
+
+		SupplierDto created = read(postJson(manager, "/api/suppliers", new SupplierRequest("Fahasa", "TP HCM"))
+				.andExpect(status().isCreated()).andReturn(), SupplierDto.class);
+		assertThat(created).isEqualTo(new SupplierDto("NCC0003", "Fahasa", "TP HCM"));
+
+		putJson(manager, "/api/suppliers/NCC0003", new SupplierRequest("Fahasa", "60 Lê Lợi, TP HCM"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.address").value("60 Lê Lợi, TP HCM"));
+		assertThat(list(manager, "/api/suppliers?search={s}", new TypeReference<List<SupplierDto>>() {
+		}, "lê lợi")).extracting(SupplierDto::supplierId).containsExactly("NCC0003");
+
+		postJson(manager, "/api/suppliers", new SupplierRequest(" ", "TP HCM")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.name").exists());
+		putJson(manager, "/api/suppliers/NCC9999", new SupplierRequest("Không có", "TP HCM"))
+				.andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SUPPLIER_NOT_FOUND"));
+	}
+}
