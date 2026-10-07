@@ -4,8 +4,8 @@ import { featureRoutes } from '../../core/layout/feature-routes';
 import { PROMOTION_FEATURES } from '../../core/layout/features';
 
 /**
- * Nhóm "Hàng hoá": Sản phẩm, Nhà cung cấp, Thương hiệu (W2); khuyến mãi, voucher ở
- * features/promotions; các màn hình chưa chuyển mở trang "đang chuyển".
+ * Nhóm "Hàng hoá": Sản phẩm, Nhà cung cấp, Thương hiệu; khuyến mãi, voucher ở
+ * features/promotions (app.routes.ts).
  */
 const routes: Routes = featureRoutes(
   'CATALOG',

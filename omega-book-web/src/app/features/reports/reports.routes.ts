@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 import { featureRoutes } from '../../core/layout/feature-routes';
 
 /**
- * Nhóm "Thống kê" (W7): doanh thu, hàng hoá, khuyến mãi, voucher, khách hàng, nhân viên. chart.js
+ * Nhóm "Thống kê": doanh thu, hàng hoá, khuyến mãi, voucher, khách hàng, nhân viên. chart.js
  * chỉ nạp khi trang vẽ biểu đồ đầu tiên (components/chart-setup.ts).
  */
 const routes: Routes = featureRoutes('REPORTS', {

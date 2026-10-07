@@ -19,6 +19,7 @@ const FEATURES = [
   'reports',
   'staff',
   'admin',
+  'settings',
 ];
 
 /**

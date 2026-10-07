@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 
 import { featureRoutes } from '../../core/layout/feature-routes';
 
-/** Nhóm "Quỹ tiền mặt" (W6): ca thu ngân, kết toán ngày, quầy, đối soát thanh toán, phiếu cũ. */
+/** Nhóm "Quỹ tiền mặt": ca thu ngân, kết toán ngày, quầy, đối soát thanh toán, phiếu cũ. */
 const routes: Routes = featureRoutes('CASH', {
   CASH_SESSIONS: () => import('./pages/cash-sessions-page').then((m) => m.CashSessionsPage),
   DAY_CLOSE: () => import('./pages/day-close-page').then((m) => m.DayClosePage),

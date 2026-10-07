@@ -4,7 +4,7 @@ import { featureRoutes } from '../../core/layout/feature-routes';
 import { PROMOTION_FEATURES } from '../../core/layout/features';
 
 /**
- * Khuyến mãi và voucher (W5), trong nhóm menu "Hàng hoá" (/catalog/...): Chương trình khuyến mãi,
+ * Khuyến mãi và voucher, trong nhóm menu "Hàng hoá" (/catalog/...): Chương trình khuyến mãi,
  * Voucher.
  */
 const routes: Routes = featureRoutes(

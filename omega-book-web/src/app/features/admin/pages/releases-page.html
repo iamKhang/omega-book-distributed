@@ -1,0 +1,451 @@
+<ob-page-header
+  title="Phiên bản máy quầy"
+  subtitle="Máy chủ phát bản mới, máy quầy tự cập nhật khi mở lại ứng dụng"
+>
+  <p-button
+    label="Làm mới"
+    icon="pi pi-refresh"
+    severity="secondary"
+    [outlined]="true"
+    pTooltip="Tải lại (Alt+Shift+R)"
+    data-testid="release-refresh"
+    [loading]="store.loading()"
+    (onClick)="refresh()"
+  />
+  <p-button
+    label="Tải gói phát hành lên"
+    icon="pi pi-upload"
+    data-testid="release-upload"
+    [disabled]="store.busy()"
+    (onClick)="chooseFile()"
+  />
+  <input
+    #bundle
+    type="file"
+    accept=".zip,application/zip"
+    class="hidden"
+    aria-label="Gói phát hành (.zip)"
+    data-testid="release-file"
+    (change)="fileChosen($event)"
+  />
+</ob-page-header>
+
+<p class="ob-muted mb-3 text-sm" data-testid="release-key">{{ store.keyText() }}</p>
+
+<p-tabs [value]="tab()" (valueChange)="setTab($event)">
+  <p-tablist>
+    <p-tab value="releases" data-testid="tab-releases">Bản phát hành</p-tab>
+    <p-tab value="platforms" data-testid="tab-platforms">Nền tảng và máy quầy</p-tab>
+    <p-tab value="history" data-testid="tab-history">Nhật ký</p-tab>
+  </p-tablist>
+</p-tabs>
+
+@switch (tab()) {
+  @case ('releases') {
+    @if (store.loadError() && !store.overview()) {
+      <ob-error-state
+        title="Không tải được bản phát hành"
+        [message]="store.loadError()"
+        (retry)="store.load()"
+      />
+    } @else {
+      <div class="ob-release-split mt-4">
+        <section class="ob-card min-w-0 p-3" aria-label="Bản phát hành">
+          <p-table
+            [value]="store.releases()"
+            dataKey="releaseId"
+            styleClass="text-sm"
+            [rowHover]="true"
+            [loading]="store.loading()"
+            data-testid="release-table"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Nền tảng</th>
+                <th>Phiên bản</th>
+                <th>Trạng thái</th>
+                <th>Chữ ký</th>
+                <th>Dung lượng</th>
+                <th>Tải lên lúc</th>
+                <th>Phát hành lúc</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-r>
+              <tr
+                obListRow
+                (rowOpen)="store.select(r)"
+                [class.p-highlight]="store.selectedId() === r.releaseId"
+                [attr.data-testid]="'release-row-' + r.version + '-' + r.platform"
+              >
+                <td>{{ platformName(r.platform) }}</td>
+                <td>{{ r.version }}</td>
+                <td><p-tag [value]="statusLabel(r.status)" [severity]="statusTone(r.status)" /></td>
+                <td>{{ signatureText(r.signature) }}</td>
+                <td class="whitespace-nowrap">
+                  {{ r.fileCount }} file · {{ sizeText(r.totalBytes) }}
+                </td>
+                <td class="whitespace-nowrap">{{ date(r.uploadedAt, 'datetime') }}</td>
+                <td class="whitespace-nowrap">{{ date(r.publishedAt, 'datetime') }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="7">
+                  <ob-empty-state
+                    title="Chưa có bản phát hành nào"
+                    detail='Tạo gói bằng lệnh release-bundle (docs/phat-trien.md) rồi bấm "Tải gói phát hành lên"'
+                    icon="pi-cloud-upload"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </section>
+
+        <section
+          class="ob-card min-w-0 p-4"
+          aria-label="Chi tiết bản phát hành"
+          data-testid="release-detail"
+        >
+          @if (store.detail(); as d) {
+            @let r = d.release!;
+            <div class="flex flex-col gap-3">
+              <h2 class="text-lg font-semibold" data-testid="release-title">
+                {{ r.version }} · {{ platformName(r.platform) }}
+              </h2>
+              <div class="flex flex-wrap gap-2">
+                <p-tag
+                  [value]="statusLabel(r.status)"
+                  [severity]="statusTone(r.status)"
+                  data-testid="release-status"
+                />
+                <p-tag
+                  [value]="'Chữ ký: ' + signatureText(r.signature)"
+                  [severity]="r.signature === 'VERIFIED' ? 'success' : 'warn'"
+                />
+                @if (r.rollback) {
+                  <p-tag [value]="rollbackText(d)" severity="warn" />
+                }
+              </div>
+              <p
+                class="ob-callout text-sm"
+                [class.ob-callout-success]="r.signature === 'VERIFIED'"
+                [class.ob-callout-warn]="r.signature !== 'VERIFIED'"
+                data-testid="release-check"
+              >
+                {{ checkText(d) }}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                @if (r.status !== 'PUBLISHED') {
+                  <p-button
+                    [label]="r.status === 'WITHDRAWN' ? 'Phát hành lại' : 'Phát hành'"
+                    icon="pi pi-cloud-upload"
+                    data-testid="release-publish"
+                    [disabled]="store.busy()"
+                    (onClick)="publish(r)"
+                  />
+                } @else {
+                  <p-button
+                    label="Thu hồi"
+                    icon="pi pi-times"
+                    severity="danger"
+                    [outlined]="true"
+                    data-testid="release-withdraw"
+                    [disabled]="store.busy()"
+                    (onClick)="askWithdraw(r)"
+                  />
+                }
+                @if (r.status === 'DRAFT' && !r.publishedAt) {
+                  <p-button
+                    label="Xoá bản nháp"
+                    icon="pi pi-trash"
+                    severity="danger"
+                    [text]="true"
+                    data-testid="release-delete"
+                    [disabled]="store.busy()"
+                    (onClick)="remove(r)"
+                  />
+                }
+              </div>
+              <section>
+                <h3 class="ob-section-title">Bản kê</h3>
+                <dl class="ob-detail-grid">
+                  <div>
+                    <dt>Tạo lúc</dt>
+                    <dd>{{ date(r.builtAt, 'datetime') }}</dd>
+                  </div>
+                  <div>
+                    <dt>Jar chính</dt>
+                    <dd>{{ d.mainJar }}</dd>
+                  </div>
+                  <div>
+                    <dt>Số file</dt>
+                    <dd>{{ r.fileCount }} ({{ sizeText(r.totalBytes) }})</dd>
+                  </div>
+                  <div>
+                    <dt>Tải lên</dt>
+                    <dd>{{ r.uploadedByName }} · {{ date(r.uploadedAt, 'datetime') }}</dd>
+                  </div>
+                  <div class="ob-wide">
+                    <dt>Phát hành</dt>
+                    <dd data-testid="release-published">
+                      {{
+                        r.publishedAt
+                          ? (r.publishedByName ?? '') + ' · ' + date(r.publishedAt, 'datetime')
+                          : 'Chưa'
+                      }}
+                    </dd>
+                  </div>
+                  @if (r.withdrawnAt) {
+                    <div class="ob-wide">
+                      <dt>Thu hồi</dt>
+                      <dd data-testid="release-withdrawn">
+                        {{ r.withdrawnByName }} · {{ date(r.withdrawnAt, 'datetime') }} ·
+                        {{ r.withdrawReason }}
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </section>
+              <section>
+                <h3 class="ob-section-title">Ghi chú phát hành</h3>
+                <p class="text-sm whitespace-pre-line" data-testid="release-notes">
+                  {{ r.notes?.trim() ? r.notes : 'Không có ghi chú' }}
+                </p>
+              </section>
+              <section>
+                <h3 class="ob-section-title">File</h3>
+                <table class="ob-mini-table" data-testid="release-files">
+                  <thead>
+                    <tr>
+                      <th>File</th>
+                      <th>Dung lượng</th>
+                      <th>SHA-256</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (file of d.files ?? []; track file.path) {
+                      <tr>
+                        <td>{{ file.path }}</td>
+                        <td class="whitespace-nowrap">{{ sizeText(file.size) }}</td>
+                        <td class="font-mono text-xs">
+                          {{ (file.sha256 ?? '').substring(0, 16) }}…
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </section>
+            </div>
+          } @else if (store.selectedId() !== null) {
+            <ob-loading-state text="Đang tải chi tiết..." />
+          } @else {
+            <p class="ob-muted text-sm">Chọn một bản phát hành để xem chi tiết</p>
+          }
+        </section>
+      </div>
+    }
+  }
+  @case ('platforms') {
+    <div class="mt-4 flex flex-col gap-4">
+      <section class="ob-card p-4" aria-labelledby="platforms-title">
+        <h2 id="platforms-title" class="font-semibold">Phiên bản theo nền tảng</h2>
+        <p class="ob-muted mb-3 text-sm">
+          Máy quầy JavaFX cũ hơn phiên bản tối thiểu không đăng nhập được, phải cập nhật trước. Bản
+          Swing cũ không bị kiểm tra.
+        </p>
+        <p-table
+          [value]="store.platforms()"
+          dataKey="platform"
+          styleClass="text-sm"
+          [rowHover]="true"
+          [loading]="store.loading()"
+          data-testid="platform-table"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Nền tảng</th>
+              <th>Bản mới nhất</th>
+              <th>Tối thiểu được đăng nhập</th>
+              <th>Đổi lúc</th>
+              <th>Người đổi</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-p>
+            <tr
+              obListRow
+              (rowOpen)="platform.set(p)"
+              [class.p-highlight]="platform()?.platform === p.platform"
+              [attr.data-testid]="'platform-row-' + p.platform"
+            >
+              <td>{{ p.platformName }}</td>
+              <td [attr.data-testid]="'platform-latest-' + p.platform">
+                {{ orDash(p.latestVersion) }}
+              </td>
+              <td [attr.data-testid]="'platform-minimum-' + p.platform">
+                {{ p.minimumVersion ?? 'Không giới hạn' }}
+              </td>
+              <td class="whitespace-nowrap">{{ date(p.updatedAt, 'datetime') }}</td>
+              <td>{{ p.updatedByName }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+        <div class="mt-3 flex justify-end">
+          <p-button
+            label="Đặt phiên bản tối thiểu"
+            icon="pi pi-pencil"
+            data-testid="release-set-minimum"
+            [disabled]="store.busy() || !platform()"
+            (onClick)="openMinimum()"
+          />
+        </div>
+      </section>
+
+      <section class="ob-card p-4" aria-labelledby="usage-title">
+        <h2 id="usage-title" class="mb-3 font-semibold">Máy đang đăng nhập</h2>
+        <p-table
+          [value]="store.usage() ?? []"
+          styleClass="text-sm"
+          [loading]="store.usageLoading()"
+          data-testid="usage-table"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Ứng dụng</th>
+              <th>Nền tảng</th>
+              <th>Phiên bản</th>
+              <th class="text-right">Số máy đang đăng nhập</th>
+              <th>Đăng nhập gần nhất</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-u>
+            <tr>
+              <td>{{ appName(u.app) }}</td>
+              <td>{{ u.platform ? platformName(u.platform) : 'Không rõ' }}</td>
+              <td>{{ u.version ?? 'Không rõ' }}</td>
+              <td class="text-right">{{ number(u.openSessions) }}</td>
+              <td class="whitespace-nowrap">{{ date(u.lastLoginAt, 'datetime') }}</td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="5">
+                <ob-empty-state title="Không có máy nào đang đăng nhập" icon="pi-desktop" />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </section>
+    </div>
+  }
+  @case ('history') {
+    <section class="ob-card mt-4 p-3">
+      <p-table
+        [value]="store.history()?.content ?? []"
+        dataKey="auditId"
+        styleClass="text-sm"
+        [loading]="store.historyLoading()"
+        data-testid="release-history"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Lúc</th>
+            <th>Người làm</th>
+            <th>Nền tảng</th>
+            <th>Phiên bản</th>
+            <th>Việc</th>
+            <th>Chi tiết</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-a>
+          <tr>
+            <td class="whitespace-nowrap">{{ date(a.at, 'datetime') }}</td>
+            <td>{{ a.actorName }}</td>
+            <td>{{ platformName(a.platform) }}</td>
+            <td>{{ orDash(a.version) }}</td>
+            <td>{{ actionText(a.action) }}</td>
+            <td>{{ a.detail }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6"><ob-empty-state title="Chưa có thay đổi nào" icon="pi-history" /></td>
+          </tr>
+        </ng-template>
+      </p-table>
+      <div class="mt-2 flex items-center gap-2">
+        <span class="ob-muted grow text-sm">{{ historyInfo() }}</span>
+        <p-button
+          icon="pi pi-chevron-left"
+          severity="secondary"
+          [text]="true"
+          ariaLabel="Trang trước"
+          [disabled]="(store.history()?.page ?? 0) <= 0 || store.historyLoading()"
+          (onClick)="store.loadHistory((store.history()?.page ?? 0) - 1)"
+        />
+        <p-button
+          icon="pi pi-chevron-right"
+          severity="secondary"
+          [text]="true"
+          ariaLabel="Trang sau"
+          [disabled]="
+            !store.history() ||
+            store.history()!.page + 1 >= store.history()!.totalPages ||
+            store.historyLoading()
+          "
+          (onClick)="store.loadHistory((store.history()?.page ?? 0) + 1)"
+        />
+      </div>
+    </section>
+  }
+}
+
+<p-dialog
+  [header]="'Phiên bản tối thiểu · ' + (minimumFor()?.platformName ?? '')"
+  [visible]="!!minimumFor()"
+  (visibleChange)="$event ? null : minimumFor.set(null)"
+  [modal]="true"
+  [style]="{ width: 'min(28rem, 95vw)' }"
+  [draggable]="false"
+>
+  @if (minimumFor(); as policy) {
+    <form
+      class="flex flex-col gap-2"
+      novalidate
+      data-testid="minimum-dialog"
+      (submit)="$event.preventDefault(); saveMinimum()"
+    >
+      <label class="ob-label" for="minimum-version">Phiên bản tối thiểu</label>
+      <input
+        pInputText
+        id="minimum-version"
+        name="minimum"
+        autocomplete="off"
+        [placeholder]="policy.latestVersion ?? 'ví dụ 2.1.0'"
+        [value]="minimumText()"
+        (input)="minimumText.set($any($event.target).value); minimumProblem.set(null)"
+      />
+      @if (minimumProblem(); as problem) {
+        <small class="ob-field-error" role="alert" data-testid="minimum-error">{{ problem }}</small>
+      }
+      <small class="ob-note">{{ minimumHint(policy.latestVersion) }}</small>
+      <div class="mt-2 flex justify-end gap-2">
+        <p-button
+          label="Quay lại"
+          severity="secondary"
+          [text]="true"
+          (onClick)="minimumFor.set(null)"
+        />
+        <p-button type="submit" label="Lưu" data-testid="minimum-save" [loading]="store.busy()" />
+      </div>
+    </form>
+  }
+</p-dialog>
+
+<ob-reason-dialog
+  [question]="withdrawQuestion()"
+  [busy]="store.busy()"
+  (confirmed)="withdraw($event)"
+  (cancelled)="closeWithdraw()"
+/>
+<p-confirmdialog />

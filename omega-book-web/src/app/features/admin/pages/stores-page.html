@@ -1,0 +1,289 @@
+<ob-page-header
+  title="Cửa hàng"
+  subtitle="Thêm cửa hàng mới, sửa thông tin in trên hoá đơn, ngừng hoạt động cửa hàng đã đóng"
+>
+  <p-button
+    *obCan="'STORE_MANAGE'"
+    label="Thêm cửa hàng"
+    icon="pi pi-plus"
+    data-testid="store-add"
+    (onClick)="openForm(null)"
+  />
+</ob-page-header>
+
+<ob-list-view
+  [list]="list"
+  searchHint="Mã, tên hoặc địa chỉ cửa hàng"
+  emptyTitle="Chưa có cửa hàng nào"
+  emptyDetail='Bấm "Thêm cửa hàng" để tạo cửa hàng đầu tiên.'
+  emptyIcon="pi-shop"
+>
+  <ng-container filters>
+    <p-select
+      ariaLabel="Trạng thái"
+      [options]="statuses"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().active"
+      (ngModelChange)="setStatus($event)"
+    />
+  </ng-container>
+  <p-table [value]="list.items()" dataKey="storeId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Mã</th>
+        <th>Tên cửa hàng</th>
+        <th>Địa chỉ</th>
+        <th>Điện thoại</th>
+        <th>Trạng thái</th>
+        <th>Quầy</th>
+        <th class="text-right">Ca đang mở</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-s>
+      <tr
+        obListRow
+        (rowOpen)="open(s)"
+        [class.p-highlight]="detail.selectedId() === s.storeId"
+        [attr.data-testid]="'store-row-' + s.storeId"
+      >
+        <td class="whitespace-nowrap">{{ s.storeId }}</td>
+        <td>{{ s.name }}</td>
+        <td>{{ s.address }}</td>
+        <td class="whitespace-nowrap">{{ s.phoneNumber }}</td>
+        <td [attr.data-testid]="'store-status-' + s.storeId">
+          <p-tag [value]="statusText(s.active)" [severity]="statusTone(s.active)" />
+        </td>
+        <td>{{ registersText(s) }}</td>
+        <td class="text-right">{{ number(s.openSessions) }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detail.open()"
+  (visibleChange)="$event ? null : detail.close()"
+  [header]="'Cửa hàng ' + (detail.selectedId() ?? '')"
+  styleClass="w-full md:w-[34rem]"
+>
+  @if (detail.selected(); as d) {
+    <div class="flex flex-col gap-4" data-testid="store-detail">
+      <div class="flex items-center gap-3">
+        <span class="ob-avatar-lg" [class.ob-avatar-off]="!d.store.active" aria-hidden="true">{{
+          initial(d.store.name)
+        }}</span>
+        <div class="min-w-0">
+          <h3 class="text-lg font-semibold" data-testid="store-detail-name">{{ d.store.name }}</h3>
+          <p class="ob-muted text-sm">{{ d.store.storeId }} · {{ d.store.address }}</p>
+          <p-tag
+            [value]="statusText(d.store.active)"
+            [severity]="statusTone(d.store.active)"
+            data-testid="store-detail-status"
+          />
+        </div>
+      </div>
+      @if (!d.store.active) {
+        <p class="ob-callout ob-callout-warn text-sm" data-testid="store-inactive">
+          {{ inactiveText(date(d.store.deactivatedAt, 'datetime')) }}
+        </p>
+      }
+      <div class="ob-stat-row">
+        <div class="ob-stat">
+          <span class="ob-stat-value" data-testid="store-registers">{{
+            registersText(d.store)
+          }}</span>
+          <span class="ob-stat-label">quầy đang dùng</span>
+        </div>
+        <div class="ob-stat">
+          <span
+            class="ob-stat-value"
+            [class.ob-tone-warn]="d.store.openSessions > 0"
+            data-testid="store-open-sessions"
+            >{{ number(d.store.openSessions) }}</span
+          >
+          <span class="ob-stat-label">ca đang mở</span>
+        </div>
+        <div class="ob-stat">
+          <span class="ob-stat-value" data-testid="store-employees">{{
+            number(d.store.activeEmployees)
+          }}</span>
+          <span class="ob-stat-label">nhân viên</span>
+        </div>
+      </div>
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Mã cửa hàng</dt>
+            <dd>{{ d.store.storeId }}</dd>
+          </div>
+          <div>
+            <dt>Điện thoại</dt>
+            <dd data-testid="store-detail-phone">{{ d.store.phoneNumber || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Tạo lúc</dt>
+            <dd>{{ d.store.createdAt ? date(d.store.createdAt, 'datetime') : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Sửa lần cuối</dt>
+            <dd>{{ d.store.updatedAt ? date(d.store.updatedAt, 'datetime') : '—' }}</dd>
+          </div>
+          <div class="ob-wide">
+            <dt>Tên cửa hàng</dt>
+            <dd>{{ d.store.name }}</dd>
+          </div>
+          <div class="ob-wide">
+            <dt>Địa chỉ</dt>
+            <dd data-testid="store-detail-address">{{ d.store.address }}</dd>
+          </div>
+        </dl>
+      </section>
+      <section>
+        <h4 class="ob-section-title">Nhật ký</h4>
+        <ob-event-list
+          [events]="events()"
+          testId="store-history"
+          empty="Chưa có thay đổi nào được ghi lại (cửa hàng có từ trước khi có nhật ký)."
+        />
+      </section>
+    </div>
+  } @else if (detail.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được cửa hàng: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải cửa hàng..." />
+  }
+  <ng-template #footer>
+    @if (detail.selected(); as d) {
+      <div class="flex flex-wrap justify-end gap-2" *obCan="'STORE_MANAGE'">
+        @if (d.store.active) {
+          <p-button
+            label="Ngừng hoạt động"
+            icon="pi pi-lock"
+            severity="danger"
+            [outlined]="true"
+            data-testid="store-deactivate"
+            [loading]="checking()"
+            [disabled]="detail.acting()"
+            (onClick)="deactivate(d)"
+          />
+        } @else {
+          <p-button
+            label="Cho hoạt động lại"
+            icon="pi pi-refresh"
+            severity="secondary"
+            [outlined]="true"
+            data-testid="store-reactivate"
+            [disabled]="detail.acting()"
+            (onClick)="reactivate(d)"
+          />
+        }
+        <p-button
+          label="Sửa"
+          icon="pi pi-pencil"
+          data-testid="store-edit"
+          [disabled]="detail.acting()"
+          (onClick)="openForm(d.store)"
+        />
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<p-dialog
+  [header]="editing() ? 'Sửa cửa hàng ' + editing()!.storeId : 'Thêm cửa hàng'"
+  [visible]="formOpen()"
+  (visibleChange)="formOpen.set($event)"
+  [modal]="true"
+  [style]="{ width: 'min(30rem, 95vw)' }"
+>
+  <form
+    class="flex flex-col gap-3"
+    novalidate
+    aria-label="Thông tin cửa hàng"
+    data-testid="store-form"
+    (submit)="$event.preventDefault(); submit()"
+  >
+    @if (!editing()) {
+      <div class="flex flex-col gap-1">
+        <label class="ob-label" for="store-id">Mã cửa hàng</label>
+        <input
+          pInputText
+          id="store-id"
+          name="storeId"
+          autocomplete="off"
+          placeholder="Để trống: tự cấp mã, ví dụ ST003"
+          [ngModel]="value().storeId"
+          (ngModelChange)="patch({ storeId: $event })"
+        />
+        <small class="ob-note"
+          >Không đổi được sau khi tạo. Mã quầy đầu tiên là &lt;mã&gt;-Q1.</small
+        >
+        <small class="ob-field-error">{{ errors()['storeId'] }}</small>
+      </div>
+    }
+    <div class="flex flex-col gap-1">
+      <label class="ob-label" for="store-name">Tên cửa hàng</label>
+      <input
+        pInputText
+        id="store-name"
+        name="name"
+        autocomplete="off"
+        placeholder="Ví dụ: Omega Book Thủ Đức"
+        [ngModel]="value().name"
+        (ngModelChange)="patch({ name: $event })"
+      />
+      <small class="ob-field-error">{{ errors()['name'] }}</small>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="ob-label" for="store-address">Địa chỉ</label>
+      <input
+        pInputText
+        id="store-address"
+        name="address"
+        autocomplete="off"
+        placeholder="Số nhà, đường, phường, quận, tỉnh/thành"
+        [ngModel]="value().address"
+        (ngModelChange)="patch({ address: $event })"
+      />
+      <small class="ob-note">In trên hoá đơn bán tại cửa hàng này</small>
+      <small class="ob-field-error">{{ errors()['address'] }}</small>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="ob-label" for="store-phone">Số điện thoại</label>
+      <input
+        pInputText
+        id="store-phone"
+        name="phone"
+        autocomplete="off"
+        inputmode="tel"
+        placeholder="Ví dụ: 02838123456"
+        [ngModel]="value().phone"
+        (ngModelChange)="patch({ phone: $event })"
+      />
+      <small class="ob-note">Không bắt buộc; in trên hoá đơn nếu có</small>
+      <small class="ob-field-error">{{ errors()['phoneNumber'] }}</small>
+    </div>
+    @if (formError(); as message) {
+      <p class="ob-danger text-sm whitespace-pre-line" role="alert">{{ message }}</p>
+    }
+    <div class="flex justify-end gap-2">
+      <p-button
+        label="Quay lại"
+        severity="secondary"
+        [text]="true"
+        (onClick)="formOpen.set(false)"
+      />
+      <p-button
+        type="submit"
+        data-testid="store-save"
+        [label]="editing() ? 'Lưu thay đổi' : 'Thêm cửa hàng'"
+        [loading]="saving()"
+      />
+    </div>
+  </form>
+</p-dialog>
+
+<p-confirmdialog />

@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 
 import { featureRoutes } from '../../core/layout/feature-routes';
 
-/** Nhóm "Kho" (W4): tồn kho, thẻ kho, chuyển kho, kiểm kê, xuất huỷ. */
+/** Nhóm "Kho": tồn kho, thẻ kho, chuyển kho, kiểm kê, xuất huỷ. */
 const routes: Routes = featureRoutes('INVENTORY', {
   STOCK_LEVELS: () => import('./pages/stock-levels-page').then((m) => m.StockLevelsPage),
   STOCK_CARD: () => import('./pages/stock-card-page').then((m) => m.StockCardPage),

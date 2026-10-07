@@ -39,9 +39,6 @@
               <i class="pi {{ item.icon }}" aria-hidden="true"></i>
               @if (!collapsed()) {
                 <span class="grow">{{ item.title }}</span>
-                @if (!item.done) {
-                  <span class="ob-phase">{{ item.phase }}</span>
-                }
               }
             </a>
           }

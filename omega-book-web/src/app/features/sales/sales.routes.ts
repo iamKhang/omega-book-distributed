@@ -4,7 +4,7 @@ import { featureRoutes } from '../../core/layout/feature-routes';
 import { ORDER_FEATURES } from '../../core/layout/features';
 
 /**
- * Nhóm "Bán hàng": Bán hàng (W1), Khách hàng (W2). Đơn bán, đổi trả, hoàn tiền (W3) cùng nhóm menu
+ * Nhóm "Bán hàng": Bán hàng, Khách hàng. Đơn bán, đổi trả, hoàn tiền cùng nhóm menu
  * nhưng nằm ở features/orders (app.routes.ts).
  */
 const routes: Routes = featureRoutes(

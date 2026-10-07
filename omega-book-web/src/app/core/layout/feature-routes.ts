@@ -4,22 +4,32 @@ import { permissionGuard } from '../access/permission.guard';
 import { APP_NAME } from '../config/client-info';
 import { Area, FEATURES, areaOf, fullTitle } from './features';
 
+export type PageLoader = NonNullable<Routes[number]['loadComponent']>;
+
 /**
- * Route cho các màn hình của một nhóm. Màn hình chưa chuyển sang web mở trang "đang chuyển" cho
- * biết giai đoạn sẽ làm; `pages` thay bằng thành phần thật khi làm xong (ví dụ DEVICES).
+ * Route cho các màn hình của một nhóm (thứ tự, đường dẫn, quyền theo `FEATURES`). Mọi màn hình của
+ * nhóm (lọc theo `keys`) đều phải có trang trong `pages`: thiếu là lỗi ngay khi nạp route, không
+ * còn trang "đang chuyển".
  */
 export function featureRoutes(
   area: Area,
-  pages: Partial<Record<string, Routes[number]['loadComponent']>> = {},
+  pages: Readonly<Record<string, PageLoader>>,
   keys: ((key: string) => boolean) | null = null,
 ): Routes {
-  return areaFeatures(area, keys).map((feature) => ({
+  const features = areaFeatures(area, keys);
+  const missing = features.filter((feature) => !pages[feature.key]).map((f) => f.key);
+  const extra = Object.keys(pages).filter((key) => !features.some((f) => f.key === key));
+  if (missing.length > 0 || extra.length > 0) {
+    throw new Error(
+      `Route nhóm ${area}: thiếu trang ${missing.join(', ') || '—'}, thừa ${extra.join(', ') || '—'}`,
+    );
+  }
+  return features.map((feature) => ({
     path: feature.path,
     title: `${fullTitle(feature)} · ${APP_NAME}`,
     canMatch: [permissionGuard],
     data: { anyOf: feature.anyOf, feature: feature.key },
-    loadComponent:
-      pages[feature.key] ?? (() => import('../../shared/ui/coming-soon').then((m) => m.ComingSoon)),
+    loadComponent: pages[feature.key],
   }));
 }
 

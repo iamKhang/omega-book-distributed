@@ -5,9 +5,28 @@ import { InputTextModule } from 'primeng/inputtext';
 
 import { AccessService } from '../access/access.service';
 import { fold } from '../../shared/utils/text';
-import { AREAS, FEATURES, FeatureInfo, featureUrl, fullTitle } from './features';
+import { AREAS, FEATURES, featureUrl, fullTitle } from './features';
 
-/** Tìm nhanh màn hình (Ctrl+K), chỉ các màn hình được phép mở. */
+interface PaletteItem {
+  readonly key: string;
+  readonly icon: string;
+  readonly title: string;
+  readonly area: string;
+  readonly url: string;
+}
+
+/** Mục không phải màn hình nghiệp vụ (không cần quyền), như lệnh của bảng tìm nhanh máy quầy. */
+const COMMANDS: readonly PaletteItem[] = [
+  {
+    key: 'APPEARANCE',
+    icon: 'pi-palette',
+    title: 'Giao diện: màu, sáng/tối',
+    area: 'Cài đặt',
+    url: '/appearance',
+  },
+];
+
+/** Tìm nhanh màn hình (Ctrl+K), chỉ các màn hình được phép mở, và trang Giao diện. */
 @Component({
   selector: 'ob-command-palette',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,8 +63,8 @@ import { AREAS, FEATURES, FeatureInfo, featureUrl, fullTitle } from './features'
             (mouseenter)="active.set(i)"
           >
             <i class="pi {{ item.icon }}" aria-hidden="true"></i>
-            <span class="grow">{{ title(item) }}</span>
-            <span class="ob-muted text-xs">{{ area(item) }}</span>
+            <span class="grow">{{ item.title }}</span>
+            <span class="ob-muted text-xs">{{ item.area }}</span>
           </li>
         } @empty {
           <li class="ob-muted p-2">Không có màn hình phù hợp</li>
@@ -62,21 +81,24 @@ export class CommandPalette {
   protected readonly query = signal('');
   protected readonly active = signal(0);
 
+  private readonly items = computed<PaletteItem[]>(() => [
+    ...FEATURES.filter((f) => this.access.canAny(f.anyOf)).map((f) => ({
+      key: f.key,
+      icon: f.icon,
+      title: fullTitle(f),
+      area: AREAS.find((a) => a.key === f.area)?.title ?? '',
+      url: featureUrl(f),
+    })),
+    ...COMMANDS,
+  ]);
+
   protected readonly results = computed(() => {
     const words = fold(this.query()).split(/\s+/).filter(Boolean);
-    return FEATURES.filter((item) => this.access.canAny(item.anyOf)).filter((item) => {
-      const text = fold(`${fullTitle(item)} ${this.area(item)}`);
+    return this.items().filter((item) => {
+      const text = fold(`${item.title} ${item.area}`);
       return words.every((word) => text.includes(word));
     });
   });
-
-  protected title(item: FeatureInfo): string {
-    return fullTitle(item);
-  }
-
-  protected area(item: FeatureInfo): string {
-    return AREAS.find((a) => a.key === item.area)?.title ?? '';
-  }
 
   protected reset(input: HTMLInputElement): void {
     this.query.set('');
@@ -101,8 +123,8 @@ export class CommandPalette {
     }
   }
 
-  protected open(item: FeatureInfo): void {
+  protected open(item: PaletteItem): void {
     this.visible.set(false);
-    void this.router.navigateByUrl(featureUrl(item));
+    void this.router.navigateByUrl(item.url);
   }
 }

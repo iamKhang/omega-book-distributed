@@ -185,13 +185,6 @@
     color: var(--ob-accent);
     font-weight: 600;
   }
-  .ob-phase {
-    font-size: 0.65rem;
-    color: var(--ob-text-secondary);
-    border: 1px solid var(--ob-border);
-    border-radius: 0.3rem;
-    padding: 0 0.25rem;
-  }
   .ob-main {
     display: flex;
     flex-direction: column;
@@ -439,7 +432,7 @@
   }
 }
 
-/* Đơn bán, đổi trả, hoàn tiền (W3): khối số tiền lớn, bảng nhỏ chỉ đọc, các bước tạo đơn */
+/* Đơn bán, đổi trả, hoàn tiền: khối số tiền lớn, bảng nhỏ chỉ đọc, các bước tạo đơn */
 @layer components {
   .ob-money {
     display: flex;
@@ -591,7 +584,7 @@
   }
 }
 
-/* Nhập hàng và Kho (W4): dòng trạng thái chứng từ, bảng dòng hàng sửa được, số nhập/xuất. */
+/* Nhập hàng và Kho: dòng trạng thái chứng từ, bảng dòng hàng sửa được, số nhập/xuất. */
 @layer components {
   .ob-timeline {
     display: flex;
@@ -790,7 +783,7 @@
     background: color-mix(in srgb, var(--ob-accent) 7%, transparent);
   }
 
-  /* Khuyến mãi, voucher (W5): câu hỏi xác nhận nhiều dòng, dòng thời gian, thanh tiến độ mã */
+  /* Khuyến mãi, voucher: câu hỏi xác nhận nhiều dòng, dòng thời gian, thanh tiến độ mã */
   .p-confirmdialog .p-confirmdialog-message {
     white-space: pre-line;
   }
@@ -853,7 +846,7 @@
   }
 }
 
-/* Thống kê (W7): ô số, nút chọn kỳ, bảng số liệu sắp xếp được */
+/* Thống kê: ô số, nút chọn kỳ, bảng số liệu sắp xếp được */
 @layer components {
   .ob-report-tiles {
     display: grid;
@@ -1016,5 +1009,147 @@
     padding: 1.5rem 0.6rem !important;
     text-align: center;
     color: var(--ob-text-secondary);
+  }
+}
+
+/* Quản trị hệ thống (cài đặt, thông tin doanh nghiệp, phiên bản máy quầy) và trang Giao diện */
+@layer components {
+  .ob-setting-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--ob-border);
+  }
+  .ob-setting-row:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  .ob-company {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  @media (min-width: 64rem) {
+    .ob-company {
+      grid-template-columns: minmax(0, 1fr) 22rem;
+    }
+  }
+  .ob-company-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 0.75rem 1rem;
+  }
+  .ob-company-form .ob-wide {
+    grid-column: 1 / -1;
+  }
+  .ob-receipt-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1rem;
+    border: 1px dashed var(--ob-border);
+    border-radius: 0.5rem;
+    background: var(--ob-surface);
+    font-size: 0.8rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .ob-receipt-heading {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .ob-receipt-slogan,
+  .ob-receipt-note {
+    font-style: italic;
+    color: var(--ob-text-secondary);
+  }
+  .ob-receipt-store,
+  .ob-receipt-title {
+    font-weight: 600;
+  }
+  .ob-receipt-rule {
+    width: 100%;
+    margin: 0.35rem 0;
+    border: 0;
+    border-top: 1px dashed var(--ob-border);
+  }
+  .ob-release-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  @media (min-width: 80rem) {
+    .ob-release-split {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+  }
+  .ob-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .ob-preset {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--ob-border);
+    border-radius: 0.5rem;
+    background: var(--ob-surface);
+    color: var(--ob-text-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .ob-preset:hover {
+    border-color: var(--ob-accent);
+  }
+  .ob-preset:focus-visible {
+    outline: 2px solid var(--ob-accent);
+    outline-offset: 2px;
+  }
+  .ob-swatches {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .ob-swatch {
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 1px solid color-mix(in srgb, var(--ob-text-primary) 25%, transparent);
+    border-radius: 0.25rem;
+  }
+  .ob-color-grid {
+    display: grid;
+    grid-template-columns: minmax(10rem, max-content) auto auto auto;
+    gap: 0.5rem 0.75rem;
+    align-items: center;
+  }
+  .ob-color-input {
+    width: 3rem;
+    height: 2rem;
+    padding: 0.1rem;
+    border: 1px solid var(--ob-border);
+    border-radius: 0.375rem;
+    background: var(--ob-surface);
+    cursor: pointer;
+  }
+  .ob-contrast-ok {
+    color: var(--ob-success);
+  }
+  .ob-contrast-bad {
+    color: var(--ob-warning);
+  }
+  /* "Hiệu ứng chuyển động" tắt: rút thời gian về gần 0 (vẫn phát sự kiện kết thúc cho PrimeNG) */
+  :root.ob-reduce-motion *:not(.pi-spin, .p-progressspinner-circle),
+  :root.ob-reduce-motion *::before,
+  :root.ob-reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

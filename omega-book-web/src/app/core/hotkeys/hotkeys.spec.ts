@@ -38,7 +38,7 @@ describe('Bảng phím tắt', () => {
     expect(hotkeyLabel(HOTKEYS.find((d) => d.id === 'sales.cash')!)).toBe('Alt+C');
   });
 
-  it('phím W1: bớt tờ Alt+Shift+số, chọn dòng Ctrl+↑/↓, +/−, Delete', () => {
+  it('phím bán hàng: bớt tờ Alt+Shift+số, chọn dòng Ctrl+↑/↓, +/−, Delete', () => {
     const remove = HOTKEYS.find((d) => d.id === 'payment.removeNote.9')!;
     expect(hotkeyLabel(remove)).toBe('Alt+Shift+0');
     expect(
@@ -51,7 +51,6 @@ describe('Bảng phím tắt', () => {
     expect(hotkeyLabel(HOTKEYS.find((d) => d.id === 'sales.increase')!)).toBe('+');
     expect(hotkeyLabel(HOTKEYS.find((d) => d.id === 'sales.decrease')!)).toBe('−');
     expect(hotkeyLabel(HOTKEYS.find((d) => d.id === 'sales.removeLine')!)).toBe('Delete');
-    expect(HOTKEYS.some((d) => d.phase)).toBe(false);
   });
 
   it('các phím F5 (cả tải lại danh sách), F6, F7, F10 của máy quầy được đổi', () => {

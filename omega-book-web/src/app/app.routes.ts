@@ -23,14 +23,14 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: [
       { path: '', pathMatch: 'full', loadChildren: () => import('./features/home/home.routes') },
-      // Đơn bán, đổi trả, hoàn tiền (W3) cùng nhóm menu Bán hàng nhưng ở thư mục features/orders
+      // Đơn bán, đổi trả, hoàn tiền cùng nhóm menu Bán hàng nhưng ở thư mục features/orders
       {
         path: 'sales',
         canMatch: [areaPartMatch('SALES', ORDER_FEATURES)],
         loadChildren: () => import('./features/orders/orders.routes'),
       },
       { path: 'sales', loadChildren: () => import('./features/sales/sales.routes') },
-      // Khuyến mãi, voucher (W5) cùng nhóm menu Hàng hoá nhưng ở thư mục features/promotions
+      // Khuyến mãi, voucher cùng nhóm menu Hàng hoá nhưng ở thư mục features/promotions
       {
         path: 'catalog',
         canMatch: [areaPartMatch('CATALOG', PROMOTION_FEATURES)],
@@ -43,6 +43,8 @@ export const routes: Routes = [
       { path: 'reports', loadChildren: () => import('./features/reports/reports.routes') },
       { path: 'staff', loadChildren: () => import('./features/staff/staff.routes') },
       { path: 'admin', loadChildren: () => import('./features/admin/admin.routes') },
+      // Giao diện (của người dùng trên máy này, không cần quyền)
+      { path: 'appearance', loadChildren: () => import('./features/settings/settings.routes') },
       {
         path: '**',
         title: `Không tìm thấy trang · ${APP_NAME}`,

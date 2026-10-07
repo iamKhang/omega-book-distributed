@@ -5,7 +5,7 @@ import type { Tone } from './tone';
 
 /**
  * Tên, màu của loại và trạng thái đơn đổi trả, câu "ai xử lí" (OrderText của máy quầy). Dùng ở Đơn
- * bán / Đổi trả (W3) và cửa sổ chứng từ của thống kê (W7), nên nằm ở shared.
+ * bán / Đổi trả và cửa sổ chứng từ của thống kê, nên nằm ở shared.
  */
 
 export const RETURN_TYPES: Choice<ReturnType>[] = [

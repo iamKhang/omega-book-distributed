@@ -18,9 +18,7 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
     expect(errors.filter((e) => !e.includes('401'))).toEqual([]);
   });
 
-  test('quản lý đăng nhập, thấy menu theo quyền, trang đang chuyển, đăng xuất', async ({
-    page,
-  }) => {
+  test('quản lý đăng nhập, thấy menu theo quyền, đăng xuất', async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await login(page, MANAGER);
     await expect(page.getByTestId('greeting')).toContainText('Khang');
@@ -35,13 +33,10 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
     await nav.getByRole('link', { name: /Tồn kho/ }).click();
     await expect(page).toHaveURL(/\/inventory\/stock$/);
     await expect(page.getByRole('heading', { name: 'Tồn kho' })).toBeVisible();
-    await expect(page.getByTestId('phase')).toHaveCount(0);
 
-    // Thống kê đã chuyển ở W7: không còn trang "đang chuyển"
     await nav.getByRole('link', { name: /Doanh thu/ }).click();
     await expect(page).toHaveURL(/\/reports\/sales$/);
     await expect(page.getByRole('heading', { name: 'Thống kê doanh thu' })).toBeVisible();
-    await expect(page.getByTestId('phase')).toHaveCount(0);
 
     // Gõ thẳng địa chỉ màn hình không có quyền: về trang chủ, báo như máy quầy
     await page.goto('/admin/settings');
@@ -67,14 +62,34 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
     expect(errors).toEqual([]);
   });
 
-  test('màn hình của giai đoạn sau: trang "đang chuyển" ghi giai đoạn sẽ làm', async ({ page }) => {
+  test('quản trị hệ thống: mọi mục trên menu đều mở trang thật', async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await login(page, ADMIN);
     const nav = page.getByRole('navigation');
-    // Quản trị cửa hàng (W8) chỉ quản trị hệ thống có quyền
-    await nav.getByRole('link', { name: /^Cửa hàng/ }).click();
-    await expect(page).toHaveURL(/\/stores$/);
-    await expect(page.getByTestId('phase')).toHaveText('W8');
+    const links = nav.locator('a.ob-nav-item');
+    const hrefs = await links.evaluateAll((items) =>
+      items.map((a) => a.getAttribute('href') ?? '').filter((href) => href !== '/'),
+    );
+    // Quản trị có mọi quyền: thấy đủ các nhóm, cả Quản trị hệ thống
+    expect(hrefs).toContain('/admin/stores');
+    expect(hrefs).toContain('/admin/releases');
+    expect(hrefs.length).toBeGreaterThan(30);
+    await expect(nav.locator('.ob-phase')).toHaveCount(0);
+    for (const href of hrefs) {
+      await nav.locator(`a.ob-nav-item[href="${href}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`${href.replace(/\//g, '\\/')}$`));
+      const main = page.locator('#main');
+      // Bán hàng không có tiêu đề trang (ô quét chiếm chỗ); các màn hình khác có
+      await expect(main.locator('h1, .ob-sales').first()).toBeVisible();
+      await expect(main.getByText('Không tìm thấy trang')).toHaveCount(0);
+      await expect(page.getByTestId('phase')).toHaveCount(0);
+    }
+    // Tìm nhanh có trang Giao diện
+    await page.keyboard.press('Control+k');
+    await page.getByRole('textbox', { name: 'Tìm màn hình' }).fill('giao dien');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/appearance$/);
+    await expect(page.getByRole('heading', { name: 'Giao diện' })).toBeVisible();
     await logout(page);
     expect(errors).toEqual([]);
   });

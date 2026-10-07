@@ -85,7 +85,7 @@ export class ShortcutSheet {
           'Mở chi tiết dòng đang chọn (↑/↓ chuyển dòng)',
         );
         add(groups, { ...def, fx: undefined }, 'Esc', 'Đóng chi tiết, hộp thoại');
-        // Bảng dòng hàng của phiếu (nhập, chuyển, kiểm kê; W4): phím của ô, không qua HotkeyService
+        // Bảng dòng hàng của phiếu (nhập, chuyển, kiểm kê): phím của ô, không qua HotkeyService
         const lines = { ...def, fx: undefined };
         add(groups, lines, 'Enter', 'Ô mã hàng của phiếu: thêm dòng theo mã, ISBN, mã vạch');
         add(groups, lines, 'Delete', 'Bỏ dòng hàng đang chọn của phiếu');
@@ -97,11 +97,7 @@ export class ShortcutSheet {
 }
 
 function add(groups: Map<string, Row[]>, def: HotkeyDef, keys: string, label: string): void {
-  const notes = [
-    def.fx ? `máy quầy: ${def.fx}` : null,
-    def.phase ? `từ ${def.phase}` : null,
-  ].filter((note): note is string => note !== null);
   const rows = groups.get(def.group) ?? [];
-  rows.push({ keys, label, note: notes.length > 0 ? notes.join(', ') : null });
+  rows.push({ keys, label, note: def.fx ? `máy quầy: ${def.fx}` : null });
   groups.set(def.group, rows);
 }

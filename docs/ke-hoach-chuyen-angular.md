@@ -202,7 +202,7 @@ Client JavaFX và Swing giữ nguyên trong lúc chuyển, quyết định bỏ 
 | Mã thiết bị "lưu ở trình duyệt" | Cookie HttpOnly, server chỉ giữ mã băm | JavaScript (và XSS) không đọc được mã máy |
 | F5, F6, F7, F10 "đổi phím" | F10 → Alt+C (tiền mặt), F6 → Alt+L (lưu tạm), F5 → Alt+K (khách hàng), F7 → Alt+V (voucher) | Bảng `core/hotkeys/hotkeys.ts`; test chặn phím trình duyệt giữ |
 | W0 có CI | Chưa có file CI | Repo chưa dùng hệ thống CI nào; lệnh đã sẵn (`mvn -B verify`, `npm run lint`, `npm test`, `npm run build`, `npm run api:check`, `npm run e2e`) |
-| File màu của bản triển khai thay `theme.properties` | Chưa làm | Màu là biến CSS `--ob-*`; trang Giao diện để W8 |
+| File màu của bản triển khai thay `theme.properties` | Chưa làm | Màu là biến CSS `--ob-*`; trang Giao diện để W8 (đã làm ở W8, mục 19: màu lưu theo trình duyệt) |
 | Trang chủ có số liệu | Chỉ lời chào, lối tắt, máy quầy | Số liệu cần API thống kê, làm ở W7 |
 
 Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trước đây); phân phối server cho bên khác cần xem lại giấy phép (hoặc đổi sang OpenPDF ở một giai đoạn sau).
@@ -488,3 +488,49 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 - Thêm cửa hàng mới thì danh sách cửa hàng của thống kê (`StoresList`) đọc lại khi mở màn hình; không cần sửa gì ở `features/reports`.
 - `chart.js` đã có sẵn (chunk `chart-setup`) nếu W8 cần biểu đồ; `ob-report-chart` nằm trong `features/reports/components` — chuyển sang `shared/ui` nếu tính năng khác dùng.
 - Hộp thoại / ngăn PrimeNG không đóng bằng `Esc` khi có thông báo nổi ở trên: nghe `document:keydown.escape` như `ob-documents-dialog` nếu cần.
+
+## 19. W8 đã làm (22/12/2026): Quản trị hệ thống trên web, hết trang "đang chuyển"
+
+### Server
+
+- Không đổi API, không migration, không đổi mã chạy thật (`src/main`). Web dùng đúng các API máy quầy đang dùng: `/api/admin/stores` (+ `/{id}`, `/history`, `/deactivation`, `/status`), `/api/admin/settings` (+ `/history`), `/api/company`, `/api/admin/client-releases` (+ `/policy`, `/usage`, `/history`, `/minimum/{platform}`, `/{id}/publish`, `/withdraw`, tải gói multipart). `openapi.json` và client orval không đổi.
+- Chỉ thêm ở phần test (`src/test`): `E2eReleaseBundles` (cặp khoá Ed25519 sinh mỗi lần chạy, dựng gói phát hành đã ký có bản kê, `lib/omega-book-common.jar`; đọc chữ của PDF bằng iText 5) và trong `E2eServer`: cấu hình `omega.client-updates.public-key` bằng khoá công khai đó, cổng điều khiển thêm `GET /release-bundle?version=&platform=` (trả gói `.zip`) và `POST /pdf-text` (thân là PDF, trả chữ). Máy chủ thật không có các đường này.
+
+### Web
+
+- `features/admin/` có đủ năm màn hình của nhóm Quản trị hệ thống (`admin.routes.ts`): **Cửa hàng** `/admin/stores`, **Máy quầy web** `/admin/devices` (từ W0), **Cài đặt hệ thống** `/admin/settings`, **Thông tin doanh nghiệp** `/admin/company`, **Phiên bản máy quầy** `/admin/releases`. Chữ, quy tắc, câu hỏi lại chép từ `StoresView`, `StoreForm`, `SystemSettingsView`, `CompanyInfoView`, `ClientReleasesView` (và `ClientVersion` của common, `Letterhead` của omega-book-documents):
+  - Cửa hàng (`STORE_MANAGE`): danh sách lọc trên máy (mã, tên, địa chỉ; trạng thái), ngăn chi tiết (quầy đang dùng / tổng, ca đang mở, nhân viên, thông tin, nhật ký), thêm (mã để trống thì máy chủ cấp, báo mã quầy đầu tiên `<mã>-Q1`), sửa (không đổi mã), **Ngừng hoạt động**: máy chủ xem trước việc còn dở (ca chưa kết, ngày chưa kết toán, phiếu chuyển đang đi, đơn đặt chưa xong, kiểm kê mở, đổi trả chờ) → hộp báo chỉ có nút *Đóng* kèm cách xử lí từng việc; không còn việc dở thì hỏi lại kèm ảnh hưởng (số quầy, nhân viên mất đăng nhập); **Cho hoạt động lại**. `ask()` thêm `notice: true` (một nút, như `Dialogs.warning`).
+  - Cài đặt hệ thống (`SYSTEM_SETTINGS`, không có quyền thì chỉ xem): các tham số theo nhóm, đơn vị, gợi ý "Từ … đến … · Mặc định …", kiểm giới hạn dưới ô, *Dùng mặc định*, "Đổi lần cuối … bởi …", hỏi lại danh sách "• tên: cũ → mới" trước khi lưu, lỗi theo tham số của máy chủ hiện dưới ô; thẻ *Lịch sử thay đổi* (phân trang 50).
+  - Thông tin doanh nghiệp (`SYSTEM_SETTINGS`): biểu mẫu, kiểm mã số thuế / hotline / website, bản xem trước đầu và cuối hoá đơn theo từng phím gõ, dòng trạng thái *Đã lưu / Có thay đổi chưa lưu*; ô trống gửi `null` (máy chủ dùng mặc định, không in dòng đó).
+  - Phiên bản máy quầy (`CLIENT_RELEASE_MANAGE`): dòng khoá công khai, **Tải gói phát hành lên** (chỉ `.zip`, không quá giới hạn của máy chủ; máy chủ kiểm bản kê, SHA-256, chữ ký), thẻ *Bản phát hành* (chi tiết, kết quả kiểm, **Phát hành / Phát hành lại**, **Thu hồi** có lí do, **Xoá bản nháp** khi chưa từng phát hành, bản kê, ghi chú, file), thẻ *Nền tảng và máy quầy* (bản mới nhất, **Đặt phiên bản tối thiểu**: kiểm trên máy theo `ClientVersion`, không cao hơn bản mới nhất, để trống là bỏ giới hạn; máy đang đăng nhập theo ứng dụng / nền tảng / phiên bản, máy không gửi tên ứng dụng ghi *Không rõ (bản cũ)*), thẻ *Nhật ký*.
+- Trang **Giao diện** `/appearance` (`features/settings/`, thêm vào danh sách tách biệt của ESLint; ai đăng nhập cũng mở được: menu tài khoản › *Giao diện*, hoặc tìm nhanh "Giao diện: màu, sáng/tối"), chép `AppearancePage`: chế độ sáng / tối, *Hiệu ứng chuyển động* (tắt thì lớp `ob-reduce-motion` rút thời gian hiệu ứng về gần 0), bốn mẫu màu của `ThemePreset` (Mặc định, Ấm, Xanh dịu, Tối sâu — mẫu này chuyển sang tối), tám ô chọn màu của chế độ đang dùng (như `Token.editable()`), *Dùng màu mặc định* từng ô, kiểm tương phản WCAG AA tám cặp của `ThemeColors.CHECKS` (cùng câu báo), **Lưu**, **Bỏ thay đổi**, **Khôi phục mặc định**. `core/layout/theme-colors.ts` (bảng màu, mẫu, tương phản, biến CSS) và `ThemeService` (xem trước / lưu / bỏ, `localStorage` `omega.theme.colors`, `omega.motion`): màu tự chọn đặt lên `<html>` bằng `style.setProperty` (CSSOM, CSP không đổi), kèm biến PrimeNG theo cùng màu (`--p-primary-*`, `--p-content-background`, `--p-text-color`, …) để nút, ô nhập, bảng cũng đổi.
+- Bỏ cơ chế trang "đang chuyển": xoá `shared/ui/coming-soon.ts`, `Phase` / `DONE_PHASES` / `isDone` và trường `phase` của `FEATURES`, nhãn `.ob-phase` trên menu, trường `phase` của bảng phím tắt (và ghi chú "từ W.." của bảng phím). `featureRoutes(area, pages)` bắt buộc đủ trang cho mọi màn hình của nhóm: thiếu hay thừa là lỗi ngay lúc nạp route (test ở `feature-routes.spec.ts`). Bỏ các ghi chú "(W1)… (W7)" còn trong mã; tìm nhanh (Ctrl+K) có thêm mục không phải màn hình (`COMMANDS`).
+- Test: Vitest 370 (thêm 22: quy tắc cửa hàng / cài đặt / doanh nghiệp / phiên bản (`admin-logic.spec.ts`), các store với `HttpTestingController` (`admin-stores.spec.ts`: thêm cửa hàng rồi mở, ngừng hoạt động bị chặn / được, cài đặt chỉ gửi ô đổi và lỗi theo ô, không quyền thì chỉ xem, doanh nghiệp gửi `null`, phiên bản tối thiểu kiểm trên máy, gói không phải `.zip`), `theme-colors.spec.ts` (mẫu đều đạt AA, câu báo, đọc màu đã lưu, biến PrimeNG), `featureRoutes` thiếu / thừa trang); Playwright 46 (`e2e/system-admin.spec.ts` 5 test, `e2e/login-shell.spec.ts` thay ví dụ trang đang chuyển bằng: `ADMIN` bấm mọi mục của menu, mỗi mục mở trang thật, không có nhãn giai đoạn, không "Không tìm thấy trang"). Xem [phat-trien.md](phat-trien.md#test-đầu-cuối-playwright).
+
+### Khác với kế hoạch / cần biết
+
+| Việc | Cách làm | Lí do |
+|---|---|---|
+| Tìm cửa hàng | Không phân biệt dấu (như các ô tìm khác của web) | JavaFX so chữ thường có dấu |
+| Ứng dụng của máy đang đăng nhập | Thêm tên *Web (trình duyệt)* (`web`) bên cạnh JavaFX, *Swing (bản cũ)*, *Không rõ (bản cũ)* | JavaFX chưa biết bản web; bản web không bị phiên bản tối thiểu chặn |
+| Màu của trang Giao diện | Lưu trên trình duyệt (`localStorage`), mỗi máy / trình duyệt một bộ | JavaFX ghi `~/.omegabook/theme.properties` của máy; bản triển khai muốn đổi màu chung vẫn ghi đè biến `--ob-*` bằng file CSS |
+| Chọn màu | Ô `type="color"` của trình duyệt | Không có `ColorPicker` như JavaFX |
+| Hiệu ứng chuyển động | Mặc định theo `prefers-reduced-motion` của hệ điều hành | Như tuỳ chọn của JavaFX, có thêm mặc định của trình duyệt |
+| Trang "đang chuyển" | Xoá hẳn, route bắt buộc đủ trang | W8 là giai đoạn chuyển màn hình cuối |
+| Màn hình dev của JavaFX (`GalleryPage`, `DemoListView`) | Không chuyển | Chỉ để xem thử thành phần khi phát triển JavaFX |
+| Đổi mật khẩu, nhật ký | Đổi mật khẩu đã có ở trang đăng nhập (W0); nhật ký nằm trong từng màn hình (cửa hàng, cài đặt, phiên bản, phân quyền) | JavaFX cũng không có màn hình riêng |
+| `Esc` ngay sau khi bấm nút của hộp hỏi lại | Test e2e chờ hộp đóng hẳn rồi mới `Esc` | `p-confirmdialog` của PrimeNG 22 còn bắt `Esc` trong lúc đóng và báo lỗi "object unsubscribed" ra console (không ảnh hưởng thao tác) |
+
+### Còn cho W9
+
+- **JavaFX / Swing**: bản web đã đủ mọi màn hình của JavaFX (trừ màn hình dev). Quyết định giữ JavaFX (máy quầy cần in nhiệt, ngăn kéo, chạy ngoại tuyến?) hay bỏ cả hai; nếu bỏ: gỡ module `omega-book-client-fx`, `omega-book-client` (Swing), `omega-book-client-core`, launcher, `ClientRelease*` / Phiên bản máy quầy, header phiên bản tối thiểu, test liên quan; giữ `omega-book-common` cho máy chủ. Nếu giữ: hai bản giao diện phải sửa song song (chữ, quy tắc đang chép tay ở `*-rules.ts`).
+- **Đăng nhập bằng cookie HttpOnly** thay token trong `sessionStorage` (XSS đọc được token trong thời hạn của nó): cookie `SameSite=Strict` + chống CSRF (header tuỳ chỉnh hoặc token đôi), làm mới phiên, đăng xuất xoá cookie; JavaFX / Swing vẫn dùng Bearer nếu còn giữ.
+- **In im lặng / máy in nhiệt**: hiện in PDF qua hộp thoại của trình duyệt (`--kiosk-printing` của Chrome in thẳng máy mặc định). Cân nhắc khổ giấy 80 mm cho hoá đơn, hoặc một tác tử in cục bộ (WebUSB / WebSerial / ứng dụng nhỏ) nếu cửa hàng cần ESC/POS.
+- **Mở ngăn kéo tiền** khi thu tiền mặt (lệnh ESC/POS qua máy in nhiệt; trình duyệt không tự làm được).
+- **Màn hình phụ cho khách** (tổng tiền, mã QR PayOS / MoMo) — cửa sổ thứ hai (`window.open` + `BroadcastChannel`) hoặc thiết bị riêng.
+- Màu chung cho cả bản triển khai từ trang Giao diện (lưu ở máy chủ) nếu cần; hiện chỉ theo trình duyệt.
+- PrimeNG: `p-confirmdialog` báo lỗi console khi `Esc` lúc đang đóng; `p-drawer` / `p-dialog` không đóng bằng `Esc` khi có thông báo nổi ở trên (W6, W7) — xem lại khi nâng PrimeNG.
+- Giấy phép iText 5 (AGPL) cho PDF ở máy chủ: đổi sang OpenPDF nếu phân phối máy chủ cho bên khác (mục 11).
+- CI: repo chưa có file CI; các lệnh đã sẵn (mục 11).
+- Ngân sách gói đầu: ~930 kB (ngưỡng cảnh báo 950 kB); thêm thư viện vào gói đầu thì nạp lười.
+

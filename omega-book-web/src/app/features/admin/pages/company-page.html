@@ -1,0 +1,106 @@
+<ob-page-header
+  title="Thông tin doanh nghiệp"
+  subtitle="In trên hoá đơn, phiếu đổi trả, phiếu quỹ và phiếu voucher"
+/>
+
+@if (store.loadError() && !store.saved()) {
+  <ob-error-state
+    title="Không tải được thông tin doanh nghiệp"
+    [message]="store.loadError()"
+    (retry)="store.load()"
+  />
+} @else {
+  <div class="ob-company">
+    <section class="ob-card p-4" aria-labelledby="company-form-title">
+      <h2 id="company-form-title" class="mb-3 font-semibold">Thông tin in trên phiếu</h2>
+      <form
+        class="ob-company-form"
+        novalidate
+        aria-label="Thông tin doanh nghiệp"
+        (submit)="$event.preventDefault(); store.save()"
+      >
+        @for (input of inputs; track input.key) {
+          <div class="flex flex-col gap-1" [class.ob-wide]="input.wide">
+            <label class="ob-label" [for]="input.id">{{ input.label }}</label>
+            <input
+              pInputText
+              autocomplete="off"
+              [id]="input.id"
+              [name]="input.key"
+              [placeholder]="input.placeholder"
+              [readonly]="!store.canEdit()"
+              [disabled]="store.loading() || store.saving()"
+              [attr.aria-invalid]="!!store.errors()[input.key]"
+              [value]="store.value()[input.key]"
+              (input)="store.patch(input.key, $any($event.target).value)"
+            />
+            @if (input.hint) {
+              <small class="ob-note">{{ input.hint }}</small>
+            }
+            @if (store.errors()[input.key]; as error) {
+              <small class="ob-field-error" role="alert" [attr.data-testid]="input.id + '-error'">{{
+                error
+              }}</small>
+            }
+          </div>
+        }
+        <div class="ob-wide flex flex-wrap items-center gap-2 pt-2">
+          <span class="ob-muted grow text-sm" data-testid="company-status" aria-live="polite">{{
+            store.status()
+          }}</span>
+          @if (store.canEdit()) {
+            <p-button
+              label="Bỏ thay đổi"
+              icon="pi pi-refresh"
+              severity="secondary"
+              [outlined]="true"
+              data-testid="company-discard"
+              [disabled]="store.loading() || store.saving()"
+              (onClick)="store.discard()"
+            />
+            <p-button
+              type="submit"
+              label="Lưu thông tin"
+              icon="pi pi-save"
+              data-testid="company-save"
+              [disabled]="store.loading()"
+              [loading]="store.saving()"
+            />
+          }
+        </div>
+      </form>
+    </section>
+
+    <section class="ob-card p-4" aria-labelledby="company-preview-title">
+      <h2 id="company-preview-title" class="font-semibold">Xem trước hoá đơn</h2>
+      <p class="ob-muted mb-3 text-sm">Tên, địa chỉ, điện thoại cửa hàng lấy theo cửa hàng bán</p>
+      @let head = store.preview();
+      <div class="ob-receipt-preview" data-testid="company-preview">
+        <p class="ob-receipt-heading" data-testid="preview-heading">{{ head.heading }}</p>
+        @if (head.slogan) {
+          <p class="ob-receipt-slogan" data-testid="preview-slogan">{{ head.slogan }}</p>
+        }
+        @if (head.legalLine) {
+          <p data-testid="preview-legal">{{ head.legalLine }}</p>
+        }
+        <p class="ob-receipt-store" data-testid="preview-store">{{ storeName() }}</p>
+        <p data-testid="preview-address">
+          Địa chỉ cửa hàng (để trống thì in: {{ head.address ?? 'không in' }})
+        </p>
+        <hr class="ob-receipt-rule" />
+        <p class="ob-receipt-title">HÓA ĐƠN THANH TOÁN</p>
+        <p>…</p>
+        <hr class="ob-receipt-rule" />
+        @if (head.hotlineLine) {
+          <p class="font-semibold" data-testid="preview-hotline">{{ head.hotlineLine }}</p>
+        }
+        <p class="ob-receipt-note" data-testid="preview-note">
+          Lưu ý: {{ head.name }} chỉ xuất hóa đơn trong ngày…
+        </p>
+        @if (head.footer) {
+          <p data-testid="preview-footer">{{ head.footer }}</p>
+        }
+      </div>
+    </section>
+  </div>
+}

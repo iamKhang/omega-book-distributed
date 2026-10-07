@@ -4,7 +4,7 @@ import { featureRoutes } from '../../core/layout/feature-routes';
 import { ORDER_FEATURES } from '../../core/layout/features';
 
 /**
- * Đơn bán, đổi trả, hoàn tiền (W3), trong nhóm menu "Bán hàng" (/sales/...): Quản lí đơn bán, Tạo
+ * Đơn bán, đổi trả, hoàn tiền, trong nhóm menu "Bán hàng" (/sales/...): Quản lí đơn bán, Tạo
  * đơn đổi trả, Quản lí đơn đổi trả, Hoàn tiền.
  */
 const routes: Routes = featureRoutes(

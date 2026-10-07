@@ -32,7 +32,7 @@ export const pending = (order: ReturnOrderDto | null | undefined) => order?.stat
 export const approvable = (order: ReturnOrderDto | null | undefined) =>
   pending(order) && !order!.legacy;
 
-/** Lỗi do máy quầy (chưa đăng kí, bị thu hồi, quầy khác, quầy ngưng): như thanh toán ở W1. */
+/** Lỗi do máy quầy (chưa đăng kí, bị thu hồi, quầy khác, quầy ngưng): như thanh toán của màn hình Bán hàng. */
 export function deviceError(problem: Problem): boolean {
   switch (problem.code) {
     case 'DEVICE_NOT_REGISTERED':

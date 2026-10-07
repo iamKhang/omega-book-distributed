@@ -17,8 +17,6 @@ export interface HotkeyDef {
   readonly inInput?: boolean;
   /** Phím của máy quầy JavaFX, khi bản web phải đổi. */
   readonly fx?: string;
-  /** Giai đoạn có màn hình dùng phím (W2...), chưa có thì bảng phím tắt ghi chú. */
-  readonly phase?: string;
   /** Không có dòng riêng trong bảng phím tắt (phím phụ của một dòng khác: Ctrl+Enter, Num+...). */
   readonly hidden?: boolean;
 }

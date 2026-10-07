@@ -9,7 +9,7 @@ import {
   Type,
 } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
@@ -25,7 +25,7 @@ import { UpdateRequired } from '../errors/update-required';
 import { HotkeyService } from '../hotkeys/hotkey.service';
 import { ShortcutSheet } from '../hotkeys/shortcut-sheet';
 import { CommandPalette } from './command-palette';
-import { AREAS, FEATURES, featureUrl, isDone } from './features';
+import { AREAS, FEATURES, featureUrl } from './features';
 import { ThemeService } from './theme.service';
 
 /**
@@ -57,6 +57,7 @@ export class Shell {
   protected readonly theme = inject(ThemeService);
   protected readonly hotkeys = inject(HotkeyService);
   protected readonly update = inject(UpdateRequired);
+  private readonly router = inject(Router);
 
   protected readonly appName = APP_NAME;
   protected readonly collapsed = signal(false);
@@ -78,11 +79,7 @@ export class Shell {
     AREAS.map((area) => ({
       area,
       items: FEATURES.filter((f) => f.area === area.key && this.access.canAny(f.anyOf)).map(
-        (f) => ({
-          ...f,
-          url: featureUrl(f),
-          done: isDone(f.phase),
-        }),
+        (f) => ({ ...f, url: featureUrl(f) }),
       ),
     })).filter((group) => group.items.length > 0),
   );
@@ -92,6 +89,11 @@ export class Shell {
       label: 'Đổi sáng/tối',
       icon: 'pi pi-moon',
       command: () => this.theme.toggle(),
+    },
+    {
+      label: 'Giao diện',
+      icon: 'pi pi-palette',
+      command: () => void this.router.navigateByUrl('/appearance'),
     },
     {
       label: 'Phím tắt (F1)',

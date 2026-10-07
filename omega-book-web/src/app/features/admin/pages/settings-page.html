@@ -1,0 +1,175 @@
+<ob-page-header
+  title="Cài đặt hệ thống"
+  subtitle="Tham số nghiệp vụ dùng chung cho mọi cửa hàng; lưu là áp dụng ngay"
+/>
+
+<p-tabs [value]="tab()" (valueChange)="setTab($event)">
+  <p-tablist>
+    <p-tab value="settings" data-testid="tab-settings">Cài đặt</p-tab>
+    <p-tab value="history" data-testid="tab-history">Lịch sử thay đổi</p-tab>
+  </p-tablist>
+</p-tabs>
+
+@if (tab() === 'settings') {
+  <div class="mt-4 flex flex-col gap-4" data-testid="settings-groups">
+    @if (store.loadError() && store.settings().length === 0) {
+      <ob-error-state
+        title="Không tải được cài đặt"
+        [message]="store.loadError()"
+        (retry)="store.load()"
+      />
+    } @else if (store.loading() && store.settings().length === 0) {
+      <ob-loading-state text="Đang tải cài đặt..." />
+    } @else {
+      @for (group of groups(); track group.group) {
+        <section
+          class="ob-card p-4"
+          [attr.aria-labelledby]="'settings-group-' + slug(group.group)"
+          [attr.data-testid]="'settings-group-' + slug(group.group)"
+        >
+          <h2 [id]="'settings-group-' + slug(group.group)" class="mb-3 font-semibold">
+            {{ group.group }}
+          </h2>
+          <div class="flex flex-col gap-5">
+            @for (s of group.items; track s.key) {
+              <div class="ob-setting-row">
+                <div class="flex min-w-64 flex-col gap-1">
+                  <label class="ob-label" [for]="inputId(s.key)">{{ s.label }}</label>
+                  <p-inputgroup class="max-w-60">
+                    <input
+                      pInputText
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [id]="inputId(s.key)"
+                      [readonly]="!store.canEdit()"
+                      [disabled]="store.saving()"
+                      [attr.aria-invalid]="!!store.errors()[s.key!]"
+                      [attr.aria-describedby]="inputId(s.key) + '-hint'"
+                      [value]="store.inputs()[s.key!] ?? ''"
+                      (input)="store.setInput(s.key!, $any($event.target).value)"
+                      (keydown.enter)="save()"
+                    />
+                    <p-inputgroup-addon>{{ s.unit }}</p-inputgroup-addon>
+                  </p-inputgroup>
+                  <small class="ob-note" [id]="inputId(s.key) + '-hint'">{{ hint(s) }}</small>
+                  @if (store.errors()[s.key!]; as error) {
+                    <small
+                      class="ob-field-error"
+                      role="alert"
+                      [attr.data-testid]="inputId(s.key) + '-error'"
+                      >{{ error }}</small
+                    >
+                  }
+                </div>
+                <div class="flex min-w-0 grow flex-col gap-1">
+                  <p class="ob-muted text-sm">{{ s.description }}</p>
+                  <p class="ob-muted text-xs" [attr.data-testid]="inputId(s.key) + '-modified'">
+                    {{ modified(s) }}
+                  </p>
+                  @if (store.canEdit() && showDefault(s)) {
+                    <div>
+                      <p-button
+                        label="Dùng mặc định"
+                        size="small"
+                        [text]="true"
+                        [attr.data-testid]="inputId(s.key) + '-default'"
+                        [disabled]="store.saving()"
+                        (onClick)="store.useDefault(s)"
+                      />
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+      <div class="ob-card flex flex-wrap items-center gap-2 p-3">
+        <span class="ob-muted grow text-sm" data-testid="settings-changes">{{
+          store.changesText()
+        }}</span>
+        @if (store.canEdit()) {
+          <p-button
+            label="Bỏ thay đổi"
+            icon="pi pi-refresh"
+            severity="secondary"
+            [outlined]="true"
+            data-testid="settings-discard"
+            [disabled]="store.saving()"
+            (onClick)="store.discard()"
+          />
+          <p-button
+            label="Lưu cài đặt"
+            icon="pi pi-save"
+            data-testid="settings-save"
+            [loading]="store.saving()"
+            (onClick)="save()"
+          />
+        }
+      </div>
+    }
+  </div>
+} @else {
+  <section class="ob-card mt-4 p-3">
+    <p-table
+      [value]="store.history()?.content ?? []"
+      dataKey="id"
+      styleClass="text-sm"
+      [loading]="store.historyLoading()"
+      data-testid="settings-history"
+    >
+      <ng-template #header>
+        <tr>
+          <th>Lúc</th>
+          <th>Người sửa</th>
+          <th>Tham số</th>
+          <th>Giá trị cũ</th>
+          <th>Giá trị mới</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-a>
+        <tr>
+          <td class="whitespace-nowrap">{{ date(a.at, 'datetime') }}</td>
+          <td>{{ a.actorName }}</td>
+          <td>{{ a.label }}</td>
+          <td>{{ historyValue(a.key, a.oldValue) }}</td>
+          <td>{{ historyValue(a.key, a.newValue) }}</td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="5">
+            <ob-empty-state title="Chưa có thay đổi nào" icon="pi-history" />
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+    <div class="mt-2 flex items-center gap-2">
+      <span class="ob-muted grow text-sm" data-testid="settings-history-page">{{
+        historyInfo()
+      }}</span>
+      <p-button
+        icon="pi pi-chevron-left"
+        severity="secondary"
+        [text]="true"
+        ariaLabel="Trang trước"
+        [disabled]="(store.history()?.page ?? 0) <= 0 || store.historyLoading()"
+        (onClick)="store.loadHistory((store.history()?.page ?? 0) - 1)"
+      />
+      <p-button
+        icon="pi pi-chevron-right"
+        severity="secondary"
+        [text]="true"
+        ariaLabel="Trang sau"
+        [disabled]="
+          !store.history() ||
+          store.history()!.page + 1 >= store.history()!.totalPages ||
+          store.historyLoading()
+        "
+        (onClick)="store.loadHistory((store.history()?.page ?? 0) + 1)"
+      />
+    </div>
+  </section>
+}
+
+<p-confirmdialog />

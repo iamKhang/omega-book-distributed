@@ -20,7 +20,7 @@ type ScanHandler = (code: string) => void;
 
 /**
  * Bắt súng quét mã vạch kiểu bàn phím ở bất kì đâu trên trang (kế hoạch mục 6.2). Chỉ gom phím khi
- * có màn hình đang nghe ({@link listen}, ví dụ Bán hàng ở W1) và con trỏ không ở ô nhập chữ; Enter
+ * có màn hình đang nghe ({@link listen}, ví dụ Bán hàng) và con trỏ không ở ô nhập chữ; Enter
  * kết thúc lần quét bị chặn để không bấm nhầm nút đang có con trỏ.
  */
 @Injectable({ providedIn: 'root' })
