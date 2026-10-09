@@ -14,8 +14,9 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import com.itextpdf.text.pdf.PdfReader;
-import com.itextpdf.text.pdf.parser.PdfTextExtractor;
+import org.openpdf.text.pdf.PdfReader;
+import org.openpdf.text.pdf.parser.PdfTextExtractor;
+
 import com.omegabook.common.release.ClientVersion;
 import com.omegabook.common.release.ReleaseManifest;
 import com.omegabook.common.release.ReleasePlatform;
@@ -73,16 +74,21 @@ public final class E2eReleaseBundles {
 		return bytes.toByteArray();
 	}
 
-	/** Chữ của mọi trang một PDF (iText), các trang cách nhau một dòng. */
+	/**
+	 * Chữ của mọi trang một PDF (bộ đọc chữ của OpenPDF), các trang cách nhau một dòng. Khoảng trắng gộp lại (khoảng
+	 * trắng không ngắt và nhiều dấu cách thành một dấu cách, bỏ dấu cách đầu / cuối dòng) vì bộ đọc chèn dấu cách theo
+	 * khoảng hở giữa các chữ.
+	 */
 	public static String pdfText(byte[] pdf) {
 		try {
 			PdfReader reader = new PdfReader(pdf);
 			try {
+				PdfTextExtractor extractor = new PdfTextExtractor(reader);
 				StringBuilder text = new StringBuilder();
 				for (int page = 1; page <= reader.getNumberOfPages(); page++) {
-					text.append(PdfTextExtractor.getTextFromPage(reader, page)).append('\n');
+					text.append(extractor.getTextFromPage(page)).append('\n');
 				}
-				return text.toString();
+				return text.toString().replaceAll("[ \\t\\u00a0\\u202f]+", " ").replaceAll("(?m)^ | $", "");
 			} finally {
 				reader.close();
 			}

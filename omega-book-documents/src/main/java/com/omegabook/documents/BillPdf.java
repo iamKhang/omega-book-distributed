@@ -1,5 +1,6 @@
 package com.omegabook.documents;
 
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -10,20 +11,20 @@ import java.time.format.DateTimeFormatter;
 
 import javax.imageio.ImageIO;
 
-import com.itextpdf.text.BaseColor;
-import com.itextpdf.text.Chunk;
-import com.itextpdf.text.Document;
-import com.itextpdf.text.DocumentException;
-import com.itextpdf.text.Element;
-import com.itextpdf.text.Font;
-import com.itextpdf.text.Image;
-import com.itextpdf.text.Paragraph;
-import com.itextpdf.text.Phrase;
-import com.itextpdf.text.pdf.BaseFont;
-import com.itextpdf.text.pdf.PdfPCell;
-import com.itextpdf.text.pdf.PdfPTable;
-import com.itextpdf.text.pdf.PdfWriter;
-import com.itextpdf.text.pdf.draw.LineSeparator;
+import org.openpdf.text.Chunk;
+import org.openpdf.text.Document;
+import org.openpdf.text.DocumentException;
+import org.openpdf.text.Element;
+import org.openpdf.text.Font;
+import org.openpdf.text.Image;
+import org.openpdf.text.Paragraph;
+import org.openpdf.text.Phrase;
+import org.openpdf.text.pdf.BaseFont;
+import org.openpdf.text.pdf.PdfPCell;
+import org.openpdf.text.pdf.PdfPTable;
+import org.openpdf.text.pdf.PdfWriter;
+import org.openpdf.text.pdf.draw.LineSeparator;
+
 import com.omegabook.common.dto.sales.BillDto;
 import com.omegabook.common.dto.sales.BillLineDto;
 import com.omegabook.common.enums.PaymentMethod;
@@ -60,7 +61,7 @@ public final class BillPdf {
 		Document document = new Document();
 		document.setMargins(16, 16, 32, 24);
 		PdfWriter writer = PdfWriter.getInstance(document, out);
-		writer.setLanguage("VN");
+		PdfFonts.vietnamese(writer);
 		document.open();
 		try {
 			BaseFont bf = PdfFonts.unicode();
@@ -70,7 +71,7 @@ public final class BillPdf {
 			Font italic = new Font(bf, 16, Font.ITALIC);
 			Font font = new Font(bf, 16);
 			Font strikeThrough = new Font(bf, 16, Font.STRIKETHRU);
-			LineSeparator separator = new LineSeparator(font);
+			LineSeparator separator = PdfFonts.separator(font);
 
 			document.add(centered(new Paragraph(company.heading(), headingFont)));
 			addCentered(document, company.slogan(), italic);
@@ -95,7 +96,7 @@ public final class BillPdf {
 			table.setWidthPercentage(100);
 			for (String title : new String[] { "VAT", "Giá", "Số lượng", "Tổng tiền" }) {
 				PdfPCell header = new PdfPCell(new Phrase(title, subHeadingFont));
-				header.setBackgroundColor(BaseColor.WHITE);
+				header.setBackgroundColor(Color.WHITE);
 				header.setBorderWidth(1);
 				header.setPadding(4);
 				table.addCell(header);

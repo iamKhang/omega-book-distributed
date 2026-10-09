@@ -2,16 +2,17 @@ package com.omegabook.client.print;
 
 import java.util.Map;
 
-import com.itextpdf.text.pdf.qrcode.ByteMatrix;
-import com.itextpdf.text.pdf.qrcode.EncodeHintType;
-import com.itextpdf.text.pdf.qrcode.Encoder;
-import com.itextpdf.text.pdf.qrcode.ErrorCorrectionLevel;
-import com.itextpdf.text.pdf.qrcode.QRCode;
-import com.itextpdf.text.pdf.qrcode.WriterException;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+import com.google.zxing.qrcode.encoder.ByteMatrix;
+import com.google.zxing.qrcode.encoder.Encoder;
+import com.google.zxing.qrcode.encoder.QRCode;
 
 /**
  * Mã QR dạng ma trận ô đen / trắng (không gồm viền trắng), để máy quầy tự vẽ mã thanh toán VietQR (PayOS) hay MoMo.
- * Dùng bộ mã hoá QR có sẵn trong iText 5 (bản chuyển từ ZXing), không thêm thư viện.
+ * Dùng bộ mã hoá QR của ZXing core (Apache 2.0). Trước đây dùng bản chép ZXing nằm trong iText 5; OpenPDF không có
+ * bộ mã hoá QR.
  */
 public final class QrMatrix {
 
@@ -32,9 +33,12 @@ public final class QrMatrix {
 		if (text == null || text.isEmpty()) {
 			throw new IllegalArgumentException("Nội dung mã QR trống");
 		}
-		QRCode code = new QRCode();
+		QRCode code;
 		try {
-			Encoder.encode(text, ErrorCorrectionLevel.M, Map.of(EncodeHintType.CHARACTER_SET, "UTF-8"), code);
+			// Chuỗi VietQR, liên kết MoMo chỉ có kí tự ASCII: mã hoá mặc định (byte ASCII như nhau), không chèn khối
+			// ECI để mọi ứng dụng ngân hàng đều đọc được. Có kí tự ngoài ASCII mới khai báo UTF-8.
+			code = ascii(text) ? Encoder.encode(text, ErrorCorrectionLevel.M)
+					: Encoder.encode(text, ErrorCorrectionLevel.M, Map.of(EncodeHintType.CHARACTER_SET, "UTF-8"));
 		} catch (WriterException | RuntimeException e) {
 			throw new IllegalArgumentException("Không tạo được mã QR: " + e.getMessage(), e);
 		}
@@ -46,6 +50,10 @@ public final class QrMatrix {
 			}
 		}
 		return new QrMatrix(dark);
+	}
+
+	private static boolean ascii(String text) {
+		return text.chars().allMatch(c -> c < 0x80);
 	}
 
 	/** Số ô mỗi cạnh (không gồm viền trắng). */

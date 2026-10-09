@@ -35,7 +35,7 @@
 	</repositories>
 
 	<dependencies>
-		<!-- REST, cấu hình, phiên, quyền menu, Excel (POI), PDF (iText), mã vạch: dùng chung với client JavaFX -->
+		<!-- REST, cấu hình, phiên, quyền menu, Excel (POI), PDF (OpenPDF), mã vạch: dùng chung với client JavaFX -->
 		<dependency>
 			<groupId>com.omegabook</groupId>
 			<artifactId>omega-book-client-core</artifactId>

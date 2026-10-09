@@ -22,12 +22,12 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.openpdf.text.pdf.PdfReader;
+import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
-import com.itextpdf.text.pdf.PdfReader;
-import com.itextpdf.text.pdf.parser.PdfTextExtractor;
 import com.omegabook.common.api.ApiPaths;
 import com.omegabook.common.dto.export.ExportColumn;
 import com.omegabook.common.dto.export.ExportFormat;
@@ -70,11 +70,13 @@ class DocumentIntegrationTest extends IntegrationTest {
 		assertThat(new String(pdf, 0, 5, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
 		PdfReader reader = new PdfReader(pdf);
 		try {
+			PdfTextExtractor extractor = new PdfTextExtractor(reader);
 			StringBuilder text = new StringBuilder();
 			for (int page = 1; page <= reader.getNumberOfPages(); page++) {
-				text.append(PdfTextExtractor.getTextFromPage(reader, page)).append('\n');
+				text.append(extractor.getTextFromPage(page)).append('\n');
 			}
-			return text.toString();
+			// Gộp khoảng trắng: bộ đọc chữ của OpenPDF chèn dấu cách theo khoảng hở giữa các chữ
+			return text.toString().replaceAll("[ \\t\\u00a0\\u202f]+", " ").replaceAll("(?m)^ | $", "");
 		} finally {
 			reader.close();
 		}
@@ -95,7 +97,8 @@ class DocumentIntegrationTest extends IntegrationTest {
 						"inline; filename=\"" + bill.orderId() + ".pdf\"; filename*=UTF-8''" + bill.orderId() + ".pdf"))
 				.andReturn();
 		String text = pdfText(result.getResponse().getContentAsByteArray());
-		assertThat(text).contains(bill.orderId());
+		assertThat(text).contains(bill.orderId(), "HÓA ĐƠN THANH TOÁN", "Hình thức thanh toán: Tiền mặt",
+				"Tiền khách đưa: 500.000 ₫");
 
 		getWith(manager, ApiPaths.BILLS + "/{id}" + ApiPaths.PDF, "HD-KHONG-CO").andExpect(status().isNotFound());
 		getWith(null, ApiPaths.BILLS + "/{id}" + ApiPaths.PDF, bill.orderId()).andExpect(status().isUnauthorized());
@@ -119,7 +122,7 @@ class DocumentIntegrationTest extends IntegrationTest {
 		String cashier = pdfText(getWith(staff, ApiPaths.CASH_SESSIONS + "/{id}" + ApiPaths.PDF, SEEDED_SESSION)
 				.andExpect(status().isOk()).andExpect(content().contentType(MediaType.APPLICATION_PDF)).andReturn()
 				.getResponse().getContentAsByteArray());
-		assertThat(cashier).contains(SEEDED_SESSION);
+		assertThat(cashier).contains(SEEDED_SESSION, "PHIẾU KẾT CA THU NGÂN", "Ngày làm việc:");
 		String managerText = pdfText(getWith(manager, ApiPaths.CASH_SESSIONS + "/{id}" + ApiPaths.PDF, SEEDED_SESSION)
 				.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
 		assertThat(managerText).contains(SEEDED_SESSION);
@@ -139,7 +142,7 @@ class DocumentIntegrationTest extends IntegrationTest {
 				.andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
 						"inline; filename=\"Tem_" + BOOK + ".pdf\"; filename*=UTF-8''Tem_" + BOOK + ".pdf"))
 				.andReturn().getResponse().getContentAsByteArray());
-		assertThat(text).contains(BOOK);
+		assertThat(text).contains("Mã sản phẩm: " + BOOK + " - ");
 		getWith(staff, ApiPaths.PRODUCTS + "/{id}" + ApiPaths.BARCODE_LABELS, "SP-KHONG-CO")
 				.andExpect(status().isNotFound());
 	}
@@ -168,6 +171,7 @@ class DocumentIntegrationTest extends IntegrationTest {
 				String.class, batchId);
 		assertThat(stored).hasSize(3);
 		assertThat(text.replace("-", "")).contains(stored.get(0).substring(stored.get(0).length() - 4));
+		assertThat(text).contains("- VOUCHER", "Khai trương", "Không quy đổi thành tiền mặt, phần dư không hoàn lại");
 
 		Long firstId = jdbc.queryForObject("select min(codeID) from VoucherCode where batchID = ?", Long.class, batchId);
 		postJson(admin, sheet, new VoucherSheetRequest(List.of(firstId))).andExpect(status().isOk());

@@ -45,8 +45,11 @@
 		<jakarta-validation.version>3.1.1</jakarta-validation.version>
 		<!-- Apache POI: client xuất Excel, server đọc file nhập sản phẩm và sinh file mẫu (cùng một phiên bản) -->
 		<poi.version>5.2.5</poi.version>
-		<!-- PDF chứng từ, mã vạch (omega-book-documents: máy chủ và client dùng chung) -->
-		<itextpdf.version>5.5.13.3</itextpdf.version>
+		<!-- PDF chứng từ, mã vạch (omega-book-documents: máy chủ và client dùng chung).
+			OpenPDF (LGPL 2.1 / MPL 2.0, gói org.openpdf.*): dòng 3.x là dòng mới nhất còn chạy trên Java 21 (4.x cần Java 25). -->
+		<openpdf.version>3.0.8</openpdf.version>
+		<!-- Mã QR thanh toán vẽ trên máy quầy (client-core QrMatrix), Apache 2.0 -->
+		<zxing.version>3.6.0</zxing.version>
 		<barbecue.version>1.5-beta1</barbecue.version>
 		<!-- Client (core, Swing, JavaFX) -->
 		<client.jackson.version>3.1.8</client.jackson.version>
@@ -76,6 +79,16 @@
 				<groupId>com.omegabook</groupId>
 				<artifactId>omega-book-client-core</artifactId>
 				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.github.librepdf</groupId>
+				<artifactId>openpdf</artifactId>
+				<version>${openpdf.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.google.zxing</groupId>
+				<artifactId>core</artifactId>
+				<version>${zxing.version}</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>

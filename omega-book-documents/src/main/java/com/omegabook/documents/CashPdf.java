@@ -5,17 +5,18 @@ import java.io.OutputStream;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-import com.itextpdf.text.Document;
-import com.itextpdf.text.DocumentException;
-import com.itextpdf.text.Element;
-import com.itextpdf.text.Font;
-import com.itextpdf.text.Paragraph;
-import com.itextpdf.text.Phrase;
-import com.itextpdf.text.pdf.BaseFont;
-import com.itextpdf.text.pdf.PdfPCell;
-import com.itextpdf.text.pdf.PdfPTable;
-import com.itextpdf.text.pdf.PdfWriter;
-import com.itextpdf.text.pdf.draw.LineSeparator;
+import org.openpdf.text.Document;
+import org.openpdf.text.DocumentException;
+import org.openpdf.text.Element;
+import org.openpdf.text.Font;
+import org.openpdf.text.Paragraph;
+import org.openpdf.text.Phrase;
+import org.openpdf.text.pdf.BaseFont;
+import org.openpdf.text.pdf.PdfPCell;
+import org.openpdf.text.pdf.PdfPTable;
+import org.openpdf.text.pdf.PdfWriter;
+import org.openpdf.text.pdf.draw.LineSeparator;
+
 import com.omegabook.common.dto.cash.CashCountLine;
 import com.omegabook.common.dto.cash.CashDropDto;
 import com.omegabook.common.dto.cash.CashSessionDto;
@@ -193,7 +194,7 @@ public final class CashPdf {
 		}
 
 		LineSeparator separator() {
-			return new LineSeparator(normal);
+			return PdfFonts.separator(normal);
 		}
 	}
 
@@ -201,7 +202,7 @@ public final class CashPdf {
 		Document document = new Document();
 		document.setMargins(28, 28, 32, 24);
 		PdfWriter writer = PdfWriter.getInstance(document, out);
-		writer.setLanguage("VN");
+		PdfFonts.vietnamese(writer);
 		document.open();
 		return document;
 	}

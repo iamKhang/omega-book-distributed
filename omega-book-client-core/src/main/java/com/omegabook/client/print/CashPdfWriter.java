@@ -3,7 +3,8 @@ package com.omegabook.client.print;
 import java.io.IOException;
 import java.nio.file.Path;
 
-import com.itextpdf.text.DocumentException;
+import org.openpdf.text.DocumentException;
+
 import com.omegabook.common.dto.cash.CashSessionDto;
 import com.omegabook.common.dto.cash.DayCloseDto;
 import com.omegabook.documents.CashPdf;

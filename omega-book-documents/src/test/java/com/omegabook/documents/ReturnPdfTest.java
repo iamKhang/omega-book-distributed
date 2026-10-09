@@ -34,6 +34,16 @@ class ReturnPdfTest {
 		ReturnPdf.write(order, Letterhead.DEFAULT, out);
 
 		assertEquals("%PDF", new String(out.toByteArray(), 0, 4, StandardCharsets.US_ASCII));
+		PdfContent content = PdfContent.of(out.toByteArray()).isVietnameseA4();
+		content.has("OMEGA BOOK", "PHIẾU ĐỔI HÀNG", "Số phiếu: HDT141220260000", "Hóa đơn gốc: HD141220260001",
+				"Ngày lập: 14/12/2026 15:04", "Nhân viên lập: Trần Thị Bán", "Khách hàng: Trương Văn Tâm - 0565970622",
+				"Lí do: Sách bị lỗi in", "Trạng thái: Đã xác nhận (Lê Hoàng Khang)", "Sản phẩm khách trả", "Nhập kho",
+				"Tiền hoàn", "Sản phẩm khách nhận", "Đơn giá", "Thành tiền", "65.000 ₫", "Tiền hàng trả: 65.000 ₫",
+				"Tiền hàng đổi: 20.000 ₫", "Tiền hoàn cho khách: 45.000 ₫",
+				"Chuyển khoản tới: NGUYEN VAN A - 0123456789 - Vietcombank",
+				"Omega Book sẽ chuyển khoản trước 21/12/2026 15:04.", "Điểm tích lũy: -450",
+				"Tổng đài góp ý/khiếu nại: 1800 0000");
+		assertEquals(List.of(), content.barcodes);
 	}
 
 	@Test
@@ -48,6 +58,10 @@ class ReturnPdfTest {
 		ReturnPdf.write(order, Letterhead.DEFAULT, out);
 
 		assertEquals("%PDF", new String(out.toByteArray(), 0, 4, StandardCharsets.US_ASCII));
+		PdfContent.of(out.toByteArray()).isVietnameseA4()
+				.has("PHIẾU TRẢ HÀNG", "Số phiếu: HDT010120250000", "Nhân viên lập:", "Tiền hoàn cho khách: 100.000 ₫",
+						"chuyển khoản sau khi phiếu được xác nhận")
+				.lacks("Tiền hàng trả", "Sản phẩm khách nhận", "Chuyển khoản tới");
 	}
 
 	static ReturnOrderDto approvedExchange() {

@@ -13,9 +13,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import com.itextpdf.text.pdf.PdfReader;
 import com.omegabook.common.dto.voucher.VoucherCodeDto;
 import com.omegabook.common.enums.VoucherCodeStatus;
+import com.omegabook.common.voucher.VoucherCodes;
 
 class VoucherSheetPdfTest {
 
@@ -40,12 +40,35 @@ class VoucherSheetPdfTest {
 
 		byte[] pdf = out.toByteArray();
 		assertEquals("%PDF", new String(pdf, 0, 4, StandardCharsets.US_ASCII));
-		PdfReader reader = new PdfReader(pdf);
-		try {
-			assertEquals(2, reader.getNumberOfPages());
-		} finally {
-			reader.close();
-		}
+		PdfContent content = PdfContent.of(pdf).isVietnameseA4();
+		assertEquals(2, content.pages);
+		content.has("OMEGA BOOK - VOUCHER", "Tết 2026", "Giảm 10% (tối đa 30.000 ₫)", "TET26-K7QM-8XPB-R",
+				"TET26-K7QM-8XPJ-R", "- Mức giảm: 10%, tối đa 30.000 ₫", "- Đơn tối thiểu: 200.000 ₫",
+				"- Đối tượng: Thành viên từ hạng Vàng", "- Hạn dùng: Từ 15/12/2026 đến 28/02/2027",
+				"- Áp dụng tại: Omega Book Quận 1", "- " + VoucherSheetPdf.NO_CASH);
+		// Mỗi phiếu một mã vạch Code 128 của mã đã chuẩn hoá (bỏ gạch nối), thu ngân quét vào ô voucher
+		assertEquals(codes(9).stream().map(code -> VoucherCodes.normalize(code.code())).sorted().toList(),
+				content.barcodes.stream().sorted().toList());
+	}
+
+	@Test
+	void manyTermsStillFitIncludingNoCashSentence() throws Exception {
+		// Bảy điều kiện của server + câu "không quy đổi": bản in bằng iText 5 cắt mất các dòng cuối của ô
+		var batch = VoucherFixtures.detail(VoucherFixtures.amountBatch(), List.of("Giảm 20.000đ",
+				"Áp dụng cho đơn từ 100.000đ", "Không dùng cùng khuyến mãi hoá đơn", "Mọi khách hàng",
+				"Hạn dùng: đến 22/01/2027", "Áp dụng tại: OmegaBook Nguyễn Văn Bảo",
+				"Mỗi hoá đơn dùng một mã, mỗi mã dùng một lần"));
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+		VoucherSheetPdf.write(batch, List.of(VoucherFixtures.code(1, "KT-HQR9-GHYP-4", VoucherCodeStatus.NEW, false),
+				VoucherFixtures.code(2, "KT-9TKR-52AJ-3", VoucherCodeStatus.ISSUED, false)), Letterhead.DEFAULT, out);
+
+		PdfContent content = PdfContent.of(out.toByteArray()).isVietnameseA4();
+		assertEquals(1, content.pages);
+		content.has("Hạn dùng của mã: 15/12/2026 - 14/01/2027", "- Mỗi hoá đơn dùng một mã, mỗi mã dùng một lần");
+		assertEquals(2, content.text.split(java.util.regex.Pattern.quote("- " + VoucherSheetPdf.NO_CASH), -1).length - 1,
+				"câu \"không quy đổi\" trên cả hai phiếu:\n" + content.text);
+		assertEquals(List.of("KT9TKR52AJ3", "KTHQR9GHYP4"), content.barcodes.stream().sorted().toList());
 	}
 
 	@Test

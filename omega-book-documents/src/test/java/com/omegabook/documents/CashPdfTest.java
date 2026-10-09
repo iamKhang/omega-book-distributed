@@ -31,6 +31,17 @@ class CashPdfTest {
 		CashPdf.write(session, Letterhead.DEFAULT, out);
 
 		assertEquals("%PDF", new String(out.toByteArray(), 0, 4, StandardCharsets.US_ASCII));
+		PdfContent.of(out.toByteArray()).isVietnameseA4().has("OMEGA BOOK", "PHIẾU KẾT CA THU NGÂN",
+				"Số: CA141220260000", "Cửa hàng: Omega Gò Vấp Quầy: Quầy 1", "Ngày làm việc: 14/12/2026",
+				"Mở ca: Trần Thị Bán lúc 14/12/2026 07:30, tiền đầu ca 1.765.000 ₫",
+				"Kết ca: Lê Hoàng Khang lúc 14/12/2026 15:05 (kết hộ)", "Người đồng kiểm: Nguyễn Văn Kiểm",
+				"Số theo hệ thống", "Tiền mặt bán hàng (12 hoá đơn)", "2.400.000 ₫", "Tiền phải có", "3.215.000 ₫",
+				"Thu qua ATM (đối soát máy POS)", "900.000 ₫", "Số kiểm kê theo mệnh giá", "Mệnh giá", "Số tờ",
+				"3.000.000 ₫", "Tiền đếm thực tế", "3.200.000 ₫", "Thiếu 15.000 ₫", "Để lại trong két cho ca sau",
+				"Tiền nộp khi kết ca", "1.435.000 ₫", "Nộp tiền giữa ca", "NT141220260000", "-1.000.000 ₫",
+				"Ghi chú kết ca: Đếm hai lần", "Lí do chênh lệch: Thối nhầm cho khách",
+				"Quản lý xác nhận (Lê Hoàng Khang): Nhắc nhở thu ngân", "Thu ngân", "Quản lý",
+				"(Kí, ghi rõ họ tên)").lacks("PayOS", "MoMo");
 	}
 
 	@Test
@@ -41,6 +52,13 @@ class CashPdfTest {
 		CashPdf.write(dayClose, Letterhead.DEFAULT, out);
 
 		assertEquals("%PDF", new String(out.toByteArray(), 0, 4, StandardCharsets.US_ASCII));
+		PdfContent.of(out.toByteArray()).isVietnameseA4().has("PHIẾU KẾT TOÁN NGÀY", "Số: KTN141220260000",
+				"Người lập: Lê Hoàng Khang lúc 14/12/2026 16:05", "Doanh thu theo phương thức",
+				"Tiền mặt bán hàng (20 hoá đơn)", "3.000.000 ₫", "ATM bán hàng", "1.200.000 ₫",
+				"ATM khách trả thêm khi đổi hàng", "100.000 ₫", "Tiền mặt phải nộp (giữa ca + khi kết ca)",
+				"2.435.000 ₫", "Tổng chênh lệch các ca", "Thiếu 15.000 ₫", "Đối soát thẻ",
+				"Theo phiếu chốt máy POS ngân hàng", "1.300.000 ₫", "Khớp", "Các ca trong ngày", "CA141220260000",
+				"Trần Thị Bán", "Kế toán", "Cửa hàng trưởng");
 	}
 
 	static CashSessionDto session() {

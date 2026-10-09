@@ -8,8 +8,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.itextpdf.text.pdf.PdfReader;
-import com.itextpdf.text.pdf.parser.PdfTextExtractor;
 import com.omegabook.common.dto.admin.CompanyInfoDto;
 import com.omegabook.common.dto.sales.BillDto;
 
@@ -20,16 +18,7 @@ class LetterheadPrintTest {
 			"Đọc mỗi ngày", "0312345678", "1 Lê Lợi, Quận 1", "1900 1234", "anhduong.vn", "Hẹn gặp lại bạn!"));
 
 	private static String text(byte[] pdf) throws Exception {
-		PdfReader reader = new PdfReader(pdf);
-		try {
-			StringBuilder sb = new StringBuilder();
-			for (int page = 1; page <= reader.getNumberOfPages(); page++) {
-				sb.append(PdfTextExtractor.getTextFromPage(reader, page)).append('\n');
-			}
-			return sb.toString();
-		} finally {
-			reader.close();
-		}
+		return PdfContent.of(pdf).isVietnameseA4().text;
 	}
 
 	private static void has(Object actual, String... parts) {

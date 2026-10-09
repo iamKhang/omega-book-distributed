@@ -31,10 +31,15 @@
 			<version>${client.jackson.version}</version>
 		</dependency>
 
-		<!-- Dựng PDF, Excel (kèm POI, iText, barbecue); client-core chỉ ghi ra file và mở file -->
+		<!-- Dựng PDF, Excel (kèm POI, OpenPDF, barbecue); client-core chỉ ghi ra file và mở file -->
 		<dependency>
 			<groupId>com.omegabook</groupId>
 			<artifactId>omega-book-documents</artifactId>
+		</dependency>
+		<!-- Mã QR thanh toán (QrMatrix) cho màn hình bán hàng JavaFX -->
+		<dependency>
+			<groupId>com.google.zxing</groupId>
+			<artifactId>core</artifactId>
 		</dependency>
 
 		<dependency>

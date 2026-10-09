@@ -7,7 +7,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 
-import com.itextpdf.text.DocumentException;
+import org.openpdf.text.DocumentException;
 
 /** Ghi PDF ra file của máy quầy: ghi vào file tạm cạnh đích rồi mới thay thế. */
 final class PdfFiles {

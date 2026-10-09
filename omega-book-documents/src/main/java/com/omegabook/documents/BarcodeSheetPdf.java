@@ -6,14 +6,14 @@ import java.io.OutputStream;
 
 import javax.imageio.ImageIO;
 
-import com.itextpdf.text.Document;
-import com.itextpdf.text.DocumentException;
-import com.itextpdf.text.Font;
-import com.itextpdf.text.Image;
-import com.itextpdf.text.Paragraph;
-import com.itextpdf.text.pdf.BaseFont;
-import com.itextpdf.text.pdf.PdfPTable;
-import com.itextpdf.text.pdf.PdfWriter;
+import org.openpdf.text.Document;
+import org.openpdf.text.DocumentException;
+import org.openpdf.text.Font;
+import org.openpdf.text.Image;
+import org.openpdf.text.Paragraph;
+import org.openpdf.text.pdf.BaseFont;
+import org.openpdf.text.pdf.PdfPTable;
+import org.openpdf.text.pdf.PdfWriter;
 
 import net.sourceforge.barbecue.BarcodeFactory;
 import net.sourceforge.barbecue.BarcodeImageHandler;
@@ -42,7 +42,7 @@ public final class BarcodeSheetPdf {
 		}
 		Document document = new Document();
 		PdfWriter writer = PdfWriter.getInstance(document, out);
-		writer.setLanguage("VN");
+		PdfFonts.vietnamese(writer);
 		document.open();
 		try {
 			BaseFont bf = PdfFonts.unicode();

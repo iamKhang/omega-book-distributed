@@ -3,7 +3,8 @@ package com.omegabook.client.print;
 import java.io.IOException;
 import java.nio.file.Path;
 
-import com.itextpdf.text.DocumentException;
+import org.openpdf.text.DocumentException;
+
 import com.omegabook.documents.BarcodeSheetPdf;
 
 /** Trang tem mã vạch ghi ra file của máy quầy, nội dung do {@link BarcodeSheetPdf} dựng. */

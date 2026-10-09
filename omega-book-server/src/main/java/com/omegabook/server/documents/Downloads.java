@@ -7,12 +7,11 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.Locale;
 
+import org.openpdf.text.DocumentException;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-
-import com.itextpdf.text.DocumentException;
 
 /** Trả file PDF, Excel cho trình duyệt: đúng kiểu nội dung, tên file (có dấu tiếng Việt), không cache. */
 final class Downloads {

@@ -395,6 +395,7 @@ Máy nhận một mã ngẫu nhiên trong cookie (trình duyệt giữ, JavaScri
 - Hoá đơn, phiếu đổi trả, phiếu kết ca, phiếu kết toán, tem mã vạch và phiếu voucher đều được tạo thành file **PDF**, có font tiếng Việt kèm sẵn. Tên doanh nghiệp, hotline, lời chào in trên phiếu sửa ở **Quản trị hệ thống › Thông tin doanh nghiệp**.
 - Ứng dụng mở file bằng trình xem PDF mặc định của máy; in từ đó ra máy in hoá đơn hoặc máy in văn phòng. Muốn in nhanh, đặt máy in hoá đơn làm máy in mặc định.
 - Hoá đơn được lưu tạm trong thư mục `omega-book/orders` của thư mục tạm hệ thống (Windows: `%TEMP%\omega-book\orders`). Dùng nút **In lại hoá đơn** để in lại.
+- PDF được tạo bằng thư viện **OpenPDF** (giấy phép LGPL 2.1 / MPL 2.0), dùng được trong sản phẩm đóng mã và khi phân phối máy chủ cho bên khác (bản trước dùng iText 5, giấy phép AGPL). Các thư viện khác dùng cho chứng từ: Apache POI (Excel, Apache 2.0), Barbecue (mã vạch, BSD), ZXing core (mã QR thanh toán trên máy quầy, Apache 2.0).
 
 ### Thanh toán thẻ
 

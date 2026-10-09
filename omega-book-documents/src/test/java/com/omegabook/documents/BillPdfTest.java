@@ -36,6 +36,18 @@ class BillPdfTest {
 		byte[] pdf = out.toByteArray();
 		assertEquals("%PDF", new String(pdf, 0, 4, StandardCharsets.US_ASCII));
 		assertTrue(pdf.length > 10_000, "PDF phải nhúng font và mã vạch");
+		PdfContent content = PdfContent.of(pdf).isVietnameseA4();
+		content.has("OMEGA BOOK", "\"Hãy xem sách như là một loại Vitamin\"", "HÓA ĐƠN THANH TOÁN",
+				"Số hóa đơn: HD141220260001", "Ngày tạo: 14/12/2026 15:04:00", "Nhân viên: Lê Hoàng Khang",
+				"Khách hàng: Trương Văn Tâm", "VAT", "Số lượng", "Tổng tiền", "1. Sách",
+				"KM: Giảm 15% sách - Hàng khuyến mãi, không đổi trả", "100.000 ₫", "85.000 ₫", "170.000 ₫",
+				"2. Bút", "20.000 ₫", "Tổng tiền: 190.000 ₫", "Chiết khấu đơn: 0 ₫", "Thanh toán: 190.000 ₫",
+				"Hình thức thanh toán: Tiền mặt", "Tiền khách đưa: 200.000 ₫", "Tiền trả lại: 10.000 ₫",
+				"Điểm tích lũy: +1900", "Hàng khuyến mãi ghi \"không đổi trả\" chỉ được đổi khi lỗi",
+				"Cảm ơn quý khách. Hẹn gặp lại");
+		content.lacks("Voucher");
+		assertEquals(1, content.pages);
+		assertEquals(List.of("HD141220260001"), content.barcodes, "mã vạch số hoá đơn cuối hoá đơn");
 	}
 
 	@Test
@@ -67,6 +79,10 @@ class BillPdfTest {
 		BillPdf.write(bill("TET26-K7QM-8XPA-R", 30_000), Letterhead.DEFAULT, out);
 
 		assertEquals("%PDF", new String(out.toByteArray(), 0, 4, StandardCharsets.US_ASCII));
+		PdfContent content = PdfContent.of(out.toByteArray()).isVietnameseA4();
+		content.has("Khách hàng: Khách lẻ", "Tổng tiền: 200.000 ₫", "Voucher TET26-K7QM-8XPA-R: -30.000 ₫",
+				"Thanh toán: 170.000 ₫", "Tiền trả lại: 30.000 ₫").lacks("Điểm tích lũy", "không đổi trả");
+		assertEquals(List.of("HD151220260001"), content.barcodes);
 	}
 
 	static BillDto bill(String voucherCode, double voucherDiscount) {

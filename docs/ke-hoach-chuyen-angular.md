@@ -171,8 +171,11 @@ Giống cách đã làm với JavaFX (FX0–FX7):
 | Thư viện giao diện | PrimeNG (theo đề xuất) |
 | Triển khai | Cùng nguồn: nginx phục vụ web và chuyển `/api` sang Spring Boot; khi phát triển dùng proxy của Angular CLI |
 | In im lặng / máy in nhiệt | Chưa làm ở giai đoạn đầu; in PDF qua hộp thoại của trình duyệt, xem lại ở W9 |
+| Client JavaFX / Swing (chốt ở W9, 23/12/2026) | **Giữ lại** client JavaFX (và Swing) như hiện có; **chức năng mới từ nay chỉ phát triển trên Angular**, không bổ sung vào JavaFX/Swing. Server vẫn giữ tương thích với client desktop (Bearer token, tự cập nhật bản máy quầy) |
+| Đăng nhập web (W9) | Cookie HttpOnly + chống CSRF (mục 20) |
+| Thư viện PDF (W9) | Đổi iText sang OpenPDF (mục 21) |
 
-Client JavaFX và Swing giữ nguyên trong lúc chuyển, quyết định bỏ ở W9.
+Client JavaFX và Swing giữ nguyên trong lúc chuyển; ở W9 đã chốt giữ lại, chỉ sửa lỗi, không thêm chức năng.
 
 ## 11. W0 đã làm (22/12/2026)
 
@@ -534,3 +537,38 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 - CI: repo chưa có file CI; các lệnh đã sẵn (mục 11).
 - Ngân sách gói đầu: ~930 kB (ngưỡng cảnh báo 950 kB); thêm thư viện vào gói đầu thì nạp lười.
 
+## 21. W9b đã làm (23/12/2026): Đổi iText sang OpenPDF
+
+Bỏ hẳn iText 5 (giấy phép AGPL; mục 11 và "Còn cho W9" của mục 19 ghi lại việc này) để phân phối máy chủ, máy quầy cho bên khác không vướng AGPL. Chứng từ in ra giữ nguyên bố cục.
+
+### Thư viện
+
+| Việc | Trước | Giờ | Giấy phép |
+|---|---|---|---|
+| Dựng PDF (`omega-book-documents`) | `com.itextpdf:itextpdf` 5.5.13.3 | `com.github.librepdf:openpdf` 3.0.8 (gói `org.openpdf.text.*`; thuộc tính `openpdf.version`, `dependencyManagement` ở pom gốc) | LGPL 2.1 / MPL 2.0 |
+| Mã QR thanh toán trên máy quầy JavaFX (`QrMatrix` của client-core) | bộ mã hoá QR chép từ ZXing nằm trong iText 5 | `com.google.zxing:core` 3.6.0 (thuộc tính `zxing.version`) | Apache 2.0 |
+| Mã vạch Code 128 trên hoá đơn, tem, phiếu voucher | Barbecue (ảnh PNG) | giữ nguyên Barbecue, để vạch giống hệt bản cũ | BSD |
+| Đọc chữ của PDF trong test (`PdfContent`, `DocumentIntegrationTest`, `POST /pdf-text` của E2eServer) | `PdfTextExtractor` của iText 5 | `org.openpdf.text.pdf.parser.PdfTextExtractor` (cùng jar OpenPDF, không thêm PDFBox) | |
+
+- OpenPDF 4.x (mới nhất lúc làm) cần Java 25; dự án chạy Java 21 nên dùng dòng 3.x mới nhất (3.0.8, `Java-Version: 21` trong manifest).
+- OpenPDF không có bộ mã hoá QR, nên thêm ZXing core (chỉ ở `omega-book-client-core`; `omega-book-documents` dùng nó ở phạm vi test để giải mã mã vạch trong PDF). Chuỗi chỉ có kí tự ASCII (VietQR, liên kết MoMo) mã hoá không khai báo bảng mã, nên không có khối ECI: ma trận trùng từng ô với bản iText cũ (đã so một chuỗi VietQR và một liên kết MoMo: cùng cỡ, cùng mặt nạ). Có kí tự ngoài ASCII (máy chủ không gửi loại này) mới khai báo UTF-8, ZXing thêm khối ECI nên khác bản cũ nhưng ứng dụng đọc đúng dấu hơn.
+- Bộ đọc chữ của OpenPDF đọc đúng chữ có dấu (font nhúng có `ToUnicode`); khác iText 5 ở chỗ chèn dấu cách theo khoảng hở giữa các chữ (có chỗ thành hai dấu cách, dòng bắt đầu bằng dấu cách) và không tách chữ của các ô cạnh nhau trong bảng, nên các hàm đọc chữ trong test gộp khoảng trắng trước khi so. Không cần PDFBox.
+- `mvn dependency:tree` của mọi module không còn `itext`.
+
+### Mã
+
+- Mọi lớp của `omega-book-documents` (`BillPdf`, `ReturnPdf`, `CashPdf` cho phiếu kết ca và kết toán ngày, `BarcodeSheetPdf`, `VoucherSheetPdf`, `PdfFonts`) đổi gói `com.itextpdf.text` → `org.openpdf.text`; tên lớp, hàm công khai giữ nguyên, nên `*Writer` của client-core, `Downloads` của máy chủ chỉ đổi dòng import. `DocumentException` của OpenPDF là ngoại lệ không bắt buộc bắt; các chữ kí `throws ... DocumentException` để nguyên.
+- Khác API cần bù: `BaseColor` → `java.awt.Color` (cùng giá trị màu); OpenPDF không có `LineSeparator(Font)` → `PdfFonts.separator(font)` tính như iText 5 (dày 1/15 cỡ chữ, thấp 1/3 cỡ chữ, rộng 100 %); `PdfWriter.setLanguage("VN")` → `PdfFonts.vietnamese(writer)` ghi `/Lang (VN)` vào catalog (`Document.setDocumentLanguage` của OpenPDF không ghi vào file).
+- Phiếu voucher: OpenPDF đặt ảnh trong ô ngay dưới dòng chữ phía trên, iText 5 chừa thêm phần chân chữ (descent) của dòng đó → mã vạch có `spacingBefore` đúng bằng descent của font tiêu đề 15 pt. Các dòng điều kiện trước đây là đoạn con trong một đoạn `setLeading(8.5f)`: iText 5 giữ khoảng dòng riêng của đoạn con (10,5 pt), OpenPDF lấy 8,5 pt của đoạn ngoài → giờ thêm thẳng từng đoạn vào ô, khoảng dòng 10,5 pt như bản in cũ.
+- Sửa một lỗi có từ bản cũ: ô phiếu voucher cao cố định, nên đợt có nhiều điều kiện (ví dụ 7 dòng điều kiện của máy chủ, cộng "Hạn dùng của mã") bị cắt mất các dòng cuối, kể cả câu bắt buộc "Không quy đổi thành tiền mặt, phần dư không hoàn lại". Giờ `VoucherSheetPdf` thử dàn nội dung trước (`ColumnText.go(true)`, không vẽ); không vừa thì in các dòng điều kiện sát hơn (khoảng dòng 8,5 pt, đúng con số mã cũ đặt nhưng iText 5 bỏ qua). Phiếu vừa ô thì in y như cũ.
+- Đã so bố cục bản cũ (iText 5, commit d4fa6da) với bản mới cho hoá đơn (có / không voucher, dòng khuyến mãi, giá gạch), phiếu đổi hàng, phiếu kết ca, kết toán ngày, tem mã vạch, phiếu voucher 2 trang: vị trí, cỡ, font của từng dòng chữ, mọi nét kẻ / viền ô / nền ô, vị trí và cỡ ảnh mã vạch, khổ giấy, số trang, `/Lang` trùng khớp đến 0,1 pt (đọc bằng một công cụ ngoài repo, không vẽ ra ảnh). Khác còn lại: dòng `Producer` của file ghi OpenPDF, kích thước file nhỏ hơn 2–3 %.
+
+### Test
+
+- `omega-book-documents`: `PdfContent` (test) đọc chữ từng trang, khổ giấy, `/Lang`, font (phải là Arial Unicode MS nhúng, `Identity-H`, có `ToUnicode`) và giải mã mọi ảnh mã vạch trong PDF bằng ZXing. `BillPdfTest`, `ReturnPdfTest`, `CashPdfTest`, `BarcodeSheetPdfTest`, `VoucherSheetPdfTest`, `LetterheadPrintTest` kiểm chữ có dấu, số tiền, nhãn bảng, chữ kí, và mã vạch đúng số hoá đơn / mã sản phẩm / mã voucher đã chuẩn hoá (9 phiếu → 9 mã); phiếu có 7 điều kiện của máy chủ vẫn còn câu "Không quy đổi…" trên mọi phiếu.
+- `omega-book-server`: `DocumentIntegrationTest` kiểm thêm tiêu đề, số tiền của hoá đơn, tiêu đề phiếu kết ca, dòng "Mã sản phẩm" của tem, tên đợt và câu "Không quy đổi thành tiền mặt…" của phiếu voucher; `E2eReleaseBundles.pdfText` (`POST /pdf-text` của e2e) dùng OpenPDF.
+- `omega-book-client-core`: `QrMatrixTest` chạy với ZXing core không sửa.
+
+### Kiểm bằng tay
+
+In mỗi loại một lần (máy quầy JavaFX và web): hoá đơn tiền mặt có hàng khuyến mãi và voucher, phiếu đổi hàng có hoàn chuyển khoản, phiếu kết ca, phiếu kết toán ngày, trang tem mã vạch (quét thử một tem), phiếu voucher (quét thử một mã vào ô voucher); trên máy quầy JavaFX quét thử mã QR PayOS / MoMo bằng ứng dụng ngân hàng.

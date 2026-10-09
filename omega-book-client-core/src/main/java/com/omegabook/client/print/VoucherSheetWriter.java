@@ -5,7 +5,8 @@ import java.io.OutputStream;
 import java.nio.file.Path;
 import java.util.List;
 
-import com.itextpdf.text.DocumentException;
+import org.openpdf.text.DocumentException;
+
 import com.omegabook.common.dto.voucher.VoucherBatchDetailDto;
 import com.omegabook.common.dto.voucher.VoucherCodeDto;
 import com.omegabook.documents.VoucherSheetPdf;

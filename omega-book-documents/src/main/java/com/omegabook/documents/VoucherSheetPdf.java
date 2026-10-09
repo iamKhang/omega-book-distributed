@@ -1,27 +1,30 @@
 package com.omegabook.documents;
 
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import javax.imageio.ImageIO;
 
-import com.itextpdf.text.BaseColor;
-import com.itextpdf.text.Document;
-import com.itextpdf.text.DocumentException;
-import com.itextpdf.text.Element;
-import com.itextpdf.text.Font;
-import com.itextpdf.text.Image;
-import com.itextpdf.text.PageSize;
-import com.itextpdf.text.Paragraph;
-import com.itextpdf.text.Rectangle;
-import com.itextpdf.text.pdf.BaseFont;
-import com.itextpdf.text.pdf.PdfPCell;
-import com.itextpdf.text.pdf.PdfPTable;
-import com.itextpdf.text.pdf.PdfWriter;
+import org.openpdf.text.Document;
+import org.openpdf.text.DocumentException;
+import org.openpdf.text.Element;
+import org.openpdf.text.Font;
+import org.openpdf.text.Image;
+import org.openpdf.text.PageSize;
+import org.openpdf.text.Paragraph;
+import org.openpdf.text.Rectangle;
+import org.openpdf.text.pdf.BaseFont;
+import org.openpdf.text.pdf.ColumnText;
+import org.openpdf.text.pdf.PdfPCell;
+import org.openpdf.text.pdf.PdfPTable;
+import org.openpdf.text.pdf.PdfWriter;
+
 import com.omegabook.common.dto.voucher.VoucherBatchDetailDto;
 import com.omegabook.common.dto.voucher.VoucherBatchDto;
 import com.omegabook.common.dto.voucher.VoucherCodeDto;
@@ -44,6 +47,9 @@ public final class VoucherSheetPdf {
 	/** Câu luôn có trên phiếu (server cũng đặt ở dòng cuối của điều kiện). */
 	public static final String NO_CASH = "Không quy đổi thành tiền mặt, phần dư không hoàn lại";
 	private static final float MARGIN = 18;
+	private static final float PADDING = 8;
+	/** Khoảng dòng của điều kiện khi in sát cho vừa ô (chữ 7 pt). */
+	private static final float TIGHT_LEADING = 8.5f;
 
 	private VoucherSheetPdf() {
 	}
@@ -64,7 +70,7 @@ public final class VoucherSheetPdf {
 		}
 		Document document = new Document(PageSize.A4, MARGIN, MARGIN, MARGIN, MARGIN);
 		PdfWriter writer = PdfWriter.getInstance(document, out);
-		writer.setLanguage("VN");
+		PdfFonts.vietnamese(writer);
 		document.open();
 		try {
 			BaseFont bf = PdfFonts.unicode();
@@ -124,7 +130,7 @@ public final class VoucherSheetPdf {
 
 	private record Fonts(Font brand, Font name, Font headline, Font code, Font small, Font smallBold) {
 		Fonts(BaseFont bf) {
-			this(new Font(bf, 9, Font.BOLD, BaseColor.GRAY), new Font(bf, 11, Font.BOLD), new Font(bf, 15, Font.BOLD),
+			this(new Font(bf, 9, Font.BOLD, Color.GRAY), new Font(bf, 11, Font.BOLD), new Font(bf, 15, Font.BOLD),
 					new Font(bf, 13, Font.BOLD), new Font(bf, 7), new Font(bf, 7, Font.BOLD));
 		}
 	}
@@ -133,34 +139,66 @@ public final class VoucherSheetPdf {
 			Letterhead company, Fonts fonts, float height) throws IOException, DocumentException {
 		PdfPCell cell = new PdfPCell();
 		cell.setFixedHeight(height);
-		cell.setPadding(8);
-		cell.setBorderColor(BaseColor.LIGHT_GRAY);
+		cell.setPadding(PADDING);
+		cell.setBorderColor(Color.LIGHT_GRAY);
 		cell.setBorderWidth(0.6f);
-
-		cell.addElement(centered(new Paragraph(company.heading() + " - VOUCHER", fonts.brand())));
-		cell.addElement(centered(new Paragraph(batch.name(), fonts.name())));
-		cell.addElement(centered(new Paragraph(VoucherText.headline(batch), fonts.headline())));
 
 		Image barcode = Image.getInstance(barcodePng(VoucherCodes.normalize(code.code())));
 		barcode.scaleToFit(220, 40);
 		barcode.setAlignment(Element.ALIGN_CENTER);
-		cell.addElement(barcode);
-		cell.addElement(centered(new Paragraph(code.code(), fonts.code())));
+		// iText 5 đặt ảnh trong ô xuống dưới phần chân chữ (descent) của dòng tiêu đề phía trên; OpenPDF thì không,
+		// nên chừa đúng khoảng đó để mã vạch và các dòng sau nằm ở chỗ cũ.
+		barcode.setSpacingBefore(-fonts.headline().getBaseFont().getFontDescriptor(BaseFont.DESCENT,
+				fonts.headline().getSize()));
+
+		// Điều kiện in khoảng dòng mặc định (1,5 lần cỡ chữ) như bản in bằng iText 5 trước đây. Nhiều điều kiện quá ô
+		// (bản cũ cắt mất các dòng cuối, kể cả câu "Không quy đổi thành tiền mặt...") thì in sát hơn cho vừa.
+		float contentWidth = (PageSize.A4.getWidth() - 2 * MARGIN) / COLUMNS - 2 * PADDING;
+		float contentHeight = height - 2 * PADDING;
+		List<Element> content = content(batch, code, terms, company, fonts, barcode, Float.NaN);
+		if (!fits(content(batch, code, terms, company, fonts, barcode, Float.NaN), contentWidth, contentHeight)) {
+			content = content(batch, code, terms, company, fonts, barcode, TIGHT_LEADING);
+		}
+		for (Element element : content) {
+			cell.addElement(element);
+		}
+		return cell;
+	}
+
+	/** Nội dung một phiếu; {@code termsLeading} là khoảng dòng của các dòng điều kiện ({@code NaN}: mặc định). */
+	private static List<Element> content(VoucherBatchDto batch, VoucherCodeDto code, List<String> terms,
+			Letterhead company, Fonts fonts, Image barcode, float termsLeading) {
+		List<Element> content = new ArrayList<>();
+		content.add(centered(new Paragraph(company.heading() + " - VOUCHER", fonts.brand())));
+		content.add(centered(new Paragraph(batch.name(), fonts.name())));
+		content.add(centered(new Paragraph(VoucherText.headline(batch), fonts.headline())));
+		content.add(barcode);
+		content.add(centered(new Paragraph(code.code(), fonts.code())));
 
 		String validity = VoucherText.codeValidity(code);
 		if (!validity.isEmpty()) {
-			cell.addElement(centered(new Paragraph("Hạn dùng của mã: " + validity, fonts.smallBold())));
+			content.add(centered(new Paragraph("Hạn dùng của mã: " + validity, fonts.smallBold())));
 		}
 		if (code.customerName() != null && !code.customerName().isBlank()) {
-			cell.addElement(centered(new Paragraph("Dành cho: " + code.customerName(), fonts.smallBold())));
+			content.add(centered(new Paragraph("Dành cho: " + code.customerName(), fonts.smallBold())));
 		}
-		Paragraph conditions = new Paragraph();
-		conditions.setLeading(8.5f);
+		// Mỗi điều kiện một đoạn đặt thẳng vào ô (iText 5 giữ khoảng dòng riêng của đoạn con trong một đoạn bọc
+		// ngoài; OpenPDF lại áp khoảng dòng của đoạn bọc ngoài, nên không bọc nữa).
 		for (String line : terms) {
-			conditions.add(new Paragraph("- " + line, line.equals(NO_CASH) ? fonts.smallBold() : fonts.small()));
+			content.add(new Paragraph(termsLeading, "- " + line,
+					line.equals(NO_CASH) ? fonts.smallBold() : fonts.small()));
 		}
-		cell.addElement(conditions);
-		return cell;
+		return content;
+	}
+
+	/** Thử dàn nội dung vào khung (không vẽ ra): vừa hết thì {@code true}. Chừa 1 pt cho sai số làm tròn. */
+	private static boolean fits(List<Element> content, float width, float height) {
+		ColumnText column = new ColumnText(null);
+		column.setSimpleColumn(0, 0, width, height - 1);
+		for (Element element : content) {
+			column.addElement(element);
+		}
+		return (column.go(true) & ColumnText.NO_MORE_TEXT) != 0;
 	}
 
 	private static Paragraph centered(Paragraph paragraph) {
