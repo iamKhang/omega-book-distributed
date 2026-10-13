@@ -16,6 +16,11 @@ public enum ApiErrorCode {
 	// Xác thực & phân quyền
 	UNAUTHENTICATED("Phiên đăng nhập không hợp lệ hoặc đã hết hạn, vui lòng đăng nhập lại"),
 	ACCESS_DENIED("Bạn không có quyền thực hiện chức năng này"),
+	/**
+	 * Bản web: yêu cầu đổi dữ liệu xác thực bằng cookie thiếu hoặc sai header chống CSRF ({@code X-XSRF-TOKEN} phải
+	 * bằng cookie {@code XSRF-TOKEN}). Máy chủ đặt lại cookie trong chính câu trả lời này.
+	 */
+	CSRF_TOKEN_INVALID("Trang đã cũ hoặc yêu cầu không đến từ trang Omega Book, vui lòng thử lại"),
 	INVALID_CREDENTIALS("Mã nhân viên hoặc mật khẩu không chính xác"),
 	ACCOUNT_DISABLED("Tài khoản đã bị vô hiệu hóa do nhân viên đã thôi việc"),
 	ALREADY_LOGGED_IN("Tài khoản đang đăng nhập ở thiết bị khác"),

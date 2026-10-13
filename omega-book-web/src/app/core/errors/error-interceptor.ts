@@ -32,7 +32,7 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
           }
           const problem = toProblem(readable);
           if (readable.status === 401 && !isLoginUrl(request.url)) {
-            if (auth.token()) {
+            if (auth.isAuthenticated()) {
               notifier.warn(problem.title, 'Vui lòng đăng nhập lại.');
               auth.expire();
             }

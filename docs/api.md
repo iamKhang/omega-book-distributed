@@ -1,17 +1,18 @@
 # API REST
 
-Server trả JSON, xác thực bằng JWT (`Authorization: Bearer <token>`, lấy ở `POST /api/auth/login`). Hợp đồng (DTO, enum, mã lỗi, đường dẫn) nằm ở module `omega-book-common`.
+Server trả JSON, xác thực bằng JWT lấy ở `POST /api/auth/login`: JavaFX, Swing gửi `Authorization: Bearer <token>`; bản web nhận token trong cookie HttpOnly và gửi kèm token chống CSRF (mục [Bản web: đăng nhập bằng cookie](#bản-web-đăng-nhập-bằng-cookie-httponly-w9a)). Hợp đồng (DTO, enum, mã lỗi, đường dẫn) nằm ở module `omega-book-common`.
 
 Từ giai đoạn 5, cột **Vai trò** trong các bảng dưới là quyền của **vai trò mẫu** (Cửa hàng trưởng, Nhân viên bán hàng, Kế toán) sau V5. Server không kiểm tra theo tên vai trò mà theo **quyền** (`Permission`) của người gọi, tại cửa hàng của chứng từ; vai trò tự tạo có thể khác. Danh sách quyền và quyền của từng vai trò mẫu: [docs/phan-quyen.md](phan-quyen.md) mục 3, 4. Không đủ quyền: 403 `ACCESS_DENIED`.
 
 ## Đăng nhập, Bán hàng
 
-Mọi API (trừ đăng nhập và đổi mật khẩu) cần header `Authorization: Bearer <token>`. Token chỉ còn hiệu lực khi ca làm việc của nó còn mở.
+Mọi API (trừ đăng nhập, đổi mật khẩu, `/api/auth/csrf`) cần token: header `Authorization: Bearer <token>` (JavaFX, Swing) hoặc cookie `OMEGA_SESSION` (bản web). Token chỉ còn hiệu lực khi ca làm việc của nó còn mở.
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| POST | `/api/auth/login` | Đăng nhập, mở ca làm việc. `force: true` sẽ đăng xuất phiên ở máy khác. |
-| POST | `/api/auth/logout` | Đóng ca làm việc |
+| POST | `/api/auth/login` | Đăng nhập, mở ca làm việc. `force: true` sẽ đăng xuất phiên ở máy khác. Bản web: `accessToken` để trống, token ở cookie `OMEGA_SESSION` |
+| POST | `/api/auth/logout` | Đóng ca làm việc; bản web: xoá cookie phiên |
+| GET | `/api/auth/csrf` | Bản web: 204, đặt cookie `XSRF-TOKEN` nếu chưa có (không cần đăng nhập) |
 | GET | `/api/auth/me` | Phiên hiện tại. Từ giai đoạn 5 kèm `access`: quyền thực tế của người dùng (cũng có trong kết quả đăng nhập) |
 | POST | `/api/auth/change-password` | Đổi mật khẩu (từ màn hình đăng nhập, không cần token) |
 | GET | `/api/products/{id}` | Thông tin sản phẩm |
@@ -331,7 +332,7 @@ Bản web gửi `X-Omega-Client-App: web` và `X-Omega-Client-Version`; phiên �
 
 ### Máy quầy web
 
-Một trình duyệt được cửa hàng trưởng gắn với một quầy thu ngân. Mã máy nằm trong cookie `OMEGA_DEVICE` (HttpOnly, SameSite=Strict, `Path=/api`, Secure theo `OMEGA_DEVICE_COOKIE_SECURE`, hạn `omega.devices.cookie-max-age`, mặc định 10 năm); server chỉ lưu SHA-256. Quyền: [phan-quyen.md](phan-quyen.md) mục 17.
+Một trình duyệt được cửa hàng trưởng gắn với một quầy thu ngân. Mã máy nằm trong cookie `OMEGA_DEVICE` (HttpOnly, SameSite=Strict, `Path=/api`, Secure theo `OMEGA_COOKIE_SECURE` (tên cũ `OMEGA_DEVICE_COOKIE_SECURE`), hạn `omega.devices.cookie-max-age`, mặc định 10 năm); server chỉ lưu SHA-256. Quyền: [phan-quyen.md](phan-quyen.md) mục 17.
 
 | Method | Đường dẫn | Mô tả | Quyền |
 |---|---|---|---|
@@ -378,3 +379,20 @@ Lỗi trả về theo chuẩn Problem Details (RFC 9457), kèm `code` (xem `ApiE
 
 Lỗi: máy chưa đăng kí 422 `DEVICE_NOT_REGISTERED`; bị thu hồi 422 `DEVICE_REVOKED`; quầy ngưng 422 `REGISTER_INACTIVE`; quầy khác hoặc cửa hàng khác 409 `DEVICE_REGISTER_MISMATCH` (kèm `registerId` của máy); quầy chưa mở ca 409 `CASH_SESSION_REQUIRED`. Mô tả OpenAPI của hai thao tác thanh toán có thêm `summary`/`description` (không đổi DTO).
 
+## Bản web: đăng nhập bằng cookie HttpOnly (W9a)
+
+JavaFX, Swing (và mọi công cụ gửi `Authorization`) **không đổi**: token trong `accessToken` của `POST /api/auth/login`, gửi lại bằng `Authorization: Bearer`, không cần token CSRF, không nhận cookie nào.
+
+Bản web (yêu cầu có header `X-Omega-Client-App: web`):
+
+| Cookie | Thuộc tính | Dùng để |
+|---|---|---|
+| `OMEGA_SESSION` | HttpOnly, SameSite=Strict, `Path=/api`, `Max-Age` = hạn token (12 giờ), Secure theo `OMEGA_COOKIE_SECURE` | JWT của phiên. JavaScript không đọc được |
+| `OMEGA_SIGNED_IN` | **Không** HttpOnly, SameSite=Strict, `Path=/`, cùng hạn, giá trị `1` | Chỉ để trang biết nên hỏi lại phiên (`GET /api/auth/me`) khi mở lại; không mang bí mật |
+| `XSRF-TOKEN` | **Không** HttpOnly, SameSite=Strict, `Path=/`, theo phiên trình duyệt | Token chống CSRF (token đôi); trang gửi lại trong header `X-XSRF-TOKEN` |
+
+- `POST /api/auth/login` (web): đặt `OMEGA_SESSION`, `OMEGA_SIGNED_IN`; thân trả về như cũ nhưng `accessToken` là `null`. Luồng "đang đăng nhập ở máy khác" (409 `ALREADY_LOGGED_IN`, gửi lại `force: true`) không đổi.
+- Nguồn token: có header `Authorization` thì **chỉ** dùng header (cookie bị bỏ qua; header sai là 401, cookie không bị xoá). Không có `Authorization` và có `X-Omega-Client-App: web` thì dùng cookie `OMEGA_SESSION`. Cookie gửi kèm yêu cầu không có header bản web (thẻ `<img>`, form của trang khác) bị bỏ qua. Cookie phiên cũ gửi tới `login`, `change-password`, `csrf` cũng bị bỏ qua (không làm hỏng việc đăng nhập lại).
+- **CSRF**: POST/PUT/PATCH/DELETE không có `Authorization` mà có header bản web **hoặc** cookie `OMEGA_SESSION` phải gửi `X-XSRF-TOKEN` bằng đúng giá trị cookie `XSRF-TOKEN` — kể cả đăng nhập, đăng xuất, đổi mật khẩu, đăng kí máy quầy. Thiếu / sai: **403 `CSRF_TOKEN_INVALID`**, câu trả lời đặt sẵn cookie `XSRF-TOKEN` (nếu chưa có) để gửi lại. Mọi yêu cầu của bản web nhận cookie này nếu chưa có; trang mới mở chưa gọi gì thì gọi `GET /api/auth/csrf`. Không cần token: yêu cầu có `Authorization: Bearer`, cổng thanh toán gọi về (`/api/payment-webhooks/**`, kiểm chữ kí HMAC), GET/HEAD/OPTIONS.
+- `POST /api/auth/logout` (web): đóng phiên và xoá hai cookie (`Max-Age=0`). Phiên đã đóng (đăng xuất, đăng xuất từ xa `POST /api/sessions/{id}/end`, đăng nhập ở máy khác, hết hạn, đặt lại mật khẩu, thôi việc): yêu cầu bằng cookie trả 401 `UNAUTHENTICATED` và xoá hai cookie.
+- Mô tả OpenAPI có thêm cách xác thực `webSession` (cookie `OMEGA_SESSION`) bên cạnh `bearer`.

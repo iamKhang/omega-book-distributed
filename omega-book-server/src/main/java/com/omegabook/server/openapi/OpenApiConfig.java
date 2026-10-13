@@ -16,6 +16,7 @@ import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.io.Resource;
 import org.springframework.util.StringUtils;
 
+import com.omegabook.common.api.ApiHeaders;
 import com.omegabook.common.enums.Permission;
 import com.omegabook.server.access.PublicEndpoint;
 
@@ -49,6 +50,7 @@ import io.swagger.v3.oas.models.servers.Server;
 public class OpenApiConfig {
 
 	static final String BEARER = "bearer";
+	static final String WEB_SESSION = "webSession";
 	static final String PROBLEM = "ApiProblem";
 	static final String PROBLEM_JSON = "application/problem+json";
 
@@ -66,9 +68,17 @@ public class OpenApiConfig {
 						.version("2"))
 				// Cùng nguồn: web gọi /api của chính địa chỉ đang mở (nginx chuyển về máy chủ).
 				.servers(List.of(new Server().url("/").description("Cùng địa chỉ với trang web")))
-				.components(new Components().addSecuritySchemes(BEARER,
-						new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
-				.addSecurityItem(new SecurityRequirement().addList(BEARER));
+				.components(new Components()
+						.addSecuritySchemes(BEARER,
+								new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT"))
+						.addSecuritySchemes(WEB_SESSION, new SecurityScheme().type(SecurityScheme.Type.APIKEY)
+								.in(SecurityScheme.In.COOKIE).name(ApiHeaders.SESSION_COOKIE)
+								.description("Bản web: JWT trong cookie HttpOnly, chỉ nhận khi có header "
+										+ "X-Omega-Client-App: web và không có Authorization; yêu cầu đổi dữ liệu "
+										+ "kèm X-XSRF-TOKEN")))
+				// Một trong hai: Bearer hoặc cookie của bản web.
+				.addSecurityItem(new SecurityRequirement().addList(BEARER))
+				.addSecurityItem(new SecurityRequirement().addList(WEB_SESSION));
 	}
 
 	@Bean

@@ -8,6 +8,8 @@ public final class ApiPaths {
 	public static final String AUTH_LOGOUT = API + "/auth/logout";
 	public static final String AUTH_ME = API + "/auth/me";
 	public static final String AUTH_CHANGE_PASSWORD = API + "/auth/change-password";
+	/** Bản web: nhận cookie chống CSRF ({@code XSRF-TOKEN}) trước khi đăng nhập; không cần đăng nhập, trả 204. */
+	public static final String AUTH_CSRF = API + "/auth/csrf";
 
 	public static final String PRODUCTS = API + "/products";
 	/**

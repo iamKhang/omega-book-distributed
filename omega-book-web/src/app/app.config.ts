@@ -1,4 +1,9 @@
-import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import {
+  provideHttpClient,
+  withFetch,
+  withInterceptors,
+  withXsrfConfiguration,
+} from '@angular/common/http';
 import {
   ApplicationConfig,
   LOCALE_ID,
@@ -15,7 +20,8 @@ import { providePrimeNG } from 'primeng/config';
 
 import { routes } from './app.routes';
 import { apiInterceptor } from './core/auth/api-interceptor';
-import { AuthService } from './core/auth/auth.service';
+import { AuthService, XSRF_COOKIE, XSRF_HEADER } from './core/auth/auth.service';
+import { csrfRetryInterceptor } from './core/auth/csrf-retry-interceptor';
 import { cspNonce } from './core/config/csp';
 import { errorInterceptor } from './core/errors/error-interceptor';
 import { OmegaPreset } from './core/layout/theme-preset';
@@ -32,8 +38,14 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
     ),
-    // apiInterceptor gắn token, header client; errorInterceptor đọc lỗi (chạy sau, thấy lỗi trước).
-    provideHttpClient(withFetch(), withInterceptors([apiInterceptor, errorInterceptor])),
+    // Phiên là cookie HttpOnly (máy chủ đặt); XSRF có sẵn của Angular gắn X-XSRF-TOKEN cho yêu cầu
+    // đổi dữ liệu cùng nguồn. apiInterceptor gắn header bản web; errorInterceptor đọc lỗi;
+    // csrfRetryInterceptor gửi lại một lần khi token CSRF cũ (chạy trong cùng, thấy lỗi trước).
+    provideHttpClient(
+      withFetch(),
+      withXsrfConfiguration({ cookieName: XSRF_COOKIE, headerName: XSRF_HEADER }),
+      withInterceptors([apiInterceptor, errorInterceptor, csrfRetryInterceptor]),
+    ),
     { provide: LOCALE_ID, useValue: 'vi' },
     MessageService,
     providePrimeNG({

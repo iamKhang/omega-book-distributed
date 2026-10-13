@@ -59,7 +59,7 @@ public final class E2eServer {
 				"--spring.jpa.hibernate.ddl-auto=validate",
 				"--omega.security.jwt.secret=e2e-test-secret-0123456789abcdef-0123456789",
 				"--omega.security.bootstrap-admin=" + IntegrationTest.ADMIN, "--omega.sales.draft-cleanup.enabled=false",
-				"--omega.product-import.cleanup-enabled=false", "--omega.devices.cookie-secure=false",
+				"--omega.product-import.cleanup-enabled=false", "--omega.security.web.cookie-secure=false",
 				"--springdoc.api-docs.enabled=true",
 				"--omega.payments.payos.base-url=" + FakeGateways.PAYOS.baseUrl(),
 				"--omega.payments.payos.client-id=" + FakeGateways.PAYOS_CLIENT_ID,

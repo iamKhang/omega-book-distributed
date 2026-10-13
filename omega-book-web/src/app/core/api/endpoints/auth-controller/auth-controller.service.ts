@@ -115,6 +115,43 @@ export class AuthControllerService {
       }
     );
   }
+/**
+ * @summary Bản web: nhận cookie chống CSRF XSRF-TOKEN (khi chưa có) trước khi đăng nhập
+ */
+ authCsrf<TData = void>( options?: HttpClientBodyOptions): Observable<TData>;
+ authCsrf<TData = void>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ authCsrf<TData = void>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  authCsrf<TData = void>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/auth/csrf`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/auth/csrf`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/auth/csrf`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * JavaFX, Swing: token trong accessToken, gửi lại bằng Authorization: Bearer. Bản web (header X-Omega-Client-App: web, kèm X-XSRF-TOKEN): token chỉ nằm trong cookie HttpOnly OMEGA_SESSION (Path=/api), accessToken để trống.
+ * @summary Đăng nhập
+ */
  authLogin<TData = LoginResponse>(loginRequest: LoginRequest, options?: HttpClientBodyOptions): Observable<TData>;
  authLogin<TData = LoginResponse>(loginRequest: LoginRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  authLogin<TData = LoginResponse>(loginRequest: LoginRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
@@ -148,6 +185,9 @@ export class AuthControllerService {
       }
     );
   }
+/**
+ * @summary Đăng xuất (đóng phiên đăng nhập; bản web: xoá cookie phiên)
+ */
  authLogout<TData = void>( options?: HttpClientBodyOptions): Observable<TData>;
  authLogout<TData = void>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  authLogout<TData = void>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
@@ -214,6 +254,7 @@ export class AuthControllerService {
 };
 
 export type AuthChangePasswordClientResult = NonNullable<void>
+export type AuthCsrfClientResult = NonNullable<void>
 export type AuthLoginClientResult = NonNullable<LoginResponse>
 export type AuthLogoutClientResult = NonNullable<void>
 export type AuthMeClientResult = NonNullable<SessionDto>

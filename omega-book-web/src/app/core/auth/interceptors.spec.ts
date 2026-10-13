@@ -11,6 +11,7 @@ import { toProblem } from '../errors/problem';
 import { UpdateRequired } from '../errors/update-required';
 import { accessOf, loginResponse } from '../testing';
 import { apiInterceptor, isApiUrl } from './api-interceptor';
+import { csrfRetryInterceptor } from './csrf-retry-interceptor';
 import { AuthService } from './auth.service';
 
 describe('Interceptor', () => {
@@ -24,7 +25,9 @@ describe('Interceptor', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        provideHttpClient(withInterceptors([apiInterceptor, errorInterceptor])),
+        provideHttpClient(
+          withInterceptors([apiInterceptor, errorInterceptor, csrfRetryInterceptor]),
+        ),
         provideHttpClientTesting(),
         MessageService,
       ],
@@ -41,21 +44,71 @@ describe('Interceptor', () => {
 
   afterEach(() => controller.verify());
 
-  it('gắn Bearer và header bản web cho /api cùng nguồn', () => {
+  afterEach(() => {
+    document.cookie = 'XSRF-TOKEN=; Max-Age=0; Path=/';
+  });
+
+  it('gắn header bản web cho /api cùng nguồn, không có Bearer (phiên là cookie HttpOnly)', () => {
     http.get('/api/bills').subscribe();
     const request = controller.expectOne('/api/bills').request;
-    expect(request.headers.get('Authorization')).toBe('Bearer jwt-token');
+    expect(request.headers.has('Authorization')).toBe(false);
     expect(request.headers.get('X-Omega-Client-App')).toBe('web');
     expect(request.headers.get('X-Omega-Client-Version')).toMatch(/^\d+\.\d+\.\d+/);
   });
 
-  it('không gửi token ra địa chỉ khác nguồn', () => {
-    http.get('https://example.com/api/x').subscribe();
+  it('không gửi header bản web, token CSRF ra địa chỉ khác nguồn', () => {
+    document.cookie = 'XSRF-TOKEN=abc; Path=/';
+    http.post('https://example.com/api/x', {}).subscribe();
     const request = controller.expectOne('https://example.com/api/x').request;
     expect(request.headers.has('Authorization')).toBe(false);
     expect(request.headers.has('X-Omega-Client-App')).toBe(false);
+    expect(request.headers.has('X-XSRF-TOKEN')).toBe(false);
     expect(isApiUrl(`${location.origin}/api/bills`)).toBe(true);
     expect(isApiUrl('/assets/x.png')).toBe(false);
+  });
+
+  it('token CSRF chỉ gửi kèm yêu cầu đổi dữ liệu', () => {
+    document.cookie = 'XSRF-TOKEN=abc; Path=/';
+    http.get('/api/bills').subscribe();
+    expect(controller.expectOne('/api/bills').request.headers.has('X-XSRF-TOKEN')).toBe(false);
+    http.post('/api/sales/drafts', {}).subscribe();
+    expect(controller.expectOne('/api/sales/drafts').request.headers.get('X-XSRF-TOKEN')).toBe(
+      'abc',
+    );
+  });
+
+  it('403 CSRF_TOKEN_INVALID: gửi lại một lần với cookie mới, không bật thông báo', async () => {
+    const add = vi.spyOn(messages, 'add');
+    document.cookie = 'XSRF-TOKEN=cu; Path=/';
+    const saved = firstValueFrom(http.post('/api/sales/drafts', { a: 1 }));
+    const first = controller.expectOne('/api/sales/drafts');
+    expect(first.request.headers.get('X-XSRF-TOKEN')).toBe('cu');
+    // máy chủ đặt cookie mới trong câu trả lời 403
+    document.cookie = 'XSRF-TOKEN=moi; Path=/';
+    first.flush(
+      { type: 'about:blank', title: 'Forbidden', status: 403, code: 'CSRF_TOKEN_INVALID' },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve));
+    const retry = controller.expectOne('/api/sales/drafts');
+    expect(retry.request.headers.get('X-XSRF-TOKEN')).toBe('moi');
+    expect(retry.request.body).toEqual({ a: 1 });
+    retry.flush({ ok: true });
+    expect(await saved).toEqual({ ok: true });
+    expect(add).not.toHaveBeenCalled();
+
+    // Vẫn bị từ chối với token mới: không lặp lại, báo lỗi
+    const again = firstValueFrom(http.post('/api/x', {})).catch(() => null);
+    controller
+      .expectOne('/api/x')
+      .flush(
+        { type: 'about:blank', title: 'Forbidden', status: 403, code: 'CSRF_TOKEN_INVALID' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    await again;
+    controller.expectNone('/api/x');
+    expect(add).toHaveBeenCalledTimes(1);
   });
 
   it('ProblemDetail thành thông báo nổi', async () => {

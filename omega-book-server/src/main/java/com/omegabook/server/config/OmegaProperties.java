@@ -28,7 +28,17 @@ public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone,
 	 * @param bootstrapAdmin mã nhân viên được gán Quản trị hệ thống khi chưa có ai giữ vai trò này (lần đầu chạy
 	 *                       sau V5). Có Quản trị rồi thì không còn tác dụng.
 	 */
-	public record Security(@DefaultValue Jwt jwt, String bootstrapAdmin) {
+	public record Security(@DefaultValue Jwt jwt, String bootstrapAdmin, @DefaultValue Web web) {
+	}
+
+	/**
+	 * Đăng nhập bản web bằng cookie.
+	 *
+	 * @param cookieSecure cookie phiên đăng nhập, cookie chống CSRF chỉ gửi qua https (tắt khi chạy thử bằng http trên
+	 *                     máy khác localhost). Cookie mã máy quầy ({@link Devices#cookieSecure()}) mặc định theo cùng
+	 *                     giá trị.
+	 */
+	public record Web(@DefaultValue("true") boolean cookieSecure) {
 	}
 
 	/**

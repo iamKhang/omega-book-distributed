@@ -13,25 +13,29 @@ import type {
 } from '../api/model';
 import { Access } from '../access/access';
 import { silentErrors } from '../errors/http-context';
-import { StoredToken, clearToken, readToken, writeToken } from './token-storage';
+import { hasCookie } from './cookies';
+
+/** Cookie đọc được do máy chủ đặt khi đăng nhập web (không mang token): có thì hỏi lại phiên khi mở trang. */
+export const SIGNED_IN_COOKIE = 'OMEGA_SIGNED_IN';
+/** Cookie chống CSRF (token đôi); Angular gửi lại trong header `X-XSRF-TOKEN`. */
+export const XSRF_COOKIE = 'XSRF-TOKEN';
+export const XSRF_HEADER = 'X-XSRF-TOKEN';
 
 /**
- * Phiên đăng nhập của tab này: token (bộ nhớ + sessionStorage), nhân viên và quyền. Mọi phần khác
- * đọc qua signal, nên menu, nút, guard cập nhật ngay khi đăng nhập, đăng xuất.
+ * Phiên đăng nhập: nhân viên và quyền. Token (JWT) nằm trong cookie HttpOnly `OMEGA_SESSION` do máy
+ * chủ đặt, JavaScript không đọc được và không lưu ở đâu cả; trình duyệt tự gửi kèm mọi yêu cầu
+ * `/api` cùng nguồn. Mọi phần khác đọc qua signal, nên menu, nút, guard cập nhật ngay khi đăng
+ * nhập, đăng xuất.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(AuthControllerService);
   private readonly router = inject(Router);
 
-  private readonly tokenState = signal<StoredToken | null>(null);
   private readonly sessionState = signal<SessionDto | null>(null);
 
-  readonly token = computed(() => this.tokenState()?.accessToken ?? null);
   readonly session = this.sessionState.asReadonly();
-  readonly isAuthenticated = computed(
-    () => this.tokenState() !== null && this.sessionState() !== null,
-  );
+  readonly isAuthenticated = computed(() => this.sessionState() !== null);
   readonly employee = computed<EmployeeDto | null>(() => this.sessionState()?.employee ?? null);
   readonly access = computed(() => {
     const access = this.sessionState()?.access;
@@ -39,36 +43,31 @@ export class AuthService {
   });
 
   /**
-   * Khôi phục phiên khi mở lại trang (F5) trong cùng tab: token còn hạn thì đọc lại nhân viên, quyền
-   * từ máy chủ. Lỗi gì cũng chỉ về trang đăng nhập.
+   * Mở trang (kể cả F5, thẻ mới): còn cookie báo đã đăng nhập thì đọc lại nhân viên, quyền từ máy
+   * chủ bằng cookie phiên; lỗi gì cũng chỉ về trang đăng nhập (401 thì máy chủ xoá cookie). Chưa có
+   * cookie chống CSRF thì xin trước, để yêu cầu đổi dữ liệu đầu tiên (đăng nhập) gửi được header.
    */
   async restore(): Promise<void> {
-    const stored = readToken();
-    if (!stored) {
-      return;
+    if (hasCookie(SIGNED_IN_COOKIE)) {
+      try {
+        const session = await firstValueFrom(this.api.authMe({ context: silentErrors() }));
+        this.sessionState.set(session);
+      } catch {
+        this.sessionState.set(null);
+      }
     }
-    this.tokenState.set(stored);
-    try {
-      const session = await firstValueFrom(this.api.authMe({ context: silentErrors() }));
-      this.sessionState.set(session);
-    } catch {
-      this.clear();
+    if (!hasCookie(XSRF_COOKIE)) {
+      try {
+        await firstValueFrom(this.api.authCsrf({ context: silentErrors() }));
+      } catch {
+        // mất mạng: đăng nhập sẽ báo lỗi kết nối
+      }
     }
   }
 
   login(request: LoginRequest): Observable<LoginResponse> {
     return this.api.authLogin(request, { context: silentErrors() }).pipe(
       tap((response) => {
-        if (!response.accessToken) {
-          throw new Error('Máy chủ không trả token đăng nhập');
-        }
-        const token: StoredToken = {
-          accessToken: response.accessToken,
-          expiresAt: response.expiresAt ?? null,
-          shiftId: response.shiftId ?? null,
-        };
-        writeToken(token);
-        this.tokenState.set(token);
         this.sessionState.set({
           shiftId: response.shiftId,
           employee: response.employee,
@@ -90,9 +89,12 @@ export class AuthService {
     this.sessionState.set(session);
   }
 
-  /** Đăng xuất: đóng phiên ở máy chủ (bỏ qua lỗi mạng), xoá token, về trang đăng nhập. */
+  /**
+   * Đăng xuất: đóng phiên ở máy chủ, máy chủ xoá cookie phiên (bỏ qua lỗi mạng: phiên vẫn bị xoá ở
+   * trang này), xoá đơn đang lập, về trang đăng nhập.
+   */
   async logout(): Promise<void> {
-    if (this.tokenState()) {
+    if (this.sessionState()) {
       try {
         await firstValueFrom(this.api.authLogout({ context: silentErrors() }));
       } catch (error) {
@@ -101,27 +103,21 @@ export class AuthService {
         }
       }
     }
-    this.clear();
+    this.sessionState.set(null);
     clearWorkInProgress();
     await this.router.navigate(['/login']);
   }
 
   /** Phiên hết hạn hoặc bị đăng xuất từ máy khác (401): xoá phiên, về đăng nhập, nhớ trang đang mở. */
   expire(): void {
-    if (!this.tokenState()) {
+    if (!this.sessionState()) {
       return;
     }
     const returnUrl = this.router.url;
-    this.clear();
+    this.sessionState.set(null);
     void this.router.navigate(['/login'], {
       queryParams: returnUrl && !returnUrl.startsWith('/login') ? { returnUrl } : {},
     });
-  }
-
-  private clear(): void {
-    clearToken();
-    this.tokenState.set(null);
-    this.sessionState.set(null);
   }
 }
 

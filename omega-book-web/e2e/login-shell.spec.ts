@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { ADMIN, MANAGER, STAFF, collectConsoleErrors, login, logout } from './support';
+import { ADMIN, MANAGER, PASSWORD, STAFF, collectConsoleErrors, login, logout } from './support';
 
 test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
   test('báo lỗi như máy quầy khi bỏ trống, sai mật khẩu', async ({ page }) => {
@@ -43,7 +43,7 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
     await expect(page.getByText('Tài khoản của bạn không thể sử dụng chức năng này')).toBeVisible();
     await expect(page.getByTestId('greeting')).toBeVisible();
 
-    // F5 trong cùng tab giữ phiên (token trong sessionStorage)
+    // F5 giữ phiên (cookie HttpOnly của máy chủ)
     await page.reload();
     await expect(page.getByTestId('greeting')).toBeVisible();
 
@@ -92,6 +92,91 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
     await expect(page.getByRole('heading', { name: 'Giao diện' })).toBeVisible();
     await logout(page);
     expect(errors).toEqual([]);
+  });
+
+  test('phiên là cookie HttpOnly: JavaScript không thấy token, F5 giữ phiên, đăng xuất rồi F5 về đăng nhập', async ({
+    page,
+    context,
+    request,
+  }) => {
+    const errors = collectConsoleErrors(page);
+    await login(page, STAFF);
+
+    // Không còn token trong sessionStorage / localStorage
+    const jwt = /eyJ[\w-]+\.[\w-]+\.[\w-]+/;
+    const storage = await page.evaluate(() => {
+      const all: string[] = [];
+      for (const store of [sessionStorage, localStorage]) {
+        for (let i = 0; i < store.length; i++) {
+          const key = store.key(i) ?? '';
+          all.push(`${key}=${store.getItem(key) ?? ''}`);
+        }
+      }
+      return all;
+    });
+    expect(storage.filter((entry) => jwt.test(entry) || entry.startsWith('omega.auth'))).toEqual(
+      [],
+    );
+
+    // Token là cookie HttpOnly chỉ gửi cho /api; document.cookie chỉ thấy cookie chống CSRF và cookie báo
+    // đã đăng nhập (không bí mật)
+    const cookies = await context.cookies();
+    const session = cookies.find((c) => c.name === 'OMEGA_SESSION');
+    expect(session?.httpOnly).toBe(true);
+    expect(session?.sameSite).toBe('Strict');
+    expect(session?.path).toBe('/api');
+    expect(session?.value).toMatch(jwt);
+    const visible = await page.evaluate(() => document.cookie);
+    expect(visible).not.toContain('OMEGA_SESSION');
+    expect(visible).not.toContain(session?.value ?? '?');
+    expect(visible).not.toMatch(jwt);
+    expect(visible).toContain('XSRF-TOKEN=');
+    expect(visible).toContain('OMEGA_SIGNED_IN=1');
+
+    // F5 và thẻ mới cùng trình duyệt vẫn đăng nhập
+    await page.reload();
+    await expect(page.getByTestId('greeting')).toBeVisible();
+    const second = await context.newPage();
+    await second.goto('/');
+    await expect(second.getByTestId('greeting')).toBeVisible();
+    await second.close();
+
+    // Yêu cầu đổi dữ liệu không có token CSRF bị từ chối dù có cookie phiên
+    const forged = await page.evaluate(async () => {
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { 'X-Omega-Client-App': 'web' },
+      });
+      return { status: response.status, body: await response.text() };
+    });
+    expect(forged.status).toBe(403);
+    expect(forged.body).toContain('CSRF_TOKEN_INVALID');
+    await page.reload();
+    await expect(page.getByTestId('greeting')).toBeVisible();
+
+    await logout(page);
+    expect((await context.cookies()).map((c) => c.name)).not.toContain('OMEGA_SESSION');
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
+    await page.goto('/inventory/stock');
+    await expect(page).toHaveURL(/\/login/);
+    expect(errors.filter((e) => !e.includes('403'))).toEqual([]);
+
+    // Đăng nhập lại, rồi bị đăng nhập ở máy khác (JavaFX, Bearer): F5 về đăng nhập, cookie bị xoá
+    await login(page, STAFF);
+    const elsewhere = await request.post('/api/auth/login', {
+      data: { employeeId: STAFF, password: PASSWORD, force: true },
+    });
+    expect(((await elsewhere.json()) as { accessToken?: string }).accessToken).toMatch(jwt);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
+    expect((await context.cookies()).map((c) => c.name)).not.toContain('OMEGA_SESSION');
+    const token = ((await elsewhere.json()) as { accessToken: string }).accessToken;
+    expect(
+      (
+        await request.post('/api/auth/logout', { headers: { Authorization: `Bearer ${token}` } })
+      ).status(),
+    ).toBe(204);
   });
 
   test('nhân viên bán hàng không thấy màn hình quản trị', async ({ page }) => {

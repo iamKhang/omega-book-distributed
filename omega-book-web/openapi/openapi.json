@@ -11,6 +11,8 @@
   } ],
   "security" : [ {
     "bearer" : [ ]
+  }, {
+    "webSession" : [ ]
   } ],
   "paths" : {
     "/api/access-audit" : {
@@ -1116,8 +1118,42 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/auth/csrf" : {
+      "get" : {
+        "operationId" : "authCsrf",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Yêu cầu không hợp lệ, chưa đăng nhập, không có quyền, không tìm thấy hoặc xung đột (xem code)"
+          },
+          "5XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Lỗi máy chủ hoặc cổng thanh toán"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Bản web: nhận cookie chống CSRF XSRF-TOKEN (khi chưa có) trước khi đăng nhập",
+        "tags" : [ "auth-controller" ]
+      }
+    },
     "/api/auth/login" : {
       "post" : {
+        "description" : "JavaFX, Swing: token trong accessToken, gửi lại bằng Authorization: Bearer. Bản web (header X-Omega-Client-App: web, kèm X-XSRF-TOKEN): token chỉ nằm trong cookie HttpOnly OMEGA_SESSION (Path=/api), accessToken để trống.",
         "operationId" : "authLogin",
         "requestBody" : {
           "content" : {
@@ -1162,6 +1198,7 @@
           }
         },
         "security" : [ ],
+        "summary" : "Đăng nhập",
         "tags" : [ "auth-controller" ]
       }
     },
@@ -1193,6 +1230,7 @@
             "description" : "Lỗi máy chủ hoặc cổng thanh toán"
           }
         },
+        "summary" : "Đăng xuất (đóng phiên đăng nhập; bản web: xoá cookie phiên)",
         "tags" : [ "auth-controller" ]
       }
     },
@@ -11771,7 +11809,7 @@
       },
       "ApiErrorCode" : {
         "type" : "string",
-        "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "NOT_FOUND", "INTERNAL_ERROR", "CONCURRENT_UPDATE", "UNAUTHENTICATED", "ACCESS_DENIED", "INVALID_CREDENTIALS", "ACCOUNT_DISABLED", "ALREADY_LOGGED_IN", "WEAK_PASSWORD", "PASSWORD_UNCHANGED", "CLIENT_UPDATE_REQUIRED", "PRODUCT_NOT_FOUND", "CUSTOMER_NOT_FOUND", "PROMOTION_NOT_APPLICABLE", "PROMOTION_NOT_FOUND", "PROMOTION_NOT_EDITABLE", "BRAND_NOT_FOUND", "SUPPLIER_NOT_FOUND", "PRODUCT_IMAGE_NOT_FOUND", "INVALID_IMAGE", "TOO_MANY_IMAGES", "IMAGE_LIST_CHANGED", "PHONE_NUMBER_IN_USE", "DEFAULT_CUSTOMER_LOCKED", "VOUCHER_BATCH_NOT_FOUND", "VOUCHER_BATCH_NOT_EDITABLE", "VOUCHER_CODE_NOT_FOUND", "VOUCHER_NOT_APPLICABLE", "VOUCHER_ENTRY_LOCKED", "VOUCHER_NO_CODE_AVAILABLE", "IMPORT_NOT_FOUND", "IMPORT_FILE_INVALID", "IMPORT_NOT_COMMITTABLE", "IMPORT_ALREADY_COMMITTED", "FILE_TOO_LARGE", "EMPTY_CART", "INSUFFICIENT_STOCK", "INSUFFICIENT_PAYMENT", "DRAFT_NOT_FOUND", "DRAFT_LIMIT_REACHED", "BILL_NOT_FOUND", "RETURN_ORDER_NOT_FOUND", "RETURN_WINDOW_EXPIRED", "RETURN_QUANTITY_EXCEEDED", "RETURN_ORDER_NOT_PENDING", "LEGACY_RETURN_ORDER", "REFUND_NOT_PENDING", "PROMOTION_ITEM_NOT_RETURNABLE", "STORE_NOT_FOUND", "STORE_INACTIVE", "STORE_DEACTIVATION_BLOCKED", "NO_STORE_ASSIGNED", "OTHER_STORE", "INVALID_DOCUMENT_STATUS", "PURCHASE_ORDER_NOT_FOUND", "GOODS_RECEIPT_NOT_FOUND", "RECEIPT_QUANTITY_EXCEEDED", "SUPPLIER_RETURN_NOT_FOUND", "TRANSFER_NOT_FOUND", "STOCKTAKE_NOT_FOUND", "WRITE_OFF_NOT_FOUND", "PAYMENT_EXCEEDS_BALANCE", "EMPLOYEE_NOT_FOUND", "ROLE_NOT_FOUND", "ROLE_NAME_TAKEN", "ROLE_IN_USE", "ADMIN_ROLE_LOCKED", "LAST_ADMIN", "SELF_ACCESS_CHANGE", "PERMISSION_NOT_HELD", "EMPLOYEE_OUTRANKS", "LOGIN_SESSION_NOT_FOUND", "REGISTER_NOT_FOUND", "REGISTER_INACTIVE", "REGISTER_REQUIRED", "CASH_SESSION_REQUIRED", "CASH_SESSION_NOT_FOUND", "CASH_SESSION_ALREADY_OPEN", "CASH_SESSION_NOT_OPEN", "CONFIRMATION_FAILED", "CONFIRMER_NOT_ALLOWED", "DAY_ALREADY_CLOSED", "DAY_CLOSE_BLOCKED", "DAY_CLOSE_NOT_FOUND", "LEGACY_CASH_DOCUMENT_NOT_FOUND", "DEVICE_NOT_FOUND", "DEVICE_NOT_REGISTERED", "DEVICE_REVOKED", "DEVICE_REGISTER_MISMATCH", "PAYMENT_PROVIDER_DISABLED", "PAYMENT_METHOD_NOT_SUPPORTED", "PAYMENT_ATTEMPT_NOT_FOUND", "PAYMENT_NOT_PENDING", "PAYMENT_PENDING", "PAYMENT_GATEWAY_ERROR", "GATEWAY_REFUND_NOT_ALLOWED", "CLIENT_RELEASE_NOT_FOUND", "CLIENT_RELEASE_INVALID", "CLIENT_RELEASE_EXISTS", "CLIENT_RELEASE_NOT_EDITABLE" ]
+        "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "NOT_FOUND", "INTERNAL_ERROR", "CONCURRENT_UPDATE", "UNAUTHENTICATED", "ACCESS_DENIED", "CSRF_TOKEN_INVALID", "INVALID_CREDENTIALS", "ACCOUNT_DISABLED", "ALREADY_LOGGED_IN", "WEAK_PASSWORD", "PASSWORD_UNCHANGED", "CLIENT_UPDATE_REQUIRED", "PRODUCT_NOT_FOUND", "CUSTOMER_NOT_FOUND", "PROMOTION_NOT_APPLICABLE", "PROMOTION_NOT_FOUND", "PROMOTION_NOT_EDITABLE", "BRAND_NOT_FOUND", "SUPPLIER_NOT_FOUND", "PRODUCT_IMAGE_NOT_FOUND", "INVALID_IMAGE", "TOO_MANY_IMAGES", "IMAGE_LIST_CHANGED", "PHONE_NUMBER_IN_USE", "DEFAULT_CUSTOMER_LOCKED", "VOUCHER_BATCH_NOT_FOUND", "VOUCHER_BATCH_NOT_EDITABLE", "VOUCHER_CODE_NOT_FOUND", "VOUCHER_NOT_APPLICABLE", "VOUCHER_ENTRY_LOCKED", "VOUCHER_NO_CODE_AVAILABLE", "IMPORT_NOT_FOUND", "IMPORT_FILE_INVALID", "IMPORT_NOT_COMMITTABLE", "IMPORT_ALREADY_COMMITTED", "FILE_TOO_LARGE", "EMPTY_CART", "INSUFFICIENT_STOCK", "INSUFFICIENT_PAYMENT", "DRAFT_NOT_FOUND", "DRAFT_LIMIT_REACHED", "BILL_NOT_FOUND", "RETURN_ORDER_NOT_FOUND", "RETURN_WINDOW_EXPIRED", "RETURN_QUANTITY_EXCEEDED", "RETURN_ORDER_NOT_PENDING", "LEGACY_RETURN_ORDER", "REFUND_NOT_PENDING", "PROMOTION_ITEM_NOT_RETURNABLE", "STORE_NOT_FOUND", "STORE_INACTIVE", "STORE_DEACTIVATION_BLOCKED", "NO_STORE_ASSIGNED", "OTHER_STORE", "INVALID_DOCUMENT_STATUS", "PURCHASE_ORDER_NOT_FOUND", "GOODS_RECEIPT_NOT_FOUND", "RECEIPT_QUANTITY_EXCEEDED", "SUPPLIER_RETURN_NOT_FOUND", "TRANSFER_NOT_FOUND", "STOCKTAKE_NOT_FOUND", "WRITE_OFF_NOT_FOUND", "PAYMENT_EXCEEDS_BALANCE", "EMPLOYEE_NOT_FOUND", "ROLE_NOT_FOUND", "ROLE_NAME_TAKEN", "ROLE_IN_USE", "ADMIN_ROLE_LOCKED", "LAST_ADMIN", "SELF_ACCESS_CHANGE", "PERMISSION_NOT_HELD", "EMPLOYEE_OUTRANKS", "LOGIN_SESSION_NOT_FOUND", "REGISTER_NOT_FOUND", "REGISTER_INACTIVE", "REGISTER_REQUIRED", "CASH_SESSION_REQUIRED", "CASH_SESSION_NOT_FOUND", "CASH_SESSION_ALREADY_OPEN", "CASH_SESSION_NOT_OPEN", "CONFIRMATION_FAILED", "CONFIRMER_NOT_ALLOWED", "DAY_ALREADY_CLOSED", "DAY_CLOSE_BLOCKED", "DAY_CLOSE_NOT_FOUND", "LEGACY_CASH_DOCUMENT_NOT_FOUND", "DEVICE_NOT_FOUND", "DEVICE_NOT_REGISTERED", "DEVICE_REVOKED", "DEVICE_REGISTER_MISMATCH", "PAYMENT_PROVIDER_DISABLED", "PAYMENT_METHOD_NOT_SUPPORTED", "PAYMENT_ATTEMPT_NOT_FOUND", "PAYMENT_NOT_PENDING", "PAYMENT_PENDING", "PAYMENT_GATEWAY_ERROR", "GATEWAY_REFUND_NOT_ALLOWED", "CLIENT_RELEASE_NOT_FOUND", "CLIENT_RELEASE_INVALID", "CLIENT_RELEASE_EXISTS", "CLIENT_RELEASE_NOT_EDITABLE" ]
       },
       "ApiProblem" : {
         "additionalProperties" : true,
@@ -19584,6 +19622,12 @@
         "bearerFormat" : "JWT",
         "scheme" : "bearer",
         "type" : "http"
+      },
+      "webSession" : {
+        "description" : "Bản web: JWT trong cookie HttpOnly, chỉ nhận khi có header X-Omega-Client-App: web và không có Authorization; yêu cầu đổi dữ liệu kèm X-XSRF-TOKEN",
+        "in" : "cookie",
+        "name" : "OMEGA_SESSION",
+        "type" : "apiKey"
       }
     }
   }

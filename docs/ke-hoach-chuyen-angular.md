@@ -97,6 +97,7 @@ Thêm `X-Omega-Client-App: web` và phiên bản bản build vào mọi yêu c�
 
 - Server hiện cấp JWT (hạn 12 giờ) gửi bằng `Authorization: Bearer`. Giữ nguyên cho giai đoạn đầu; token giữ trong bộ nhớ và `sessionStorage` (mất khi đóng tab), **không** dùng `localStorage`.
 - Hướng tốt hơn về sau: server đặt token vào cookie `HttpOnly; Secure; SameSite=Strict` để JavaScript không đọc được token, kèm chống CSRF. Làm khi web đã thay được máy quầy.
+- *Đã làm ở W9a (mục 20): bản web đăng nhập bằng cookie HttpOnly + chống CSRF; JavaFX, Swing vẫn Bearer.*
 - Bắt buộc HTTPS khi triển khai thật; đặt Content-Security-Policy chặt (không `unsafe-inline` cho script), vì một lỗi XSS ở web POS là lộ quyền thao tác tiền.
 - Quyền: nạp danh sách quyền sau đăng nhập; menu, nút và route ẩn theo **quyền**, không theo tên vai trò (giống `docs/phan-quyen.md`). Server vẫn là nơi kiểm quyền cuối cùng.
 - Thao tác cần quản lý duyệt (xác nhận thanh toán tay, sửa giá…) dùng lại API duyệt bằng mã và mật khẩu như JavaFX.
@@ -536,6 +537,48 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 - Giấy phép iText 5 (AGPL) cho PDF ở máy chủ: đổi sang OpenPDF nếu phân phối máy chủ cho bên khác (mục 11).
 - CI: repo chưa có file CI; các lệnh đã sẵn (mục 11).
 - Ngân sách gói đầu: ~930 kB (ngưỡng cảnh báo 950 kB); thêm thư viện vào gói đầu thì nạp lười.
+
+## 20. W9a: Đăng nhập web bằng cookie HttpOnly
+
+Quyết định (23/12/2026): **giữ JavaFX** (và Swing) như hiện tại; từ nay chức năng mới chỉ làm trên web. Vì vậy máy quầy JavaFX, Swing và `omega-book-client-core` **không đổi**: vẫn nhận token trong thân đăng nhập và gửi `Authorization: Bearer`. Chỉ bản web chuyển sang cookie.
+
+### Server
+
+- **Đăng nhập web** (`POST /api/auth/login` có `X-Omega-Client-App: web`): máy chủ đặt cookie `OMEGA_SESSION` = JWT (HttpOnly, SameSite=Strict, `Path=/api`, `Max-Age` bằng hạn token 12 giờ, Secure theo cấu hình) và cookie đọc được `OMEGA_SIGNED_IN=1` (`Path=/`, cùng hạn, không bí mật: chỉ để trang biết có nên hỏi lại phiên). Thân trả về như cũ nhưng `accessToken` là `null`. Đăng nhập máy quầy không đổi, không có cookie nào.
+- **Nguồn token** (`WebSessionTokenResolver`): có header `Authorization` thì chỉ dùng header (cookie bị bỏ qua; header sai là 401 và không xoá cookie). Không có `Authorization` mà có header bản web thì dùng cookie `OMEGA_SESSION`. Cookie gửi kèm yêu cầu không có header bản web bị bỏ qua (thẻ `<img>`, form, link từ trang khác không dùng được phiên). Cookie cũ gửi tới đăng nhập, đổi mật khẩu, `/api/auth/csrf` cũng bị bỏ qua (cookie hết hạn không làm hỏng việc đăng nhập lại).
+- **CSRF** (`WebCsrf`): token đôi bằng `CookieCsrfTokenRepository` của Spring Security: cookie `XSRF-TOKEN` (đọc được, `Path=/`, SameSite=Strict, Secure theo cấu hình), header `X-XSRF-TOKEN`. Bắt buộc với POST/PUT/PATCH/DELETE không có `Authorization` mà có header bản web hoặc cookie phiên (kể cả đăng nhập, đăng xuất, đổi mật khẩu, đăng kí máy quầy). Thiếu / sai: 403 mã mới `CSRF_TOKEN_INVALID` (câu trả lời đặt sẵn cookie mới). Không cần: yêu cầu Bearer (JavaFX, Swing), `/api/payment-webhooks/**` (HMAC), GET/HEAD/OPTIONS. Mọi yêu cầu của bản web nhận cookie `XSRF-TOKEN` nếu chưa có; thêm `GET /api/auth/csrf` (công khai, 204) cho trang vừa mở chưa gọi gì.
+- **Đăng xuất** xoá hai cookie (`Max-Age=0`). **401** cho yêu cầu bằng cookie (phiên đã đóng: đăng xuất, đăng xuất từ xa, đăng nhập ở máy khác, hết hạn, đặt lại mật khẩu, thôi việc) cũng xoá hai cookie. Thu hồi vẫn nhờ `OpenShiftTokenValidator` (token chỉ hợp lệ khi phiên còn mở), như Bearer.
+- **Cấu hình**: `omega.security.web.cookie-secure` = `OMEGA_COOKIE_SECURE` (mặc định `true`; đọc `OMEGA_DEVICE_COOKIE_SECURE` khi không đặt). Cookie mã máy quầy (`omega.devices.cookie-secure`) mặc định theo cùng giá trị. `E2eServer` đặt `false`.
+- OpenAPI: thêm cách xác thực `webSession` (cookie), mô tả của đăng nhập / đăng xuất, `GET /api/auth/csrf`, mã lỗi `CSRF_TOKEN_INVALID`; `openapi.json` và client orval sinh lại (chỉ `auth-controller.service.ts`, `apiErrorCode.ts` đổi). Không migration.
+- Test: `WebCookieAuthIntegrationTest` (10 test: cookie và thân đăng nhập web, máy quầy không đổi, CSRF thiếu / sai / chỉ header khi đăng nhập, `/api/auth/csrf`, cookie chỉ nhận từ bản web, POST/PUT/DELETE thiếu / sai / đúng token, Bearer không cần CSRF và header thắng cookie, webhook không cần CSRF, đăng xuất xoá cookie và cookie cũ mất hiệu lực, đăng xuất từ xa / đăng nhập ở máy khác), `WebCookieInsecureIntegrationTest` (bốn cookie không `Secure` khi tắt). Test cũ đăng nhập kiểu web (`DeviceIntegrationTest`, `WebRegisterPaymentIntegrationTest`, `ClientReleaseIntegrationTest`) gửi thêm token CSRF; "token web bỏ header" lấy token từ cookie.
+
+### Web
+
+- Bỏ `core/auth/token-storage.ts`: **không còn token trong `sessionStorage` / bộ nhớ JavaScript**. `AuthService` chỉ giữ phiên (nhân viên, quyền); `isAuthenticated` = có phiên. `apiInterceptor` không gắn Bearer nữa, chỉ gắn header bản web (cho `/api` cùng nguồn).
+- `restore()` (lúc mở trang, F5, thẻ mới): có cookie `OMEGA_SIGNED_IN` thì `GET /api/auth/me` bằng cookie; chưa có cookie `XSRF-TOKEN` thì `GET /api/auth/csrf`. Không có cookie báo đăng nhập thì không hỏi `/me` (trang đăng nhập không có lỗi 401 trong console).
+- XSRF có sẵn của Angular (`withXsrfConfiguration({cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN'})`) gắn header cho POST/PUT/PATCH/DELETE cùng nguồn (app cùng nguồn qua nginx và proxy của `ng serve`). `csrfRetryInterceptor` (trong cùng) gửi lại một lần khi máy chủ trả 403 `CSRF_TOKEN_INVALID` với cookie mới, không bật thông báo lần đầu.
+- Đăng xuất: máy chủ xoá cookie, web xoá đơn đang lập (`omega.sales.*` của W1). 401: về đăng nhập, nhớ trang, giữ đơn (như cũ). Luồng "đang đăng nhập ở máy khác" → "Đăng nhập tại đây" không đổi.
+- nginx, `proxy.conf.json`: không phải sửa (chuyển nguyên `Cookie` / `Set-Cookie`, cùng nguồn); thêm ghi chú. CSP không đổi.
+- Test: Vitest (đăng nhập không lưu token, khôi phục theo cookie, không hỏi `/me` khi chưa đăng nhập, đăng xuất kèm `X-XSRF-TOKEN`, không Bearer, header CSRF chỉ cho yêu cầu đổi dữ liệu cùng nguồn, gửi lại một lần khi 403 CSRF); Playwright `e2e/login-shell.spec.ts` thêm một test: sau đăng nhập không có JWT trong `sessionStorage` / `localStorage`, `document.cookie` không thấy `OMEGA_SESSION`, cookie HttpOnly / SameSite=Strict / `Path=/api`, F5 và thẻ mới vẫn đăng nhập, `fetch` đổi dữ liệu không có token CSRF bị 403, đăng xuất rồi F5 về đăng nhập, bị đăng nhập ở máy khác (Bearer) thì F5 về đăng nhập và cookie bị xoá.
+
+### Khác với kế hoạch / cần biết
+
+| Việc | Cách làm | Lí do |
+|---|---|---|
+| Tên cookie (gợi ý `ob_session`) | `OMEGA_SESSION`, `OMEGA_SIGNED_IN` | Cùng kiểu với `OMEGA_DEVICE` đã có |
+| Biết có phiên khi mở trang | Thêm cookie đọc được `OMEGA_SIGNED_IN` (không bí mật) | JavaScript không đọc được cookie HttpOnly; hỏi `/me` mỗi lần mở trang đăng nhập sẽ có 401 trong console (e2e kiểm không có lỗi console) |
+| Cookie CSRF trước lần đăng nhập đầu | Thêm `GET /api/auth/csrf` (204) | Token CSRF của Spring Security chỉ tạo khi cần; trang đăng nhập mới mở chưa có yêu cầu nào |
+| `csrf().spa()` | Bộ xử lí riêng cùng kiểu (token nguyên văn trong header) nhưng chỉ cho bản web | `spa()` đặt cookie `XSRF-TOKEN` cho mọi yêu cầu, cả JavaFX |
+| Đọc cookie phiên trong Spring Security | Chỉ sau `CsrfFilter` (cổng `CookieAuthGate`) | Spring Security tự bỏ kiểm CSRF cho yêu cầu mà bộ đọc token tìm được token; đọc cookie sớm thì yêu cầu bằng cookie thoát kiểm tra CSRF |
+| Phiên theo thẻ | Phiên dùng chung cho mọi thẻ của trình duyệt (cookie); đóng thẻ không còn đăng xuất | `sessionStorage` không còn giữ token; đóng trình duyệt vẫn còn phiên tới khi hết 12 giờ hoặc đăng xuất (máy dùng chung: đăng xuất khi rời máy) |
+| Biến môi trường | `OMEGA_COOKIE_SECURE` mới, `OMEGA_DEVICE_COOKIE_SECURE` vẫn đọc được | Một cờ cho mọi cookie của bản web |
+
+Bảo mật: lỗi XSS không còn đọc được token để dùng ở máy khác (vẫn gọi được API trong lúc trang đang mở, nên CSP chặt vẫn cần). CSRF có ba lớp: SameSite=Strict, header bản web bắt buộc (trang khác không gửi được header tuỳ chỉnh mà không qua CORS, máy chủ không bật CORS) và token đôi. Token đôi không gắn với phiên: trang khác cùng tên miền cha có thể ghi đè cookie `XSRF-TOKEN` (cookie tossing), nên đặt bản web ở tên miền riêng và chạy https (`Secure`). Cookie `__Host-` chưa dùng vì `OMEGA_SESSION` cần `Path=/api` và cờ `Secure` tắt được khi thử trên http.
+
+### Còn lại
+
+- Làm mới phiên trước khi hết 12 giờ (hiện hết hạn thì đăng nhập lại, như máy quầy).
+- Gắn token CSRF với phiên (HMAC theo mã phiên) nếu phải chạy chung tên miền cha với trang khác.
 
 ## 21. W9b đã làm (23/12/2026): Đổi iText sang OpenPDF
 

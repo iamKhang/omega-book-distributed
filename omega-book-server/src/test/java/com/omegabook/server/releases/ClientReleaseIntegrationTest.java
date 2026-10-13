@@ -135,6 +135,9 @@ class ClientReleaseIntegrationTest extends IntegrationTest {
 		if (app != null) {
 			request.header(ReleaseProtocol.HEADER_CLIENT_APP, app);
 		}
+		if (ReleaseProtocol.APP_WEB.equals(app)) {
+			withCsrf(request);
+		}
 		if (version != null) {
 			request.header(ReleaseProtocol.HEADER_CLIENT_VERSION, version);
 		}

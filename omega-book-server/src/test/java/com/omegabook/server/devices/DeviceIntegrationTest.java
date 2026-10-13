@@ -180,7 +180,7 @@ class DeviceIntegrationTest extends IntegrationTest {
 	@Test
 	void webLoginRecordsTheDeviceAndAnUnknownCookieIsIgnored() throws Exception {
 		Cookie q2 = register(manager, null, REGISTER_2, "Máy quầy 2");
-		MvcResult result = mvc.perform(web(post(ApiPaths.AUTH_LOGIN), null, q2).contentType(MediaType.APPLICATION_JSON)
+		MvcResult result = mvc.perform(withCsrf(web(post(ApiPaths.AUTH_LOGIN), null, q2)).contentType(MediaType.APPLICATION_JSON)
 				.content(json.writeValueAsString(new LoginRequest(STAFF, PASSWORD, true)))).andExpect(status().isOk())
 				.andExpect(header().string("Referrer-Policy", "no-referrer"))
 				.andExpect(header().string("X-Content-Type-Options", "nosniff"))
@@ -192,7 +192,7 @@ class DeviceIntegrationTest extends IntegrationTest {
 		assertThat(shift.get("clientapp")).isEqualTo("web");
 		assertThat(shift.get("deviceid")).isNotNull();
 
-		MvcResult other = mvc.perform(web(post(ApiPaths.AUTH_LOGIN), null, new Cookie(ApiHeaders.DEVICE_COOKIE, "rác"))
+		MvcResult other = mvc.perform(withCsrf(web(post(ApiPaths.AUTH_LOGIN), null, new Cookie(ApiHeaders.DEVICE_COOKIE, "rác")))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(json.writeValueAsString(new LoginRequest(MANAGER, PASSWORD, true)))).andExpect(status().isOk())
 				.andReturn();

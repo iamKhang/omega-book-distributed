@@ -22,6 +22,7 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
@@ -35,7 +36,9 @@ import com.omegabook.server.repository.ShiftRepository;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Bảo mật API: không trạng thái (stateless), xác thực bằng JWT ký HMAC.
+ * Bảo mật API: không trạng thái (stateless), xác thực bằng JWT ký HMAC. JavaFX, Swing gửi token bằng
+ * {@code Authorization: Bearer}; bản web nhận token trong cookie HttpOnly ({@link WebSessionCookies}) và gửi kèm token
+ * chống CSRF ({@link WebCsrf}).
  * Phân quyền được kiểm tra ở SERVER (hệ thống cũ chỉ ẩn menu ở client).
  */
 @Configuration(proxyBeanMethods = false)
@@ -43,12 +46,21 @@ import tools.jackson.databind.json.JsonMapper;
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain apiSecurity(HttpSecurity http, JsonMapper jsonMapper) throws Exception {
-		ProblemSecurityHandlers handlers = new ProblemSecurityHandlers(jsonMapper);
-		http.csrf(csrf -> csrf.disable())
+	SecurityFilterChain apiSecurity(HttpSecurity http, JsonMapper jsonMapper, WebSessionCookies webCookies)
+			throws Exception {
+		ProblemSecurityHandlers handlers = new ProblemSecurityHandlers(jsonMapper, webCookies);
+		// Bản web xác thực bằng cookie nên cần chống CSRF (token đôi); yêu cầu có Authorization: Bearer (JavaFX, Swing)
+		// và cổng thanh toán gọi về thì không: xem WebCsrf.
+		http.csrf(csrf -> csrf.csrfTokenRepository(WebCsrf.repository(webCookies.secure()))
+				.csrfTokenRequestHandler(new WebCsrf.RequestHandler())
+				.requireCsrfProtectionMatcher(WebCsrf.REQUIRED)
+				.ignoringRequestMatchers(PathPatternRequestMatcher.pathPattern(ApiPaths.PAYMENT_WEBHOOKS + "/**")))
+				.addFilterAfter(new WebCsrf.CookieAuthGate(), CsrfFilter.class)
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(HttpMethod.POST, ApiPaths.AUTH_LOGIN, ApiPaths.AUTH_CHANGE_PASSWORD).permitAll()
+						// Bản web lấy cookie chống CSRF trước khi đăng nhập (không trả gì khác).
+						.requestMatchers(HttpMethod.GET, ApiPaths.AUTH_CSRF).permitAll()
 						// Trình cập nhật máy quầy hỏi bản mới, tải file trước khi đăng nhập (file đã ký, chỉ bản phát hành).
 						.requestMatchers(HttpMethod.GET, ApiPaths.CLIENT_UPDATES + "/**").permitAll()
 						.requestMatchers(HttpMethod.HEAD, ApiPaths.CLIENT_UPDATES + "/**").permitAll()
@@ -67,6 +79,7 @@ public class SecurityConfig {
 						// PermissionInterceptor; ở đây chỉ yêu cầu đăng nhập.
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(oauth -> oauth
+						.bearerTokenResolver(new WebSessionTokenResolver())
 						.jwt(Customizer.withDefaults())
 						.authenticationEntryPoint(handlers)
 						.accessDeniedHandler(handlers))

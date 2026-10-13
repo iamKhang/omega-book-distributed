@@ -10,9 +10,9 @@ export function accessOf(
   return { admin, homeStoreId, chain, stores };
 }
 
-export function loginResponse(access: AccessDto, token = 'jwt-token'): LoginResponse {
+/** Đăng nhập bản web: máy chủ không trả token (token chỉ nằm trong cookie HttpOnly). */
+export function loginResponse(access: AccessDto): LoginResponse {
   return {
-    accessToken: token,
     expiresAt: '2999-01-01T00:00:00',
     shiftId: 'CA001',
     employee: {

@@ -29,11 +29,13 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import com.omegabook.common.api.ApiHeaders;
 import com.omegabook.common.dto.auth.LoginRequest;
 import com.omegabook.common.dto.auth.LoginResponse;
 import com.omegabook.server.access.AccessService;
 import com.omegabook.server.admin.SystemSettings;
 
+import jakarta.servlet.http.Cookie;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -180,6 +182,14 @@ public abstract class IntegrationTest {
 
 	protected int scoreOf(String customerId) {
 		return jdbc.queryForObject("select score from Customer where customerID = ?", Integer.class, customerId);
+	}
+
+	/** Giá trị token CSRF mà các test bản web gửi (trình duyệt nhận từ máy chủ, ở đây tự chọn). */
+	public static final String TEST_CSRF = "test-csrf-0123456789";
+
+	/** Như trình duyệt của bản web: cookie {@code XSRF-TOKEN} và header {@code X-XSRF-TOKEN} cùng giá trị. */
+	public static MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder builder) {
+		return builder.cookie(new Cookie(ApiHeaders.CSRF_COOKIE, TEST_CSRF)).header(ApiHeaders.CSRF_HEADER, TEST_CSRF);
 	}
 
 	private static MockHttpServletRequestBuilder withToken(MockHttpServletRequestBuilder builder, String token) {

@@ -179,10 +179,13 @@ class WebRegisterPaymentIntegrationTest extends IntegrationTest {
 	@Test
 	void tokenOfAWebLoginCannotDropTheHeaderToChooseAnotherRegister() throws Exception {
 		Cookie q2 = register(REGISTER_2);
-		MvcResult login = mvc.perform(web(post(ApiPaths.AUTH_LOGIN), null, q2).contentType(MediaType.APPLICATION_JSON)
+		MvcResult login = mvc.perform(withCsrf(web(post(ApiPaths.AUTH_LOGIN), null, q2))
+				.contentType(MediaType.APPLICATION_JSON)
 				.content(json.writeValueAsString(new LoginRequest(STAFF, PASSWORD, true)))).andExpect(status().isOk())
 				.andReturn();
-		String webToken = read(login, LoginResponse.class).accessToken();
+		assertThat(read(login, LoginResponse.class).accessToken()).isNull();
+		// Token của phiên web chỉ nằm trong cookie HttpOnly; lấy ra như kẻ đọc được cookie của trình duyệt.
+		String webToken = login.getResponse().getCookie(ApiHeaders.SESSION_COOKIE).getValue();
 		// Như máy quầy JavaFX (không header web, không cookie), chọn Quầy 1 đang mở ca: vẫn bị coi là bản web.
 		postJson(webToken, ApiPaths.SALES_CHECKOUT, cash(REGISTER_1, new CartItem(PEN, 1)))
 				.andExpect(status().isUnprocessableContent())

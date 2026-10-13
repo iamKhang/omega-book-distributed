@@ -21,7 +21,9 @@
 # Bản web (nginx phục vụ web và chuyển /api về đây):
 #   OMEGA_FORWARD_HEADERS     native: đọc X-Forwarded-For/-Proto của nginx (địa chỉ máy ở Phiên đăng nhập, https).
 #                             Chỉ bật khi server đứng sau proxy; mặc định none (máy quầy gọi thẳng).
-#   OMEGA_DEVICE_COOKIE_SECURE  cookie mã máy quầy web chỉ gửi qua https (mặc định true; chỉ tắt khi thử trên http).
+#   OMEGA_COOKIE_SECURE       mọi cookie của bản web (phiên đăng nhập, chống CSRF, mã máy quầy) chỉ gửi qua https
+#                             (mặc định true; chỉ tắt khi thử trên http ở máy khác localhost).
+#   OMEGA_DEVICE_COOKIE_SECURE  tên cũ của OMEGA_COOKIE_SECURE (vẫn đọc khi không đặt OMEGA_COOKIE_SECURE).
 #   OMEGA_API_DOCS            true: mở /v3/api-docs (mô tả OpenAPI để sinh client web), mặc định false.
 #   OMEGA_SWAGGER_UI          true: mở /swagger-ui.html (cần cả OMEGA_API_DOCS=true), mặc định false.
 # =============================================================================
@@ -108,6 +110,9 @@ omega:
       ttl: 12h
     # Lần đầu chạy sau V5 (phân quyền): mã nhân viên được gán Quản trị hệ thống khi chưa có ai giữ vai trò này.
     bootstrap-admin: ${OMEGA_BOOTSTRAP_ADMIN:}
+    web:
+      # Bản web nhận JWT trong cookie HttpOnly OMEGA_SESSION (SameSite=Strict, Path=/api) và cookie XSRF-TOKEN.
+      cookie-secure: ${OMEGA_COOKIE_SECURE:${OMEGA_DEVICE_COOKIE_SECURE:true}}
   sales:
     default-customer-id: KH000000000
     # Số đơn lưu tạm tối đa của MỖI nhân viên.
@@ -147,7 +152,7 @@ omega:
     max-bundle-size: 300MB
   devices:
     # Máy quầy web: trình duyệt được quản lý đăng kí làm một quầy nhận cookie mã máy (HttpOnly, SameSite=Strict).
-    cookie-secure: ${OMEGA_DEVICE_COOKIE_SECURE:true}
+    cookie-secure: ${omega.security.web.cookie-secure}
     # Cookie sống 10 năm: máy giữ quầy tới khi bị thu hồi hoặc xoá dữ liệu trình duyệt.
     cookie-max-age: 3650d
   payments:
