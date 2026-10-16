@@ -201,3 +201,28 @@ export function featureByKey(key: string): FeatureInfo {
   }
   return feature;
 }
+
+/**
+ * Vị trí của một đường dẫn để hiện trên thanh trên: ["Kho", "Tồn kho"], ["Trang chủ"]. Màn hình con
+ * (/sales/returns/new trong /sales/returns) lấy màn hình có đường dẫn dài nhất khớp.
+ */
+export function routeTrail(url: string): string[] {
+  const path = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  if (path === '/') {
+    return ['Trang chủ'];
+  }
+  if (path === '/appearance' || path.startsWith('/appearance/')) {
+    return ['Cài đặt', 'Giao diện'];
+  }
+  let best: FeatureInfo | null = null;
+  for (const feature of FEATURES) {
+    const at = featureUrl(feature);
+    if (
+      (path === at || path.startsWith(at + '/')) &&
+      (!best || at.length > featureUrl(best).length)
+    ) {
+      best = feature;
+    }
+  }
+  return best ? [areaOf(best.area).title, best.title] : [];
+}

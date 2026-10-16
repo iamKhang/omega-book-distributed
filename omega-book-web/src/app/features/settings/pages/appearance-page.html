@@ -1,130 +1,180 @@
 <ob-page-header
   title="Giao diện"
   subtitle="Đổi chế độ sáng/tối và màu của ứng dụng. Thay đổi hiện ngay; nhấn Lưu để giữ cho lần sau."
+  icon="pi-palette"
 >
   @if (theme.dirty()) {
-    <p-tag value="Có thay đổi chưa lưu" severity="warn" data-testid="appearance-unsaved" />
+    <p-tag badges value="Có thay đổi chưa lưu" severity="warn" data-testid="appearance-unsaved" />
   }
 </ob-page-header>
 
-<div class="flex max-w-4xl flex-col gap-4">
-  <section class="ob-card p-4" aria-labelledby="appearance-mode-title">
-    <h2 id="appearance-mode-title" class="font-semibold">Chế độ</h2>
-    <p class="ob-muted mb-3 text-sm">Chế độ được nhớ trên máy này.</p>
-    <div class="flex flex-col gap-3">
-      <p-selectbutton
-        ariaLabelledBy="appearance-mode-title"
-        data-testid="appearance-mode"
-        [options]="modes"
-        optionLabel="label"
-        optionValue="value"
-        [allowEmpty]="false"
-        [ngModel]="theme.mode()"
-        (ngModelChange)="setMode($event)"
-      />
-      <div class="flex items-center gap-2">
-        <p-checkbox
-          inputId="appearance-motion"
-          [binary]="true"
-          [ngModel]="theme.motion()"
-          (ngModelChange)="theme.motion.set($event)"
+<div class="ob-appearance">
+  <div class="flex min-w-0 flex-col gap-4">
+    <section class="ob-card ob-section" aria-labelledby="appearance-mode-title">
+      <header class="ob-section-head">
+        <div class="ob-section-heading">
+          <h2 id="appearance-mode-title" class="ob-section-name">Chế độ</h2>
+          <p class="ob-section-sub">Chế độ được nhớ trên máy này.</p>
+        </div>
+      </header>
+      <div class="ob-section-body flex flex-col gap-4">
+        <p-selectbutton
+          ariaLabelledBy="appearance-mode-title"
+          data-testid="appearance-mode"
+          [options]="modes"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          [ngModel]="theme.mode()"
+          (ngModelChange)="setMode($event)"
         />
-        <label for="appearance-motion">Hiệu ứng chuyển động (mở ngăn kéo, thông báo)</label>
+        <div class="flex items-center gap-2">
+          <p-checkbox
+            inputId="appearance-motion"
+            [binary]="true"
+            [ngModel]="theme.motion()"
+            (ngModelChange)="theme.motion.set($event)"
+          />
+          <label for="appearance-motion">Hiệu ứng chuyển động (mở ngăn kéo, thông báo)</label>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="ob-card p-4" aria-labelledby="appearance-preset-title">
-    <h2 id="appearance-preset-title" class="font-semibold">Mẫu màu có sẵn</h2>
-    <p class="ob-muted mb-3 text-sm">Chọn một mẫu rồi tinh chỉnh bên dưới nếu muốn.</p>
-    <div class="ob-presets">
-      @for (preset of presets; track preset.key) {
-        <button
-          type="button"
-          class="ob-preset"
-          [attr.data-testid]="'preset-' + preset.key"
-          (click)="applyPreset(preset)"
+    <section class="ob-card ob-section" aria-labelledby="appearance-preset-title">
+      <header class="ob-section-head">
+        <div class="ob-section-heading">
+          <h2 id="appearance-preset-title" class="ob-section-name">Mẫu màu có sẵn</h2>
+          <p class="ob-section-sub">Chọn một mẫu rồi tinh chỉnh bên dưới nếu muốn.</p>
+        </div>
+      </header>
+      <div class="ob-section-body">
+        <div class="ob-presets">
+          @for (preset of presets; track preset.key) {
+            <button
+              type="button"
+              class="ob-preset"
+              [class.ob-preset-active]="isCurrent(preset)"
+              [attr.aria-pressed]="isCurrent(preset)"
+              [attr.data-testid]="'preset-' + preset.key"
+              (click)="applyPreset(preset)"
+            >
+              @if (swatches(preset); as c) {
+                <!-- Ô xem trước tô bằng chính màu của mẫu (dữ liệu, không phải màu giao diện) -->
+                <span class="ob-preset-preview" aria-hidden="true" [style.background-color]="c[0]">
+                  <span class="ob-preset-side" [style.background-color]="c[1]"></span>
+                  <span class="ob-preset-card" [style.background-color]="c[2]">
+                    <span class="ob-preset-bar" [style.background-color]="c[3]"></span>
+                  </span>
+                </span>
+                <span class="ob-preset-name">
+                  {{ preset.name }}
+                  @if (isCurrent(preset)) {
+                    <i class="pi pi-check-circle ob-accent" aria-hidden="true"></i>
+                  }
+                </span>
+                <span class="ob-swatches" aria-hidden="true">
+                  @for (color of c; track $index) {
+                    <span class="ob-swatch" [style.background-color]="color"></span>
+                  }
+                </span>
+              }
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="ob-card ob-section" aria-labelledby="appearance-color-title">
+      <header class="ob-section-head">
+        <div class="ob-section-heading">
+          <h2 id="appearance-color-title" class="ob-section-name">Màu</h2>
+          <p class="ob-section-sub" data-testid="appearance-editing">{{ editing() }}</p>
+        </div>
+      </header>
+      <div class="ob-section-body">
+        <div class="ob-color-grid">
+          @for (t of tokens; track t.token) {
+            <div class="ob-color-row">
+              <label class="ob-color-label" [for]="'color-' + t.token">{{ t.label }}</label>
+              <input
+                type="color"
+                class="ob-color-input"
+                [id]="'color-' + t.token"
+                [value]="color(t.token)"
+                (input)="pick(t.token, $any($event.target).value)"
+              />
+              <code class="ob-color-code" [attr.data-testid]="'color-value-' + t.token">{{
+                color(t.token)
+              }}</code>
+              <p-button
+                icon="pi pi-refresh"
+                severity="secondary"
+                [text]="true"
+                size="small"
+                ariaLabel="Dùng màu mặc định"
+                pTooltip="Dùng màu mặc định"
+                [disabled]="!overridden(t.token)"
+                [attr.data-testid]="'color-default-' + t.token"
+                (onClick)="useDefault(t.token)"
+              />
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="ob-appearance-side">
+    <section class="ob-card ob-section" aria-labelledby="appearance-contrast-title">
+      <header class="ob-section-head">
+        <div class="ob-section-heading">
+          <h2 id="appearance-contrast-title" class="ob-section-name">Độ tương phản</h2>
+          <p class="ob-section-sub">Kiểm tra theo chuẩn WCAG AA để chữ dễ đọc.</p>
+        </div>
+      </header>
+      <div class="ob-section-body">
+        <ul
+          class="flex flex-col gap-2 text-sm"
+          data-testid="appearance-contrast"
+          aria-live="polite"
         >
-          <span>{{ preset.name }}</span>
-          <span class="ob-swatches" aria-hidden="true">
-            @for (color of swatches(preset); track $index) {
-              <!-- Ô mẫu tô bằng chính màu của mẫu (dữ liệu, không phải màu giao diện) -->
-              <span class="ob-swatch" [style.background-color]="color"></span>
-            }
-          </span>
-        </button>
-      }
-    </div>
-  </section>
+          @for (warning of warnings(); track warning) {
+            <li class="ob-callout ob-callout-warn ob-contrast-bad">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ warning }}
+            </li>
+          } @empty {
+            <li class="ob-callout ob-callout-success ob-contrast-ok">
+              <i class="pi pi-check-circle" aria-hidden="true"></i>Mọi cặp chữ/nền đều đạt chuẩn
+              tương phản WCAG AA.
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
 
-  <section class="ob-card p-4" aria-labelledby="appearance-color-title">
-    <h2 id="appearance-color-title" class="font-semibold">Màu</h2>
-    <p class="ob-muted mb-3 text-sm" data-testid="appearance-editing">{{ editing() }}</p>
-    <div class="ob-color-grid">
-      @for (t of tokens; track t.token) {
-        <label [for]="'color-' + t.token">{{ t.label }}</label>
-        <input
-          type="color"
-          class="ob-color-input"
-          [id]="'color-' + t.token"
-          [value]="color(t.token)"
-          (input)="pick(t.token, $any($event.target).value)"
-        />
-        <code class="ob-muted text-xs" [attr.data-testid]="'color-value-' + t.token">{{
-          color(t.token)
-        }}</code>
+    <div class="ob-card ob-appearance-bar">
+      <span class="ob-muted text-xs">Màu lưu trên trình duyệt này của máy này.</span>
+      <div class="flex flex-wrap items-center justify-end gap-2">
         <p-button
+          label="Khôi phục mặc định"
           icon="pi pi-refresh"
           severity="secondary"
           [text]="true"
-          size="small"
-          ariaLabel="Dùng màu mặc định"
-          pTooltip="Dùng màu mặc định"
-          [disabled]="!overridden(t.token)"
-          [attr.data-testid]="'color-default-' + t.token"
-          (onClick)="useDefault(t.token)"
+          data-testid="appearance-reset"
+          (onClick)="reset()"
         />
-      }
+        <p-button
+          label="Bỏ thay đổi"
+          icon="pi pi-undo"
+          severity="secondary"
+          [outlined]="true"
+          data-testid="appearance-revert"
+          [disabled]="!theme.dirty()"
+          (onClick)="theme.revert()"
+        />
+        <p-button label="Lưu" icon="pi pi-save" data-testid="appearance-save" (onClick)="save()" />
+      </div>
     </div>
-  </section>
-
-  <section class="ob-card p-4" aria-labelledby="appearance-contrast-title">
-    <h2 id="appearance-contrast-title" class="font-semibold">Độ tương phản</h2>
-    <p class="ob-muted mb-3 text-sm">Kiểm tra theo chuẩn WCAG AA để chữ dễ đọc.</p>
-    <ul class="flex flex-col gap-1 text-sm" data-testid="appearance-contrast" aria-live="polite">
-      @for (warning of warnings(); track warning) {
-        <li class="ob-contrast-bad">
-          <i class="pi pi-exclamation-triangle mr-1" aria-hidden="true"></i>{{ warning }}
-        </li>
-      } @empty {
-        <li class="ob-contrast-ok">
-          <i class="pi pi-check-circle mr-1" aria-hidden="true"></i>Mọi cặp chữ/nền đều đạt chuẩn
-          tương phản WCAG AA.
-        </li>
-      }
-    </ul>
-  </section>
-
-  <div class="ob-card flex flex-wrap items-center gap-2 p-3">
-    <span class="ob-muted grow text-xs">Màu lưu trên trình duyệt này của máy này.</span>
-    <p-button
-      label="Khôi phục mặc định"
-      icon="pi pi-refresh"
-      severity="secondary"
-      [text]="true"
-      data-testid="appearance-reset"
-      (onClick)="reset()"
-    />
-    <p-button
-      label="Bỏ thay đổi"
-      icon="pi pi-undo"
-      severity="secondary"
-      [outlined]="true"
-      data-testid="appearance-revert"
-      [disabled]="!theme.dirty()"
-      (onClick)="theme.revert()"
-    />
-    <p-button label="Lưu" icon="pi pi-save" data-testid="appearance-save" (onClick)="save()" />
   </div>
 </div>
 

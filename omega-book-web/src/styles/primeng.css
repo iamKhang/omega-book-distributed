@@ -1,0 +1,117 @@
+/*
+ * Tinh chỉnh PrimeNG mà token của preset không làm được (lớp components đứng sau lớp primeng nên
+ * ghi đè được). Token màu, bo góc, khoảng đệm: core/layout/theme-preset.ts.
+ */
+@layer components {
+  /* Bảng: số dạng bảng, tiêu đề nhỏ chữ phụ, dòng rê chuột, dòng đang chọn có vạch màu nhấn */
+  .p-datatable {
+    font-variant-numeric: tabular-nums;
+  }
+  .p-datatable-thead > tr > th {
+    background: color-mix(in srgb, var(--ob-surface-muted) 70%, var(--ob-surface));
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .p-datatable-thead > tr > th.ob-num,
+  .p-datatable-tbody > tr > td.ob-num,
+  .p-datatable-tfoot > tr > td.ob-num {
+    text-align: right;
+  }
+  .p-datatable-tbody > tr {
+    transition: background-color var(--ob-duration-fast) ease;
+  }
+  .p-datatable-tbody > tr.p-highlight,
+  .p-datatable-tbody > tr.p-datatable-row-selected {
+    background: var(--ob-accent-softer);
+    box-shadow: inset 3px 0 0 var(--ob-accent);
+  }
+  .p-datatable-tfoot > tr > td {
+    background: color-mix(in srgb, var(--ob-surface-muted) 70%, var(--ob-surface));
+    font-weight: 650;
+  }
+  .p-datatable-sm .p-datatable-thead > tr > th {
+    font-size: var(--ob-text-2xs);
+  }
+
+  /* Nhãn trạng thái (p-tag): viên thuốc mềm; nhãn có màu ngữ nghĩa có chấm tròn phía trước */
+  .p-tag {
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .p-tag-success:not(:has(.p-tag-icon))::before,
+  .p-tag-info:not(:has(.p-tag-icon))::before,
+  .p-tag-warn:not(:has(.p-tag-icon))::before,
+  .p-tag-danger:not(:has(.p-tag-icon))::before {
+    content: '';
+    width: 0.375rem;
+    height: 0.375rem;
+    flex: none;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  /* Ngăn kéo chi tiết: đầu và chân có đường kẻ, chân luôn ở đáy (nút thao tác) */
+  .p-drawer-header {
+    border-bottom: 1px solid var(--ob-border);
+  }
+  .p-drawer-footer {
+    border-top: 1px solid var(--ob-border);
+    background: color-mix(in srgb, var(--ob-surface-muted) 55%, var(--ob-surface));
+  }
+  .p-drawer-footer:empty {
+    display: none;
+  }
+  .p-drawer-content .ob-section-title {
+    margin-bottom: 0.625rem;
+  }
+
+  /* Hộp thoại */
+  .p-dialog-mask.p-overlay-mask,
+  .p-drawer-mask.p-overlay-mask {
+    backdrop-filter: blur(2px);
+  }
+  .p-dialog-title,
+  .p-drawer-title {
+    letter-spacing: -0.01em;
+  }
+  .p-confirmdialog .p-confirmdialog-message {
+    white-space: pre-line;
+  }
+  .p-confirmdialog .p-confirmdialog-icon {
+    color: var(--ob-warning);
+  }
+
+  /* Menu bật lên, ô chọn */
+  .p-menu.p-menu-overlay {
+    min-width: 13rem;
+  }
+  .p-menu-item-icon {
+    color: var(--ob-text-secondary);
+  }
+  .p-menu-separator {
+    margin: 0.25rem 0;
+  }
+
+  /* Thông báo nổi: vạch màu bên trái theo loại */
+  .p-toast-message {
+    border-left-width: 3px;
+  }
+  .p-toast-message-text {
+    gap: 0.15rem;
+  }
+
+  /* Ô nhập: chữ số dạng bảng cho ô số */
+  .p-inputnumber-input {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Nút: không đổi cỡ chữ của trình duyệt, icon thẳng hàng */
+  .p-button {
+    white-space: nowrap;
+  }
+  .p-button-link {
+    font-weight: 600;
+  }
+}

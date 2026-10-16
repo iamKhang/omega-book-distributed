@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, model, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { DialogModule } from 'primeng/dialog';
@@ -37,24 +38,33 @@ const COMMANDS: readonly PaletteItem[] = [
       [(visible)]="visible"
       [modal]="true"
       [dismissableMask]="true"
-      [style]="{ width: 'min(36rem, 95vw)' }"
+      [draggable]="false"
+      position="top"
+      styleClass="ob-palette mt-[12vh]"
+      [style]="{ width: 'min(38rem, 95vw)' }"
       (onShow)="reset(search)"
     >
-      <input
-        #search
-        pInputText
-        class="mb-3 w-full"
-        placeholder="Gõ tên màn hình, ví dụ: ton kho"
-        aria-label="Tìm màn hình"
-        [value]="query()"
-        (input)="query.set(search.value); active.set(0)"
-        (keydown)="onKey($event)"
-      />
-      <ul role="listbox" aria-label="Màn hình" class="max-h-96 overflow-auto">
+      <div class="ob-palette-search">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input
+          #search
+          pInputText
+          class="ob-palette-input"
+          placeholder="Gõ tên màn hình, ví dụ: ton kho"
+          aria-label="Tìm màn hình"
+          aria-controls="ob-palette-list"
+          [attr.aria-activedescendant]="results().length ? 'ob-palette-' + active() : null"
+          [value]="query()"
+          (input)="query.set(search.value); active.set(0)"
+          (keydown)="onKey($event)"
+        />
+      </div>
+      <ul id="ob-palette-list" role="listbox" aria-label="Màn hình" class="ob-palette-list">
         @for (item of results(); track item.key; let i = $index) {
           <li
             role="option"
             tabindex="-1"
+            [id]="'ob-palette-' + i"
             [attr.aria-selected]="i === active()"
             class="ob-palette-item"
             [class.ob-palette-active]="i === active()"
@@ -62,20 +72,28 @@ const COMMANDS: readonly PaletteItem[] = [
             (keydown.enter)="open(item)"
             (mouseenter)="active.set(i)"
           >
-            <i class="pi {{ item.icon }}" aria-hidden="true"></i>
-            <span class="grow">{{ item.title }}</span>
-            <span class="ob-muted text-xs">{{ item.area }}</span>
+            <span class="ob-palette-icon" aria-hidden="true"
+              ><i class="pi {{ item.icon }}"></i
+            ></span>
+            <span class="ob-palette-title">{{ item.title }}</span>
+            <span class="ob-palette-area">{{ item.area }}</span>
           </li>
         } @empty {
-          <li class="ob-muted p-2">Không có màn hình phù hợp</li>
+          <li class="ob-palette-empty">Không có màn hình phù hợp</li>
         }
       </ul>
+      <div class="ob-palette-foot" aria-hidden="true">
+        <span><kbd class="ob-kbd">↑</kbd> <kbd class="ob-kbd">↓</kbd> chọn</span>
+        <span><kbd class="ob-kbd">Enter</kbd> mở</span>
+        <span><kbd class="ob-kbd">Esc</kbd> đóng</span>
+      </div>
     </p-dialog>
   `,
 })
 export class CommandPalette {
   private readonly access = inject(AccessService);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
 
   readonly visible = model(false);
   protected readonly query = signal('');
@@ -111,9 +129,11 @@ export class CommandPalette {
     if (event.key === 'ArrowDown' && count > 0) {
       event.preventDefault();
       this.active.update((i) => (i + 1) % count);
+      this.reveal();
     } else if (event.key === 'ArrowUp' && count > 0) {
       event.preventDefault();
       this.active.update((i) => (i - 1 + count) % count);
+      this.reveal();
     } else if (event.key === 'Enter') {
       const item = this.results()[this.active()];
       if (item) {
@@ -121,6 +141,12 @@ export class CommandPalette {
         this.open(item);
       }
     }
+  }
+
+  /** Cuộn mục đang chọn vào tầm nhìn khi đi bằng mũi tên. */
+  private reveal(): void {
+    const id = `ob-palette-${this.active()}`;
+    setTimeout(() => this.document.getElementById(id)?.scrollIntoView({ block: 'nearest' }));
   }
 
   protected open(item: PaletteItem): void {

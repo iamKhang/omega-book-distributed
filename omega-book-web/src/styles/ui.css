@@ -1,0 +1,1146 @@
+/*
+ * Thành phần dùng chung (shared/ui) và lớp mẫu của trang: chữ, thẻ, tiêu đề trang, danh sách,
+ * trạng thái trống/lỗi/đang tải, ô chỉ số, nhãn trạng thái, biểu mẫu, chi tiết. Tài liệu:
+ * docs/thiet-ke-giao-dien-web.md. Tiền tố ob-; bố cục từng trang dùng Tailwind.
+ */
+@layer components {
+  /* ---------------------------------------------------------------- chữ, màu */
+  .ob-muted {
+    color: var(--ob-text-secondary);
+  }
+  .ob-accent {
+    color: var(--ob-accent);
+  }
+  .ob-danger {
+    color: var(--ob-danger);
+  }
+  .ob-tone-success {
+    color: var(--ob-success);
+  }
+  .ob-tone-info {
+    color: var(--ob-info);
+  }
+  .ob-tone-warn {
+    color: var(--ob-warning);
+  }
+  .ob-tone-danger {
+    color: var(--ob-danger);
+  }
+  .ob-tone-neutral {
+    color: var(--ob-text-secondary);
+  }
+  .ob-link {
+    color: var(--ob-accent);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--ob-accent) 40%, transparent);
+    text-underline-offset: 2px;
+  }
+  .ob-link:hover {
+    text-decoration-color: currentColor;
+  }
+  .ob-num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .ob-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .ob-note {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+  }
+  .ob-kbd {
+    display: inline-block;
+    min-width: 1.75rem;
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--ob-border);
+    border-bottom-width: 2px;
+    border-radius: var(--ob-radius-sm);
+    background: var(--ob-surface);
+    color: var(--ob-text-secondary);
+    font-family: var(--ob-font-mono);
+    font-size: var(--ob-text-2xs);
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .ob-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---------------------------------------------------------------- tiêu đề trang (ob-page-header) */
+  .ob-page-header {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .ob-page-header-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 1rem;
+  }
+  .ob-page-header-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--ob-accent-border);
+    border-radius: var(--ob-radius-lg);
+    background: var(--ob-accent-soft);
+    color: var(--ob-accent);
+    font-size: 1.15rem;
+  }
+  .ob-page-header-text {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+  .ob-page-eyebrow {
+    margin-bottom: 0.15rem;
+    color: var(--ob-accent);
+    font-size: var(--ob-text-xs);
+    font-weight: 600;
+  }
+  .ob-page-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+  .ob-page-title {
+    color: var(--ob-text-primary);
+    font-size: var(--ob-text-xl);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .ob-page-subtitle {
+    max-width: 52rem;
+    margin-top: 0.25rem;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+  }
+  .ob-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .ob-page-actions:empty {
+    display: none;
+  }
+
+  /* ---------------------------------------------------------------- thẻ, khối (ob-section) */
+  .ob-card {
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-lg);
+    background: var(--ob-surface);
+    box-shadow: var(--ob-shadow-xs);
+  }
+  .ob-card-pad {
+    padding: 1.25rem;
+  }
+  .ob-card-hover {
+    transition:
+      border-color var(--ob-duration-fast) ease,
+      box-shadow var(--ob-duration) var(--ob-ease),
+      transform var(--ob-duration) var(--ob-ease);
+  }
+  .ob-card-hover:hover {
+    border-color: var(--ob-border-strong);
+    box-shadow: var(--ob-shadow-md);
+    transform: translateY(-1px);
+  }
+  .ob-section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ob-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem 1rem;
+    padding: 1rem 1.25rem 0;
+  }
+  .ob-section-heading {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+  .ob-section-name {
+    color: var(--ob-text-primary);
+    font-size: var(--ob-text-md);
+    font-weight: 650;
+    line-height: 1.35;
+  }
+  .ob-section-sub {
+    margin-top: 0.15rem;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+  }
+  .ob-section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .ob-section-actions:empty {
+    display: none;
+  }
+  .ob-section-body {
+    padding: 1rem 1.25rem 1.25rem;
+  }
+  .ob-section-flush {
+    padding: 0.75rem 0 0;
+  }
+  .ob-section-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid var(--ob-border);
+    border-radius: 0 0 var(--ob-radius-lg) var(--ob-radius-lg);
+    background: color-mix(in srgb, var(--ob-surface-muted) 55%, var(--ob-surface));
+  }
+  .ob-section-foot:empty {
+    display: none;
+  }
+  /* Tiêu đề nhỏ của một nhóm trong chi tiết / ngăn kéo */
+  .ob-section-title {
+    margin-bottom: 0.5rem;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-2xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* ---------------------------------------------------------------- danh sách (ob-list-view) */
+  .ob-list {
+    overflow: clip;
+  }
+  .ob-list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--ob-border);
+  }
+  .ob-list-search {
+    flex: 1 1 16rem;
+    max-width: 26rem;
+  }
+  .ob-list-toolbar .p-select,
+  .ob-list-toolbar .p-multiselect {
+    min-width: 10rem;
+  }
+  .ob-list-toolbar-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
+  }
+  .ob-list-alert {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--ob-danger) 30%, var(--ob-surface));
+    background: var(--ob-danger-soft);
+    color: var(--ob-danger);
+    font-size: var(--ob-text-sm);
+  }
+  .ob-list-body {
+    min-width: 0;
+  }
+  @media (max-width: 63.99rem) {
+    .ob-list-body {
+      overflow-x: auto;
+    }
+  }
+  /* Bảng của danh sách: tiêu đề dính khi cuộn trang, dòng thoáng, không kẻ sọc */
+  .ob-list-body .p-datatable-thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .ob-list-body .p-datatable-tbody > tr:last-child > td {
+    border-bottom: 0;
+  }
+  .ob-list-compact .p-datatable-thead > tr > th {
+    padding: 0.45rem 0.75rem;
+  }
+  .ob-list-compact .p-datatable-tbody > tr > td {
+    padding: 0.4rem 0.75rem;
+  }
+  .ob-list-footer {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 3rem;
+    padding: 0.375rem 0.5rem 0.375rem 1rem;
+    border-top: 1px solid var(--ob-border);
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+  }
+  .ob-list-row {
+    cursor: pointer;
+  }
+  .ob-list-row:focus-visible {
+    outline: 2px solid var(--ob-focus);
+    outline-offset: -2px;
+  }
+
+  /* ---------------------------------------------------------------- trạng thái: trống, lỗi, đang tải */
+  .ob-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 3rem 1.5rem;
+    text-align: center;
+  }
+  .ob-state-sm {
+    padding: 1.5rem 1rem;
+  }
+  .ob-state-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 0.5rem;
+    border-radius: var(--ob-radius-full);
+    background: var(--ob-surface-muted);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--ob-surface-muted) 45%, transparent);
+    color: var(--ob-text-secondary);
+    font-size: 1.25rem;
+  }
+  .ob-state-sm .ob-state-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.05rem;
+  }
+  .ob-state-icon-danger {
+    background: var(--ob-danger-soft);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--ob-danger-soft) 45%, transparent);
+    color: var(--ob-danger);
+  }
+  .ob-state-title {
+    color: var(--ob-text-primary);
+    font-size: var(--ob-text-md);
+    font-weight: 600;
+  }
+  .ob-state-detail {
+    max-width: 28rem;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+  }
+  .ob-state-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .ob-state-actions:empty {
+    display: none;
+  }
+  .ob-skeleton {
+    display: block;
+    height: 0.75rem;
+    border-radius: var(--ob-radius-xs);
+    background: linear-gradient(
+      90deg,
+      var(--ob-surface-muted) 0%,
+      color-mix(in srgb, var(--ob-surface-muted) 40%, var(--ob-surface)) 50%,
+      var(--ob-surface-muted) 100%
+    );
+    background-size: 200% 100%;
+    animation: ob-shimmer 1.4s ease-in-out infinite;
+  }
+  .ob-skeleton-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .ob-skeleton-table th,
+  .ob-skeleton-table td {
+    padding: 0.95rem 1rem;
+    border-bottom: 1px solid var(--ob-border);
+  }
+  .ob-skeleton-table th {
+    padding: 0.8rem 1rem;
+    background: var(--ob-surface-muted);
+  }
+  .ob-skeleton-table tr:last-child td {
+    border-bottom: 0;
+  }
+  @keyframes ob-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ob-skeleton {
+      animation: none;
+    }
+  }
+
+  /* ---------------------------------------------------------------- nhãn trạng thái, chip lọc */
+  .ob-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.55rem;
+    border: 1px solid color-mix(in srgb, var(--ob-badge-color) 22%, transparent);
+    border-radius: var(--ob-radius-full);
+    background: color-mix(in srgb, var(--ob-badge-color) 10%, var(--ob-surface));
+    color: var(--ob-badge-text, var(--ob-badge-color));
+    font-size: var(--ob-text-xs);
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    --ob-badge-color: var(--ob-accent);
+  }
+  .ob-badge-dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    flex: none;
+    border-radius: var(--ob-radius-full);
+    background: currentColor;
+  }
+  .ob-badge-success {
+    --ob-badge-color: var(--ob-success);
+  }
+  .ob-badge-info {
+    --ob-badge-color: var(--ob-info);
+  }
+  .ob-badge-warn {
+    --ob-badge-color: var(--ob-warning);
+  }
+  .ob-badge-danger {
+    --ob-badge-color: var(--ob-danger);
+  }
+  .ob-badge-neutral {
+    --ob-badge-color: var(--ob-text-secondary);
+  }
+  .ob-badge-contrast {
+    --ob-badge-color: var(--ob-text-primary);
+  }
+  .ob-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-full);
+    color: var(--ob-text-primary);
+    font: inherit;
+    font-size: var(--ob-text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .ob-chip > .pi {
+    color: var(--ob-text-secondary);
+    font-size: 0.8rem;
+  }
+  button.ob-chip,
+  a.ob-chip {
+    background: var(--ob-surface);
+    cursor: pointer;
+    transition:
+      border-color var(--ob-duration-fast) ease,
+      background-color var(--ob-duration-fast) ease;
+  }
+  button.ob-chip:hover,
+  a.ob-chip:hover {
+    border-color: var(--ob-border-strong);
+    background: var(--ob-surface-muted);
+  }
+  .ob-chip-muted {
+    background: var(--ob-surface-muted);
+  }
+  .ob-chip-success {
+    border-color: color-mix(in srgb, var(--ob-success) 35%, var(--ob-surface));
+    background: var(--ob-success-soft);
+    color: var(--ob-success);
+  }
+  .ob-chip-success > .pi,
+  .ob-chip-danger > .pi,
+  .ob-chip-active > .pi {
+    color: inherit;
+  }
+  button.ob-chip-success,
+  a.ob-chip-success,
+  button.ob-chip-success:hover,
+  a.ob-chip-success:hover {
+    background: var(--ob-success-soft);
+  }
+  .ob-chip-danger,
+  button.ob-chip-danger,
+  a.ob-chip-danger {
+    border-color: color-mix(in srgb, var(--ob-danger) 35%, var(--ob-surface));
+    background: var(--ob-danger-soft);
+    color: var(--ob-danger);
+  }
+  /* Chip lọc đang có giá trị */
+  .ob-chip-active,
+  button.ob-chip-active {
+    border-color: var(--ob-accent-border);
+    background: var(--ob-accent-soft);
+    color: var(--ob-accent);
+  }
+  button.ob-chip-active:hover {
+    background: color-mix(in srgb, var(--ob-accent) 14%, var(--ob-surface));
+  }
+  .ob-chip-close {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem;
+    border: 0;
+    border-radius: var(--ob-radius-full);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .ob-chip-close:hover {
+    background: var(--ob-hover);
+  }
+
+  /* ---------------------------------------------------------------- ô chỉ số (ob-stat-card, ô thống kê) */
+  .ob-report-tiles,
+  .ob-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 1rem;
+  }
+  .ob-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-lg);
+    background: var(--ob-surface);
+    box-shadow: var(--ob-shadow-xs);
+  }
+  .ob-tile-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .ob-tile-label {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+    font-weight: 500;
+  }
+  .ob-tile-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--ob-radius-md);
+    background: var(--ob-accent-soft);
+    color: var(--ob-accent);
+    font-size: 1rem;
+  }
+  .ob-tile-icon-success {
+    background: var(--ob-success-soft);
+    color: var(--ob-success);
+  }
+  .ob-tile-icon-warn {
+    background: var(--ob-warning-soft);
+    color: var(--ob-warning);
+  }
+  .ob-tile-icon-danger {
+    background: var(--ob-danger-soft);
+    color: var(--ob-danger);
+  }
+  .ob-tile-icon-info {
+    background: var(--ob-info-soft);
+    color: var(--ob-info);
+  }
+  .ob-tile-icon-neutral {
+    background: var(--ob-surface-muted);
+    color: var(--ob-text-secondary);
+  }
+  .ob-tile-value {
+    color: var(--ob-text-primary);
+    font-size: 1.625rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .ob-tile-loading {
+    width: 7rem;
+    max-width: 70%;
+    border-radius: var(--ob-radius-sm);
+    color: transparent;
+    background: linear-gradient(
+      90deg,
+      var(--ob-surface-muted) 0%,
+      color-mix(in srgb, var(--ob-surface-muted) 40%, var(--ob-surface)) 50%,
+      var(--ob-surface-muted) 100%
+    );
+    background-size: 200% 100%;
+    animation: ob-shimmer 1.4s ease-in-out infinite;
+  }
+  .ob-tile-detail {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+  }
+  .ob-tile-delta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 1.25rem;
+    font-size: var(--ob-text-xs);
+  }
+  .ob-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: var(--ob-radius-full);
+    background: var(--ob-surface-muted);
+    color: var(--ob-text-secondary);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .ob-delta .pi {
+    font-size: 0.6rem;
+  }
+  .ob-delta-better {
+    background: var(--ob-success-soft);
+    color: var(--ob-success);
+  }
+  .ob-delta-worse {
+    background: var(--ob-danger-soft);
+    color: var(--ob-danger);
+  }
+  /* Số nhỏ trong chi tiết (ô thống kê phụ) */
+  .ob-stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: 0.5rem;
+  }
+  .ob-stat {
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-md);
+    background: color-mix(in srgb, var(--ob-surface-muted) 60%, var(--ob-surface));
+  }
+  .ob-stat-value {
+    display: block;
+    color: var(--ob-text-primary);
+    font-size: var(--ob-text-lg);
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  .ob-stat-label {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+  }
+
+  /* ---------------------------------------------------------------- biểu mẫu (ob-field) */
+  .ob-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .ob-form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+  }
+  @media (min-width: 40rem) {
+    .ob-form-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .ob-span-full {
+    grid-column: 1 / -1;
+  }
+  .ob-form-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .ob-form-section + .ob-form-section {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--ob-border);
+  }
+  .ob-form-section-title {
+    color: var(--ob-text-primary);
+    font-size: var(--ob-text-base);
+    font-weight: 650;
+  }
+  .ob-form-section-desc {
+    margin-top: -0.5rem;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+  }
+  .ob-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .ob-field > .p-inputtext,
+  .ob-field > .p-select,
+  .ob-field > .p-inputnumber,
+  .ob-field > .p-datepicker,
+  .ob-field > .p-textarea,
+  .ob-field > .p-multiselect,
+  .ob-field > .p-autocomplete,
+  .ob-field > .p-password,
+  .ob-field > .p-iconfield {
+    width: 100%;
+  }
+  .ob-label {
+    color: var(--ob-text-primary);
+    font-size: var(--ob-text-sm);
+    font-weight: 500;
+  }
+  .ob-required {
+    margin-left: 0.15rem;
+    color: var(--ob-danger);
+  }
+  .ob-help {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+  }
+  .ob-field-error {
+    min-height: 1.1rem;
+    color: var(--ob-danger);
+    font-size: var(--ob-text-xs);
+    font-weight: 500;
+  }
+  .ob-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+  }
+
+  /* ---------------------------------------------------------------- chi tiết (ngăn kéo, ob-detail-header) */
+  .ob-detail-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.875rem;
+  }
+  .ob-detail-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--ob-radius-lg);
+    background: var(--ob-accent-soft);
+    color: var(--ob-accent);
+    font-size: 1.2rem;
+  }
+  .ob-detail-heading {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+  .ob-detail-title {
+    overflow-wrap: anywhere;
+    color: var(--ob-text-primary);
+    font-size: var(--ob-text-lg);
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  .ob-detail-sub {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+  }
+  .ob-detail-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  .ob-detail-badges:empty,
+  .ob-detail-actions:empty {
+    display: none;
+  }
+  .ob-detail-actions {
+    display: flex;
+    flex: none;
+    gap: 0.25rem;
+  }
+  .ob-detail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .ob-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem 1.25rem;
+    margin: 0;
+  }
+  .ob-detail-grid dt {
+    margin-bottom: 0.1rem;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+  }
+  .ob-detail-grid dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+  }
+  .ob-detail-grid .ob-wide {
+    grid-column: 1 / -1;
+  }
+  .ob-avatar {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--ob-radius-full);
+    background: var(--ob-accent-soft);
+    color: var(--ob-accent);
+    font-size: var(--ob-text-xs);
+    font-weight: 650;
+    letter-spacing: 0.02em;
+  }
+  .ob-avatar-lg {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: var(--ob-radius-full);
+    background: var(--ob-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--ob-accent-border);
+    color: var(--ob-accent);
+    font-size: 1.15rem;
+    font-weight: 650;
+  }
+  .ob-avatar-off {
+    background: var(--ob-surface-muted);
+    box-shadow: none;
+    color: var(--ob-text-secondary);
+  }
+
+  /* ---------------------------------------------------------------- hộp nhắc, tiền, bảng nhỏ */
+  .ob-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.7rem 0.875rem;
+    border: 1px solid var(--ob-accent-border);
+    border-radius: var(--ob-radius-md);
+    background: var(--ob-accent-softer);
+    color: var(--ob-text-primary);
+  }
+  .ob-callout > .pi {
+    margin-top: 0.15rem;
+    color: var(--ob-accent);
+  }
+  .ob-callout-warn {
+    border-color: color-mix(in srgb, var(--ob-warning) 35%, var(--ob-surface));
+    background: var(--ob-warning-soft);
+  }
+  .ob-callout-warn > .pi {
+    color: var(--ob-warning);
+  }
+  .ob-callout-success {
+    border-color: color-mix(in srgb, var(--ob-success) 35%, var(--ob-surface));
+    background: var(--ob-success-soft);
+  }
+  .ob-callout-success > .pi {
+    color: var(--ob-success);
+  }
+  .ob-callout-danger {
+    border-color: color-mix(in srgb, var(--ob-danger) 35%, var(--ob-surface));
+    background: var(--ob-danger-soft);
+  }
+  .ob-callout-danger > .pi {
+    color: var(--ob-danger);
+  }
+  .ob-money {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--ob-money-color) 28%, var(--ob-surface));
+    border-radius: var(--ob-radius-lg);
+    background: color-mix(in srgb, var(--ob-money-color) 7%, var(--ob-surface));
+    --ob-money-color: var(--ob-accent);
+  }
+  .ob-money-success {
+    --ob-money-color: var(--ob-success);
+  }
+  .ob-money-warn {
+    --ob-money-color: var(--ob-warning);
+  }
+  .ob-money-danger {
+    --ob-money-color: var(--ob-danger);
+  }
+  .ob-money-label {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .ob-money-value {
+    color: var(--ob-money-color);
+    font-size: 1.625rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .ob-money-caption {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+  }
+  .ob-breakdown {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.4rem 1rem;
+    margin: 0;
+    font-size: var(--ob-text-sm);
+  }
+  .ob-breakdown dt {
+    color: var(--ob-text-secondary);
+  }
+  .ob-breakdown dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: right;
+  }
+  .ob-mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--ob-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .ob-mini-table th {
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--ob-border);
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+    font-weight: 600;
+    text-align: left;
+  }
+  .ob-mini-table td {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--ob-border);
+    vertical-align: top;
+  }
+  .ob-mini-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .ob-mini-sub {
+    display: block;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+  }
+  .ob-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .ob-progress-bar {
+    display: inline-block;
+    width: 3.5rem;
+    height: 0.375rem;
+    overflow: hidden;
+    border-radius: var(--ob-radius-full);
+    background: var(--ob-surface-muted);
+    box-shadow: inset 0 0 0 1px var(--ob-border);
+  }
+  .ob-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ob-accent);
+  }
+
+  /* ---------------------------------------------------------------- dòng trạng thái chứng từ */
+  .ob-timeline {
+    display: flex;
+    margin: 0;
+    padding: 0.25rem 0 0;
+    overflow-x: auto;
+    list-style: none;
+  }
+  .ob-timeline-step {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    min-width: 5.5rem;
+    padding: 0 0.25rem;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+    text-align: center;
+  }
+  /* Đường nối với bước trước */
+  .ob-timeline-step::before {
+    content: '';
+    position: absolute;
+    top: 0.75rem;
+    right: 50%;
+    left: -50%;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--ob-border);
+  }
+  .ob-timeline-step:first-child::before {
+    display: none;
+  }
+  .ob-timeline-done::before {
+    background: var(--ob-success);
+  }
+  .ob-timeline-active::before {
+    background: linear-gradient(90deg, var(--ob-success), var(--ob-accent));
+  }
+  .ob-timeline-stopped::before {
+    background: var(--ob-danger);
+  }
+  .ob-timeline-dot {
+    position: relative;
+    z-index: 1;
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid var(--ob-border-strong);
+    border-radius: var(--ob-radius-full);
+    background: var(--ob-surface);
+    box-shadow: 0 0 0 3px var(--ob-surface);
+    font-size: 0.68rem;
+    font-weight: 650;
+  }
+  .ob-timeline-dot .pi {
+    font-size: 0.62rem;
+  }
+  .ob-timeline-label {
+    margin-top: 0.15rem;
+    font-weight: 600;
+  }
+  .ob-timeline-date {
+    font-size: var(--ob-text-2xs);
+    font-variant-numeric: tabular-nums;
+  }
+  .ob-timeline-done {
+    color: var(--ob-text-primary);
+  }
+  .ob-timeline-done .ob-timeline-dot {
+    border-color: var(--ob-success);
+    background: var(--ob-success);
+    color: var(--ob-surface);
+  }
+  .ob-timeline-active {
+    color: var(--ob-accent);
+  }
+  .ob-timeline-active .ob-timeline-dot {
+    border-color: var(--ob-accent);
+    background: var(--ob-accent-soft);
+    box-shadow:
+      0 0 0 3px var(--ob-surface),
+      0 0 0 6px color-mix(in srgb, var(--ob-accent) 18%, transparent);
+    color: var(--ob-accent);
+  }
+  .ob-timeline-stopped {
+    color: var(--ob-danger);
+  }
+  .ob-timeline-stopped .ob-timeline-dot {
+    border-color: var(--ob-danger);
+    background: var(--ob-danger);
+    color: var(--ob-surface);
+  }
+  .ob-timeline-closed {
+    color: var(--ob-neutral);
+  }
+  .ob-timeline-closed .ob-timeline-dot {
+    border-color: var(--ob-neutral);
+    background: var(--ob-neutral);
+    color: var(--ob-surface);
+  }
+  .ob-timeline-pending {
+    opacity: 0.7;
+  }
+
+  /* ---------------------------------------------------------------- dòng thời gian thao tác (ob-event-list) */
+  .ob-events {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ob-event {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.6rem;
+    padding: 0 0 1rem 1.375rem;
+  }
+  .ob-event::before {
+    content: '';
+    position: absolute;
+    top: 0.4rem;
+    left: 0;
+    width: 0.625rem;
+    height: 0.625rem;
+    border: 2px solid var(--ob-accent);
+    border-radius: var(--ob-radius-full);
+    background: var(--ob-surface);
+  }
+  .ob-event::after {
+    content: '';
+    position: absolute;
+    top: 1.15rem;
+    bottom: 0.1rem;
+    left: 0.28rem;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--ob-border);
+  }
+  .ob-event:last-child {
+    padding-bottom: 0;
+  }
+  .ob-event:last-child::after {
+    display: none;
+  }
+}

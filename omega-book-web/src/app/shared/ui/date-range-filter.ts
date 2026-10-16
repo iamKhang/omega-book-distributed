@@ -107,13 +107,6 @@ import {
       </div>
     </p-popover>
   `,
-  styles: `
-    .ob-chip-active {
-      border-color: var(--ob-accent);
-      color: var(--ob-accent);
-      background: color-mix(in srgb, var(--ob-accent) 8%, transparent);
-    }
-  `,
 })
 export class DateRangeFilter {
   /** Tên bộ lọc ("Ngày mua", "Ngày lập"). */

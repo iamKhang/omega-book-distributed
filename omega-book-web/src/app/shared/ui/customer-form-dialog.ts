@@ -11,6 +11,7 @@ import type { CustomerDto } from '../../core/api/model';
 import { silentErrors } from '../../core/errors/http-context';
 import { describe, toProblem } from '../../core/errors/problem';
 import { GENDERS } from '../utils/catalog-labels';
+import { Field } from './field';
 import {
   CustomerFormValue,
   blankCustomer,
@@ -27,92 +28,100 @@ import {
 @Component({
   selector: 'ob-customer-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, DialogModule, InputTextModule, SelectModule, FormsModule],
+  imports: [ButtonModule, DialogModule, InputTextModule, SelectModule, FormsModule, Field],
   template: `
     <p-dialog
       [header]="editing() ? 'Sửa khách hàng ' + editing()!.customerId : 'Thêm khách hàng'"
       [visible]="visible()"
       (visibleChange)="visible.set($event)"
       [modal]="true"
+      [draggable]="false"
       [style]="{ width: 'min(34rem, 95vw)' }"
     >
       <form
-        class="grid grid-cols-2 gap-3"
+        class="ob-form"
         novalidate
         aria-label="Thông tin khách hàng"
         (submit)="$event.preventDefault(); submit()"
       >
-        <div class="col-span-2 flex flex-col gap-1">
-          <label class="ob-label" for="customer-name">Họ và tên</label>
-          <input
-            pInputText
-            id="customer-name"
-            name="name"
-            autocomplete="off"
-            [ngModel]="value().name"
-            (ngModelChange)="patch({ name: $event })"
-          />
-          <small class="ob-field-error">{{ errors()['name'] }}</small>
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="ob-label" for="customer-phone">Số điện thoại</label>
-          <input
-            pInputText
-            id="customer-phone"
-            name="phoneNumber"
-            inputmode="tel"
-            autocomplete="off"
-            placeholder="Ví dụ: 0901234567"
-            [ngModel]="value().phoneNumber"
-            (ngModelChange)="patch({ phoneNumber: $event })"
-          />
-          <small class="ob-field-error">{{ errors()['phoneNumber'] }}</small>
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="ob-label" for="customer-gender">Giới tính</label>
-          <p-select
-            inputId="customer-gender"
-            ariaLabel="Giới tính"
-            name="gender"
-            [options]="genders"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Chọn"
-            appendTo="body"
-            [ngModel]="value().gender"
-            (ngModelChange)="patch({ gender: $event })"
-          />
-          <small class="ob-field-error">{{ errors()['gender'] }}</small>
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="ob-label" for="customer-birthday">Ngày sinh</label>
-          <input
-            pInputText
-            id="customer-birthday"
-            name="dateOfBirth"
-            autocomplete="off"
-            placeholder="dd/MM/yyyy"
-            [ngModel]="value().dateOfBirth"
-            (ngModelChange)="patch({ dateOfBirth: $event })"
-          />
-          <small class="ob-field-error">{{ errors()['dateOfBirth'] }}</small>
-        </div>
-        <div class="col-span-2 flex flex-col gap-1">
-          <label class="ob-label" for="customer-address">Địa chỉ</label>
-          <input
-            pInputText
-            id="customer-address"
-            name="address"
-            autocomplete="off"
-            [ngModel]="value().address"
-            (ngModelChange)="patch({ address: $event })"
-          />
-          <small class="ob-field-error">{{ errors()['address'] }}</small>
+        <div class="ob-form-grid">
+          <ob-field label="Họ và tên" inputId="customer-name" [error]="errors()['name']" wide>
+            <input
+              pInputText
+              id="customer-name"
+              name="name"
+              autocomplete="off"
+              aria-describedby="customer-name-error"
+              [ngModel]="value().name"
+              (ngModelChange)="patch({ name: $event })"
+            />
+          </ob-field>
+          <ob-field
+            label="Số điện thoại"
+            inputId="customer-phone"
+            [error]="errors()['phoneNumber']"
+          >
+            <input
+              pInputText
+              id="customer-phone"
+              name="phoneNumber"
+              inputmode="tel"
+              autocomplete="off"
+              placeholder="Ví dụ: 0901234567"
+              aria-describedby="customer-phone-error"
+              [ngModel]="value().phoneNumber"
+              (ngModelChange)="patch({ phoneNumber: $event })"
+            />
+          </ob-field>
+          <ob-field label="Giới tính" inputId="customer-gender" [error]="errors()['gender']">
+            <p-select
+              inputId="customer-gender"
+              ariaLabel="Giới tính"
+              name="gender"
+              [options]="genders"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Chọn"
+              appendTo="body"
+              [ngModel]="value().gender"
+              (ngModelChange)="patch({ gender: $event })"
+            />
+          </ob-field>
+          <ob-field
+            label="Ngày sinh"
+            inputId="customer-birthday"
+            [error]="errors()['dateOfBirth']"
+            wide
+          >
+            <input
+              pInputText
+              id="customer-birthday"
+              name="dateOfBirth"
+              autocomplete="off"
+              placeholder="dd/MM/yyyy"
+              aria-describedby="customer-birthday-error"
+              [ngModel]="value().dateOfBirth"
+              (ngModelChange)="patch({ dateOfBirth: $event })"
+            />
+          </ob-field>
+          <ob-field label="Địa chỉ" inputId="customer-address" [error]="errors()['address']" wide>
+            <input
+              pInputText
+              id="customer-address"
+              name="address"
+              autocomplete="off"
+              aria-describedby="customer-address-error"
+              [ngModel]="value().address"
+              (ngModelChange)="patch({ address: $event })"
+            />
+          </ob-field>
         </div>
         @if (error(); as message) {
-          <p class="ob-danger col-span-2 text-sm" role="alert">{{ message }}</p>
+          <p class="ob-callout ob-callout-danger text-sm" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ message }}
+          </p>
         }
-        <div class="col-span-2 flex justify-end gap-2">
+        <div class="ob-form-actions">
           <p-button
             label="Đóng"
             severity="secondary"

@@ -1,519 +1,236 @@
-/* Khung ứng dụng và vài lớp dùng chung (tiền tố ob-). Bố cục từng trang dùng Tailwind. */
-@layer base {
-  html,
-  body {
-    height: 100%;
-  }
-  body {
-    margin: 0;
-    background: var(--ob-app-background);
-    color: var(--ob-text-primary);
-    font-family:
-      'Inter',
-      'Segoe UI',
-      system-ui,
-      -apple-system,
-      'Helvetica Neue',
-      Arial,
-      'Noto Sans',
-      sans-serif;
-    font-size: 14px;
-    -webkit-font-smoothing: antialiased;
-  }
-}
-
+/*
+ * Lớp của từng nhóm màn hình (đơn hàng, kho, voucher, thống kê, quản trị, giao diện), tìm nhanh và
+ * trang đăng nhập. Lớp dùng chung (thẻ, danh sách, trạng thái, biểu mẫu, nhãn...) ở styles/ui.css.
+ */
 @layer components {
-  .ob-muted {
-    color: var(--ob-text-secondary);
+  /* ---------------------------------------------------------------- tìm nhanh (Ctrl+K) */
+  .ob-palette-search {
+    position: relative;
+    margin-bottom: 0.5rem;
   }
-  .ob-accent {
-    color: var(--ob-accent);
-  }
-  .ob-danger {
-    color: var(--ob-danger);
-  }
-  .ob-link {
-    color: var(--ob-accent);
-    text-decoration: underline;
-  }
-  .ob-card {
-    background: var(--ob-surface);
-    border: 1px solid var(--ob-border);
-    border-radius: 0.75rem;
-    box-shadow: 0 1px 2px var(--ob-shadow);
-  }
-  .ob-kbd {
-    display: inline-block;
-    min-width: 2.25rem;
-    padding: 0.05rem 0.4rem;
-    border: 1px solid var(--ob-border);
-    border-bottom-width: 2px;
-    border-radius: 0.35rem;
-    background: var(--ob-surface-muted);
-    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    font-size: 0.75rem;
-    text-align: center;
-    white-space: nowrap;
-  }
-  .ob-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 2.5rem 1rem;
-    text-align: center;
-  }
-  .ob-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.25rem 0.65rem;
-    border-radius: 999px;
-    border: 1px solid var(--ob-border);
-    font-size: 0.8rem;
-    white-space: nowrap;
-    color: var(--ob-text-primary);
-    text-decoration: none;
-  }
-  .ob-chip-muted {
-    background: var(--ob-surface-muted);
-  }
-  .ob-chip-success {
-    border-color: color-mix(in srgb, var(--ob-success) 40%, transparent);
-    color: var(--ob-success);
-  }
-  .ob-chip-danger {
-    border-color: color-mix(in srgb, var(--ob-danger) 40%, transparent);
-    color: var(--ob-danger);
-  }
-  .ob-label {
-    font-weight: 500;
-    font-size: 0.85rem;
-  }
-  .ob-field-error {
-    min-height: 1.1rem;
-    color: var(--ob-danger);
-    font-size: 0.8rem;
-  }
-  .ob-skip {
+  .ob-palette-search > .pi {
     position: absolute;
-    left: -9999px;
-  }
-  .ob-skip:focus {
-    left: 1rem;
-    top: 1rem;
-    z-index: 10000;
-    padding: 0.5rem 1rem;
-    background: var(--ob-surface);
-  }
-
-  /* Khung */
-  .ob-shell {
-    display: grid;
-    grid-template-columns: 16rem 1fr;
-    height: 100vh;
-  }
-  .ob-shell-collapsed {
-    grid-template-columns: 4rem 1fr;
-  }
-  .ob-sidebar {
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    background: var(--ob-sidebar-background);
-    border-right: 1px solid var(--ob-border);
-    color: var(--ob-sidebar-text);
-    padding: 0.75rem 0.5rem;
-  }
-  .ob-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.25rem 0.5rem 0.75rem;
-    font-weight: 700;
-    font-size: 1.05rem;
-    color: var(--ob-text-primary);
-    text-decoration: none;
-  }
-  .ob-brand-mark {
-    display: inline-grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 0.6rem;
-    background: var(--ob-accent);
-    color: var(--ob-accent-text);
-    font-weight: 700;
-  }
-  .ob-brand-mark-lg {
-    width: 3.5rem;
-    height: 3.5rem;
-    font-size: 1.75rem;
-    background: rgb(255 255 255 / 0.15);
-    color: #fff;
-  }
-  .ob-nav-group {
-    margin-top: 0.75rem;
-  }
-  .ob-nav-title {
-    padding: 0 0.6rem 0.25rem;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    top: 50%;
+    left: 0.875rem;
     color: var(--ob-text-secondary);
+    transform: translateY(-50%);
   }
-  .ob-nav-divider {
-    border: 0;
-    border-top: 1px solid var(--ob-border);
-    margin: 0.25rem 0.5rem;
+  .ob-palette-input.p-inputtext {
+    width: 100%;
+    padding: 0.7rem 0.875rem 0.7rem 2.5rem;
+    font-size: var(--ob-text-md);
   }
-  .ob-nav-item {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.45rem 0.6rem;
-    border-radius: 0.5rem;
-    color: inherit;
-    text-decoration: none;
-  }
-  .ob-nav-item:hover {
-    background: var(--ob-surface-muted);
-  }
-  .ob-nav-active {
-    background: color-mix(in srgb, var(--ob-accent) 12%, transparent);
-    color: var(--ob-accent);
-    font-weight: 600;
-  }
-  .ob-main {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    overflow: hidden;
-  }
-  .ob-topbar {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    background: var(--ob-topbar-background);
-    border-bottom: 1px solid var(--ob-border);
-  }
-  .ob-search {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    width: min(22rem, 40vw);
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--ob-border);
-    border-radius: 0.5rem;
-    background: var(--ob-surface-muted);
-    color: var(--ob-text-secondary);
-    cursor: pointer;
-  }
-  .ob-content {
-    flex: 1;
-    overflow-y: auto;
-    padding: 1.25rem 1.5rem;
-  }
-  .ob-quick {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 1rem;
-    color: inherit;
-    text-decoration: none;
-  }
-  .ob-quick:hover {
-    border-color: var(--ob-accent);
+  .ob-palette-list {
+    max-height: min(24rem, 60vh);
+    overflow: auto;
+    margin: 0 -0.25rem;
+    padding: 0.25rem;
   }
   .ob-palette-item {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.5rem 0.6rem;
-    border-radius: 0.4rem;
+    gap: 0.75rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: var(--ob-radius-md);
     cursor: pointer;
   }
-  .ob-palette-active {
-    background: color-mix(in srgb, var(--ob-accent) 12%, transparent);
-  }
-
-  /* Danh sách và chi tiết (màn hình danh mục) */
-  .ob-section-title {
-    margin-bottom: 0.4rem;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ob-text-secondary);
-  }
-  .ob-stat-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-    gap: 0.5rem;
-  }
-  .ob-stat {
-    padding: 0.6rem 0.75rem;
-    border: 1px solid var(--ob-border);
-    border-radius: 0.6rem;
-    background: var(--ob-surface-muted);
-  }
-  .ob-stat-value {
-    display: block;
-    font-size: 1.05rem;
-    font-weight: 600;
-  }
-  .ob-stat-label {
-    font-size: 0.75rem;
-    color: var(--ob-text-secondary);
-  }
-  .ob-detail-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem 1rem;
-    margin: 0;
-  }
-  .ob-detail-grid dt {
-    font-size: 0.75rem;
-    color: var(--ob-text-secondary);
-  }
-  .ob-detail-grid dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-  .ob-detail-grid .ob-wide {
-    grid-column: 1 / -1;
-  }
-  .ob-avatar-lg {
+  .ob-palette-icon {
     display: inline-grid;
-    place-items: center;
     flex: none;
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--ob-accent) 16%, transparent);
-    color: var(--ob-accent);
-    font-size: 1.2rem;
-    font-weight: 600;
-  }
-  /* Chữ viết tắt tên nhân viên trong danh sách (StaffParts.avatar); nhân viên đã nghỉ thì nhạt. */
-  .ob-avatar {
-    display: inline-grid;
     place-items: center;
-    flex: none;
     width: 2rem;
     height: 2rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--ob-accent) 16%, transparent);
-    color: var(--ob-accent);
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-  .ob-avatar-off {
-    background: var(--ob-surface-muted);
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-md);
+    background: var(--ob-surface);
     color: var(--ob-text-secondary);
   }
-  .ob-note {
-    font-size: 0.8rem;
-    color: var(--ob-text-secondary);
+  .ob-palette-title {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
   }
-  .ob-callout {
+  .ob-palette-area {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+  }
+  .ob-palette-active {
+    background: var(--ob-accent-soft);
+  }
+  .ob-palette-active .ob-palette-icon {
+    border-color: transparent;
+    background: var(--ob-accent);
+    color: var(--ob-accent-text);
+  }
+  .ob-palette-empty {
+    padding: 1.5rem 0.5rem;
+    color: var(--ob-text-secondary);
+    text-align: center;
+  }
+  .ob-palette-foot {
     display: flex;
-    gap: 0.6rem;
-    align-items: flex-start;
-    padding: 0.6rem 0.75rem;
-    border-radius: 0.6rem;
-    border: 1px solid color-mix(in srgb, var(--ob-accent) 30%, transparent);
-    background: color-mix(in srgb, var(--ob-accent) 8%, transparent);
-  }
-  .ob-callout-warn {
-    border-color: color-mix(in srgb, var(--ob-warning) 40%, transparent);
-    background: color-mix(in srgb, var(--ob-warning) 10%, transparent);
-  }
-  .ob-callout-success {
-    border-color: color-mix(in srgb, var(--ob-success) 40%, transparent);
-    background: color-mix(in srgb, var(--ob-success) 10%, transparent);
-  }
-  .ob-list-row {
-    cursor: pointer;
-  }
-  .ob-list-row:focus-visible {
-    outline: 2px solid var(--ob-accent);
-    outline-offset: -2px;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--ob-border);
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
   }
 
-  /* Đăng nhập */
+  /* ---------------------------------------------------------------- đăng nhập */
   .ob-login {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem);
+    grid-template-columns: minmax(0, 1.1fr) minmax(26rem, 1fr);
     min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--ob-surface);
   }
+  /* Mảng thương hiệu: màu thương hiệu cố định (chữ trắng đạt AA) ở cả chế độ tối */
   .ob-login-brand {
+    position: relative;
     display: flex;
     flex-direction: column;
+    gap: 2rem;
+    overflow: hidden;
+    padding: 2.5rem clamp(2rem, 5vw, 4.5rem);
+    background:
+      radial-gradient(60rem 30rem at -10% -15%, rgb(255 255 255 / 0.16), transparent 60%),
+      radial-gradient(40rem 28rem at 110% 115%, rgb(143 168 227 / 0.35), transparent 60%),
+      linear-gradient(155deg, #304b8e 0%, #24396f 55%, #15204a 100%);
+    color: #ffffff;
+  }
+  .ob-login-brand::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+    background-size: 2rem 2rem;
+    mask-image: radial-gradient(ellipse at 30% 45%, #000 15%, transparent 70%);
+    pointer-events: none;
+  }
+  .ob-login-brand > * {
+    position: relative;
+    z-index: 1;
+  }
+  .ob-login-logo {
+    display: flex;
+    align-items: center;
     gap: 0.75rem;
-    padding: 3rem;
-    background: linear-gradient(160deg, #304b8e, #1c2c56);
-    color: #fff;
+    font-size: var(--ob-text-md);
+    font-weight: 700;
+  }
+  .ob-login-hero {
+    max-width: 32rem;
+    margin-top: auto;
+  }
+  .ob-login-title {
+    font-size: clamp(2rem, 3.2vw, 2.75rem);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .ob-login-lead {
+    margin-top: 1rem;
+    color: rgb(255 255 255 / 0.86);
+    font-size: 1.05rem;
+    line-height: 1.6;
+  }
+  .ob-login-features {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    margin-top: 2rem;
+  }
+  .ob-login-features li {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    color: rgb(255 255 255 / 0.92);
+  }
+  .ob-login-feature-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.625rem;
+    background: rgb(255 255 255 / 0.12);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  }
+  .ob-login-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin-top: auto;
+    color: rgb(255 255 255 / 0.75);
+    font-size: var(--ob-text-xs);
   }
   .ob-login-panel {
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
-    padding: 3rem 2.5rem;
+    padding: 3rem 1.5rem;
     background: var(--ob-surface);
+  }
+  .ob-login-card {
+    width: min(100%, 24rem);
+  }
+  .ob-login-mobile-brand {
+    display: none;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 2rem;
+    color: var(--ob-text-primary);
+    font-weight: 700;
   }
   .ob-login-form {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
   }
-  @media (max-width: 800px) {
+  .ob-login-form .p-inputtext {
+    width: 100%;
+    padding-block: 0.6rem;
+  }
+  .ob-login-heading {
+    font-size: var(--ob-text-2xl);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .ob-login-foot {
+    margin-top: 2rem;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+    text-align: center;
+  }
+  @media (max-width: 56rem) {
     .ob-login {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+      background: var(--ob-app-background);
     }
     .ob-login-brand {
       display: none;
     }
+    .ob-login-panel {
+      background: transparent;
+    }
+    .ob-login-card {
+      padding: 1.75rem;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-xl);
+      background: var(--ob-surface);
+      box-shadow: var(--ob-shadow-lg);
+    }
+    .ob-login-mobile-brand {
+      display: flex;
+    }
   }
-}
 
-/* In: chỉ phần nội dung, bỏ khung */
-@media print {
-  .ob-sidebar,
-  .ob-topbar,
-  .p-toast {
-    display: none !important;
-  }
-  .ob-shell {
-    display: block;
-    height: auto;
-  }
-  .ob-content {
-    overflow: visible;
-    padding: 0;
-  }
-}
-
-/* Màu theo giọng (thành công, cảnh báo...), nút đóng trên chip: dùng chung */
-@layer components {
-  .ob-tone-success {
-    color: var(--ob-success);
-  }
-  .ob-tone-info {
-    color: var(--ob-info);
-  }
-  .ob-tone-warn {
-    color: var(--ob-warning);
-  }
-  .ob-tone-danger {
-    color: var(--ob-danger);
-  }
-  .ob-tone-neutral {
-    color: var(--ob-text-secondary);
-  }
-  .ob-chip-close {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.1rem;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-  }
-  .ob-chip-close:hover {
-    background: var(--ob-surface-muted);
-  }
-  button.ob-chip {
-    background: var(--ob-surface);
-    cursor: pointer;
-  }
-}
-
-/* Đơn bán, đổi trả, hoàn tiền: khối số tiền lớn, bảng nhỏ chỉ đọc, các bước tạo đơn */
-@layer components {
-  .ob-money {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.75rem 1rem;
-    border-radius: 0.6rem;
-    border: 1px solid color-mix(in srgb, var(--ob-accent) 30%, transparent);
-    background: color-mix(in srgb, var(--ob-accent) 8%, transparent);
-    --ob-money-color: var(--ob-accent);
-  }
-  .ob-money-success {
-    --ob-money-color: var(--ob-success);
-    border-color: color-mix(in srgb, var(--ob-success) 40%, transparent);
-    background: color-mix(in srgb, var(--ob-success) 10%, transparent);
-  }
-  .ob-money-warn {
-    --ob-money-color: var(--ob-warning);
-    border-color: color-mix(in srgb, var(--ob-warning) 40%, transparent);
-    background: color-mix(in srgb, var(--ob-warning) 10%, transparent);
-  }
-  .ob-money-danger {
-    --ob-money-color: var(--ob-danger);
-    border-color: color-mix(in srgb, var(--ob-danger) 40%, transparent);
-    background: color-mix(in srgb, var(--ob-danger) 10%, transparent);
-  }
-  .ob-money-label {
-    font-size: 0.8rem;
-    color: var(--ob-text-secondary);
-  }
-  .ob-money-value {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--ob-money-color);
-  }
-  .ob-money-caption {
-    font-size: 0.78rem;
-    color: var(--ob-text-secondary);
-  }
-  .ob-mini-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.85rem;
-  }
-  .ob-mini-table th {
-    padding: 0.3rem 0.4rem;
-    border-bottom: 1px solid var(--ob-border);
-    font-size: 0.72rem;
-    font-weight: 600;
-    text-align: left;
-    color: var(--ob-text-secondary);
-  }
-  .ob-mini-table td {
-    padding: 0.35rem 0.4rem;
-    border-bottom: 1px solid var(--ob-border);
-    vertical-align: top;
-  }
-  .ob-mini-table .ob-num {
-    text-align: right;
-    white-space: nowrap;
-  }
-  .ob-mini-sub {
-    display: block;
-    font-size: 0.75rem;
-    color: var(--ob-text-secondary);
-  }
-  .ob-breakdown {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0.25rem 1rem;
-    margin: 0;
-    font-size: 0.9rem;
-  }
-  .ob-breakdown dt {
-    color: var(--ob-text-secondary);
-  }
-  .ob-breakdown dd {
-    margin: 0;
-    text-align: right;
-    font-weight: 500;
-  }
+  /* ---------------------------------------------------------------- đơn hàng, kho */
   .ob-overdue {
     color: var(--ob-danger);
     font-weight: 600;
@@ -533,7 +250,7 @@
     gap: 0.45rem;
     padding: 0.35rem 0.75rem;
     border: 1px solid var(--ob-border);
-    border-radius: 999px;
+    border-radius: var(--ob-radius-full);
     background: var(--ob-surface);
     color: var(--ob-text-secondary);
     font: inherit;
@@ -548,7 +265,7 @@
     place-items: center;
     width: 1.4rem;
     height: 1.4rem;
-    border-radius: 999px;
+    border-radius: var(--ob-radius-full);
     background: var(--ob-surface-muted);
     font-size: 0.75rem;
     font-weight: 600;
@@ -573,7 +290,7 @@
     gap: 0.75rem;
     padding: 0.75rem;
     border: 1px solid var(--ob-border);
-    border-radius: 0.6rem;
+    border-radius: var(--ob-radius-md);
   }
   .ob-return-line-selected {
     border-color: var(--ob-accent);
@@ -582,88 +299,11 @@
   .ob-return-line-disabled {
     opacity: 0.6;
   }
-}
-
-/* Nhập hàng và Kho: dòng trạng thái chứng từ, bảng dòng hàng sửa được, số nhập/xuất. */
-@layer components {
-  .ob-timeline {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.5rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .ob-timeline-step {
-    display: flex;
-    flex: 1 1 6rem;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.15rem;
-    min-width: 5.5rem;
-    color: var(--ob-text-secondary);
-    font-size: 0.78rem;
-    text-align: center;
-  }
-  .ob-timeline-dot {
-    display: inline-grid;
-    place-items: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    border: 2px solid var(--ob-border);
-    border-radius: 999px;
-    background: var(--ob-surface);
-    font-size: 0.72rem;
-    font-weight: 600;
-  }
-  .ob-timeline-dot .pi {
-    font-size: 0.7rem;
-  }
-  .ob-timeline-label {
-    font-weight: 600;
-  }
-  .ob-timeline-date {
-    font-size: 0.7rem;
-  }
-  .ob-timeline-done {
-    color: var(--ob-text-primary);
-  }
-  .ob-timeline-done .ob-timeline-dot {
-    border-color: var(--ob-success);
-    background: var(--ob-success);
-    color: var(--ob-surface);
-  }
-  .ob-timeline-active {
-    color: var(--ob-accent);
-  }
-  .ob-timeline-active .ob-timeline-dot {
-    border-color: var(--ob-accent);
-    color: var(--ob-accent);
-  }
-  .ob-timeline-stopped {
-    color: var(--ob-danger);
-  }
-  .ob-timeline-stopped .ob-timeline-dot {
-    border-color: var(--ob-danger);
-    background: var(--ob-danger);
-    color: var(--ob-surface);
-  }
-  .ob-timeline-closed {
-    color: var(--ob-neutral);
-  }
-  .ob-timeline-closed .ob-timeline-dot {
-    border-color: var(--ob-neutral);
-    background: var(--ob-neutral);
-    color: var(--ob-surface);
-  }
-  .ob-timeline-pending {
-    opacity: 0.65;
-  }
   .ob-line-table-wrap {
     max-height: 22rem;
     overflow: auto;
     border: 1px solid var(--ob-border);
-    border-radius: 0.6rem;
+    border-radius: var(--ob-radius-md);
   }
   .ob-line-table {
     width: 100%;
@@ -692,7 +332,7 @@
     white-space: nowrap;
   }
   .ob-line-table tbody tr:focus-visible {
-    outline: 2px solid var(--ob-accent);
+    outline: 2px solid var(--ob-focus);
     outline-offset: -2px;
   }
   .ob-line-selected {
@@ -719,7 +359,7 @@
   .ob-native-select {
     padding: 0.25rem 0.4rem;
     border: 1px solid var(--ob-border);
-    border-radius: 0.4rem;
+    border-radius: var(--ob-radius-sm);
     background: var(--ob-surface);
     color: var(--ob-text-primary);
     font: inherit;
@@ -735,24 +375,6 @@
   .ob-row-alert > td {
     background: color-mix(in srgb, var(--ob-danger) 8%, transparent);
   }
-  .ob-progress {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-  .ob-progress-bar {
-    display: inline-block;
-    width: 3.5rem;
-    height: 0.4rem;
-    overflow: hidden;
-    border-radius: 999px;
-    background: var(--ob-surface-muted);
-  }
-  .ob-progress-fill {
-    display: block;
-    height: 100%;
-    background: var(--ob-accent);
-  }
   .ob-choice-list {
     display: flex;
     flex-direction: column;
@@ -767,7 +389,7 @@
     width: 100%;
     padding: 0.6rem 0.75rem;
     border: 1px solid var(--ob-border);
-    border-radius: 0.6rem;
+    border-radius: var(--ob-radius-md);
     background: var(--ob-surface);
     color: inherit;
     font: inherit;
@@ -775,43 +397,19 @@
     cursor: pointer;
   }
   .ob-choice:focus-visible {
-    outline: 2px solid var(--ob-accent);
+    outline: 2px solid var(--ob-focus);
     outline-offset: 1px;
   }
   .ob-choice-selected {
     border-color: var(--ob-accent);
     background: color-mix(in srgb, var(--ob-accent) 7%, transparent);
   }
-
-  /* Khuyến mãi, voucher: câu hỏi xác nhận nhiều dòng, dòng thời gian, thanh tiến độ mã */
-  .p-confirmdialog .p-confirmdialog-message {
-    white-space: pre-line;
-  }
-  .ob-events {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .ob-event {
-    display: grid;
-    grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr);
-    align-items: start;
-    gap: 0.6rem;
-    padding-bottom: 0.6rem;
-    border-bottom: 1px solid var(--ob-border);
-  }
-  .ob-event:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
+  /* Voucher: thanh tiến độ mã */
   .ob-voucher-bar {
     display: flex;
     overflow: hidden;
     height: 0.6rem;
-    border-radius: 999px;
+    border-radius: var(--ob-radius-full);
     background: var(--ob-surface-muted);
     box-shadow: inset 0 0 0 1px var(--ob-border);
   }
@@ -826,7 +424,7 @@
     display: inline-block;
     width: 0.6rem;
     height: 0.6rem;
-    border-radius: 999px;
+    border-radius: var(--ob-radius-full);
   }
   .ob-voucher-unissued {
     background: var(--ob-surface-muted);
@@ -844,72 +442,11 @@
   .ob-voucher-cancelled {
     background: var(--ob-danger);
   }
-}
-
-/* Thống kê: ô số, nút chọn kỳ, bảng số liệu sắp xếp được */
-@layer components {
-  .ob-report-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    gap: 0.75rem;
-  }
-  .ob-tile {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--ob-border);
-    border-radius: 0.75rem;
-    background: var(--ob-surface);
-    box-shadow: 0 1px 2px var(--ob-shadow);
-  }
-  .ob-tile-label {
-    font-size: 0.8rem;
-    color: var(--ob-text-secondary);
-  }
-  .ob-tile-value {
-    font-size: 1.45rem;
-    font-weight: 700;
-    color: var(--ob-accent);
-    font-variant-numeric: tabular-nums;
-  }
-  .ob-tile-detail {
-    font-size: 0.78rem;
-    color: var(--ob-text-secondary);
-  }
-  .ob-tile-delta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.78rem;
-  }
-  .ob-delta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    padding: 0.05rem 0.45rem;
-    border-radius: 999px;
-    background: var(--ob-surface-muted);
-    color: var(--ob-text-secondary);
-    font-weight: 600;
-  }
-  .ob-delta .pi {
-    font-size: 0.65rem;
-  }
-  .ob-delta-better {
-    color: var(--ob-success);
-    background: color-mix(in srgb, var(--ob-success) 12%, transparent);
-  }
-  .ob-delta-worse {
-    color: var(--ob-danger);
-    background: color-mix(in srgb, var(--ob-danger) 12%, transparent);
-  }
   .ob-period {
     display: inline-flex;
     flex-wrap: wrap;
     border: 1px solid var(--ob-border);
-    border-radius: 0.5rem;
+    border-radius: var(--ob-radius-md);
     overflow: hidden;
   }
   .ob-period-button {
@@ -925,7 +462,7 @@
     border-right: 0;
   }
   .ob-period-button:focus-visible {
-    outline: 2px solid var(--ob-accent);
+    outline: 2px solid var(--ob-focus);
     outline-offset: -2px;
   }
   .ob-period-active {
@@ -942,7 +479,7 @@
   .ob-report-scroll {
     overflow: auto;
     border: 1px solid var(--ob-border);
-    border-radius: 0.5rem;
+    border-radius: var(--ob-radius-md);
   }
   .ob-report-table {
     width: 100%;
@@ -990,7 +527,7 @@
     cursor: pointer;
   }
   .ob-sort:focus-visible {
-    outline: 2px solid var(--ob-accent);
+    outline: 2px solid var(--ob-focus);
     outline-offset: -2px;
   }
   .ob-sort .pi {
@@ -1010,10 +547,6 @@
     text-align: center;
     color: var(--ob-text-secondary);
   }
-}
-
-/* Quản trị hệ thống (cài đặt, thông tin doanh nghiệp, phiên bản máy quầy) và trang Giao diện */
-@layer components {
   .ob-setting-row {
     display: flex;
     flex-wrap: wrap;
@@ -1050,7 +583,7 @@
     gap: 0.25rem;
     padding: 1rem;
     border: 1px dashed var(--ob-border);
-    border-radius: 0.5rem;
+    border-radius: var(--ob-radius-md);
     background: var(--ob-surface);
     font-size: 0.8rem;
     text-align: center;
@@ -1087,69 +620,144 @@
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     }
   }
-  .ob-presets {
+  /* ---------------------------------------------------------------- trang Giao diện */
+  .ob-appearance {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  @media (min-width: 72rem) {
+    .ob-appearance {
+      grid-template-columns: minmax(0, 1fr) 22rem;
+    }
+    .ob-appearance-side {
+      position: sticky;
+      top: 0;
+    }
+  }
+  .ob-appearance-side {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .ob-appearance-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+  }
+  .ob-presets {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
     gap: 0.75rem;
   }
   .ob-preset {
-    display: inline-flex;
+    display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0.4rem;
-    padding: 0.6rem 0.75rem;
+    align-items: stretch;
+    gap: 0.6rem;
+    padding: 0.6rem;
     border: 1px solid var(--ob-border);
-    border-radius: 0.5rem;
+    border-radius: var(--ob-radius-lg);
     background: var(--ob-surface);
     color: var(--ob-text-primary);
     font: inherit;
+    text-align: left;
     cursor: pointer;
+    transition:
+      border-color var(--ob-duration-fast) ease,
+      box-shadow var(--ob-duration) var(--ob-ease);
   }
   .ob-preset:hover {
-    border-color: var(--ob-accent);
+    border-color: var(--ob-border-strong);
+    box-shadow: var(--ob-shadow-sm);
   }
-  .ob-preset:focus-visible {
-    outline: 2px solid var(--ob-accent);
-    outline-offset: 2px;
+  .ob-preset-active,
+  .ob-preset-active:hover {
+    border-color: var(--ob-accent);
+    box-shadow: 0 0 0 1px var(--ob-accent);
+  }
+  .ob-preset-preview {
+    display: flex;
+    gap: 0.35rem;
+    height: 4.25rem;
+    padding: 0.35rem;
+    overflow: hidden;
+    border-radius: var(--ob-radius-md);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ob-text-primary) 12%, transparent);
+  }
+  .ob-preset-side {
+    width: 1.5rem;
+    border-radius: var(--ob-radius-xs);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ob-text-primary) 8%, transparent);
+  }
+  .ob-preset-card {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    padding: 0.35rem;
+    border-radius: var(--ob-radius-xs);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ob-text-primary) 8%, transparent);
+  }
+  .ob-preset-bar {
+    width: 55%;
+    height: 0.45rem;
+    border-radius: var(--ob-radius-full);
+  }
+  .ob-preset-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: var(--ob-text-sm);
+    font-weight: 600;
   }
   .ob-swatches {
     display: flex;
     gap: 0.25rem;
   }
   .ob-swatch {
-    width: 1.1rem;
-    height: 1.1rem;
+    width: 1rem;
+    height: 1rem;
     border: 1px solid color-mix(in srgb, var(--ob-text-primary) 25%, transparent);
-    border-radius: 0.25rem;
+    border-radius: var(--ob-radius-xs);
   }
   .ob-color-grid {
     display: grid;
-    grid-template-columns: minmax(10rem, max-content) auto auto auto;
-    gap: 0.5rem 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+    gap: 0.5rem 1rem;
+  }
+  .ob-color-row {
+    display: flex;
     align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0.5rem 0.4rem 0.75rem;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-md);
+  }
+  .ob-color-label {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--ob-text-sm);
+  }
+  .ob-color-code {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
   }
   .ob-color-input {
-    width: 3rem;
+    width: 2.5rem;
     height: 2rem;
-    padding: 0.1rem;
+    padding: 0.125rem;
     border: 1px solid var(--ob-border);
-    border-radius: 0.375rem;
+    border-radius: var(--ob-radius-sm);
     background: var(--ob-surface);
     cursor: pointer;
   }
-  .ob-contrast-ok {
+  .ob-contrast-ok > .pi {
     color: var(--ob-success);
   }
-  .ob-contrast-bad {
+  .ob-contrast-bad > .pi {
     color: var(--ob-warning);
-  }
-  /* "Hiệu ứng chuyển động" tắt: rút thời gian về gần 0 (vẫn phát sự kiện kết thúc cho PrimeNG) */
-  :root.ob-reduce-motion *:not(.pi-spin, .p-progressspinner-circle),
-  :root.ob-reduce-motion *::before,
-  :root.ob-reduce-motion *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

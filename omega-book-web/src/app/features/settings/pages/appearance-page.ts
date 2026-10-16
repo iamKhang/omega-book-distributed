@@ -18,6 +18,7 @@ import {
   ThemeToken,
   colorOf,
   contrastWarnings,
+  sameOverrides,
   withColor,
 } from '../../../core/layout/theme-colors';
 import { ThemeService } from '../../../core/layout/theme.service';
@@ -83,6 +84,11 @@ export class AppearancePage {
   protected swatches(preset: ThemePreset): string[] {
     const mode: ThemeMode = preset.mode ?? 'light';
     return SWATCH_TOKENS.map((token) => colorOf(preset.colors, mode, token));
+  }
+
+  /** Mẫu đang dùng (màu đang xem trùng màu của mẫu). */
+  protected isCurrent(preset: ThemePreset): boolean {
+    return sameOverrides(this.theme.colors(), preset.colors);
   }
 
   protected setMode(mode: ThemeMode | null): void {

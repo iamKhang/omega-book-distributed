@@ -1,7 +1,7 @@
 import { UrlSegment } from '@angular/router';
 
 import { PageLoader, areaPartMatch, featureRoutes } from './feature-routes';
-import { FEATURES, ORDER_FEATURES } from './features';
+import { FEATURES, ORDER_FEATURES, routeTrail } from './features';
 
 const segments = (url: string) => url.split('/').map((path) => new UrlSegment(path, {}));
 
@@ -49,5 +49,17 @@ describe('feature-routes', () => {
     expect(run('sales/customers')).toBe(false);
     expect(run('sales/returns/x')).toBe(false);
     expect(run('sales')).toBe(false);
+  });
+});
+
+describe('routeTrail (vị trí trang trên thanh trên)', () => {
+  it('nhóm và màn hình; màn hình con lấy đường dẫn khớp dài nhất', () => {
+    expect(routeTrail('/')).toEqual(['Trang chủ']);
+    expect(routeTrail('/inventory/stock?q=SP1')).toEqual(['Kho', 'Tồn kho']);
+    expect(routeTrail('/sales/returns/new')).toEqual(['Bán hàng', 'Tạo đơn đổi trả']);
+    expect(routeTrail('/sales/returns')).toEqual(['Bán hàng', 'Quản lí đơn đổi trả']);
+    expect(routeTrail('/reports/sales/')).toEqual(['Thống kê', 'Doanh thu']);
+    expect(routeTrail('/appearance')).toEqual(['Cài đặt', 'Giao diện']);
+    expect(routeTrail('/khong-co')).toEqual([]);
   });
 });

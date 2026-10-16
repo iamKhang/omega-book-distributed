@@ -1,26 +1,34 @@
 /*
- * Token màu của máy quầy JavaFX (omega-book-client-fx theme-default.properties) dưới dạng biến CSS
- * --ob-*. Đổi màu cho một bản triển khai: ghi đè các biến này trong một file CSS nạp sau (thay cho
- * ~/.omegabook/theme.properties của máy quầy). Chế độ tối dùng class .dark trên <html>.
+ * Token thiết kế của bản web (docs/thiet-ke-giao-dien-web.md). Một chỗ duy nhất cho màu, bo góc,
+ * đổ bóng, khoảng cách, cỡ chữ, chuyển động; PrimeNG dùng cùng thang (core/layout/theme-preset.ts).
+ *
+ * Màu cơ sở (11 biến đầu) trùng DEFAULT_COLORS của trang "Giao diện" (core/layout/theme-colors.ts):
+ * người dùng đè chúng bằng style trên <html>; các màu phái sinh (-soft, -border, hover...) tính từ
+ * màu cơ sở bằng color-mix nên đổi theo. Chế độ tối dùng class .dark trên <html>.
+ * Đổi màu cho một bản triển khai: ghi đè các biến này trong một file CSS nạp sau.
  */
 :root {
+  /* Màu cơ sở (sửa được ở trang Giao diện) */
   --ob-app-background: #f5f6f8;
   --ob-surface: #ffffff;
-  --ob-surface-muted: #f1f3f6;
-  --ob-sidebar-background: #ffffff;
-  --ob-sidebar-text: #3f4654;
+  --ob-surface-muted: #f2f4f7;
+  --ob-sidebar-background: #fbfbfc;
+  --ob-sidebar-text: #344054;
   --ob-topbar-background: #ffffff;
-  --ob-text-primary: #14171f;
-  --ob-text-secondary: #5b6270;
-  --ob-border: #e2e5ea;
+  --ob-text-primary: #101828;
+  --ob-text-secondary: #475467;
+  --ob-border: #e4e7ec;
   --ob-accent: #304b8e;
   --ob-accent-text: #ffffff;
+
+  /* Màu ngữ nghĩa (chữ trên nền bề mặt đạt AA) */
   --ob-success: #15803d;
   --ob-warning: #b45309;
   --ob-danger: #c62828;
   --ob-info: #1d4ed8;
-  --ob-neutral: #5b6270;
-  --ob-shadow: #1018281f;
+  --ob-neutral: #475467;
+
+  /* Biểu đồ */
   --ob-chart-1: #4f46e5;
   --ob-chart-2: #0891b2;
   --ob-chart-3: #c026d3;
@@ -31,27 +39,43 @@
   /* Mã QR luôn ô đen trên nền trắng ở cả giao diện tối: camera điện thoại cần đúng tương phản này. */
   --ob-qr-dark: #000000;
   --ob-qr-light: #ffffff;
+
+  /* Đổ bóng (độ nổi): xs viền nhẹ, sm thẻ, md thẻ nổi khi rê chuột, lg menu/popover, xl hộp thoại */
+  --ob-shadow: #1018281f;
+  --ob-shadow-color: 16 24 40;
+  --ob-shadow-xs: 0 1px 2px rgb(var(--ob-shadow-color) / 0.05);
+  --ob-shadow-sm:
+    0 1px 3px rgb(var(--ob-shadow-color) / 0.08), 0 1px 2px rgb(var(--ob-shadow-color) / 0.04);
+  --ob-shadow-md:
+    0 6px 12px -4px rgb(var(--ob-shadow-color) / 0.1),
+    0 2px 4px -2px rgb(var(--ob-shadow-color) / 0.05);
+  --ob-shadow-lg:
+    0 12px 24px -6px rgb(var(--ob-shadow-color) / 0.16),
+    0 4px 8px -4px rgb(var(--ob-shadow-color) / 0.08);
+  --ob-shadow-xl: 0 24px 48px -12px rgb(var(--ob-shadow-color) / 0.28);
+
   color-scheme: light;
 }
 
 :root.dark {
-  --ob-app-background: #111418;
-  --ob-surface: #1a1e23;
-  --ob-surface-muted: #22272e;
-  --ob-sidebar-background: #15181d;
-  --ob-sidebar-text: #c5cad3;
-  --ob-topbar-background: #15181d;
-  --ob-text-primary: #e8eaed;
-  --ob-text-secondary: #a0a7b2;
-  --ob-border: #2d333b;
+  --ob-app-background: #0e1014;
+  --ob-surface: #16191f;
+  --ob-surface-muted: #1e2229;
+  --ob-sidebar-background: #111318;
+  --ob-sidebar-text: #c8cdd6;
+  --ob-topbar-background: #111318;
+  --ob-text-primary: #e8eaee;
+  --ob-text-secondary: #a4abb8;
+  --ob-border: #2a2f38;
   --ob-accent: #8fa8e3;
   --ob-accent-text: #0e1630;
+
   --ob-success: #4ade80;
   --ob-warning: #fbbf24;
   --ob-danger: #f87171;
   --ob-info: #60a5fa;
-  --ob-neutral: #a0a7b2;
-  --ob-shadow: #00000073;
+  --ob-neutral: #a4abb8;
+
   --ob-chart-1: #818cf8;
   --ob-chart-2: #22d3ee;
   --ob-chart-3: #e879f9;
@@ -61,5 +85,76 @@
   --ob-chart-compare: #4b5390;
   --ob-qr-dark: #000000;
   --ob-qr-light: #ffffff;
+
+  --ob-shadow: #00000073;
+  --ob-shadow-color: 0 0 0;
+  --ob-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --ob-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.02);
+  --ob-shadow-md: 0 6px 12px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.03);
+  --ob-shadow-lg: 0 12px 28px -6px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --ob-shadow-xl: 0 24px 56px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.05);
+
   color-scheme: dark;
+}
+
+/* Token phái sinh và thang không theo chế độ: khai báo một lần, tự đổi theo màu cơ sở */
+:root {
+  --ob-accent-soft: color-mix(in srgb, var(--ob-accent) 10%, var(--ob-surface));
+  --ob-accent-softer: color-mix(in srgb, var(--ob-accent) 5%, var(--ob-surface));
+  --ob-accent-border: color-mix(in srgb, var(--ob-accent) 35%, var(--ob-surface));
+  --ob-success-soft: color-mix(in srgb, var(--ob-success) 11%, var(--ob-surface));
+  --ob-warning-soft: color-mix(in srgb, var(--ob-warning) 12%, var(--ob-surface));
+  --ob-danger-soft: color-mix(in srgb, var(--ob-danger) 10%, var(--ob-surface));
+  --ob-info-soft: color-mix(in srgb, var(--ob-info) 10%, var(--ob-surface));
+  --ob-border-strong: color-mix(in srgb, var(--ob-border) 72%, var(--ob-text-secondary));
+  --ob-hover: color-mix(in srgb, var(--ob-text-primary) 5%, transparent);
+  --ob-pressed: color-mix(in srgb, var(--ob-text-primary) 9%, transparent);
+  --ob-focus: var(--ob-accent);
+  --ob-focus-ring: 0 0 0 3px color-mix(in srgb, var(--ob-accent) 28%, transparent);
+
+  /* Bo góc */
+  --ob-radius-xs: 4px;
+  --ob-radius-sm: 6px;
+  --ob-radius-md: 8px;
+  --ob-radius-lg: 12px;
+  --ob-radius-xl: 16px;
+  --ob-radius-full: 999px;
+
+  /* Khoảng cách: nhịp 4px */
+  --ob-space-1: 0.25rem;
+  --ob-space-2: 0.5rem;
+  --ob-space-3: 0.75rem;
+  --ob-space-4: 1rem;
+  --ob-space-5: 1.25rem;
+  --ob-space-6: 1.5rem;
+  --ob-space-8: 2rem;
+  --ob-space-10: 2.5rem;
+  --ob-page-x: clamp(1rem, 2.4vw, 2rem);
+
+  /* Chữ: Inter (biến thiên, đủ dấu tiếng Việt, tự host trong styles/fonts.css) */
+  --ob-font-sans:
+    'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif;
+  --ob-font-mono: ui-monospace, 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace;
+  --ob-text-2xs: 0.6875rem;
+  --ob-text-xs: 0.75rem;
+  --ob-text-sm: 0.8125rem;
+  --ob-text-base: 0.875rem;
+  --ob-text-md: 1rem;
+  --ob-text-lg: 1.125rem;
+  --ob-text-xl: 1.375rem;
+  --ob-text-2xl: 1.75rem;
+  --ob-text-3xl: 2.25rem;
+
+  /* Chuyển động (trang Giao diện tắt được: :root.ob-reduce-motion) */
+  --ob-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ob-duration-fast: 120ms;
+  --ob-duration: 200ms;
+  --ob-duration-slow: 320ms;
+
+  /* Khung */
+  --ob-sidebar-width: 16.5rem;
+  --ob-sidebar-collapsed: 4.25rem;
+  --ob-topbar-height: 3.5rem;
+  --ob-page-max: 100rem;
 }

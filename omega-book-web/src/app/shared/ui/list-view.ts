@@ -19,12 +19,14 @@ import { TooltipModule } from 'primeng/tooltip';
 import { HotkeyService } from '../../core/hotkeys/hotkey.service';
 import { pageInfo } from '../utils/local-page';
 import { PagedList } from '../utils/paged-list';
-import { EmptyState, ErrorState, LoadingState } from './states';
+import { EmptyState, ErrorState, SkeletonRows } from './states';
 
 /**
- * Khung danh sách của các màn hình danh mục (phần danh sách của ListDetailView máy quầy): ô tìm
- * (Ctrl+F), chỗ đặt bộ lọc, "Xoá bộ lọc", nút tải lại (Alt+Shift+R thay F5 của máy quầy), trạng
- * thái đang tải / lỗi / trống / không có kết quả, bảng (nội dung chiếu vào) và thanh phân trang.
+ * Khung danh sách của các màn hình danh mục (phần danh sách của ListDetailView máy quầy): thanh công
+ * cụ (ô tìm Ctrl+F, bộ lọc chiếu vào `[filters]`, "Xoá bộ lọc", nút phụ `[toolbar-end]`, tải lại
+ * Alt+Shift+R thay F5 của máy quầy), dòng giả khi đang tải lần đầu, lỗi / trống / không có kết quả,
+ * bảng (nội dung chiếu vào, chạm hai mép thẻ, tiêu đề dính khi cuộn) và chân phân trang.
+ * `density="compact"` cho bảng nhiều dòng (dòng thấp hơn).
  */
 @Component({
   selector: 'ob-list-view',
@@ -37,13 +39,14 @@ import { EmptyState, ErrorState, LoadingState } from './states';
     TooltipModule,
     EmptyState,
     ErrorState,
-    LoadingState,
+    SkeletonRows,
   ],
+  host: { class: 'block' },
   template: `
-    <div class="ob-card p-3">
-      <div class="mb-3 flex flex-wrap items-center gap-2" role="search">
+    <div class="ob-card ob-list" [class.ob-list-compact]="density() === 'compact'">
+      <div class="ob-list-toolbar" role="search">
         @if (searchable()) {
-          <p-iconfield class="min-w-64 grow md:max-w-md">
+          <p-iconfield class="ob-list-search">
             <p-inputicon styleClass="pi pi-search" />
             <input
               #search
@@ -64,26 +67,30 @@ import { EmptyState, ErrorState, LoadingState } from './states';
         @if (list().filtered()) {
           <p-button
             label="Xoá bộ lọc"
-            [link]="true"
+            icon="pi pi-filter-slash"
+            [text]="true"
             size="small"
             data-testid="list-clear-filters"
             (onClick)="list().reset()"
           />
         }
-        <span class="grow"></span>
-        <p-button
-          icon="pi pi-refresh"
-          severity="secondary"
-          [text]="true"
-          ariaLabel="Tải lại (Alt+Shift+R)"
-          pTooltip="Tải lại (Alt+Shift+R)"
-          [loading]="list().loading()"
-          (onClick)="list().reload()"
-        />
+        <div class="ob-list-toolbar-end">
+          <ng-content select="[toolbar-end]" />
+          <p-button
+            icon="pi pi-refresh"
+            severity="secondary"
+            [text]="true"
+            ariaLabel="Tải lại (Alt+Shift+R)"
+            pTooltip="Tải lại (Alt+Shift+R)"
+            tooltipPosition="bottom"
+            [loading]="list().loading()"
+            (onClick)="list().reload()"
+          />
+        </div>
       </div>
 
       @if (list().loading() && !list().result()) {
-        <ob-loading-state text="Đang tải danh sách..." />
+        <ob-skeleton-rows [columns]="skeletonColumns()" text="Đang tải danh sách..." />
       } @else if (list().error() && !list().result()) {
         <ob-error-state
           title="Không tải được danh sách"
@@ -101,6 +108,7 @@ import { EmptyState, ErrorState, LoadingState } from './states';
               label="Xoá bộ lọc"
               icon="pi pi-times"
               severity="secondary"
+              [outlined]="true"
               (onClick)="list().reset()"
             />
           </ob-empty-state>
@@ -111,13 +119,18 @@ import { EmptyState, ErrorState, LoadingState } from './states';
         }
       } @else {
         @if (list().error(); as error) {
-          <p class="ob-danger mb-2 text-sm" role="alert">Không thể tải danh sách: {{ error }}</p>
+          <p class="ob-list-alert" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Không thể tải danh sách:
+            {{ error }}
+          </p>
         }
-        <ng-content />
+        <div class="ob-list-body">
+          <ng-content />
+        </div>
       }
 
-      <div class="mt-2 flex items-center gap-2">
-        <span class="ob-muted grow text-sm" data-testid="list-page">{{ info() }}</span>
+      <div class="ob-list-footer">
+        <span class="grow" data-testid="list-page">{{ info() }}</span>
         <p-button
           icon="pi pi-chevron-left"
           severity="secondary"
@@ -147,6 +160,10 @@ export class ListView {
   readonly emptyTitle = input('Chưa có dữ liệu');
   readonly emptyDetail = input<string | null>(null);
   readonly emptyIcon = input('pi-inbox');
+  /** Mật độ dòng: thoáng (mặc định) hay gọn. */
+  readonly density = input<'comfortable' | 'compact'>('comfortable');
+  /** Số cột của dòng giả khi đang tải. */
+  readonly skeletonColumns = input(4);
 
   private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
   protected readonly info = computed(() => {

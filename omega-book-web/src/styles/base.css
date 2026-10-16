@@ -1,0 +1,59 @@
+/* Nền chung: chữ, màu chọn, vòng focus, thanh cuộn, giảm chuyển động. */
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--ob-app-background);
+    color: var(--ob-text-primary);
+    font-family: var(--ob-font-sans);
+    font-size: var(--ob-text-base);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.011em;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--ob-accent) 24%, transparent);
+  }
+  /* Vòng focus rõ cho mọi phần tử bấm được bằng bàn phím (PrimeNG dùng cùng màu, 2px) */
+  :focus-visible {
+    outline: 2px solid var(--ob-focus);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ob-border-strong) transparent;
+  }
+  code,
+  kbd,
+  samp {
+    font-family: var(--ob-font-mono);
+  }
+}
+
+/* "Hiệu ứng chuyển động" tắt (trang Giao diện; mặc định theo prefers-reduced-motion của máy): rút
+   thời gian về gần 0, vẫn phát sự kiện kết thúc cho PrimeNG. */
+@layer components {
+  :root.ob-reduce-motion *:not(.pi-spin, .p-progressspinner-circle),
+  :root.ob-reduce-motion *::before,
+  :root.ob-reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

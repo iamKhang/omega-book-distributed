@@ -37,26 +37,26 @@ export const DEFAULT_COLORS: Record<ThemeMode, Record<ThemeToken, string>> = {
   light: {
     'app-background': '#f5f6f8',
     surface: '#ffffff',
-    'surface-muted': '#f1f3f6',
-    'sidebar-background': '#ffffff',
-    'sidebar-text': '#3f4654',
+    'surface-muted': '#f2f4f7',
+    'sidebar-background': '#fbfbfc',
+    'sidebar-text': '#344054',
     'topbar-background': '#ffffff',
-    'text-primary': '#14171f',
-    'text-secondary': '#5b6270',
-    border: '#e2e5ea',
+    'text-primary': '#101828',
+    'text-secondary': '#475467',
+    border: '#e4e7ec',
     accent: '#304b8e',
     'accent-text': '#ffffff',
   },
   dark: {
-    'app-background': '#111418',
-    surface: '#1a1e23',
-    'surface-muted': '#22272e',
-    'sidebar-background': '#15181d',
-    'sidebar-text': '#c5cad3',
-    'topbar-background': '#15181d',
-    'text-primary': '#e8eaed',
-    'text-secondary': '#a0a7b2',
-    border: '#2d333b',
+    'app-background': '#0e1014',
+    surface: '#16191f',
+    'surface-muted': '#1e2229',
+    'sidebar-background': '#111318',
+    'sidebar-text': '#c8cdd6',
+    'topbar-background': '#111318',
+    'text-primary': '#e8eaee',
+    'text-secondary': '#a4abb8',
+    border: '#2a2f38',
     accent: '#8fa8e3',
     'accent-text': '#0e1630',
   },
@@ -348,6 +348,9 @@ export function cssVariables(overrides: ThemeOverrides, mode: ThemeMode): Record
     result['--p-overlay-popover-background'] = c('surface');
     result['--p-overlay-select-background'] = c('surface');
     result['--p-form-field-background'] = c('surface');
+  }
+  if (own['surface-muted']) {
+    result['--p-content-hover-background'] = c('surface-muted');
   }
   if (own['text-primary']) {
     result['--p-text-color'] = c('text-primary');
