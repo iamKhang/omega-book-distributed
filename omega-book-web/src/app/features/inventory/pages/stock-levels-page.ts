@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -27,12 +27,16 @@ import {
 import { MinQuantityDialog } from '../components/min-quantity-dialog';
 import { levelState, levelTone } from '../data/stock-excel';
 import { StockLevelFilters, StockLevelsStore } from '../data/stock-levels.store';
+import { DetailHeader } from '../../../shared/ui/detail-header';
+import { StatCard } from '../../../shared/ui/stat-card';
 
 /** Tồn kho (StockLevelsView của máy quầy). */
 @Component({
   selector: 'ob-stock-levels-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DetailHeader,
+    StatCard,
     FormsModule,
     ButtonModule,
     DrawerModule,
@@ -49,10 +53,34 @@ import { StockLevelFilters, StockLevelsStore } from '../data/stock-levels.store'
     MinQuantityDialog,
   ],
   providers: [StockLevelsStore],
+  styles: `
+    .ob-stock-gauge {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .ob-gauge {
+      height: 0.5rem;
+      overflow: hidden;
+      border-radius: var(--ob-radius-full);
+      background: var(--ob-surface-muted);
+    }
+    .ob-gauge-fill {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--ob-success);
+    }
+    .ob-gauge-low {
+      background: var(--ob-warning);
+    }
+  `,
+  styleUrl: '../documents.css',
   template: `
     <ob-page-header
       title="Tồn kho"
       subtitle="Dòng đỏ: dưới tồn tối thiểu (tồn bán được cộng hàng đang về), cần nhập thêm"
+      icon="pi-box"
     >
       <p-button
         label="Xuất Excel"
@@ -64,6 +92,35 @@ import { StockLevelFilters, StockLevelsStore } from '../data/stock-levels.store'
         (onClick)="store.exportExcel()"
       />
     </ob-page-header>
+
+    <div class="ob-stat-grid mb-6">
+      <ob-stat-card
+        data-testid="stock-kpi-count"
+        label="Sản phẩm"
+        icon="pi-box"
+        [value]="number(list.result()?.totalElements ?? 0)"
+        caption="khớp bộ lọc"
+        [loading]="list.loading() && !list.result()"
+      />
+      <ob-stat-card
+        data-testid="stock-kpi-low"
+        label="Cần nhập thêm (trang này)"
+        icon="pi-exclamation-triangle"
+        [tone]="lowCount() > 0 ? 'warn' : 'neutral'"
+        [value]="number(lowCount())"
+        caption="dưới tồn tối thiểu"
+        [loading]="list.loading() && !list.result()"
+      />
+      <ob-stat-card
+        data-testid="stock-kpi-value"
+        label="Giá trị tồn (trang này)"
+        icon="pi-wallet"
+        tone="success"
+        [value]="money(pageValue())"
+        caption="theo giá vốn"
+        [loading]="list.loading() && !list.result()"
+      />
+    </div>
 
     <ob-list-view
       [list]="list"
@@ -106,16 +163,15 @@ import { StockLevelFilters, StockLevelsStore } from '../data/stock-levels.store'
       <p-table [value]="list.items()" dataKey="productId" styleClass="text-sm" [rowHover]="true">
         <ng-template #header>
           <tr>
-            <th>Mã sản phẩm</th>
-            <th>Tên sản phẩm</th>
+            <th>Sản phẩm</th>
             <th>Loại</th>
-            <th class="text-right">Giá bán</th>
-            <th class="text-right">Giá vốn</th>
-            <th class="text-right">Tồn bán được</th>
-            <th class="text-right">Hàng lỗi</th>
-            <th class="text-right">Tồn tối thiểu</th>
-            <th class="text-right">Đang về</th>
-            <th class="text-right">Giá trị tồn</th>
+            <th class="ob-num">Giá bán</th>
+            <th class="ob-num">Giá vốn</th>
+            <th class="ob-num">Tồn bán được</th>
+            <th class="ob-num">Hàng lỗi</th>
+            <th class="ob-num">Tồn tối thiểu</th>
+            <th class="ob-num">Đang về</th>
+            <th class="ob-num">Giá trị tồn</th>
             <th>Tình trạng</th>
           </tr>
         </ng-template>
@@ -127,16 +183,24 @@ import { StockLevelFilters, StockLevelsStore } from '../data/stock-levels.store'
             [class.ob-row-alert]="l.low"
             [attr.data-testid]="'stock-row-' + l.productId"
           >
-            <td class="whitespace-nowrap">{{ l.productId }}</td>
-            <td>{{ l.productName }}</td>
+            <td>
+              <span class="font-medium">{{ l.productName }}</span>
+              <span class="ob-cell-sub">{{ l.productId }}</span>
+            </td>
             <td>{{ kind(l.kind) }}</td>
-            <td class="text-right whitespace-nowrap">{{ money(l.price) }}</td>
-            <td class="text-right whitespace-nowrap">{{ money(l.costPrice) }}</td>
-            <td class="text-right" data-testid="stock-on-hand">{{ number(l.onHand) }}</td>
-            <td class="text-right">{{ blankZero(l.damaged) }}</td>
-            <td class="text-right">{{ blankZero(l.minQuantity) }}</td>
-            <td class="text-right" data-testid="stock-on-order">{{ blankZero(l.onOrder) }}</td>
-            <td class="text-right whitespace-nowrap">{{ money(l.costPrice * l.onHand) }}</td>
+            <td class="ob-num">{{ money(l.price) }}</td>
+            <td class="ob-num">{{ money(l.costPrice) }}</td>
+            <td class="ob-num ob-cell-strong" data-testid="stock-on-hand">
+              {{ number(l.onHand) }}
+            </td>
+            <td class="ob-num" [class.ob-tone-danger]="l.damaged > 0">
+              {{ blankZero(l.damaged) }}
+            </td>
+            <td class="ob-num">{{ blankZero(l.minQuantity) }}</td>
+            <td class="ob-num" [class.ob-tone-info]="l.onOrder > 0" data-testid="stock-on-order">
+              {{ blankZero(l.onOrder) }}
+            </td>
+            <td class="ob-num">{{ money(l.costPrice * l.onHand) }}</td>
             <td><p-tag [value]="state(l)" [severity]="tone(state(l))" /></td>
           </tr>
         </ng-template>
@@ -151,37 +215,60 @@ import { StockLevelFilters, StockLevelsStore } from '../data/stock-levels.store'
       styleClass="w-full md:w-[40rem]"
     >
       @if (store.selected(); as l) {
-        <div class="flex flex-col gap-4" data-testid="stock-detail">
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <h3 class="text-lg font-semibold">{{ l.productName }}</h3>
-              <p-tag [value]="state(l)" [severity]="tone(state(l))" />
+        <div class="ob-doc" data-testid="stock-detail">
+          <div class="ob-doc-hero">
+            <ob-detail-header
+              icon="pi-book"
+              [title]="l.productName ?? ''"
+              [subtitle]="l.productId + ' · ' + kind(l.kind)"
+            >
+              <ng-container badges>
+                <p-tag [value]="state(l)" [severity]="tone(state(l))" />
+              </ng-container>
+            </ob-detail-header>
+            <div class="ob-stat-row">
+              <div class="ob-stat">
+                <span class="ob-stat-value" data-testid="detail-on-hand">{{
+                  number(l.onHand)
+                }}</span>
+                <span class="ob-stat-label">Tồn bán được</span>
+              </div>
+              <div class="ob-stat">
+                <span class="ob-stat-value" [class.ob-danger]="l.damaged > 0">{{
+                  number(l.damaged)
+                }}</span>
+                <span class="ob-stat-label">Hàng lỗi</span>
+              </div>
+              <div class="ob-stat">
+                <span class="ob-stat-value">{{ number(l.onOrder) }}</span>
+                <span class="ob-stat-label">Đang về</span>
+              </div>
+              <div class="ob-stat">
+                <span class="ob-stat-value" data-testid="detail-min">
+                  {{ l.minQuantity === 0 ? '—' : number(l.minQuantity) }}
+                </span>
+                <span class="ob-stat-label">Tồn tối thiểu</span>
+              </div>
             </div>
-            <p class="ob-muted text-sm">{{ l.productId }} · {{ kind(l.kind) }}</p>
+            @if (l.minQuantity > 0) {
+              <div class="ob-stock-gauge">
+                <div class="flex justify-between text-xs">
+                  <span class="ob-muted">Tồn bán được + đang về so với tồn tối thiểu</span>
+                  <span class="ob-tabular font-semibold">
+                    {{ number(l.onHand + l.onOrder) }}/{{ number(l.minQuantity) }}
+                  </span>
+                </div>
+                <div class="ob-gauge" aria-hidden="true">
+                  <span
+                    class="ob-gauge-fill"
+                    [class.ob-gauge-low]="l.low"
+                    [style.width.%]="gauge(l)"
+                  ></span>
+                </div>
+              </div>
+            }
           </div>
-          <div class="ob-stat-row">
-            <div class="ob-stat">
-              <span class="ob-stat-value" data-testid="detail-on-hand">{{ number(l.onHand) }}</span>
-              <span class="ob-stat-label">Tồn bán được</span>
-            </div>
-            <div class="ob-stat">
-              <span class="ob-stat-value" [class.ob-danger]="l.damaged > 0">{{
-                number(l.damaged)
-              }}</span>
-              <span class="ob-stat-label">Hàng lỗi</span>
-            </div>
-            <div class="ob-stat">
-              <span class="ob-stat-value">{{ number(l.onOrder) }}</span>
-              <span class="ob-stat-label">Đang về</span>
-            </div>
-            <div class="ob-stat">
-              <span class="ob-stat-value" data-testid="detail-min">
-                {{ l.minQuantity === 0 ? '—' : number(l.minQuantity) }}
-              </span>
-              <span class="ob-stat-label">Tồn tối thiểu</span>
-            </div>
-          </div>
-          <div class="grid gap-2 md:grid-cols-3">
+          <div class="ob-doc-figures">
             <ob-money-box label="Giá trị tồn (giá vốn)" [value]="money(l.costPrice * l.onHand)" />
             <ob-money-box label="Giá bán" [value]="money(l.price)" tone="secondary" />
             <ob-money-box label="Giá vốn" [value]="money(l.costPrice)" tone="secondary" />
@@ -193,45 +280,49 @@ import { StockLevelFilters, StockLevelsStore } from '../data/stock-levels.store'
               lập đơn đặt hàng.
             </p>
           }
-          <section>
-            <h4 class="ob-section-title">Thẻ kho gần nhất</h4>
+          <section class="ob-doc-panel">
+            <div class="ob-doc-panel-head">
+              <h4 class="ob-section-title">Thẻ kho gần nhất</h4>
+            </div>
             @if (store.recent(); as recent) {
-              <table class="ob-mini-table" data-testid="stock-recent">
-                <thead>
-                  <tr>
-                    <th scope="col">Thời gian</th>
-                    <th scope="col">Nghiệp vụ</th>
-                    <th scope="col">Kho</th>
-                    <th scope="col" class="ob-num">Nhập/xuất</th>
-                    <th scope="col" class="ob-num">Tồn sau</th>
-                    <th scope="col">Chứng từ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (m of recent; track m.id) {
+              <div class="ob-doc-scroll">
+                <table class="ob-mini-table" data-testid="stock-recent">
+                  <thead>
                     <tr>
-                      <td class="whitespace-nowrap">{{ date(m.createdAt, 'datetime') }}</td>
-                      <td>
-                        <p-tag [value]="movement(m.type)" [severity]="movementTone(m.type)" />
-                      </td>
-                      <td>{{ bucket(m.bucket) }}</td>
-                      <td class="ob-num" [class]="signedClass(m.quantity)">
-                        {{ signed(m.quantity) }}
-                      </td>
-                      <td class="ob-num">{{ number(m.balanceAfter) }}</td>
-                      <td class="whitespace-nowrap">{{ m.referenceId }}</td>
+                      <th scope="col">Thời gian</th>
+                      <th scope="col">Nghiệp vụ</th>
+                      <th scope="col">Kho</th>
+                      <th scope="col" class="ob-num">Nhập/xuất</th>
+                      <th scope="col" class="ob-num">Tồn sau</th>
+                      <th scope="col">Chứng từ</th>
                     </tr>
-                  } @empty {
-                    <tr>
-                      <td colspan="6" class="ob-muted">Chưa có dòng thẻ kho</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @for (m of recent; track m.id) {
+                      <tr>
+                        <td class="whitespace-nowrap">{{ date(m.createdAt, 'datetime') }}</td>
+                        <td>
+                          <p-tag [value]="movement(m.type)" [severity]="movementTone(m.type)" />
+                        </td>
+                        <td>{{ bucket(m.bucket) }}</td>
+                        <td [class]="'ob-num ' + signedClass(m.quantity)">
+                          {{ signed(m.quantity) }}
+                        </td>
+                        <td class="ob-num">{{ number(m.balanceAfter) }}</td>
+                        <td class="ob-cell-code">{{ m.referenceId }}</td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="6" class="ob-muted py-4 text-center">Chưa có dòng thẻ kho</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
             } @else if (store.recentError(); as error) {
-              <p class="ob-danger text-sm" role="alert">{{ error }}</p>
+              <p class="ob-danger p-3.5 text-sm" role="alert">{{ error }}</p>
             } @else {
-              <ob-loading-state text="Đang tải thẻ kho..." />
+              <ob-loading-state [compact]="true" text="Đang tải thẻ kho..." />
             }
           </section>
         </div>
@@ -312,5 +403,20 @@ export class StockLevelsPage {
     void this.router.navigate(['/inventory/stock-card'], {
       queryParams: { store: level.storeId, product: level.productId },
     });
+  }
+
+  /** Số dòng dưới tồn tối thiểu trên trang đang xem. */
+  protected readonly lowCount = computed(() => this.list.items().filter((l) => l.low).length);
+  /** Giá trị tồn (giá vốn) của trang đang xem. */
+  protected readonly pageValue = computed(() =>
+    this.list.items().reduce((sum, l) => sum + l.costPrice * l.onHand, 0),
+  );
+
+  /** Phần trăm thanh tồn so với tồn tối thiểu (tối đa 100). */
+  protected gauge(level: StockLevelDto): number {
+    const have = level.onHand + level.onOrder;
+    return level.minQuantity > 0
+      ? Math.min(100, Math.round((have / level.minQuantity) * 100))
+      : 100;
   }
 }

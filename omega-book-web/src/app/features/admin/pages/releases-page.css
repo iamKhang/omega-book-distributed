@@ -1,0 +1,76 @@
+.ob-release-key {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--ob-border);
+  border-radius: var(--ob-radius-md);
+  background: var(--ob-surface);
+  color: var(--ob-text-secondary);
+  font-size: var(--ob-text-sm);
+  overflow-wrap: anywhere;
+}
+.ob-release-key .pi {
+  flex: none;
+  color: var(--ob-accent);
+}
+.ob-release-list,
+.ob-release-history {
+  overflow: clip;
+}
+.ob-release-detail {
+  padding: 1.25rem;
+}
+@media (min-width: 80rem) {
+  .ob-release-detail {
+    position: sticky;
+    top: 0;
+  }
+}
+.ob-release-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.ob-release-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--ob-radius-md);
+  background: var(--ob-accent-soft);
+  color: var(--ob-accent);
+  font-size: 1.05rem;
+}
+.ob-release-title {
+  font-size: var(--ob-text-lg);
+  font-weight: 650;
+}
+.ob-platform {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+.ob-platform .pi {
+  color: var(--ob-text-secondary);
+}
+.ob-signature {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--ob-warning);
+  white-space: nowrap;
+}
+.ob-signature-ok {
+  color: var(--ob-success);
+}
+.ob-release-history-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+  border-top: 1px solid var(--ob-border);
+}

@@ -66,6 +66,37 @@ import { ReportColumn, SortState, display, numeric, visibleColumns } from '../da
       </table>
     </div>
   `,
+  styles: `
+    .ob-report-scroll {
+      border-radius: var(--ob-radius-lg);
+      background: var(--ob-surface);
+      box-shadow: var(--ob-shadow-xs);
+    }
+    .ob-report-table {
+      font-size: var(--ob-text-sm);
+    }
+    .ob-report-table td {
+      padding: 0.6rem 0.75rem;
+    }
+    .ob-sort {
+      padding: 0.6rem 0.75rem;
+      font-size: var(--ob-text-xs);
+    }
+    .ob-report-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    .ob-report-total td {
+      border-top: 2px solid var(--ob-border);
+      border-bottom: 0;
+    }
+    tr.ob-list-row {
+      cursor: pointer;
+    }
+    tr.ob-list-row:focus-visible {
+      outline: 2px solid var(--ob-focus);
+      outline-offset: -2px;
+    }
+  `,
 })
 export class ReportTable<T> {
   /** Mọi cột của bảng; cột không được xem bị lọc theo `profit` / `compare`. */

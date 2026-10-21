@@ -7,7 +7,9 @@ import { TagModule } from 'primeng/tag';
 
 import type { CashCountLine } from '../../../core/api/model';
 import { formatDate, formatMoney } from '../../../shared/pipes/format';
+import { Badge } from '../../../shared/ui/badge';
 import { DateRangeFilter } from '../../../shared/ui/date-range-filter';
+import { DetailHeader } from '../../../shared/ui/detail-header';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { MoneyBox } from '../../../shared/ui/money-box';
 import { PageHeader } from '../../../shared/ui/page-header';
@@ -25,7 +27,9 @@ import { LegacyCashStore } from '../data/legacy-cash.store';
     TableModule,
     TabsModule,
     TagModule,
+    Badge,
     DateRangeFilter,
+    DetailHeader,
     ListRow,
     ListView,
     LoadingState,
@@ -34,6 +38,7 @@ import { LegacyCashStore } from '../data/legacy-cash.store';
   ],
   providers: [LegacyCashStore],
   templateUrl: './legacy-cash-page.html',
+  styleUrl: './cash-ui.css',
 })
 export class LegacyCashPage {
   protected readonly store = inject(LegacyCashStore);

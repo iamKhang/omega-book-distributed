@@ -1,42 +1,35 @@
 <ob-page-header
   title="Tạo đơn đổi trả"
   subtitle="Đổi hoặc trả hàng trong 7 ngày kể từ ngày mua. Đơn chờ xác nhận ở Quản lí đơn đổi trả."
+  icon="pi-replay"
 />
 
-<nav aria-label="Các bước tạo đơn" class="mb-4">
-  <ol class="ob-steps">
-    @for (step of steps; track step.index) {
-      <li>
-        <button
-          type="button"
-          class="ob-step"
-          [class.ob-step-active]="!store.created() && store.step() === step.index"
-          [class.ob-step-done]="!!store.created() || step.index < store.step()"
-          [disabled]="!!store.created() || step.index > store.reachable() || store.submitting()"
-          [attr.aria-current]="store.step() === step.index ? 'step' : null"
-          [attr.data-testid]="'return-step-' + step.index"
-          (click)="go(step.index)"
-        >
-          <span class="ob-step-index">{{ step.index }}</span>{{ step.name }}
-        </button>
-      </li>
-    }
-  </ol>
-</nav>
+<ob-return-stepper
+  [steps]="steps"
+  [step]="store.step()"
+  [reachable]="store.reachable()"
+  [finished]="!!store.created()"
+  [locked]="store.submitting()"
+  (go)="go($event)"
+/>
 
-<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
   <div class="flex min-w-0 flex-col gap-4">
     @if (store.created(); as order) {
-      <section class="ob-card flex flex-col gap-3 p-4" data-testid="return-done" aria-live="polite">
-        <i class="pi pi-check-circle text-3xl ob-tone-success" aria-hidden="true"></i>
-        <h2 class="text-xl font-semibold">Đã tạo đơn {{ order.returnOrderId }}</h2>
-        <div class="flex flex-col gap-1 text-sm" data-testid="return-done-message">
+      <section class="ob-card ob-return-done" data-testid="return-done" aria-live="polite">
+        <span class="ob-return-done-icon" aria-hidden="true"><i class="pi pi-check"></i></span>
+        <h2 class="ob-return-done-title">Đã tạo đơn {{ order.returnOrderId }}</h2>
+        <div class="ob-return-done-message" data-testid="return-done-message">
           @for (line of createdMessage(order); track $index) {
             <p>{{ line }}</p>
           }
         </div>
-        <ob-money-box testId="return-done-amount" [headline]="orderHeadline(order)" />
-        <div class="flex flex-wrap gap-2">
+        <ob-money-box
+          class="w-full max-w-sm"
+          testId="return-done-amount"
+          [headline]="orderHeadline(order)"
+        />
+        <div class="ob-return-done-actions">
           <p-button
             label="In phiếu"
             icon="pi pi-print"
@@ -54,7 +47,6 @@
               (onClick)="openList()"
             />
           }
-          <span class="grow"></span>
           @if (store.bill()?.returnable) {
             <p-button
               label="Đổi trả tiếp hoá đơn này"
@@ -68,504 +60,544 @@
         </div>
       </section>
     } @else {
-      @switch (store.step()) {
-        @case (1) {
-          <section class="ob-card flex flex-col gap-3 p-4" aria-labelledby="find-bill-title">
-            <div>
-              <h2 id="find-bill-title" class="font-semibold">Tìm hoá đơn</h2>
-              <p class="ob-muted text-sm">Nhập hoặc quét mã trên hoá đơn khách mang tới</p>
-            </div>
-            <form class="flex flex-wrap gap-2" (ngSubmit)="find()">
-              <input
-                #billInput
-                pInputText
-                id="return-bill"
-                name="bill"
-                class="min-w-64 grow"
-                aria-label="Mã hoá đơn"
-                placeholder="Mã hoá đơn (HD...)"
-                autocomplete="off"
-                [ngModel]="billCode()"
-                (ngModelChange)="billCode.set($event)"
-              />
-              <p-button
-                type="submit"
-                label="Tìm hoá đơn"
-                icon="pi pi-search"
-                [loading]="store.loadingBill()"
-              />
-            </form>
-          </section>
-          <section class="ob-card p-4" data-testid="return-bill-card">
-            @if (store.loadingBill()) {
-              <ob-loading-state text="Đang tải hoá đơn…" />
-            } @else if (store.bill(); as bill) {
-              <div class="flex flex-col gap-3">
-                <div>
-                  <h3 class="text-lg font-semibold">{{ bill.orderId }}</h3>
-                  <p class="ob-muted text-sm">Mua lúc {{ date(bill.orderAt, 'datetime') }}</p>
-                  <div class="mt-1 flex flex-wrap gap-1">
-                    <p-tag
-                      data-testid="return-bill-state"
-                      [value]="bill.returnable ? 'Còn được đổi trả' : 'Không đổi trả được'"
-                      [severity]="bill.returnable ? 'success' : 'danger'"
-                    />
-                    @if (voucherCode()) {
-                      <p-tag [value]="'Voucher ' + voucherCode()" />
-                    }
-                  </div>
-                </div>
-                <dl class="ob-detail-grid">
-                  <div>
-                    <dt>Khách hàng</dt>
-                    <dd>{{ customerText(bill.customer) || '—' }}</dd>
-                  </div>
-                  <div>
-                    <dt>Khách đã trả</dt>
-                    <dd>{{ money(bill.totalDue) }}</dd>
-                  </div>
-                  <div>
-                    <dt>Hạn đổi trả</dt>
-                    <dd>{{ date(bill.returnDeadline, 'date') }} (tính cả ngày đó)</dd>
-                  </div>
-                  <div>
-                    <dt>Sản phẩm</dt>
-                    <dd>{{ bill.lines?.length ?? 0 }} dòng</dd>
-                  </div>
-                </dl>
-                @if (!bill.returnable && bill.notReturnableReason) {
-                  <p class="ob-callout ob-callout-warn text-sm" role="alert">
-                    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-                    <span>{{ bill.notReturnableReason }}</span>
-                  </p>
-                }
+      <div class="ob-card ob-wizard">
+        @switch (store.step()) {
+          @case (1) {
+            <section class="ob-wizard-section" aria-labelledby="find-bill-title">
+              <div class="ob-wizard-head">
+                <span class="ob-wizard-eyebrow">Bước 1 / {{ lastStep }}</span>
+                <h2 id="find-bill-title" class="ob-wizard-title">Tìm hoá đơn</h2>
+                <p class="ob-muted text-sm">Nhập hoặc quét mã trên hoá đơn khách mang tới</p>
               </div>
-            } @else if (store.loadError(); as error) {
-              <ob-empty-state icon="pi-search" title="Không tải được hoá đơn" [detail]="error" />
-            } @else {
-              <ob-empty-state
-                icon="pi-receipt"
-                title="Nhập mã hoá đơn để bắt đầu"
-                detail="Chỉ hoá đơn đã thanh toán, trong 7 ngày kể từ ngày mua."
-              />
-            }
-          </section>
-        }
-        @case (2) {
-          <section class="ob-card flex flex-col gap-3 p-4" aria-label="Hàng trả">
-            <p class="ob-callout text-sm">
-              <i class="pi pi-info-circle" aria-hidden="true"></i>
-              <span>
-                Nhập "SL trả" cho sản phẩm khách mang lại; "Nguyên vẹn" là số được nhập lại kho,
-                phần còn lại là hàng lỗi. Hàng khuyến mãi "chỉ đổi hàng lỗi 1-1" chỉ đổi đúng sản
-                phẩm đó, cùng số lượng (tự thêm vào hàng đổi), không hoàn tiền.
-              </span>
-            </p>
-            @if (store.draft(); as draft) {
-              @for (line of draft.lines; track $index; let i = $index) {
-                <div
-                  class="ob-return-line"
-                  [class.ob-return-line-selected]="draft.quantity(i) > 0"
-                  [class.ob-return-line-disabled]="!draft.lineEditable(i)"
-                  [attr.data-testid]="'return-line-' + line.productId"
-                >
-                  <div class="min-w-48 grow">
-                    <div class="font-medium">{{ line.productName }}</div>
-                    <div
-                      class="ob-muted text-xs"
-                      [attr.data-testid]="'return-remaining-' + line.productId"
-                    >
-                      {{ line.productId }} · Đã mua {{ line.purchasedQuantity }} · Đã đổi trả
-                      {{ line.returnedQuantity }} · Còn lại {{ line.remainingQuantity }}
+              <form class="ob-scan-form" (ngSubmit)="find()">
+                <i class="pi pi-barcode ob-scan-icon" aria-hidden="true"></i>
+                <input
+                  #billInput
+                  pInputText
+                  id="return-bill"
+                  name="bill"
+                  class="ob-scan-input"
+                  aria-label="Mã hoá đơn"
+                  placeholder="Mã hoá đơn (HD...)"
+                  autocomplete="off"
+                  [ngModel]="billCode()"
+                  (ngModelChange)="billCode.set($event)"
+                />
+                <p-button
+                  type="submit"
+                  label="Tìm hoá đơn"
+                  icon="pi pi-search"
+                  [loading]="store.loadingBill()"
+                />
+              </form>
+            </section>
+            <section class="ob-wizard-section" data-testid="return-bill-card">
+              @if (store.loadingBill()) {
+                <ob-loading-state text="Đang tải hoá đơn…" />
+              } @else if (store.bill(); as bill) {
+                <div class="ob-bill-found">
+                  <div class="ob-bill-found-head">
+                    <span class="ob-detail-icon" aria-hidden="true"
+                      ><i class="pi pi-receipt"></i
+                    ></span>
+                    <div class="min-w-0 grow">
+                      <h3 class="text-lg font-semibold">{{ bill.orderId }}</h3>
+                      <p class="ob-muted text-sm">Mua lúc {{ date(bill.orderAt, 'datetime') }}</p>
                     </div>
-                    <div class="ob-muted text-xs">
-                      Đơn giá {{ money(line.unitPrice) }} · hoàn khoảng
-                      {{ money(line.unitRefund) }}/SP
-                    </div>
-                    <div class="mt-1 flex flex-wrap gap-1">
-                      @if (line.promotionName) {
-                        <p-tag [value]="line.promotionName" severity="info" />
-                      }
-                      @if (line.defectExchangeOnly) {
-                        <p-tag value="Chỉ đổi hàng lỗi 1-1" severity="warn" />
-                      }
-                      @if (line.remainingQuantity === 0) {
-                        <p-tag value="Đã đổi trả hết" severity="secondary" />
-                      }
-                    </div>
-                  </div>
-                  <div class="flex flex-col gap-1">
-                    <label class="ob-label" [for]="'return-qty-' + line.productId">SL trả</label>
-                    <input
-                      pInputText
-                      type="number"
-                      class="w-24"
-                      min="0"
-                      [max]="line.remainingQuantity"
-                      [id]="'return-qty-' + line.productId"
-                      [disabled]="!draft.lineEditable(i)"
-                      [value]="draft.quantity(i)"
-                      (change)="changeQuantity(i, $event)"
-                    />
-                    <p-button
-                      label="Trả hết"
-                      size="small"
-                      [link]="true"
-                      [disabled]="!draft.lineEditable(i)"
-                      (onClick)="store.returnAll(i)"
-                    />
-                  </div>
-                  <div class="flex flex-col gap-1">
-                    <label class="ob-label" [for]="'return-intact-' + line.productId"
-                      >Nguyên vẹn</label
-                    >
-                    <input
-                      pInputText
-                      type="number"
-                      class="w-24"
-                      min="0"
-                      [max]="draft.quantity(i)"
-                      [id]="'return-intact-' + line.productId"
-                      [disabled]="
-                        !draft.lineEditable(i) || line.defectExchangeOnly || draft.quantity(i) === 0
-                      "
-                      [title]="
-                        line.defectExchangeOnly
-                          ? 'Hàng khuyến mãi không đổi trả: hàng trả vào kho hàng lỗi'
-                          : ''
-                      "
-                      [value]="draft.restock(i)"
-                      (change)="changeRestock(i, $event)"
-                    />
-                    <span
-                      class="text-xs"
-                      [class.ob-muted]="draft.damaged(i) === 0"
-                      [class.ob-tone-warn]="draft.damaged(i) > 0"
-                      [attr.data-testid]="'return-damaged-' + line.productId"
-                      >{{ damagedText(i) }}</span
-                    >
-                  </div>
-                  <div
-                    class="ml-auto min-w-24 text-right font-semibold"
-                    [attr.data-testid]="'return-amount-' + line.productId"
-                  >
-                    {{ amountText(i) }}
-                  </div>
-                </div>
-              }
-            }
-          </section>
-        }
-        @case (3) {
-          <section class="ob-card flex flex-col gap-4 p-4" aria-label="Hình thức">
-            <div class="flex flex-col gap-2">
-              <span class="font-semibold" id="return-type-label">Khách muốn</span>
-              <p-selectbutton
-                [options]="types"
-                optionLabel="label"
-                optionValue="value"
-                [allowEmpty]="false"
-                [disabled]="typeLocked()"
-                ariaLabelledBy="return-type-label"
-                [ngModel]="store.type()"
-                (ngModelChange)="store.changeType($event)"
-              />
-            </div>
-            @if (store.type() === 'REFUND') {
-              <p class="ob-callout text-sm">
-                <i class="pi pi-info-circle" aria-hidden="true"></i>
-                <span>
-                  Khách trả hàng và nhận lại tiền qua chuyển khoản. Muốn đổi sang sản phẩm khác,
-                  chọn "Đổi hàng".
-                </span>
-              </p>
-            } @else {
-              <div class="flex flex-col gap-3" data-testid="exchange-area">
-                <div>
-                  <h3 class="font-semibold">Hàng khách nhận</h3>
-                  <p class="ob-muted text-sm">Theo giá bán hiện tại (có giảm giá sản phẩm)</p>
-                </div>
-                <form class="flex flex-wrap items-end gap-2" (ngSubmit)="addExchange()">
-                  <input
-                    #exchangeInput
-                    pInputText
-                    id="exchange-code"
-                    name="exchangeCode"
-                    class="min-w-56 grow"
-                    aria-label="Mã sản phẩm khách nhận"
-                    placeholder="Mã sản phẩm, ISBN hoặc mã vạch"
-                    autocomplete="off"
-                    [ngModel]="exchangeCode()"
-                    (ngModelChange)="exchangeCode.set($event)"
-                  />
-                  <div class="flex flex-col gap-1">
-                    <label for="exchange-qty" class="ob-label">SL</label>
-                    <input
-                      pInputText
-                      type="number"
-                      id="exchange-qty"
-                      name="exchangeQty"
-                      class="w-20"
-                      min="1"
-                      [ngModel]="exchangeQuantity()"
-                      (ngModelChange)="exchangeQuantity.set($event)"
-                    />
-                  </div>
-                  <p-button
-                    type="submit"
-                    label="Thêm"
-                    icon="pi pi-plus"
-                    [loading]="store.addingExchange()"
-                  />
-                </form>
-                @if (receivedRows().length === 0) {
-                  <p class="ob-note">Chưa có hàng khách nhận. Nhập mã sản phẩm rồi bấm Thêm.</p>
-                }
-                @for (row of receivedRows(); track row.productId) {
-                  <div class="ob-return-line" [attr.data-testid]="'exchange-item-' + row.productId">
-                    <div class="grow">
-                      <div class="font-medium">{{ row.name }}</div>
-                      <div class="ob-muted text-xs">{{ row.meta }}</div>
-                      @if (row.swap) {
-                        <p-tag class="mt-1" value="Đổi 1-1 hàng lỗi" severity="warn" />
-                      }
-                    </div>
-                    <div class="font-semibold">{{ row.total }}</div>
-                    @if (row.removable) {
-                      <p-button
-                        icon="pi pi-trash"
-                        severity="secondary"
-                        [text]="true"
-                        ariaLabel="Bỏ dòng"
-                        (onClick)="store.removeExchange(row.productId)"
+                    <div class="flex flex-wrap gap-1">
+                      <p-tag
+                        data-testid="return-bill-state"
+                        [value]="bill.returnable ? 'Còn được đổi trả' : 'Không đổi trả được'"
+                        [severity]="bill.returnable ? 'success' : 'danger'"
                       />
-                    }
+                      @if (voucherCode()) {
+                        <p-tag [value]="'Voucher ' + voucherCode()" />
+                      }
+                    </div>
                   </div>
-                }
-              </div>
-            }
-          </section>
-        }
-        @case (4) {
-          <section class="ob-card flex flex-col gap-3 p-4" aria-labelledby="review-title">
-            <h2 id="review-title" class="font-semibold">Kiểm tra lại</h2>
-            <table class="ob-mini-table" data-testid="return-review">
-              <thead>
-                <tr>
-                  <th scope="col">Hàng trả</th>
-                  <th scope="col" class="ob-num">SL</th>
-                  <th scope="col" class="ob-num">Nguyên vẹn</th>
-                  <th scope="col" class="ob-num">Lỗi</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of reviewLines(); track row.line.productId) {
-                  <tr>
-                    <td>
-                      {{ row.line.productName
-                      }}<span class="ob-mini-sub">{{ row.line.productId }}</span>
-                    </td>
-                    <td class="ob-num">{{ row.quantity }}</td>
-                    <td class="ob-num">{{ row.restock }}</td>
-                    <td class="ob-num">{{ row.damaged }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-            @if (store.type() === 'EXCHANGE') {
-              <table class="ob-mini-table" data-testid="return-review-exchange">
-                <thead>
-                  <tr>
-                    <th scope="col">Hàng khách nhận</th>
-                    <th scope="col" class="ob-num">SL</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of receivedRows(); track row.productId) {
-                    <tr>
-                      <td>
-                        {{ row.name }}<span class="ob-mini-sub">{{ row.productId }}</span>
-                      </td>
-                      <td class="ob-num">{{ row.quantity }}</td>
-                    </tr>
+                  <dl class="ob-detail-grid ob-bill-facts">
+                    <div>
+                      <dt>Khách hàng</dt>
+                      <dd>{{ customerText(bill.customer) || '—' }}</dd>
+                    </div>
+                    <div>
+                      <dt>Khách đã trả</dt>
+                      <dd>{{ money(bill.totalDue) }}</dd>
+                    </div>
+                    <div>
+                      <dt>Hạn đổi trả</dt>
+                      <dd>{{ date(bill.returnDeadline, 'date') }} (tính cả ngày đó)</dd>
+                    </div>
+                    <div>
+                      <dt>Sản phẩm</dt>
+                      <dd>{{ bill.lines?.length ?? 0 }} dòng</dd>
+                    </div>
+                  </dl>
+                  @if (!bill.returnable && bill.notReturnableReason) {
+                    <p class="ob-callout ob-callout-warn text-sm" role="alert">
+                      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                      <span>{{ bill.notReturnableReason }}</span>
+                    </p>
                   }
-                </tbody>
-              </table>
-            }
-            @if (store.refunding() && store.refundsToWallet()) {
-              <p class="ob-callout text-sm">
-                <i class="pi pi-wallet" aria-hidden="true"></i>
-                <span>
-                  Hoá đơn trả bằng ví MoMo: khi đơn được xác nhận,
-                  {{ money(store.quote()!.refund) }} tự hoàn về ví MoMo của khách. Tài khoản ngân
-                  hàng không bắt buộc: chỉ dùng khi MoMo từ chối hoàn và kế toán phải chuyển khoản
-                  tay.
-                </span>
-              </p>
-            }
-            @if (store.quoteFresh() && store.quote()!.amountDue > 0) {
-              <p class="ob-callout ob-callout-warn text-sm" data-testid="return-amount-due-note">
-                <i class="pi pi-money-bill" aria-hidden="true"></i>
-                <span>
-                  Khách trả thêm {{ money(store.quote()!.amountDue) }} khi đơn được xác nhận (tiền
-                  mặt hoặc ATM, cần ca đang mở).
-                </span>
-              </p>
-            }
-            @if (voucherCode(); as voucher) {
-              <p class="ob-callout text-sm" data-testid="return-voucher-note">
-                <i class="pi pi-info-circle" aria-hidden="true"></i>
-                @if (wholeBill()) {
-                  <span>
-                    Đơn này trả hết hoá đơn: sau khi đơn được xác nhận, mã voucher
-                    {{ voucher }} được khôi phục nếu mã còn hạn và đợt chưa dừng. Phần giảm voucher
-                    không hoàn bằng tiền.
-                  </span>
-                } @else {
-                  <span>
-                    Hoá đơn dùng voucher {{ voucher }}: phần giảm voucher không hoàn bằng tiền; trả
-                    một phần hoặc đổi hàng không khôi phục mã.
-                  </span>
-                }
-              </p>
-            }
-          </section>
-          <section class="ob-card flex flex-col gap-2 p-4" aria-labelledby="reason-title">
-            <h2 id="reason-title" class="font-semibold">Lí do đổi trả</h2>
-            <textarea
-              pTextarea
-              id="return-reason"
-              rows="3"
-              aria-labelledby="reason-title"
-              placeholder="Ví dụ: sách bị rách bìa, khách đổi ý..."
-              [attr.maxlength]="reasonMax"
-              [class.ng-invalid]="!!store.errors().reason"
-              [class.ng-dirty]="!!store.errors().reason"
-              [attr.aria-invalid]="!!store.errors().reason"
-              aria-describedby="return-reason-error"
-              [value]="store.reason()"
-              (input)="setField('reason', $event)"
-            ></textarea>
-            <span id="return-reason-error" class="ob-field-error">{{ store.errors().reason }}</span>
-          </section>
-          @if (store.refunding()) {
-            <section
-              class="ob-card flex flex-col gap-3 p-4"
-              aria-labelledby="bank-title"
-              data-testid="return-bank-card"
-            >
-              <div>
-                <h2 id="bank-title" class="font-semibold">Tài khoản nhận tiền hoàn</h2>
-                <p class="ob-muted text-sm">Tiền hoàn chỉ chuyển khoản</p>
-              </div>
-              <div class="grid gap-3 md:grid-cols-3">
-                <div class="flex flex-col gap-1">
-                  <label for="return-bank-name" class="ob-label">Ngân hàng</label>
-                  <input
-                    pInputText
-                    id="return-bank-name"
-                    placeholder="VD: Vietcombank"
-                    autocomplete="off"
-                    [class.ng-invalid]="!!store.errors().bankName"
-                    [class.ng-dirty]="!!store.errors().bankName"
-                    [attr.aria-invalid]="!!store.errors().bankName"
-                    aria-describedby="return-bank-name-error"
-                    [value]="store.bankName()"
-                    (input)="setField('bankName', $event)"
-                  />
-                  <span id="return-bank-name-error" class="ob-field-error">{{
-                    store.errors().bankName
-                  }}</span>
                 </div>
-                <div class="flex flex-col gap-1">
-                  <label for="return-bank-number" class="ob-label">Số tài khoản</label>
-                  <input
-                    pInputText
-                    id="return-bank-number"
-                    inputmode="numeric"
-                    placeholder="6-20 chữ số"
-                    autocomplete="off"
-                    [class.ng-invalid]="!!store.errors().accountNumber"
-                    [class.ng-dirty]="!!store.errors().accountNumber"
-                    [attr.aria-invalid]="!!store.errors().accountNumber"
-                    aria-describedby="return-bank-number-error"
-                    [value]="store.accountNumber()"
-                    (input)="setField('accountNumber', $event)"
-                  />
-                  <span id="return-bank-number-error" class="ob-field-error">{{
-                    store.errors().accountNumber
-                  }}</span>
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label for="return-bank-holder" class="ob-label">Chủ tài khoản</label>
-                  <input
-                    pInputText
-                    id="return-bank-holder"
-                    placeholder="VD: NGUYEN VAN A"
-                    autocomplete="off"
-                    [class.ng-invalid]="!!store.errors().accountHolder"
-                    [class.ng-dirty]="!!store.errors().accountHolder"
-                    [attr.aria-invalid]="!!store.errors().accountHolder"
-                    aria-describedby="return-bank-holder-error"
-                    [value]="store.accountHolder()"
-                    (input)="setField('accountHolder', $event)"
-                  />
-                  <span id="return-bank-holder-error" class="ob-field-error">{{
-                    store.errors().accountHolder
-                  }}</span>
-                </div>
-              </div>
-              <p class="ob-note">
-                Kế toán chuyển khoản trong 7 ngày sau khi đơn được xác nhận. Nhân viên không chi
-                tiền mặt từ két.
-              </p>
+              } @else if (store.loadError(); as error) {
+                <ob-empty-state icon="pi-search" title="Không tải được hoá đơn" [detail]="error" />
+              } @else {
+                <ob-empty-state
+                  icon="pi-receipt"
+                  title="Nhập mã hoá đơn để bắt đầu"
+                  detail="Chỉ hoá đơn đã thanh toán, trong 7 ngày kể từ ngày mua."
+                />
+              }
             </section>
           }
+          @case (2) {
+            <section class="ob-wizard-section" aria-labelledby="lines-title">
+              <div class="ob-wizard-head">
+                <span class="ob-wizard-eyebrow">Bước 2 / {{ lastStep }}</span>
+                <h2 id="lines-title" class="ob-wizard-title">Hàng khách trả</h2>
+              </div>
+              <p class="ob-callout text-sm">
+                <i class="pi pi-info-circle" aria-hidden="true"></i>
+                <span>
+                  Nhập "SL trả" cho sản phẩm khách mang lại; "Nguyên vẹn" là số được nhập lại kho,
+                  phần còn lại là hàng lỗi. Hàng khuyến mãi "chỉ đổi hàng lỗi 1-1" chỉ đổi đúng sản
+                  phẩm đó, cùng số lượng (tự thêm vào hàng đổi), không hoàn tiền.
+                </span>
+              </p>
+              @if (store.draft(); as draft) {
+                @for (line of draft.lines; track $index; let i = $index) {
+                  <div
+                    class="ob-return-line"
+                    [class.ob-return-line-selected]="draft.quantity(i) > 0"
+                    [class.ob-return-line-disabled]="!draft.lineEditable(i)"
+                    [attr.data-testid]="'return-line-' + line.productId"
+                  >
+                    <div class="min-w-48 grow">
+                      <div class="font-semibold">{{ line.productName }}</div>
+                      <div
+                        class="ob-muted text-xs"
+                        [attr.data-testid]="'return-remaining-' + line.productId"
+                      >
+                        {{ line.productId }} · Đã mua {{ line.purchasedQuantity }} · Đã đổi trả
+                        {{ line.returnedQuantity }} · Còn lại {{ line.remainingQuantity }}
+                      </div>
+                      <div class="ob-muted text-xs">
+                        Đơn giá {{ money(line.unitPrice) }} · hoàn khoảng
+                        {{ money(line.unitRefund) }}/SP
+                      </div>
+                      <div class="mt-1 flex flex-wrap gap-1">
+                        @if (line.promotionName) {
+                          <p-tag [value]="line.promotionName" severity="info" />
+                        }
+                        @if (line.defectExchangeOnly) {
+                          <p-tag value="Chỉ đổi hàng lỗi 1-1" severity="warn" />
+                        }
+                        @if (line.remainingQuantity === 0) {
+                          <p-tag value="Đã đổi trả hết" severity="secondary" />
+                        }
+                      </div>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <label class="ob-label" [for]="'return-qty-' + line.productId">SL trả</label>
+                      <input
+                        pInputText
+                        type="number"
+                        class="w-24"
+                        min="0"
+                        [max]="line.remainingQuantity"
+                        [id]="'return-qty-' + line.productId"
+                        [disabled]="!draft.lineEditable(i)"
+                        [value]="draft.quantity(i)"
+                        (change)="changeQuantity(i, $event)"
+                      />
+                      <p-button
+                        label="Trả hết"
+                        size="small"
+                        [link]="true"
+                        [disabled]="!draft.lineEditable(i)"
+                        (onClick)="store.returnAll(i)"
+                      />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <label class="ob-label" [for]="'return-intact-' + line.productId"
+                        >Nguyên vẹn</label
+                      >
+                      <input
+                        pInputText
+                        type="number"
+                        class="w-24"
+                        min="0"
+                        [max]="draft.quantity(i)"
+                        [id]="'return-intact-' + line.productId"
+                        [disabled]="
+                          !draft.lineEditable(i) ||
+                          line.defectExchangeOnly ||
+                          draft.quantity(i) === 0
+                        "
+                        [title]="
+                          line.defectExchangeOnly
+                            ? 'Hàng khuyến mãi không đổi trả: hàng trả vào kho hàng lỗi'
+                            : ''
+                        "
+                        [value]="draft.restock(i)"
+                        (change)="changeRestock(i, $event)"
+                      />
+                      <span
+                        class="text-xs"
+                        [class.ob-muted]="draft.damaged(i) === 0"
+                        [class.ob-tone-warn]="draft.damaged(i) > 0"
+                        [attr.data-testid]="'return-damaged-' + line.productId"
+                        >{{ damagedText(i) }}</span
+                      >
+                    </div>
+                    <div
+                      class="ob-return-amount"
+                      [attr.data-testid]="'return-amount-' + line.productId"
+                    >
+                      {{ amountText(i) }}
+                    </div>
+                  </div>
+                }
+              }
+            </section>
+          }
+          @case (3) {
+            <section class="ob-wizard-section" aria-labelledby="kind-title">
+              <div class="ob-wizard-head">
+                <span class="ob-wizard-eyebrow">Bước 3 / {{ lastStep }}</span>
+                <h2 id="kind-title" class="ob-wizard-title">Hình thức</h2>
+              </div>
+              <div class="flex flex-col gap-2">
+                <span class="font-semibold" id="return-type-label">Khách muốn</span>
+                <p-selectbutton
+                  [options]="types"
+                  optionLabel="label"
+                  optionValue="value"
+                  [allowEmpty]="false"
+                  [disabled]="typeLocked()"
+                  ariaLabelledBy="return-type-label"
+                  [ngModel]="store.type()"
+                  (ngModelChange)="store.changeType($event)"
+                />
+              </div>
+              @if (store.type() === 'REFUND') {
+                <p class="ob-callout text-sm">
+                  <i class="pi pi-info-circle" aria-hidden="true"></i>
+                  <span>
+                    Khách trả hàng và nhận lại tiền qua chuyển khoản. Muốn đổi sang sản phẩm khác,
+                    chọn "Đổi hàng".
+                  </span>
+                </p>
+              } @else {
+                <div class="flex flex-col gap-3" data-testid="exchange-area">
+                  <div>
+                    <h3 class="font-semibold">Hàng khách nhận</h3>
+                    <p class="ob-muted text-sm">Theo giá bán hiện tại (có giảm giá sản phẩm)</p>
+                  </div>
+                  <form class="ob-scan-form items-end" (ngSubmit)="addExchange()">
+                    <i class="pi pi-barcode ob-scan-icon" aria-hidden="true"></i>
+                    <input
+                      #exchangeInput
+                      pInputText
+                      id="exchange-code"
+                      name="exchangeCode"
+                      class="ob-scan-input"
+                      aria-label="Mã sản phẩm khách nhận"
+                      placeholder="Mã sản phẩm, ISBN hoặc mã vạch"
+                      autocomplete="off"
+                      [ngModel]="exchangeCode()"
+                      (ngModelChange)="exchangeCode.set($event)"
+                    />
+                    <div class="flex flex-col gap-1">
+                      <label for="exchange-qty" class="ob-label">SL</label>
+                      <input
+                        pInputText
+                        type="number"
+                        id="exchange-qty"
+                        name="exchangeQty"
+                        class="w-20"
+                        min="1"
+                        [ngModel]="exchangeQuantity()"
+                        (ngModelChange)="exchangeQuantity.set($event)"
+                      />
+                    </div>
+                    <p-button
+                      type="submit"
+                      label="Thêm"
+                      icon="pi pi-plus"
+                      [loading]="store.addingExchange()"
+                    />
+                  </form>
+                  @if (receivedRows().length === 0) {
+                    <p class="ob-note">Chưa có hàng khách nhận. Nhập mã sản phẩm rồi bấm Thêm.</p>
+                  }
+                  @for (row of receivedRows(); track row.productId) {
+                    <div
+                      class="ob-return-line"
+                      [attr.data-testid]="'exchange-item-' + row.productId"
+                    >
+                      <div class="grow">
+                        <div class="font-medium">{{ row.name }}</div>
+                        <div class="ob-muted text-xs">{{ row.meta }}</div>
+                        @if (row.swap) {
+                          <p-tag class="mt-1" value="Đổi 1-1 hàng lỗi" severity="warn" />
+                        }
+                      </div>
+                      <div class="ob-return-amount">{{ row.total }}</div>
+                      @if (row.removable) {
+                        <p-button
+                          icon="pi pi-trash"
+                          severity="secondary"
+                          [text]="true"
+                          ariaLabel="Bỏ dòng"
+                          (onClick)="store.removeExchange(row.productId)"
+                        />
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+          }
+          @case (4) {
+            <section class="ob-wizard-section" aria-labelledby="review-title">
+              <div class="ob-wizard-head">
+                <span class="ob-wizard-eyebrow">Bước 4 / {{ lastStep }}</span>
+                <h2 id="review-title" class="ob-wizard-title">Kiểm tra lại</h2>
+              </div>
+              <div class="ob-review-grid">
+                <div class="ob-review-table">
+                  <table class="ob-mini-table" data-testid="return-review">
+                    <thead>
+                      <tr>
+                        <th scope="col">Hàng trả</th>
+                        <th scope="col" class="ob-num">SL</th>
+                        <th scope="col" class="ob-num">Nguyên vẹn</th>
+                        <th scope="col" class="ob-num">Lỗi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of reviewLines(); track row.line.productId) {
+                        <tr>
+                          <td>
+                            {{ row.line.productName
+                            }}<span class="ob-mini-sub">{{ row.line.productId }}</span>
+                          </td>
+                          <td class="ob-num">{{ row.quantity }}</td>
+                          <td class="ob-num">{{ row.restock }}</td>
+                          <td class="ob-num">{{ row.damaged }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                @if (store.type() === 'EXCHANGE') {
+                  <div class="ob-review-table">
+                    <table class="ob-mini-table" data-testid="return-review-exchange">
+                      <thead>
+                        <tr>
+                          <th scope="col">Hàng khách nhận</th>
+                          <th scope="col" class="ob-num">SL</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (row of receivedRows(); track row.productId) {
+                          <tr>
+                            <td>
+                              {{ row.name }}<span class="ob-mini-sub">{{ row.productId }}</span>
+                            </td>
+                            <td class="ob-num">{{ row.quantity }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </div>
+              @if (store.refunding() && store.refundsToWallet()) {
+                <p class="ob-callout text-sm">
+                  <i class="pi pi-wallet" aria-hidden="true"></i>
+                  <span>
+                    Hoá đơn trả bằng ví MoMo: khi đơn được xác nhận,
+                    {{ money(store.quote()!.refund) }} tự hoàn về ví MoMo của khách. Tài khoản ngân
+                    hàng không bắt buộc: chỉ dùng khi MoMo từ chối hoàn và kế toán phải chuyển khoản
+                    tay.
+                  </span>
+                </p>
+              }
+              @if (store.quoteFresh() && store.quote()!.amountDue > 0) {
+                <p class="ob-callout ob-callout-warn text-sm" data-testid="return-amount-due-note">
+                  <i class="pi pi-money-bill" aria-hidden="true"></i>
+                  <span>
+                    Khách trả thêm {{ money(store.quote()!.amountDue) }} khi đơn được xác nhận (tiền
+                    mặt hoặc ATM, cần ca đang mở).
+                  </span>
+                </p>
+              }
+              @if (voucherCode(); as voucher) {
+                <p class="ob-callout text-sm" data-testid="return-voucher-note">
+                  <i class="pi pi-info-circle" aria-hidden="true"></i>
+                  @if (wholeBill()) {
+                    <span>
+                      Đơn này trả hết hoá đơn: sau khi đơn được xác nhận, mã voucher
+                      {{ voucher }} được khôi phục nếu mã còn hạn và đợt chưa dừng. Phần giảm
+                      voucher không hoàn bằng tiền.
+                    </span>
+                  } @else {
+                    <span>
+                      Hoá đơn dùng voucher {{ voucher }}: phần giảm voucher không hoàn bằng tiền;
+                      trả một phần hoặc đổi hàng không khôi phục mã.
+                    </span>
+                  }
+                </p>
+              }
+            </section>
+            <section class="ob-wizard-section gap-2" aria-labelledby="reason-title">
+              <h2 id="reason-title" class="ob-wizard-subtitle">Lí do đổi trả</h2>
+              <textarea
+                pTextarea
+                id="return-reason"
+                rows="3"
+                aria-labelledby="reason-title"
+                placeholder="Ví dụ: sách bị rách bìa, khách đổi ý..."
+                [attr.maxlength]="reasonMax"
+                [class.ng-invalid]="!!store.errors().reason"
+                [class.ng-dirty]="!!store.errors().reason"
+                [attr.aria-invalid]="!!store.errors().reason"
+                aria-describedby="return-reason-error"
+                [value]="store.reason()"
+                (input)="setField('reason', $event)"
+              ></textarea>
+              <span id="return-reason-error" class="ob-field-error">{{
+                store.errors().reason
+              }}</span>
+            </section>
+            @if (store.refunding()) {
+              <section
+                class="ob-wizard-section"
+                aria-labelledby="bank-title"
+                data-testid="return-bank-card"
+              >
+                <div>
+                  <h2 id="bank-title" class="ob-wizard-subtitle">
+                    <i class="pi pi-building-columns ob-muted mr-1" aria-hidden="true"></i>Tài khoản
+                    nhận tiền hoàn
+                  </h2>
+                  <p class="ob-muted text-sm">Tiền hoàn chỉ chuyển khoản</p>
+                </div>
+                <div class="grid gap-3 md:grid-cols-3">
+                  <div class="flex flex-col gap-1">
+                    <label for="return-bank-name" class="ob-label">Ngân hàng</label>
+                    <input
+                      pInputText
+                      id="return-bank-name"
+                      placeholder="VD: Vietcombank"
+                      autocomplete="off"
+                      [class.ng-invalid]="!!store.errors().bankName"
+                      [class.ng-dirty]="!!store.errors().bankName"
+                      [attr.aria-invalid]="!!store.errors().bankName"
+                      aria-describedby="return-bank-name-error"
+                      [value]="store.bankName()"
+                      (input)="setField('bankName', $event)"
+                    />
+                    <span id="return-bank-name-error" class="ob-field-error">{{
+                      store.errors().bankName
+                    }}</span>
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <label for="return-bank-number" class="ob-label">Số tài khoản</label>
+                    <input
+                      pInputText
+                      id="return-bank-number"
+                      inputmode="numeric"
+                      placeholder="6-20 chữ số"
+                      autocomplete="off"
+                      [class.ng-invalid]="!!store.errors().accountNumber"
+                      [class.ng-dirty]="!!store.errors().accountNumber"
+                      [attr.aria-invalid]="!!store.errors().accountNumber"
+                      aria-describedby="return-bank-number-error"
+                      [value]="store.accountNumber()"
+                      (input)="setField('accountNumber', $event)"
+                    />
+                    <span id="return-bank-number-error" class="ob-field-error">{{
+                      store.errors().accountNumber
+                    }}</span>
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <label for="return-bank-holder" class="ob-label">Chủ tài khoản</label>
+                    <input
+                      pInputText
+                      id="return-bank-holder"
+                      placeholder="VD: NGUYEN VAN A"
+                      autocomplete="off"
+                      [class.ng-invalid]="!!store.errors().accountHolder"
+                      [class.ng-dirty]="!!store.errors().accountHolder"
+                      [attr.aria-invalid]="!!store.errors().accountHolder"
+                      aria-describedby="return-bank-holder-error"
+                      [value]="store.accountHolder()"
+                      (input)="setField('accountHolder', $event)"
+                    />
+                    <span id="return-bank-holder-error" class="ob-field-error">{{
+                      store.errors().accountHolder
+                    }}</span>
+                  </div>
+                </div>
+                <p class="ob-note">
+                  Kế toán chuyển khoản trong 7 ngày sau khi đơn được xác nhận. Nhân viên không chi
+                  tiền mặt từ két.
+                </p>
+              </section>
+            }
+          }
         }
-      }
-      <div class="flex flex-wrap items-center gap-2">
-        <p-button
-          label="Quay lại"
-          icon="pi pi-arrow-left"
-          severity="secondary"
-          [outlined]="true"
-          [disabled]="store.step() <= 1 || store.submitting()"
-          (onClick)="go(store.step() - 1)"
-        />
-        <span class="grow"></span>
-        @if (store.step() < lastStep) {
+        <div class="ob-wizard-actions">
           <p-button
-            label="Tiếp tục"
-            icon="pi pi-arrow-right"
-            iconPos="right"
-            data-testid="return-next"
-            [disabled]="store.step() + 1 > store.reachable() || store.submitting()"
-            (onClick)="go(store.step() + 1)"
+            label="Quay lại"
+            icon="pi pi-arrow-left"
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="store.step() <= 1 || store.submitting()"
+            (onClick)="go(store.step() - 1)"
           />
-        } @else {
-          <p-button
-            label="Tạo đơn đổi trả"
-            icon="pi pi-save"
-            data-testid="return-submit"
-            [disabled]="!store.canSubmit()"
-            [loading]="store.submitting()"
-            (onClick)="store.submit()"
-          />
-        }
+          <span class="grow"></span>
+          @if (store.step() < lastStep) {
+            <p-button
+              label="Tiếp tục"
+              icon="pi pi-arrow-right"
+              iconPos="right"
+              data-testid="return-next"
+              [disabled]="store.step() + 1 > store.reachable() || store.submitting()"
+              (onClick)="go(store.step() + 1)"
+            />
+          } @else {
+            <p-button
+              label="Tạo đơn đổi trả"
+              icon="pi pi-save"
+              data-testid="return-submit"
+              [disabled]="!store.canSubmit()"
+              [loading]="store.submitting()"
+              (onClick)="store.submit()"
+            />
+          }
+        </div>
       </div>
     }
   </div>
 
   <aside
-    class="ob-card flex h-fit flex-col gap-3 p-4"
+    class="ob-card ob-return-summary"
     aria-labelledby="summary-title"
     data-testid="return-summary"
   >
-    <h2 id="summary-title" class="font-semibold">Tóm tắt</h2>
+    <h2 id="summary-title" class="ob-wizard-subtitle">Tóm tắt</h2>
     @if (store.bill(); as bill) {
-      <div>
-        <div class="font-semibold">{{ bill.orderId }}</div>
-        <div class="ob-muted text-sm">{{ customerText(bill.customer) }}</div>
+      <div class="ob-summary-bill">
+        <span class="ob-avatar" aria-hidden="true"><i class="pi pi-receipt"></i></span>
+        <div class="min-w-0">
+          <div class="font-semibold">{{ bill.orderId }}</div>
+          <div class="ob-muted text-sm">{{ customerText(bill.customer) }}</div>
+        </div>
       </div>
       @if (store.created(); as order) {
         <ob-money-box testId="return-headline" [headline]="orderHeadline(order)" />

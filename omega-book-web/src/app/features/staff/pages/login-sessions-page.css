@@ -1,0 +1,28 @@
+.ob-session-device {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.ob-session-device > .pi {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--ob-radius-sm);
+  background: var(--ob-surface-muted);
+  color: var(--ob-text-secondary);
+  font-size: 0.8rem;
+}
+.ob-session-device-lg {
+  padding: 0.75rem;
+  border: 1px solid var(--ob-border);
+  border-radius: var(--ob-radius-md);
+}
+.ob-session-device-lg > .pi {
+  width: 2.25rem;
+  height: 2.25rem;
+  background: var(--ob-accent-soft);
+  color: var(--ob-accent);
+}

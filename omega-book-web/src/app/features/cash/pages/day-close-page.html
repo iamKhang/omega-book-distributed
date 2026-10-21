@@ -1,4 +1,8 @@
-<ob-page-header title="Kết toán ngày" subtitle="Chốt sổ quỹ tiền mặt cuối ngày, đối soát máy POS">
+<ob-page-header
+  title="Kết toán ngày"
+  subtitle="Chốt sổ quỹ tiền mặt cuối ngày, đối soát máy POS"
+  icon="pi-calendar"
+>
   <p-button
     *obCan="'CASH_VIEW'"
     label="Xem số liệu ngày"
@@ -30,15 +34,14 @@
   <p-table [value]="list.items()" dataKey="dayCloseId" styleClass="text-sm" [rowHover]="true">
     <ng-template #header>
       <tr>
-        <th>Mã phiếu</th>
-        <th>Ngày</th>
+        <th>Phiếu</th>
         <th>Cửa hàng</th>
         <th>Người lập</th>
-        <th class="text-right">Tiền mặt thu</th>
-        <th class="text-right">Thu ATM</th>
-        <th>Chênh lệch các ca</th>
-        <th class="text-right">Tiền mặt phải nộp</th>
-        <th>Lệch máy POS</th>
+        <th class="ob-num">Tiền mặt thu</th>
+        <th class="ob-num">Thu ATM</th>
+        <th class="ob-num">Chênh lệch các ca</th>
+        <th class="ob-num">Tiền mặt phải nộp</th>
+        <th class="ob-num">Lệch máy POS</th>
       </tr>
     </ng-template>
     <ng-template #body let-d>
@@ -48,20 +51,27 @@
         [class.p-highlight]="detail.selectedId() === d.dayCloseId"
         [attr.data-testid]="'day-row-' + d.dayCloseId"
       >
-        <td class="whitespace-nowrap">{{ d.dayCloseId }}</td>
-        <td class="whitespace-nowrap">{{ date(d.businessDate) }}</td>
-        <td>{{ d.storeName }}</td>
-        <td>{{ d.createdByName }}</td>
-        <td class="text-right whitespace-nowrap">{{ money(cashIn(d.totals)) }}</td>
-        <td class="text-right whitespace-nowrap">{{ money(atmIn(d.totals)) }}</td>
         <td>
+          <div class="ob-cell-main">Ngày {{ date(d.businessDate) }}</div>
+          <div class="ob-cell-sub">{{ d.dayCloseId }}</div>
+        </td>
+        <td>{{ d.storeName }}</td>
+        <td>
+          <div class="ob-person">
+            <span class="ob-avatar" aria-hidden="true">{{ initials(d.createdByName) }}</span>
+            <span class="truncate">{{ d.createdByName }}</span>
+          </div>
+        </td>
+        <td class="ob-num">{{ money(cashIn(d.totals)) }}</td>
+        <td class="ob-num">{{ money(atmIn(d.totals)) }}</td>
+        <td class="ob-num">
           <p-tag
             [value]="varianceText(d.varianceTotal)"
             [severity]="varianceTone(d.varianceTotal)"
           />
         </td>
-        <td class="text-right whitespace-nowrap">{{ money(d.cashToDeposit) }}</td>
-        <td>
+        <td class="ob-num font-semibold">{{ money(d.cashToDeposit) }}</td>
+        <td class="ob-num">
           <p-tag
             [value]="varianceText(d.atmDifference)"
             [severity]="varianceTone(d.atmDifference)"
@@ -80,23 +90,27 @@
   styleClass="w-full md:w-[44rem]"
 >
   @if (detail.selected(); as d) {
-    <div class="flex flex-col gap-4" data-testid="day-detail">
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="text-lg font-semibold">Ngày {{ date(d.businessDate) }}</h3>
-          <p-tag
-            [value]="
-              differs(d.varianceTotal) || differs(d.atmDifference) ? 'Có chênh lệch' : 'Khớp'
-            "
-            [severity]="differs(d.varianceTotal) || differs(d.atmDifference) ? 'warn' : 'success'"
-          />
-        </div>
-        <p class="ob-muted text-sm">
-          {{ d.dayCloseId }} · {{ d.storeName }} · lập bởi {{ d.createdByName }} lúc
-          {{ date(d.createdAt, 'datetime') }}
-        </p>
-      </div>
-      <div class="grid gap-2 md:grid-cols-3">
+    <div class="ob-detail-body" data-testid="day-detail">
+      <ob-detail-header
+        [title]="'Ngày ' + date(d.businessDate)"
+        [subtitle]="
+          d.dayCloseId +
+          ' · ' +
+          d.storeName +
+          ' · lập bởi ' +
+          d.createdByName +
+          ' lúc ' +
+          date(d.createdAt, 'datetime')
+        "
+        icon="pi-calendar"
+      >
+        <p-tag
+          badges
+          [value]="differs(d.varianceTotal) || differs(d.atmDifference) ? 'Có chênh lệch' : 'Khớp'"
+          [severity]="differs(d.varianceTotal) || differs(d.atmDifference) ? 'warn' : 'success'"
+        />
+      </ob-detail-header>
+      <div class="ob-money-strip">
         <ob-money-box label="Tiền mặt phải nộp" [value]="money(d.cashToDeposit)" />
         <ob-money-box
           label="Chênh lệch các ca"
@@ -177,7 +191,7 @@
       <section>
         <h4 class="ob-section-title">Các ca trong ngày</h4>
         @if ((d.sessions ?? []).length === 0) {
-          <p class="ob-muted text-sm">Không có ca nào trong ngày</p>
+          <ob-empty-state icon="pi-wallet" title="Không có ca nào trong ngày" [compact]="true" />
         } @else {
           <div class="overflow-x-auto">
             <table class="ob-mini-table" data-testid="day-close-sessions">
@@ -197,7 +211,7 @@
               <tbody>
                 @for (s of d.sessions ?? []; track s.sessionId) {
                   <tr>
-                    <td>{{ s.sessionId }}</td>
+                    <td class="font-medium whitespace-nowrap">{{ s.sessionId }}</td>
                     <td>{{ s.registerName }}</td>
                     <td>{{ s.openedByName }}</td>
                     <td>{{ statusLabel(s.status) }}</td>
@@ -206,7 +220,12 @@
                     <td class="ob-num whitespace-nowrap">
                       {{ s.counted === null || s.counted === undefined ? '' : money(s.counted) }}
                     </td>
-                    <td>{{ varianceText(s.variance) }}</td>
+                    <td class="whitespace-nowrap">
+                      <p-tag
+                        [value]="varianceText(s.variance)"
+                        [severity]="varianceTone(s.variance)"
+                      />
+                    </td>
                     <td>{{ handling(s) }}</td>
                   </tr>
                 }

@@ -1,4 +1,4 @@
-<ob-page-header title="Thương hiệu" subtitle="Nhãn hàng của văn phòng phẩm">
+<ob-page-header title="Thương hiệu" subtitle="Nhãn hàng của văn phòng phẩm" icon="pi-tag">
   <p-button
     *obCan="'BRAND_EDIT'"
     label="Thêm thương hiệu"
@@ -14,11 +14,11 @@
   emptyDetail="Thêm thương hiệu để gán cho văn phòng phẩm."
   emptyIcon="pi-tag"
 >
-  <p-table [value]="list.items()" dataKey="brandId" styleClass="text-sm" [rowHover]="true">
+  <p-table [value]="list.items()" dataKey="brandId" [rowHover]="true">
     <ng-template #header>
       <tr>
-        <th class="w-32">Mã</th>
         <th>Tên thương hiệu</th>
+        <th class="w-40">Mã</th>
         <th>Quốc gia</th>
       </tr>
     </ng-template>
@@ -29,9 +29,20 @@
         [class.p-highlight]="selected()?.brandId === b.brandId"
         [attr.data-testid]="'brand-row-' + b.brandId"
       >
-        <td>{{ b.brandId }}</td>
-        <td>{{ b.name }}</td>
-        <td>{{ b.country }}</td>
+        <td>
+          <span class="flex items-center gap-3">
+            <span class="ob-avatar" aria-hidden="true">{{ avatar(b) }}</span>
+            <span class="font-medium">{{ b.name }}</span>
+          </span>
+        </td>
+        <td class="ob-muted whitespace-nowrap ob-tabular">{{ b.brandId }}</td>
+        <td>
+          @if (b.country) {
+            <ob-badge [label]="b.country" tone="neutral" icon="pi-globe" />
+          } @else {
+            <span class="ob-muted">—</span>
+          }
+        </td>
       </tr>
     </ng-template>
   </p-table>
@@ -42,27 +53,33 @@
   [visible]="detailOpen()"
   (visibleChange)="detailOpen.set($event)"
   [header]="'Thương hiệu ' + (selected()?.brandId ?? '')"
-  styleClass="w-full md:w-[26rem]"
+  styleClass="w-full md:w-[28rem]"
 >
   @if (selected(); as brand) {
-    <div class="flex flex-col gap-4">
-      <div class="flex items-center gap-3">
-        <span class="ob-avatar-lg" aria-hidden="true">{{ initial(brand) }}</span>
-        <div>
-          <h3 class="text-lg font-semibold" data-testid="detail-name">{{ brand.name }}</h3>
-          @if (brand.country) {
-            <p-tag [value]="brand.country" severity="secondary" />
-          }
-        </div>
-      </div>
-      <div class="ob-stat-row">
-        <div class="ob-stat">
-          <span class="ob-stat-value" data-testid="brand-products">{{
+    <div class="ob-detail-body">
+      <ob-detail-header
+        [title]="brand.name ?? ''"
+        [subtitle]="brand.brandId ?? null"
+        [avatar]="avatar(brand)"
+        titleTestId="detail-name"
+      >
+        @if (brand.country) {
+          <ob-badge badges [label]="brand.country" tone="neutral" icon="pi-globe" />
+        }
+      </ob-detail-header>
+
+      <div class="ob-card ob-brand-count">
+        <span class="ob-tile-icon ob-tile-icon-info" aria-hidden="true">
+          <i class="pi pi-pencil"></i>
+        </span>
+        <div class="flex flex-col">
+          <span class="ob-brand-count-value ob-tabular" data-testid="brand-products">{{
             productCount() === null ? '…' : productCount()! < 0 ? '—' : number(productCount())
           }}</span>
-          <span class="ob-stat-label">văn phòng phẩm</span>
+          <span class="ob-muted text-sm">văn phòng phẩm</span>
         </div>
       </div>
+
       <section>
         <h4 class="ob-section-title">Thông tin</h4>
         <dl class="ob-detail-grid">
@@ -101,48 +118,57 @@
   [visible]="formOpen()"
   (visibleChange)="formOpen.set($event)"
   [modal]="true"
-  [style]="{ width: 'min(28rem, 95vw)' }"
+  [draggable]="false"
+  [style]="{ width: 'min(30rem, 95vw)' }"
 >
   <form
-    class="flex flex-col gap-3"
+    class="ob-form"
     novalidate
     aria-label="Thông tin thương hiệu"
     (submit)="$event.preventDefault(); submit()"
   >
-    <div class="flex flex-col gap-1">
-      <label class="ob-label" for="brand-name">Tên thương hiệu</label>
-      <input
-        pInputText
-        id="brand-name"
-        name="name"
-        autocomplete="off"
-        placeholder="Ví dụ: Thiên Long"
-        [ngModel]="value().name"
-        (ngModelChange)="patch({ name: $event })"
-      />
-      <small class="ob-field-error">{{ errors()['name'] }}</small>
-    </div>
-    <div class="flex flex-col gap-1">
-      <label class="ob-label" for="brand-country">Quốc gia</label>
-      <input
-        pInputText
-        id="brand-country"
-        name="country"
-        autocomplete="off"
-        placeholder="Ví dụ: Việt Nam"
-        [ngModel]="value().country"
-        (ngModelChange)="patch({ country: $event })"
-      />
-      <small class="ob-note">Nước của thương hiệu, không phải nơi sản xuất</small>
-      <small class="ob-field-error">{{ errors()['country'] }}</small>
+    <div class="ob-form-grid">
+      <ob-field label="Tên thương hiệu" inputId="brand-name" [error]="errors()['name']" wide>
+        <input
+          pInputText
+          id="brand-name"
+          name="name"
+          autocomplete="off"
+          placeholder="Ví dụ: Thiên Long"
+          aria-describedby="brand-name-error"
+          [ngModel]="value().name"
+          (ngModelChange)="patch({ name: $event })"
+        />
+      </ob-field>
+      <ob-field
+        label="Quốc gia"
+        inputId="brand-country"
+        help="Nước của thương hiệu, không phải nơi sản xuất"
+        [error]="errors()['country']"
+        wide
+      >
+        <input
+          pInputText
+          id="brand-country"
+          name="country"
+          autocomplete="off"
+          placeholder="Ví dụ: Việt Nam"
+          aria-describedby="brand-country-help brand-country-error"
+          [ngModel]="value().country"
+          (ngModelChange)="patch({ country: $event })"
+        />
+      </ob-field>
     </div>
     @if (error(); as message) {
-      <p class="ob-danger text-sm" role="alert">{{ message }}</p>
+      <p class="ob-callout ob-callout-danger text-sm" role="alert">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ message }}
+      </p>
     }
-    <div class="flex justify-end gap-2">
+    <div class="ob-form-actions">
       <p-button label="Đóng" severity="secondary" [text]="true" (onClick)="formOpen.set(false)" />
       <p-button
         type="submit"
+        icon="pi pi-check"
         [label]="editing() ? 'Lưu thay đổi' : 'Thêm thương hiệu'"
         [loading]="saving()"
       />

@@ -1,0 +1,42 @@
+@media (min-width: 64rem) {
+  .ob-company-side {
+    position: sticky;
+    top: 0;
+  }
+}
+.ob-company-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--ob-border);
+}
+.ob-company-status {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ob-text-secondary);
+  font-size: var(--ob-text-sm);
+}
+.ob-company-status .pi {
+  color: var(--ob-success);
+  font-size: 0.8rem;
+}
+.ob-company-actions-dirty .ob-company-status {
+  color: var(--ob-text-primary);
+}
+.ob-company-actions-dirty .ob-company-status .pi {
+  color: var(--ob-warning);
+  font-size: 0.55rem;
+}
+.ob-receipt-paper {
+  max-width: 19rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem;
+  border: 1px solid var(--ob-border);
+  border-radius: var(--ob-radius-sm);
+  box-shadow: var(--ob-shadow-md);
+}

@@ -1,0 +1,99 @@
+.ob-notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ob-space-2);
+}
+.ob-note {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--ob-border);
+  border-radius: var(--ob-radius-md);
+  background: var(--ob-surface);
+}
+.ob-note-picked {
+  border-color: var(--ob-accent);
+  box-shadow: 0 0 0 1px var(--ob-accent);
+}
+.ob-note-add {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-height: 3.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  background: transparent;
+  color: var(--ob-text-primary);
+  cursor: pointer;
+}
+.ob-note-add:hover,
+.ob-note-minus:hover:not(:disabled) {
+  background: var(--ob-hover);
+}
+.ob-note-add:active {
+  background: var(--ob-pressed);
+}
+.ob-note-value {
+  font-size: var(--ob-text-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ob-note-count {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  padding: 0 0.4rem;
+  border-radius: var(--ob-radius-full);
+  background: var(--ob-accent);
+  color: var(--ob-accent-text);
+  font-size: var(--ob-text-xs);
+  font-weight: 700;
+}
+.ob-note-minus {
+  width: 2.25rem;
+  border: 0;
+  border-left: 1px solid var(--ob-border);
+  background: var(--ob-surface-muted);
+  color: var(--ob-text-secondary);
+  cursor: pointer;
+}
+.ob-note-minus:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ob-pay-cash-sum {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ob-space-2);
+}
+.ob-pay-given,
+.ob-change {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--ob-border);
+  border-radius: var(--ob-radius-lg);
+}
+.ob-pay-sum-value {
+  font-size: var(--ob-text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ob-change {
+  border-color: color-mix(in srgb, var(--ob-success) 35%, var(--ob-surface));
+  background: var(--ob-success-soft);
+  color: var(--ob-success);
+}
+.ob-change-short {
+  border-color: color-mix(in srgb, var(--ob-danger) 35%, var(--ob-surface));
+  background: var(--ob-danger-soft);
+  color: var(--ob-danger);
+}
+.ob-change .ob-pay-sum-label {
+  color: inherit;
+}
+@media (max-width: 30rem) {
+  .ob-notes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

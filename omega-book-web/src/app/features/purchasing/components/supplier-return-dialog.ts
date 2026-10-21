@@ -45,8 +45,8 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
     >
       @if (suppliers()) {
         <div class="flex flex-col gap-3" data-testid="supplier-return-dialog">
-          <div class="grid gap-3 md:grid-cols-2">
-            <div class="flex flex-col gap-1">
+          <div class="ob-form-grid">
+            <div class="ob-field">
               <label class="ob-label" for="return-supplier">Nhà cung cấp</label>
               <p-select
                 inputId="return-supplier"
@@ -60,7 +60,7 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
                 (ngModelChange)="supplierId.set($event); error.set(null)"
               />
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="ob-field">
               <label class="ob-label" for="return-reason">Lí do trả hàng</label>
               <input
                 pInputText

@@ -1,6 +1,7 @@
 <ob-page-header
   title="Cửa hàng"
   subtitle="Thêm cửa hàng mới, sửa thông tin in trên hoá đơn, ngừng hoạt động cửa hàng đã đóng"
+  icon="pi-shop"
 >
   <p-button
     *obCan="'STORE_MANAGE'"
@@ -31,13 +32,12 @@
   <p-table [value]="list.items()" dataKey="storeId" styleClass="text-sm" [rowHover]="true">
     <ng-template #header>
       <tr>
-        <th>Mã</th>
-        <th>Tên cửa hàng</th>
+        <th>Cửa hàng</th>
         <th>Địa chỉ</th>
         <th>Điện thoại</th>
         <th>Trạng thái</th>
         <th>Quầy</th>
-        <th class="text-right">Ca đang mở</th>
+        <th class="ob-num">Ca đang mở</th>
       </tr>
     </ng-template>
     <ng-template #body let-s>
@@ -47,15 +47,33 @@
         [class.p-highlight]="detail.selectedId() === s.storeId"
         [attr.data-testid]="'store-row-' + s.storeId"
       >
-        <td class="whitespace-nowrap">{{ s.storeId }}</td>
-        <td>{{ s.name }}</td>
-        <td>{{ s.address }}</td>
-        <td class="whitespace-nowrap">{{ s.phoneNumber }}</td>
+        <td>
+          <div class="flex items-center gap-3">
+            <span class="ob-store-mark" [class.ob-store-mark-off]="!s.active" aria-hidden="true"
+              ><i class="pi pi-shop"></i
+            ></span>
+            <div class="min-w-0">
+              <div class="font-semibold">{{ s.name }}</div>
+              <div class="ob-muted text-xs">{{ s.storeId }}</div>
+            </div>
+          </div>
+        </td>
+        <td class="ob-muted">{{ s.address }}</td>
+        <td class="ob-tabular whitespace-nowrap">{{ s.phoneNumber }}</td>
         <td [attr.data-testid]="'store-status-' + s.storeId">
           <p-tag [value]="statusText(s.active)" [severity]="statusTone(s.active)" />
         </td>
-        <td>{{ registersText(s) }}</td>
-        <td class="text-right">{{ number(s.openSessions) }}</td>
+        <td class="ob-tabular whitespace-nowrap">
+          <i class="pi pi-desktop ob-muted mr-1 text-xs" aria-hidden="true"></i
+          >{{ registersText(s) }}
+        </td>
+        <td class="ob-num">
+          @if (s.openSessions > 0) {
+            <ob-badge [label]="number(s.openSessions)" tone="info" />
+          } @else {
+            <span class="ob-muted">0</span>
+          }
+        </td>
       </tr>
     </ng-template>
   </p-table>
@@ -69,47 +87,56 @@
   styleClass="w-full md:w-[34rem]"
 >
   @if (detail.selected(); as d) {
-    <div class="flex flex-col gap-4" data-testid="store-detail">
-      <div class="flex items-center gap-3">
-        <span class="ob-avatar-lg" [class.ob-avatar-off]="!d.store.active" aria-hidden="true">{{
-          initial(d.store.name)
-        }}</span>
-        <div class="min-w-0">
-          <h3 class="text-lg font-semibold" data-testid="store-detail-name">{{ d.store.name }}</h3>
-          <p class="ob-muted text-sm">{{ d.store.storeId }} · {{ d.store.address }}</p>
-          <p-tag
-            [value]="statusText(d.store.active)"
-            [severity]="statusTone(d.store.active)"
-            data-testid="store-detail-status"
-          />
-        </div>
-      </div>
+    <div class="ob-detail-body" data-testid="store-detail">
+      <ob-detail-header
+        [title]="d.store.name ?? ''"
+        [subtitle]="d.store.storeId + ' · ' + d.store.address"
+        [avatar]="initial(d.store.name)"
+        [muted]="!d.store.active"
+        titleTestId="store-detail-name"
+      >
+        <p-tag
+          badges
+          [value]="statusText(d.store.active)"
+          [severity]="statusTone(d.store.active)"
+          data-testid="store-detail-status"
+        />
+      </ob-detail-header>
       @if (!d.store.active) {
         <p class="ob-callout ob-callout-warn text-sm" data-testid="store-inactive">
-          {{ inactiveText(date(d.store.deactivatedAt, 'datetime')) }}
+          <i class="pi pi-lock" aria-hidden="true"></i>
+          <span>{{ inactiveText(date(d.store.deactivatedAt, 'datetime')) }}</span>
         </p>
       }
-      <div class="ob-stat-row">
-        <div class="ob-stat">
-          <span class="ob-stat-value" data-testid="store-registers">{{
+      <div class="ob-store-figures">
+        <div class="ob-store-figure">
+          <span class="ob-store-figure-icon" aria-hidden="true"><i class="pi pi-desktop"></i></span>
+          <span class="ob-store-figure-value" data-testid="store-registers">{{
             registersText(d.store)
           }}</span>
-          <span class="ob-stat-label">quầy đang dùng</span>
+          <span class="ob-store-figure-label">quầy đang dùng</span>
         </div>
-        <div class="ob-stat">
+        <div class="ob-store-figure">
           <span
-            class="ob-stat-value"
+            class="ob-store-figure-icon"
+            [class.ob-store-figure-warn]="d.store.openSessions > 0"
+            aria-hidden="true"
+            ><i class="pi pi-wallet"></i
+          ></span>
+          <span
+            class="ob-store-figure-value"
             [class.ob-tone-warn]="d.store.openSessions > 0"
             data-testid="store-open-sessions"
             >{{ number(d.store.openSessions) }}</span
           >
-          <span class="ob-stat-label">ca đang mở</span>
+          <span class="ob-store-figure-label">ca đang mở</span>
         </div>
-        <div class="ob-stat">
-          <span class="ob-stat-value" data-testid="store-employees">{{
+        <div class="ob-store-figure">
+          <span class="ob-store-figure-icon" aria-hidden="true"><i class="pi pi-users"></i></span>
+          <span class="ob-store-figure-value" data-testid="store-employees">{{
             number(d.store.activeEmployees)
           }}</span>
-          <span class="ob-stat-label">nhân viên</span>
+          <span class="ob-store-figure-label">nhân viên</span>
         </div>
       </div>
       <section>
@@ -197,17 +224,18 @@
   [visible]="formOpen()"
   (visibleChange)="formOpen.set($event)"
   [modal]="true"
-  [style]="{ width: 'min(30rem, 95vw)' }"
+  [style]="{ width: 'min(32rem, 95vw)' }"
+  [draggable]="false"
 >
   <form
-    class="flex flex-col gap-3"
+    class="ob-form"
     novalidate
     aria-label="Thông tin cửa hàng"
     data-testid="store-form"
     (submit)="$event.preventDefault(); submit()"
   >
     @if (!editing()) {
-      <div class="flex flex-col gap-1">
+      <div class="ob-field">
         <label class="ob-label" for="store-id">Mã cửa hàng</label>
         <input
           pInputText
@@ -224,7 +252,7 @@
         <small class="ob-field-error">{{ errors()['storeId'] }}</small>
       </div>
     }
-    <div class="flex flex-col gap-1">
+    <div class="ob-field">
       <label class="ob-label" for="store-name">Tên cửa hàng</label>
       <input
         pInputText
@@ -237,7 +265,7 @@
       />
       <small class="ob-field-error">{{ errors()['name'] }}</small>
     </div>
-    <div class="flex flex-col gap-1">
+    <div class="ob-field">
       <label class="ob-label" for="store-address">Địa chỉ</label>
       <input
         pInputText
@@ -251,7 +279,7 @@
       <small class="ob-note">In trên hoá đơn bán tại cửa hàng này</small>
       <small class="ob-field-error">{{ errors()['address'] }}</small>
     </div>
-    <div class="flex flex-col gap-1">
+    <div class="ob-field">
       <label class="ob-label" for="store-phone">Số điện thoại</label>
       <input
         pInputText
@@ -269,7 +297,7 @@
     @if (formError(); as message) {
       <p class="ob-danger text-sm whitespace-pre-line" role="alert">{{ message }}</p>
     }
-    <div class="flex justify-end gap-2">
+    <div class="ob-form-actions">
       <p-button
         label="Quay lại"
         severity="secondary"

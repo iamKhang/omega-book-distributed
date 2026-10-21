@@ -1,6 +1,7 @@
 <ob-page-header
   title="Phiên đăng nhập"
   subtitle="Ai đang đăng nhập ở máy nào; đăng xuất từ xa máy bị bỏ quên"
+  icon="pi-sign-in"
 />
 
 <ob-list-view
@@ -20,14 +21,13 @@
   <p-table [value]="list.items()" dataKey="sessionId" styleClass="text-sm" [rowHover]="true">
     <ng-template #header>
       <tr>
-        <th>Mã phiên</th>
         <th>Nhân viên</th>
         <th>Cửa hàng</th>
+        <th>Thiết bị</th>
         <th>Đăng nhập lúc</th>
         <th>Kết thúc lúc</th>
-        <th>Địa chỉ máy</th>
-        <th>Phiên bản máy</th>
         <th>Trạng thái</th>
+        <th>Mã phiên</th>
       </tr>
     </ng-template>
     <ng-template #body let-s>
@@ -37,16 +37,33 @@
         [class.p-highlight]="selected()?.sessionId === s.sessionId"
         [attr.data-testid]="'session-row-' + s.sessionId"
       >
-        <td class="whitespace-nowrap">{{ s.sessionId }}</td>
-        <td>{{ s.employeeId }} - {{ s.employeeName }}</td>
+        <td>
+          <div class="flex items-center gap-3">
+            <span class="ob-avatar" [class.ob-avatar-off]="!!s.endedAt" aria-hidden="true">{{
+              initials(s.employeeName)
+            }}</span>
+            <div class="min-w-0">
+              <div class="font-semibold">{{ s.employeeName }}</div>
+              <div class="ob-muted text-xs">{{ s.employeeId }}</div>
+            </div>
+          </div>
+        </td>
         <td>{{ s.storeName }}</td>
-        <td class="whitespace-nowrap">{{ date(s.startedAt, 'datetime') }}</td>
-        <td class="whitespace-nowrap">{{ date(s.endedAt, 'datetime') }}</td>
-        <td>{{ s.clientAddress }}</td>
-        <td>{{ clientText(s) }}</td>
+        <td>
+          <div class="ob-session-device">
+            <i class="pi {{ deviceIcon(s) }}" aria-hidden="true"></i>
+            <div class="min-w-0">
+              <div>{{ clientText(s) }}</div>
+              <div class="ob-muted text-xs">{{ s.clientAddress }}</div>
+            </div>
+          </div>
+        </td>
+        <td class="ob-tabular whitespace-nowrap">{{ date(s.startedAt, 'datetime') }}</td>
+        <td class="ob-tabular whitespace-nowrap">{{ date(s.endedAt, 'datetime') }}</td>
         <td [attr.data-testid]="'session-status-' + s.sessionId">
           <p-tag [value]="sessionStatus(s).label" [severity]="sessionStatus(s).tone" />
         </td>
+        <td class="ob-muted text-xs whitespace-nowrap">{{ s.sessionId }}</td>
       </tr>
     </ng-template>
   </p-table>
@@ -60,57 +77,74 @@
   styleClass="w-full md:w-[34rem]"
 >
   @if (selected(); as s) {
-    <div class="flex flex-col gap-4" data-testid="session-detail">
-      <div class="flex flex-wrap items-center gap-2">
-        <h3 class="text-lg font-semibold">{{ s.employeeName }}</h3>
-        <p-tag [value]="sessionStatus(s).label" [severity]="sessionStatus(s).tone" />
-      </div>
+    <div class="ob-detail-body" data-testid="session-detail">
+      <ob-detail-header
+        [title]="s.employeeName ?? ''"
+        [subtitle]="s.employeeId + ' · ' + s.storeName"
+        [avatar]="initials(s.employeeName)"
+        [muted]="!!s.endedAt"
+      >
+        <p-tag badges [value]="sessionStatus(s).label" [severity]="sessionStatus(s).tone" />
+      </ob-detail-header>
       @if (s.current && !s.endedAt) {
         <p class="ob-callout text-sm">
           <i class="pi pi-info-circle" aria-hidden="true"></i>
           Đây là phiên bạn đang dùng; muốn kết thúc hãy đăng xuất ở menu tài khoản.
         </p>
       }
-      <dl class="ob-detail-grid">
-        <div>
-          <dt>Mã phiên</dt>
-          <dd>{{ s.sessionId }}</dd>
-        </div>
-        <div>
-          <dt>Nhân viên</dt>
-          <dd>{{ s.employeeId }} - {{ s.employeeName }}</dd>
-        </div>
-        <div>
-          <dt>Cửa hàng</dt>
-          <dd>{{ s.storeName }}</dd>
-        </div>
-        <div>
-          <dt>Địa chỉ máy</dt>
-          <dd>{{ s.clientAddress }}</dd>
-        </div>
-        <div>
-          <dt>Phiên bản máy</dt>
-          <dd>{{ clientText(s) }}</dd>
-        </div>
-        <div>
-          <dt>Đăng nhập lúc</dt>
-          <dd>{{ date(s.startedAt, 'datetime') }}</dd>
-        </div>
-        <div>
-          <dt>Kết thúc lúc</dt>
-          <dd>{{ s.endedAt ? date(s.endedAt, 'datetime') : '—' }}</dd>
-        </div>
-        <div>
-          <dt>Cách kết thúc</dt>
-          <dd>{{ endReasonLabel(s.endReason) }}</dd>
-        </div>
-        @if (s.endedByName) {
-          <div>
-            <dt>Người đăng xuất hộ</dt>
-            <dd>{{ s.endedByName }}</dd>
+      <section>
+        <h4 class="ob-section-title">Thiết bị</h4>
+        <div class="ob-session-device ob-session-device-lg">
+          <i class="pi {{ deviceIcon(s) }}" aria-hidden="true"></i>
+          <div class="min-w-0">
+            <div class="font-medium">{{ clientText(s) || '—' }}</div>
+            <div class="ob-muted text-sm">{{ s.clientAddress }}</div>
           </div>
-        }
-      </dl>
+        </div>
+      </section>
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Mã phiên</dt>
+            <dd>{{ s.sessionId }}</dd>
+          </div>
+          <div>
+            <dt>Nhân viên</dt>
+            <dd>{{ s.employeeId }} - {{ s.employeeName }}</dd>
+          </div>
+          <div>
+            <dt>Cửa hàng</dt>
+            <dd>{{ s.storeName }}</dd>
+          </div>
+          <div>
+            <dt>Địa chỉ máy</dt>
+            <dd>{{ s.clientAddress }}</dd>
+          </div>
+          <div>
+            <dt>Phiên bản máy</dt>
+            <dd>{{ clientText(s) }}</dd>
+          </div>
+          <div>
+            <dt>Đăng nhập lúc</dt>
+            <dd>{{ date(s.startedAt, 'datetime') }}</dd>
+          </div>
+          <div>
+            <dt>Kết thúc lúc</dt>
+            <dd>{{ s.endedAt ? date(s.endedAt, 'datetime') : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Cách kết thúc</dt>
+            <dd>{{ endReasonLabel(s.endReason) }}</dd>
+          </div>
+          @if (s.endedByName) {
+            <div>
+              <dt>Người đăng xuất hộ</dt>
+              <dd>{{ s.endedByName }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
     </div>
   }
   <ng-template #footer>

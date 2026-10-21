@@ -20,6 +20,7 @@ import type { AccessAuditDto, Permission, RoleDto } from '../../../core/api/mode
 import { Notifier } from '../../../core/errors/notifier';
 import { HotkeyService } from '../../../core/hotkeys/hotkey.service';
 import { formatDate } from '../../../shared/pipes/format';
+import { Badge } from '../../../shared/ui/badge';
 import { DateRangeFilter } from '../../../shared/ui/date-range-filter';
 import { ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
@@ -48,6 +49,7 @@ import { AUDIT_ACTIONS, auditLabel, auditTone } from '../data/staff-rules';
     TabsModule,
     TagModule,
     TooltipModule,
+    Badge,
     DateRangeFilter,
     EmptyState,
     ErrorState,
@@ -58,6 +60,7 @@ import { AUDIT_ACTIONS, auditLabel, auditTone } from '../data/staff-rules';
   ],
   providers: [RolesStore, ConfirmationService],
   templateUrl: './roles-page.html',
+  styleUrl: './roles-page.css',
 })
 export class RolesPage {
   protected readonly store = inject(RolesStore);

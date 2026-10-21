@@ -43,11 +43,11 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
       @if (targets()) {
         <div class="flex flex-col gap-3" data-testid="transfer-dialog">
           <div class="grid gap-3 md:grid-cols-3">
-            <div class="flex flex-col gap-1">
+            <div class="ob-field">
               <span class="ob-label">Từ cửa hàng</span>
               <span class="py-2" data-testid="transfer-from">{{ fromName() }}</span>
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="ob-field">
               <label class="ob-label" for="transfer-to">Đến cửa hàng</label>
               <p-select
                 inputId="transfer-to"
@@ -60,7 +60,7 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
                 (ngModelChange)="toStoreId.set($event); error.set(null)"
               />
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="ob-field">
               <label class="ob-label" for="transfer-note">Ghi chú</label>
               <input
                 pInputText

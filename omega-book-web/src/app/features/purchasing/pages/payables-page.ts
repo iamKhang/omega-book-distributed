@@ -15,17 +15,23 @@ import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/for
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { MoneyBox } from '../../../shared/ui/money-box';
 import { PageHeader } from '../../../shared/ui/page-header';
-import { LoadingState } from '../../../shared/ui/states';
+import { ErrorState, LoadingState } from '../../../shared/ui/states';
 import { Ledger } from '../components/ledger';
 import { PaymentDialog } from '../components/payment-dialog';
 import { PayablesStore } from '../data/payables.store';
 import { OLDEST_FIRST, balanceState, balanceTone, pastDue } from '../data/payment-rules';
+import { DetailHeader } from '../../../shared/ui/detail-header';
+import { StatCard } from '../../../shared/ui/stat-card';
+import { initials } from '../../../shared/utils/text';
 
 /** Công nợ nhà cung cấp (PayablesView của máy quầy): toàn chuỗi, kế toán thanh toán. */
 @Component({
   selector: 'ob-payables-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DetailHeader,
+    ErrorState,
+    StatCard,
     FormsModule,
     ButtonModule,
     ConfirmDialogModule,
@@ -44,29 +50,33 @@ import { OLDEST_FIRST, balanceState, balanceTone, pastDue } from '../data/paymen
     PaymentDialog,
   ],
   providers: [PayablesStore, ConfirmationService],
+  styleUrl: '../documents.css',
   template: `
     <ob-page-header
       title="Công nợ nhà cung cấp"
       subtitle="Toàn chuỗi; dòng đỏ có khoản quá hạn. Thanh toán trừ khoản nợ cũ nhất trước"
+      icon="pi-wallet"
     />
 
-    <div class="ob-stat-row mb-3" data-testid="payable-kpis">
-      <div class="ob-stat">
-        <span class="ob-stat-value" data-testid="payable-total">{{
-          money(store.totalBalance())
-        }}</span>
-        <span class="ob-stat-label">Tổng phải trả</span>
-      </div>
-      <div class="ob-stat">
-        <span class="ob-stat-value" [class.ob-danger]="store.totalOverdue() > 0">
-          {{ money(store.totalOverdue()) }}
-        </span>
-        <span class="ob-stat-label">Quá hạn</span>
-      </div>
-      <div class="ob-stat">
-        <span class="ob-stat-value">{{ number(store.owing()) }}</span>
-        <span class="ob-stat-label">Nhà cung cấp còn nợ</span>
-      </div>
+    <div class="ob-stat-grid mb-6" data-testid="payable-kpis">
+      <ob-stat-card
+        data-testid="payable-total"
+        label="Tổng phải trả"
+        icon="pi-wallet"
+        [value]="money(store.totalBalance())"
+      />
+      <ob-stat-card
+        label="Quá hạn"
+        icon="pi-exclamation-triangle"
+        [tone]="store.totalOverdue() > 0 ? 'danger' : 'neutral'"
+        [value]="money(store.totalOverdue())"
+      />
+      <ob-stat-card
+        label="Nhà cung cấp còn nợ"
+        icon="pi-truck"
+        tone="info"
+        [value]="number(store.owing())"
+      />
     </div>
 
     <ob-list-view
@@ -90,11 +100,10 @@ import { OLDEST_FIRST, balanceState, balanceTone, pastDue } from '../data/paymen
       <p-table [value]="list.items()" dataKey="supplierId" styleClass="text-sm" [rowHover]="true">
         <ng-template #header>
           <tr>
-            <th>Mã NCC</th>
             <th>Nhà cung cấp</th>
-            <th class="text-right">Số ngày nợ</th>
-            <th class="text-right">Còn phải trả</th>
-            <th class="text-right">Quá hạn</th>
+            <th class="ob-num">Số ngày nợ</th>
+            <th class="ob-num">Còn phải trả</th>
+            <th class="ob-num">Quá hạn</th>
             <th>Hạn gần nhất</th>
             <th>Tình trạng</th>
           </tr>
@@ -107,14 +116,21 @@ import { OLDEST_FIRST, balanceState, balanceTone, pastDue } from '../data/paymen
             [class.ob-row-alert]="b.overdueAmount > 0"
             [attr.data-testid]="'payable-row-' + b.supplierId"
           >
-            <td class="whitespace-nowrap">{{ b.supplierId }}</td>
-            <td>{{ b.supplierName }}</td>
-            <td class="text-right">{{ number(b.paymentTermDays) }}</td>
-            <td class="text-right whitespace-nowrap">{{ money(b.balance) }}</td>
-            <td class="text-right whitespace-nowrap">
+            <td>
+              <span class="ob-cell-person">
+                <span class="ob-avatar" aria-hidden="true">{{ initials(b.supplierName) }}</span>
+                <span>
+                  <span class="font-medium">{{ b.supplierName }}</span>
+                  <span class="ob-cell-sub">{{ b.supplierId }}</span>
+                </span>
+              </span>
+            </td>
+            <td class="ob-num">{{ number(b.paymentTermDays) }} ngày</td>
+            <td class="ob-num ob-cell-strong">{{ money(b.balance) }}</td>
+            <td class="ob-num ob-danger">
               {{ b.overdueAmount > 0 ? money(b.overdueAmount) : '' }}
             </td>
-            <td class="whitespace-nowrap">
+            <td class="whitespace-nowrap" [class.ob-overdue]="pastDue(b.nextDueDate)">
               {{ b.nextDueDate ? date(b.nextDueDate, 'date') : '' }}
             </td>
             <td><p-tag [value]="state(b)" [severity]="tone(state(b))" /></td>
@@ -131,32 +147,36 @@ import { OLDEST_FIRST, balanceState, balanceTone, pastDue } from '../data/paymen
       styleClass="w-full md:w-[52rem]"
     >
       @if (detail.selected(); as b) {
-        <div class="flex flex-col gap-4" data-testid="payable-detail">
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <h3 class="text-lg font-semibold">{{ b.supplierName }}</h3>
-              <p-tag [value]="state(b)" [severity]="tone(state(b))" />
+        <div class="ob-doc" data-testid="payable-detail">
+          <div class="ob-doc-hero">
+            <ob-detail-header
+              [avatar]="initials(b.supplierName)"
+              [title]="b.supplierName ?? ''"
+              [subtitle]="
+                'Mã ' + b.supplierId + ' · được nợ ' + b.paymentTermDays + ' ngày kể từ ngày nhận'
+              "
+            >
+              <ng-container badges>
+                <p-tag [value]="state(b)" [severity]="tone(state(b))" />
+              </ng-container>
+            </ob-detail-header>
+            <div class="ob-doc-figures">
+              <ob-money-box
+                label="Còn phải trả"
+                [value]="money(b.balance)"
+                testId="payable-balance"
+              />
+              <ob-money-box
+                label="Quá hạn"
+                [value]="money(b.overdueAmount)"
+                [tone]="b.overdueAmount > 0 ? 'danger' : 'secondary'"
+              />
+              <ob-money-box
+                label="Hạn gần nhất"
+                [value]="b.nextDueDate ? date(b.nextDueDate, 'date') : '—'"
+                [tone]="pastDue(b.nextDueDate) ? 'danger' : 'secondary'"
+              />
             </div>
-            <p class="ob-muted text-sm">
-              Mã {{ b.supplierId }} · được nợ {{ b.paymentTermDays }} ngày kể từ ngày nhận
-            </p>
-          </div>
-          <div class="grid gap-2 md:grid-cols-3">
-            <ob-money-box
-              label="Còn phải trả"
-              [value]="money(b.balance)"
-              testId="payable-balance"
-            />
-            <ob-money-box
-              label="Quá hạn"
-              [value]="money(b.overdueAmount)"
-              [tone]="b.overdueAmount > 0 ? 'danger' : 'secondary'"
-            />
-            <ob-money-box
-              label="Hạn gần nhất"
-              [value]="b.nextDueDate ? date(b.nextDueDate, 'date') : '—'"
-              [tone]="pastDue(b.nextDueDate) ? 'danger' : 'secondary'"
-            />
           </div>
           @if (b.overdueAmount > 0) {
             <p class="ob-callout ob-callout-warn text-sm">
@@ -167,7 +187,12 @@ import { OLDEST_FIRST, balanceState, balanceTone, pastDue } from '../data/paymen
           <ob-ledger [supplierId]="b.supplierId ?? ''" [version]="store.ledgerVersion()" />
         </div>
       } @else if (detail.loadError(); as error) {
-        <p class="ob-danger text-sm" role="alert">Không tải được công nợ: {{ error }}</p>
+        <ob-error-state
+          [compact]="true"
+          title="Không tải được công nợ"
+          [message]="error"
+          (retry)="retry()"
+        />
       } @else {
         <ob-loading-state text="Đang tải công nợ..." />
       }
@@ -209,6 +234,7 @@ export class PayablesPage {
   protected readonly state = balanceState;
   protected readonly tone = balanceTone;
   protected readonly pastDue = pastDue;
+  protected readonly initials = initials;
   protected readonly oldestFirst = OLDEST_FIRST;
   protected readonly outstanding = [
     { label: 'Chỉ nhà cung cấp còn nợ', value: true },
@@ -223,6 +249,13 @@ export class PayablesPage {
     const balance: SupplierBalanceDto | null = this.store.paying();
     if (balance) {
       void this.store.paid(balance, payment);
+    }
+  }
+
+  protected retry(): void {
+    const id = this.detail.selectedId();
+    if (id) {
+      void this.detail.show(id);
     }
   }
 }

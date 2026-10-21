@@ -38,7 +38,7 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
     >
       @if (visible()) {
         <div class="flex flex-col gap-3" data-testid="write-off-dialog">
-          <div class="flex flex-col gap-1">
+          <div class="ob-field">
             <label class="ob-label" for="write-off-reason">Lí do xuất huỷ</label>
             <input
               pInputText

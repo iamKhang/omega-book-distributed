@@ -1,14 +1,8 @@
 <ob-page-header
   title="Nhân viên"
   subtitle="Hồ sơ, tài khoản và phân quyền của nhân viên các cửa hàng"
+  icon="pi-users"
 >
-  <p-button
-    *obCan="'EMPLOYEE_MANAGE'"
-    label="Thêm nhân viên"
-    icon="pi pi-user-plus"
-    data-testid="employee-create"
-    (onClick)="store.startEdit('new')"
-  />
   <p-button
     label="Xuất Excel"
     icon="pi pi-file-excel"
@@ -17,6 +11,13 @@
     data-testid="employee-export"
     [loading]="store.exporting()"
     (onClick)="store.export()"
+  />
+  <p-button
+    *obCan="'EMPLOYEE_MANAGE'"
+    label="Thêm nhân viên"
+    icon="pi pi-user-plus"
+    data-testid="employee-create"
+    (onClick)="store.startEdit('new')"
   />
 </ob-page-header>
 
@@ -63,19 +64,23 @@
         [attr.data-testid]="'employee-row-' + e.employeeId"
       >
         <td>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-3">
             <span class="ob-avatar" [class.ob-avatar-off]="!e.active" aria-hidden="true">{{
               initials(e.name)
             }}</span>
             <div class="min-w-0">
-              <div class="font-medium">{{ e.name }}</div>
+              <div class="font-semibold" [class.ob-muted]="!e.active">{{ e.name }}</div>
               <div class="ob-muted text-xs">{{ e.employeeId }}</div>
             </div>
           </div>
         </td>
         <td>{{ e.title }}</td>
-        <td class="whitespace-nowrap">{{ e.phoneNumber }}</td>
-        <td>{{ e.storeName }}</td>
+        <td class="ob-tabular whitespace-nowrap">{{ e.phoneNumber }}</td>
+        <td>
+          <span class="ob-staff-store"
+            ><i class="pi pi-shop" aria-hidden="true"></i>{{ e.storeName }}</span
+          >
+        </td>
         <td>
           <p-tag
             [value]="e.active ? 'Đang làm' : 'Đã nghỉ'"
@@ -83,7 +88,17 @@
           />
         </td>
         <td [attr.data-testid]="'employee-roles-' + e.employeeId">
-          {{ (e.roles ?? []).length > 0 ? e.roles.join(', ') : '(chưa phân công)' }}
+          @if ((e.roles ?? []).length > 0) {
+            <span class="ob-role-chips">
+              @for (role of e.roles; track role; let last = $last) {
+                <span class="ob-role-chip"
+                  >{{ role }}<span class="ob-sr-only">{{ last ? '' : ', ' }}</span></span
+                >
+              }
+            </span>
+          } @else {
+            <span class="ob-muted">(chưa phân công)</span>
+          }
         </td>
       </tr>
     </ng-template>
@@ -98,23 +113,42 @@
   styleClass="w-full md:w-[48rem]"
 >
   @if (detail.selected(); as e) {
-    <div class="flex flex-col gap-4" data-testid="employee-detail">
-      <div class="flex items-center gap-3">
-        <span class="ob-avatar-lg" aria-hidden="true">{{ initials(e.name) }}</span>
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <h3 class="text-lg font-semibold">{{ e.name }}</h3>
-            <p-tag
-              data-testid="employee-status"
-              [value]="e.active ? 'Đang làm việc' : 'Đã nghỉ việc'"
-              [severity]="e.active ? 'success' : 'secondary'"
-            />
-          </div>
-          <p class="ob-muted text-sm">
-            {{ e.employeeId }}{{ e.title ? ' · ' + e.title : '' }} · {{ e.storeName }}
-          </p>
+    <div class="ob-detail-body" data-testid="employee-detail">
+      <ob-detail-header
+        [title]="e.name ?? ''"
+        [subtitle]="e.employeeId + (e.title ? ' · ' + e.title : '') + ' · ' + e.storeName"
+        [avatar]="initials(e.name)"
+        [muted]="!e.active"
+      >
+        <p-tag
+          badges
+          data-testid="employee-status"
+          [value]="e.active ? 'Đang làm việc' : 'Đã nghỉ việc'"
+          [severity]="e.active ? 'success' : 'secondary'"
+        />
+      </ob-detail-header>
+      <dl class="ob-staff-contact">
+        <div>
+          <dt>
+            <i class="pi pi-phone" aria-hidden="true"></i
+            ><span class="ob-sr-only">Số điện thoại</span>
+          </dt>
+          <dd class="ob-tabular">{{ e.phoneNumber || '—' }}</dd>
         </div>
-      </div>
+        <div>
+          <dt>
+            <i class="pi pi-shop" aria-hidden="true"></i
+            ><span class="ob-sr-only">Cửa hàng gốc</span>
+          </dt>
+          <dd>{{ e.storeName }}</dd>
+        </div>
+        <div>
+          <dt>
+            <i class="pi pi-key" aria-hidden="true"></i><span class="ob-sr-only">Vai trò</span>
+          </dt>
+          <dd>{{ (rolesOf(e.employeeId) ?? []).length }} vai trò</dd>
+        </div>
+      </dl>
       <p-tabs [value]="tab()" (valueChange)="setTab($event)">
         <p-tablist>
           <p-tab value="info" data-testid="employee-tab-info">Thông tin</p-tab>
@@ -171,7 +205,9 @@
               @if (roles.length > 0) {
                 <div class="flex flex-wrap gap-2" data-testid="employee-role-chips">
                   @for (role of roles; track role) {
-                    <span class="ob-chip">{{ role }}</span>
+                    <span class="ob-role-chip ob-role-chip-lg"
+                      ><i class="pi pi-key" aria-hidden="true"></i>{{ role }}</span
+                    >
                   }
                 </div>
               } @else {
@@ -186,10 +222,11 @@
           @if (store.access(); as a) {
             <section>
               <h4 class="ob-section-title">Vai trò được phân công</h4>
-              <ul class="flex flex-col gap-1" data-testid="employee-assignments">
+              <ul class="ob-staff-lines" data-testid="employee-assignments">
                 @for (r of a.assignments ?? []; track $index) {
-                  <li class="flex items-center gap-2">
-                    <span class="grow">{{ r.roleName }}</span>
+                  <li>
+                    <i class="pi pi-key ob-accent" aria-hidden="true"></i>
+                    <span class="grow font-medium">{{ r.roleName }}</span>
                     <span class="ob-chip ob-chip-muted">{{
                       r.storeId ? r.storeName : 'Toàn chuỗi'
                     }}</span>
@@ -201,9 +238,9 @@
             </section>
             <section>
               <h4 class="ob-section-title">Quyền lẻ</h4>
-              <ul class="flex flex-col gap-1">
+              <ul class="ob-staff-lines">
                 @for (o of a.overrides ?? []; track $index) {
-                  <li class="flex items-center gap-2">
+                  <li>
                     <p-tag
                       [value]="o.grant ? 'Cộng' : 'Trừ'"
                       [severity]="o.grant ? 'success' : 'danger'"
@@ -266,9 +303,9 @@
               detail='Cần quyền "Tạo, sửa, xoá vai trò; xem nhật ký phân quyền" để xem nhật ký phân quyền.'
             />
           } @else if (store.audit(); as audit) {
-            <ul class="flex flex-col gap-2" data-testid="employee-audit">
+            <ul class="ob-staff-audit" data-testid="employee-audit">
               @for (item of audit; track item.id) {
-                <li class="ob-card p-3">
+                <li>
                   <div class="flex flex-wrap items-center gap-2">
                     <p-tag [value]="auditLabel(item.action)" [severity]="auditTone(item.action)" />
                     <span class="ob-muted text-sm">{{ date(item.at, 'datetime') }}</span>

@@ -1,6 +1,7 @@
 <ob-page-header
   title="Chương trình khuyến mãi"
   subtitle="Giảm giá theo sản phẩm hoặc theo hoá đơn, theo thời gian và cửa hàng"
+  icon="pi-percentage"
 >
   <ng-container *obCan="'PROMOTION_MANAGE'">
     <p-button
@@ -59,37 +60,70 @@
     />
   </ng-container>
 
-  <p-table [value]="list.items()" styleClass="text-sm" [rowHover]="true">
+  <p-table [value]="list.items()" [rowHover]="true">
     <ng-template #header>
       <tr>
-        <th>Mã</th>
-        <th>Tên chương trình</th>
-        <th>Loại</th>
-        <th class="text-right">Mức giảm</th>
+        <th>Chương trình</th>
+        <th class="ob-num">Mức giảm</th>
         <th>Điều kiện</th>
-        <th>Thời gian</th>
+        <th class="min-w-48">Thời gian</th>
         <th>Áp dụng tại</th>
         <th>Trạng thái</th>
       </tr>
     </ng-template>
     <ng-template #body let-item>
+      @let p = item.promotion;
       <tr
         obListRow
         (rowOpen)="store.open(item)"
-        [class.p-highlight]="detail.selectedId() === item.promotion?.promotionId"
-        [attr.data-testid]="'promo-row-' + item.promotion?.promotionId"
+        [class.p-highlight]="detail.selectedId() === p?.promotionId"
+        [attr.data-testid]="'promo-row-' + p?.promotionId"
       >
-        <td class="whitespace-nowrap">{{ item.promotion?.promotionId }}</td>
-        <td>{{ item.promotion?.name }}</td>
-        <td class="whitespace-nowrap">{{ kindLabel(item.promotion?.kind) }}</td>
-        <td class="text-right whitespace-nowrap">
-          {{ discountText(item.promotion?.discountType, item.promotion?.discount ?? 0) }}
+        <td class="min-w-64">
+          <span class="flex items-center gap-3">
+            <span
+              class="ob-promo-icon"
+              [class.ob-promo-icon-order]="p?.kind === 'ORDER'"
+              aria-hidden="true"
+            >
+              <i class="pi" [class]="kindIcon(p?.kind)"></i>
+            </span>
+            <span class="flex min-w-0 flex-col">
+              <span class="font-medium">{{ p?.name }}</span>
+              <span class="ob-muted text-xs">
+                <span class="ob-tabular">{{ p?.promotionId }}</span> · {{ kindLabel(p?.kind) }}
+              </span>
+            </span>
+          </span>
         </td>
-        <td>{{ conditions(item) }}</td>
-        <td class="whitespace-nowrap">
-          {{ period(item.promotion?.startedDate, item.promotion?.endedDate) }}
+        <td class="ob-num">
+          <span class="ob-promo-discount">{{
+            discountText(p?.discountType, p?.discount ?? 0)
+          }}</span>
         </td>
-        <td>{{ whereOf(item) }}</td>
+        <td class="ob-muted">{{ conditions(item) }}</td>
+        <td>
+          <span class="flex flex-col gap-1">
+            <span class="ob-tabular whitespace-nowrap text-sm">{{
+              period(p?.startedDate, p?.endedDate)
+            }}</span>
+            @if (item.status === 'RUNNING' && progressOf(p?.startedDate, p?.endedDate); as done) {
+              <span class="ob-progress-bar ob-promo-bar" aria-hidden="true">
+                <span class="ob-progress-fill" [style.width.%]="done"></span>
+              </span>
+            }
+            @if (rowTiming(item.status, p?.startedDate, p?.endedDate); as text) {
+              <span class="ob-muted text-xs">{{ text }}</span>
+            }
+          </span>
+        </td>
+        <td>
+          @if (item.allStores) {
+            <ob-badge label="Toàn chuỗi" tone="neutral" icon="pi-sitemap" />
+          } @else {
+            <span class="text-sm">{{ whereOf(item) }}</span>
+          }
+        </td>
         <td>
           <p-tag [value]="statusLabel(item.status)" [severity]="statusTone(item.status)" />
         </td>
@@ -103,36 +137,44 @@
   [visible]="detail.open()"
   (visibleChange)="$event ? null : detail.close()"
   [header]="'Chương trình ' + (detail.selectedId() ?? '')"
-  styleClass="w-full md:w-[48rem]"
+  styleClass="w-full md:w-[46rem]"
 >
   @if (detail.selected(); as d) {
-    <div class="flex flex-col gap-4" data-testid="promo-detail">
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="text-lg font-semibold">{{ d.promotion?.name }}</h3>
+    <div class="ob-detail-body" data-testid="promo-detail">
+      <ob-detail-header [title]="d.promotion?.name ?? ''" [icon]="kindIcon(d.promotion?.kind)">
+        <ng-container badges>
           <p-tag
             data-testid="promo-status"
             [value]="statusLabel(d.status)"
             [severity]="statusTone(d.status)"
           />
           <p-tag [value]="kindLabel(d.promotion?.kind)" />
-        </div>
-        <p class="ob-muted text-sm" data-testid="promo-id">{{ d.promotion?.promotionId }}</p>
-      </div>
+          <span class="ob-badge ob-badge-neutral ob-tabular" data-testid="promo-id">{{
+            d.promotion?.promotionId
+          }}</span>
+        </ng-container>
+      </ob-detail-header>
 
       @if (summary(d); as s) {
-        <div class="ob-card flex flex-col gap-1 p-3">
-          <span class="ob-section-title">Chương trình này</span>
-          <strong data-testid="promo-summary">{{ s.headline }}</strong>
-          <ul class="ob-muted list-disc pl-5 text-sm">
-            @for (line of s.lines; track $index) {
-              <li>{{ line }}</li>
+        <div class="ob-promo-summary">
+          <span class="ob-promo-summary-icon" aria-hidden="true"
+            ><i class="pi pi-sparkles"></i
+          ></span>
+          <div class="flex min-w-0 flex-col gap-1">
+            <span class="ob-section-title mb-0">Chương trình này</span>
+            <strong class="text-base" data-testid="promo-summary">{{ s.headline }}</strong>
+            @if (s.lines.length > 0) {
+              <ul class="ob-promo-summary-lines">
+                @for (line of s.lines; track $index) {
+                  <li>{{ line }}</li>
+                }
+              </ul>
             }
-          </ul>
+          </div>
         </div>
       }
 
-      <div class="grid gap-2 md:grid-cols-3">
+      <div class="grid gap-3 md:grid-cols-3">
         <ob-money-box
           label="Mức giảm"
           [value]="discountText(d.promotion?.discountType, d.promotion?.discount ?? 0)"
@@ -162,6 +204,24 @@
           testId="promo-period"
         />
       </div>
+      @if (
+        is(d, 'RUNNING') && progressOf(d.promotion?.startedDate, d.promotion?.endedDate);
+        as done
+      ) {
+        <div class="flex items-center gap-3 text-sm">
+          <span
+            class="ob-progress-bar ob-promo-bar grow"
+            role="progressbar"
+            aria-label="Thời gian đã qua"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="done"
+          >
+            <span class="ob-progress-fill" [style.width.%]="done"></span>
+          </span>
+          <span class="ob-muted ob-tabular whitespace-nowrap">{{ done }}% thời gian</span>
+        </div>
+      }
 
       <section>
         <h4 class="ob-section-title">Thông tin</h4>
@@ -285,7 +345,10 @@
       </section>
     </div>
   } @else if (detail.loadError(); as error) {
-    <p class="ob-danger text-sm" role="alert">Không tải được chương trình: {{ error }}</p>
+    <p class="ob-callout ob-callout-danger text-sm" role="alert">
+      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+      <span>Không tải được chương trình: {{ error }}</span>
+    </p>
   } @else {
     <ob-loading-state text="Đang tải chương trình..." />
   }

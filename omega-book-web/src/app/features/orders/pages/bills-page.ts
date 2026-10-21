@@ -28,10 +28,12 @@ import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/for
 import { DateRangeFilter } from '../../../shared/ui/date-range-filter';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
-import { LoadingState } from '../../../shared/ui/states';
+import { DetailHeader } from '../../../shared/ui/detail-header';
+import { ErrorState, LoadingState } from '../../../shared/ui/states';
 import { DateRange } from '../../../shared/utils/date-range';
 import { MAX_PAGE_SIZE, collectPages, toPage } from '../../../shared/utils/local-page';
 import { PagedList, SEARCH_DELAY } from '../../../shared/utils/paged-list';
+import { initials } from '../../../shared/utils/text';
 import { methodName } from '../../../shared/utils/payment-methods';
 import { PdfPrinter } from '../../../shared/utils/pdf-printer';
 import { TableExporter } from '../../../shared/utils/table-export';
@@ -73,12 +75,15 @@ import {
     DateRangeFilter,
     ListRow,
     ListView,
+    DetailHeader,
+    ErrorState,
     LoadingState,
     PageHeader,
     MoneyBox,
     Breakdown,
   ],
   templateUrl: './bills-page.html',
+  styleUrl: '../documents.css',
 })
 export class BillsPage {
   private readonly api = inject(BillControllerService);
@@ -113,6 +118,7 @@ export class BillsPage {
   protected readonly number = formatNumber;
   protected readonly date = formatDate;
   protected readonly methodName = methodName;
+  protected readonly initials = initials;
   protected readonly methodTone = methodTone;
   protected readonly customerText = customerText;
   protected readonly promotionText = promotionText;

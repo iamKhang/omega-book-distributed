@@ -15,6 +15,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { AccessService } from '../../../core/access/access.service';
 import type { CustomerDto } from '../../../core/api/model';
 import { CustomerFormDialog } from '../../../shared/ui/customer-form-dialog';
+import { initials } from '../../../shared/utils/text';
 import { customerDetail, customerName, digits } from '../data/sales-text';
 
 /**
@@ -29,38 +30,49 @@ import { customerDetail, customerName, digits } from '../data/sales-text';
   imports: [ButtonModule, InputTextModule, TooltipModule, CustomerFormDialog],
   template: `
     @if (customer(); as c) {
-      <div class="ob-customer-chip" data-testid="customer-chip">
-        <span class="ob-avatar" aria-hidden="true">{{ initial() }}</span>
+      <div
+        class="ob-customer-chip"
+        [class.ob-customer-walkin]="c.defaultCustomer"
+        data-testid="customer-chip"
+      >
+        <span class="ob-customer-avatar" aria-hidden="true">
+          @if (c.defaultCustomer) {
+            <i class="pi pi-user"></i>
+          } @else {
+            {{ initial() }}
+          }
+        </span>
         <div class="min-w-0 grow">
-          <div class="truncate font-semibold" data-testid="customer-name">{{ name() }}</div>
-          <div class="ob-muted truncate text-xs">{{ detail() }}</div>
+          <div class="ob-customer-name" data-testid="customer-name">{{ name() }}</div>
+          <div class="ob-customer-detail">{{ detail() }}</div>
         </div>
         <p-button
           icon="pi pi-times"
           [text]="true"
           severity="secondary"
-          size="small"
           ariaLabel="Đổi khách (chỉ khi giỏ còn trống)"
           [disabled]="!cartEmpty()"
           (onClick)="clear.emit()"
         />
       </div>
     } @else {
-      <div class="flex flex-col gap-1">
+      <div class="flex flex-col gap-2">
         <label class="ob-label" for="sales-phone">Khách hàng</label>
-        <div class="flex flex-wrap items-center gap-2">
-          <input
-            #phone
-            pInputText
-            id="sales-phone"
-            class="min-w-0 grow"
-            inputmode="tel"
-            autocomplete="off"
-            placeholder="Số điện thoại khách (F8)"
-            [value]="phoneText()"
-            (input)="onPhone($any($event.target).value)"
-            (keydown.enter)="lookupNow()"
-          />
+        <div class="ob-customer-row">
+          <span class="ob-customer-phone">
+            <i class="pi pi-phone" aria-hidden="true"></i>
+            <input
+              #phone
+              pInputText
+              id="sales-phone"
+              inputmode="tel"
+              autocomplete="off"
+              placeholder="Số điện thoại khách (F8)"
+              [value]="phoneText()"
+              (input)="onPhone($any($event.target).value)"
+              (keydown.enter)="lookupNow()"
+            />
+          </span>
           <p-button
             label="Khách lẻ"
             icon="pi pi-user"
@@ -80,7 +92,9 @@ import { customerDetail, customerName, digits } from '../data/sales-text';
             />
           }
         </div>
-        <span class="ob-muted text-xs">{{ detail() }}</span>
+        @if (detail()) {
+          <span class="ob-customer-detail">{{ detail() }}</span>
+        }
       </div>
     }
 
@@ -104,7 +118,7 @@ export class CustomerBox {
   protected readonly detail = computed(() => customerDetail(this.customer()));
   protected readonly initial = computed(() => {
     const c = this.customer();
-    return c?.defaultCustomer ? 'KL' : (c?.name ?? '?').trim().charAt(0).toUpperCase();
+    return c?.defaultCustomer ? 'KL' : initials(c?.name ?? '?');
   });
   protected readonly canCreate = computed(() => this.access.canAnywhere('CUSTOMER_EDIT'));
 

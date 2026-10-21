@@ -13,6 +13,8 @@ import { TagModule } from 'primeng/tag';
 import { CanDirective } from '../../../core/access/can.directive';
 import type { StoreAdminDto } from '../../../core/api/model';
 import { formatDate, formatNumber } from '../../../shared/pipes/format';
+import { Badge } from '../../../shared/ui/badge';
+import { DetailHeader } from '../../../shared/ui/detail-header';
 import { EventItem, EventList } from '../../../shared/ui/event-list';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
@@ -56,6 +58,8 @@ import { StoreDetail, StoresAdminStore } from '../data/stores-admin.store';
     TableModule,
     TagModule,
     CanDirective,
+    Badge,
+    DetailHeader,
     EventList,
     ListRow,
     ListView,
@@ -64,6 +68,7 @@ import { StoreDetail, StoresAdminStore } from '../data/stores-admin.store';
   ],
   providers: [StoresAdminStore, ConfirmationService],
   templateUrl: './stores-page.html',
+  styleUrl: './stores-page.css',
 })
 export class StoresPage {
   protected readonly store = inject(StoresAdminStore);

@@ -70,6 +70,7 @@ import {
   issuedText,
 } from './code-dialogs';
 import { batchEvent } from '../data/voucher-events';
+import { DetailHeader } from '../../../shared/ui/detail-header';
 import { EventList } from '../../../shared/ui/event-list';
 import { IssuePanel, NO_EXPORT, NO_MANAGE } from './issue-panel';
 
@@ -106,6 +107,7 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
     TagModule,
     TooltipModule,
     CancelCodesDialog,
+    DetailHeader,
     EventList,
     GenerateCodesDialog,
     ImportCodesDialog,
@@ -114,10 +116,19 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
   template: `
     @let d = detail();
     @let b = d.batch!;
-    <div class="flex flex-col gap-4" data-testid="batch-detail">
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="text-lg font-semibold">{{ b.name }}</h3>
+    <div class="ob-detail-body" data-testid="batch-detail">
+      <ob-detail-header
+        [title]="b.name ?? ''"
+        icon="pi-ticket"
+        [subtitle]="
+          (b.prefix ? 'tiền tố ' + b.prefix : 'không tiền tố') +
+          ' · tạo ' +
+          date(d.createdAt, 'datetime') +
+          ' bởi ' +
+          (d.createdByName ?? '')
+        "
+      >
+        <ng-container badges>
           <p-tag
             data-testid="batch-status"
             [value]="statusLabel(d.status)"
@@ -126,71 +137,91 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
           @if (b.customerBound) {
             <p-tag value="Mã gắn tên khách" />
           }
-        </div>
-        <p class="ob-muted text-sm">
-          <span data-testid="batch-id">{{ b.batchId }}</span> ·
-          {{ b.prefix ? 'tiền tố ' + b.prefix : 'không tiền tố' }} · tạo
-          {{ date(d.createdAt, 'datetime') }} bởi {{ d.createdByName }}
-        </p>
-      </div>
-      <div class="ob-card flex flex-col gap-1 p-3">
-        <span class="ob-section-title">Đợt này</span>
-        <strong data-testid="batch-summary">{{ headline() }}</strong>
-        <ul class="ob-muted list-disc pl-5 text-sm">
-          @for (line of lines(); track $index) {
-            <li>{{ line }}</li>
-          }
-        </ul>
-      </div>
-      <div class="ob-stat-row" data-testid="batch-stats">
-        <div class="ob-stat">
-          <span class="ob-stat-value ob-accent" data-testid="voucher-discount">{{
-            discount()
+          <span class="ob-badge ob-badge-neutral ob-tabular" data-testid="batch-id">{{
+            b.batchId
           }}</span>
-          <span class="ob-stat-label">Mức giảm</span>
-        </div>
-        <div class="ob-stat">
-          <span class="ob-stat-value" data-testid="voucher-total">{{ count(counts().total) }}</span>
-          <span class="ob-stat-label">Tổng số mã</span>
-        </div>
-        <div class="ob-stat">
-          <span class="ob-stat-value" data-testid="voucher-unissued">{{
-            count(counts().unissued)
-          }}</span>
-          <span class="ob-stat-label">Chưa phát hành</span>
-        </div>
-        <div class="ob-stat">
-          <span class="ob-stat-value" data-testid="voucher-issued">{{
-            count(counts().issued)
-          }}</span>
-          <span class="ob-stat-label">Đã phát hành</span>
-        </div>
-        <div class="ob-stat">
-          <span class="ob-stat-value" data-testid="voucher-used">{{ count(counts().used) }}</span>
-          <span class="ob-stat-label">Đã dùng</span>
-        </div>
-      </div>
-      <div class="flex flex-col gap-2">
-        <div
-          class="ob-voucher-bar"
-          role="img"
-          [attr.aria-label]="countsLine()"
-          data-testid="voucher-progress"
-        >
-          @for (part of bar(); track part.key) {
-            <span
-              [class]="'ob-voucher-seg ob-voucher-' + part.key"
-              [style.width.%]="part.percent"
-            ></span>
+        </ng-container>
+      </ob-detail-header>
+
+      <div class="ob-batch-summary">
+        <span class="ob-batch-summary-icon" aria-hidden="true"><i class="pi pi-ticket"></i></span>
+        <div class="flex min-w-0 flex-col gap-1">
+          <span class="ob-section-title mb-0">Đợt này</span>
+          <strong class="text-base" data-testid="batch-summary">{{ headline() }}</strong>
+          @if (lines().length > 0) {
+            <ul class="ob-batch-lines">
+              @for (line of lines(); track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
           }
         </div>
-        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-          @for (part of parts(); track part.key) {
-            <span class="flex items-center gap-1">
-              <span [class]="'ob-voucher-dot ob-voucher-' + part.key" aria-hidden="true"></span>
-              {{ part.label }} {{ count(part.count) }}
+      </div>
+
+      <div class="ob-card ob-card-pad flex flex-col gap-4">
+        <div class="ob-batch-stats" data-testid="batch-stats">
+          <div class="ob-batch-stat ob-batch-stat-lead">
+            <span class="ob-batch-stat-label">Mức giảm</span>
+            <span class="ob-batch-stat-value ob-accent" data-testid="voucher-discount">{{
+              discount()
+            }}</span>
+          </div>
+          <div class="ob-batch-stat">
+            <span class="ob-batch-stat-label">Tổng số mã</span>
+            <span class="ob-batch-stat-value" data-testid="voucher-total">{{
+              count(counts().total)
+            }}</span>
+          </div>
+          <div class="ob-batch-stat">
+            <span class="ob-batch-stat-label">
+              <span class="ob-voucher-dot ob-voucher-unissued" aria-hidden="true"></span>
+              Chưa phát hành
             </span>
-          }
+            <span class="ob-batch-stat-value" data-testid="voucher-unissued">{{
+              count(counts().unissued)
+            }}</span>
+          </div>
+          <div class="ob-batch-stat">
+            <span class="ob-batch-stat-label">
+              <span class="ob-voucher-dot ob-voucher-issued" aria-hidden="true"></span>
+              Đã phát hành
+            </span>
+            <span class="ob-batch-stat-value" data-testid="voucher-issued">{{
+              count(counts().issued)
+            }}</span>
+          </div>
+          <div class="ob-batch-stat">
+            <span class="ob-batch-stat-label">
+              <span class="ob-voucher-dot ob-voucher-used" aria-hidden="true"></span>
+              Đã dùng
+            </span>
+            <span class="ob-batch-stat-value" data-testid="voucher-used">{{
+              count(counts().used)
+            }}</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div
+            class="ob-voucher-bar"
+            role="img"
+            [attr.aria-label]="countsLine()"
+            data-testid="voucher-progress"
+          >
+            @for (part of bar(); track part.key) {
+              <span
+                [class]="'ob-voucher-seg ob-voucher-' + part.key"
+                [style.width.%]="part.percent"
+              ></span>
+            }
+          </div>
+          <div class="ob-muted flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            @for (part of parts(); track part.key) {
+              <span class="flex items-center gap-1.5">
+                <span [class]="'ob-voucher-dot ob-voucher-' + part.key" aria-hidden="true"></span>
+                {{ part.label }} <span class="ob-tabular">{{ count(part.count) }}</span>
+              </span>
+            }
+          </div>
         </div>
       </div>
       @if (d.stoppedAt) {
@@ -217,7 +248,7 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
         <p-tabpanels>
           <p-tabpanel value="codes">
             <div class="flex flex-col gap-3">
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="ob-batch-toolbar">
                 <span pTooltip="Sinh mã ngẫu nhiên (tối đa 10.000 mã mỗi lần)">
                   <p-button
                     label="Sinh mã"
@@ -291,7 +322,9 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
                 </span>
               </div>
               @if (hint(); as text) {
-                <p class="ob-note" data-testid="codes-hint">{{ text }}</p>
+                <p class="ob-callout text-sm" data-testid="codes-hint">
+                  <i class="pi pi-info-circle" aria-hidden="true"></i><span>{{ text }}</span>
+                </p>
               }
               <div class="flex flex-wrap items-center gap-2">
                 <p-select
@@ -334,14 +367,16 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
                 />
               </div>
               @if (codes.error(); as error) {
-                <p class="ob-danger text-sm" role="alert">
-                  Không tải được danh sách mã: {{ error }}
+                <p class="ob-callout ob-callout-danger text-sm" role="alert">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>Không tải được danh sách mã: {{ error }}</span>
                 </p>
               }
               <p-table
                 [value]="codes.items()"
                 dataKey="codeId"
-                styleClass="text-sm"
+                size="small"
+                styleClass="ob-batch-codes"
                 [scrollable]="true"
                 scrollHeight="24rem"
                 [loading]="codes.loading()"
@@ -385,7 +420,7 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
                         (change)="toggle(c)"
                       />
                     </td>
-                    <td class="font-mono whitespace-nowrap" data-testid="code-value">
+                    <td class="ob-code whitespace-nowrap" data-testid="code-value">
                       {{ c.code }}
                     </td>
                     <td>
@@ -406,7 +441,9 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
                 </ng-template>
                 <ng-template #emptymessage>
                   <tr>
-                    <td colspan="14" class="ob-muted">Chưa có mã nào</td>
+                    <td colspan="14" class="ob-muted py-6 text-center">
+                      <i class="pi pi-ticket mr-2" aria-hidden="true"></i>Chưa có mã nào
+                    </td>
                   </tr>
                 </ng-template>
               </p-table>
@@ -425,11 +462,11 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
             <div class="flex flex-col gap-4" data-testid="batch-terms">
               <section>
                 <h4 class="ob-section-title">Điều kiện in trên phiếu</h4>
-                <ul class="list-disc pl-5 text-sm">
+                <ol class="ob-batch-terms">
                   @for (line of d.terms ?? []; track $index) {
                     <li>{{ line }}</li>
                   }
-                </ul>
+                </ol>
               </section>
               @if ((d.warnings ?? []).length > 0) {
                 <section>
@@ -518,8 +555,9 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
                 />
               </div>
               @if (events.error(); as error) {
-                <p class="ob-danger text-sm" role="alert">
-                  Không tải được lịch sử đợt: {{ error }}
+                <p class="ob-callout ob-callout-danger text-sm" role="alert">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>Không tải được lịch sử đợt: {{ error }}</span>
                 </p>
               }
               <ob-event-list [events]="history()" testId="voucher-events" />
@@ -545,6 +583,89 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
       (done)="cancelledCodes($event)"
       (cancelled)="cancelling.set(false)"
     />
+  `,
+  styles: `
+    .ob-batch-summary {
+      display: flex;
+      gap: 0.875rem;
+      padding: 1rem 1.125rem;
+      border: 1px solid var(--ob-accent-border);
+      border-radius: var(--ob-radius-lg);
+      background: var(--ob-accent-softer);
+    }
+    .ob-batch-summary-icon {
+      display: inline-grid;
+      flex: none;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: var(--ob-radius-full);
+      background: var(--ob-accent-soft);
+      color: var(--ob-accent);
+    }
+    .ob-batch-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      margin: 0.25rem 0 0;
+      padding-left: 1.1rem;
+      color: var(--ob-text-secondary);
+      font-size: var(--ob-text-sm);
+      list-style: disc;
+    }
+    .ob-batch-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+      gap: 1rem;
+    }
+    .ob-batch-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 0;
+    }
+    .ob-batch-stat + .ob-batch-stat {
+      padding-left: 1rem;
+      border-left: 1px solid var(--ob-border);
+    }
+    .ob-batch-stat-label {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--ob-text-secondary);
+      font-size: var(--ob-text-xs);
+    }
+    .ob-batch-stat-value {
+      font-size: var(--ob-text-xl);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .ob-batch-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.625rem 0.75rem;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-lg);
+      background: var(--ob-surface-muted);
+    }
+    .ob-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: var(--ob-text-sm);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .ob-batch-terms {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin: 0;
+      padding-left: 1.25rem;
+      font-size: var(--ob-text-sm);
+      list-style: decimal;
+    }
   `,
 })
 export class BatchPanel {

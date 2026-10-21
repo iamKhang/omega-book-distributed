@@ -10,12 +10,15 @@ import { DocFilters } from '../../../shared/ui/doc-filters';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { MoneyBox } from '../../../shared/ui/money-box';
 import { PageHeader } from '../../../shared/ui/page-header';
-import { LoadingState } from '../../../shared/ui/states';
+import { ErrorState, LoadingState } from '../../../shared/ui/states';
 import { DocFilterValue } from '../../../shared/utils/doc-query';
 import { blankZero, orDash } from '../../../shared/utils/stock-text';
 import { OrderChooser } from '../components/order-chooser';
 import { ReceiveGoodsDialog } from '../components/receive-goods-dialog';
 import { GoodsReceiptsStore } from '../data/goods-receipts.store';
+import { TagModule } from 'primeng/tag';
+import { DetailHeader } from '../../../shared/ui/detail-header';
+import { initials } from '../../../shared/utils/text';
 
 /**
  * Phiếu nhập kho (GoodsReceiptsView của máy quầy): xem các lần nhận hàng; "Nhận hàng theo đơn" cho
@@ -25,6 +28,9 @@ import { GoodsReceiptsStore } from '../data/goods-receipts.store';
   selector: 'ob-goods-receipts-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TagModule,
+    DetailHeader,
+    ErrorState,
     ButtonModule,
     DrawerModule,
     TableModule,
@@ -39,10 +45,12 @@ import { GoodsReceiptsStore } from '../data/goods-receipts.store';
     ReceiveGoodsDialog,
   ],
   providers: [GoodsReceiptsStore],
+  styleUrl: '../documents.css',
   template: `
     <ob-page-header
       title="Phiếu nhập kho"
       subtitle="Mỗi lần nhận hàng theo đơn là một phiếu: cộng kho, tính lại giá vốn, ghi nợ nhà cung cấp"
+      icon="pi-download"
     >
       <p-button
         *obCan="'GOODS_RECEIPT_CREATE'"
@@ -73,13 +81,11 @@ import { GoodsReceiptsStore } from '../data/goods-receipts.store';
         <ng-template #header>
           <tr>
             <th>Mã phiếu</th>
-            <th>Ngày nhận</th>
             <th>Đơn đặt hàng</th>
             <th>Nhà cung cấp</th>
-            <th>Cửa hàng</th>
             <th>Người nhận</th>
-            <th class="text-right">Giá trị</th>
-            <th class="text-right">Hỏng/thiếu</th>
+            <th class="ob-num">Giá trị</th>
+            <th class="ob-num">Hỏng/thiếu</th>
           </tr>
         </ng-template>
         <ng-template #body let-r>
@@ -89,14 +95,27 @@ import { GoodsReceiptsStore } from '../data/goods-receipts.store';
             [class.p-highlight]="detail.selectedId() === r.receiptId"
             [attr.data-testid]="'receipt-row-' + r.receiptId"
           >
-            <td class="whitespace-nowrap">{{ r.receiptId }}</td>
-            <td class="whitespace-nowrap">{{ date(r.receivedAt, 'datetime') }}</td>
+            <td>
+              <span class="ob-cell-code">{{ r.receiptId }}</span>
+              <span class="ob-cell-sub">{{ date(r.receivedAt, 'datetime') }}</span>
+            </td>
             <td class="whitespace-nowrap">{{ r.purchaseOrderId }}</td>
-            <td>{{ r.supplierName }}</td>
-            <td>{{ r.storeName }}</td>
-            <td>{{ r.employeeName }}</td>
-            <td class="text-right whitespace-nowrap">{{ money(r.total) }}</td>
-            <td class="text-right">{{ blankZero(r.rejectedQuantity) }}</td>
+            <td>
+              <span class="font-medium">{{ r.supplierName }}</span>
+              <span class="ob-cell-sub">{{ r.storeName }}</span>
+            </td>
+            <td>
+              <span class="ob-cell-person">
+                <span class="ob-avatar ob-avatar-xs" aria-hidden="true">{{
+                  initials(r.employeeName)
+                }}</span>
+                {{ r.employeeName }}
+              </span>
+            </td>
+            <td class="ob-num ob-cell-strong">{{ money(r.total) }}</td>
+            <td class="ob-num" [class.ob-tone-danger]="r.rejectedQuantity > 0">
+              {{ blankZero(r.rejectedQuantity) }}
+            </td>
           </tr>
         </ng-template>
       </p-table>
@@ -110,12 +129,34 @@ import { GoodsReceiptsStore } from '../data/goods-receipts.store';
       styleClass="w-full md:w-[40rem]"
     >
       @if (detail.selected(); as r) {
-        <div class="flex flex-col gap-4" data-testid="receipt-detail">
-          <div>
-            <h3 class="text-lg font-semibold">{{ r.receiptId }}</h3>
-            <p class="ob-muted text-sm">Theo đơn {{ r.purchaseOrderId }} · {{ r.supplierName }}</p>
+        <div class="ob-doc" data-testid="receipt-detail">
+          <div class="ob-doc-hero">
+            <ob-detail-header
+              icon="pi-download"
+              [title]="r.receiptId ?? ''"
+              [subtitle]="'Theo đơn ' + r.purchaseOrderId + ' · ' + r.supplierName"
+            >
+              <ng-container badges>
+                @if (r.rejectedQuantity > 0) {
+                  <p-tag value="Có hàng hỏng/thiếu" severity="warn" />
+                } @else {
+                  <p-tag value="Nhận đạt đủ" severity="success" />
+                }
+              </ng-container>
+            </ob-detail-header>
+            <ul class="ob-doc-meta" aria-label="Tóm tắt phiếu nhập kho">
+              <li><i class="pi pi-building" aria-hidden="true"></i>{{ r.storeName }}</li>
+              <li><i class="pi pi-user" aria-hidden="true"></i>{{ r.employeeName }}</li>
+              <li>
+                <i class="pi pi-calendar" aria-hidden="true"></i
+                >{{ date(r.receivedAt, 'datetime') }}
+              </li>
+              @if (r.supplierDocument) {
+                <li><i class="pi pi-file" aria-hidden="true"></i>{{ r.supplierDocument }}</li>
+              }
+            </ul>
           </div>
-          <div class="grid gap-2 md:grid-cols-3">
+          <div class="ob-doc-figures">
             <ob-money-box
               label="Giá trị (ghi nợ NCC)"
               [value]="money(r.total)"
@@ -128,67 +169,91 @@ import { GoodsReceiptsStore } from '../data/goods-receipts.store';
               [tone]="r.rejectedQuantity > 0 ? 'danger' : 'secondary'"
             />
           </div>
-          <section>
-            <h4 class="ob-section-title">Thông tin</h4>
-            <dl class="ob-detail-grid">
-              <div>
-                <dt>Đơn đặt hàng</dt>
-                <dd>{{ r.purchaseOrderId }}</dd>
-              </div>
-              <div>
-                <dt>Nhà cung cấp</dt>
-                <dd>{{ r.supplierId }} - {{ r.supplierName }}</dd>
-              </div>
-              <div>
-                <dt>Cửa hàng</dt>
-                <dd>{{ r.storeName }}</dd>
-              </div>
-              <div>
-                <dt>Người nhận</dt>
-                <dd>{{ r.employeeName }} lúc {{ date(r.receivedAt, 'datetime') }}</dd>
-              </div>
-              <div>
-                <dt>Số chứng từ NCC</dt>
-                <dd>{{ orDash(r.supplierDocument) }}</dd>
-              </div>
-              <div class="ob-wide">
-                <dt>Ghi chú</dt>
-                <dd>{{ orDash(r.note) }}</dd>
-              </div>
-            </dl>
-          </section>
-          <section>
-            <h4 class="ob-section-title">Dòng hàng ({{ (r.lines ?? []).length }})</h4>
-            <table class="ob-mini-table" data-testid="receipt-lines">
-              <thead>
-                <tr>
-                  <th scope="col">Mã sản phẩm</th>
-                  <th scope="col">Tên sản phẩm</th>
-                  <th scope="col" class="ob-num">Nhận đạt</th>
-                  <th scope="col" class="ob-num">Hỏng/thiếu</th>
-                  <th scope="col" class="ob-num">Giá nhập</th>
-                  <th scope="col" class="ob-num">Thành tiền</th>
-                  <th scope="col">Ghi chú</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (line of r.lines ?? []; track $index) {
+          <section class="ob-doc-panel">
+            <div class="ob-doc-panel-head">
+              <h4 class="ob-section-title">Dòng hàng</h4>
+              <span class="ob-doc-count">{{ (r.lines ?? []).length }}</span>
+            </div>
+            <div class="ob-doc-scroll">
+              <table class="ob-mini-table" data-testid="receipt-lines">
+                <thead>
                   <tr>
-                    <td class="whitespace-nowrap">{{ line.productId }}</td>
-                    <td>{{ line.productName }}</td>
-                    <td class="ob-num">{{ number(line.acceptedQuantity) }}</td>
-                    <td class="ob-num">{{ blankZero(line.rejectedQuantity) }}</td>
-                    <td class="ob-num">{{ money(line.unitCost) }}</td>
-                    <td class="ob-num">{{ money(line.lineTotal) }}</td>
-                    <td>{{ line.note }}</td>
+                    <th scope="col">Sản phẩm</th>
+                    <th scope="col" class="ob-num">Nhận đạt</th>
+                    <th scope="col" class="ob-num">Hỏng/thiếu</th>
+                    <th scope="col" class="ob-num">Giá nhập</th>
+                    <th scope="col" class="ob-num">Thành tiền</th>
+                    <th scope="col">Ghi chú</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (line of r.lines ?? []; track $index) {
+                    <tr>
+                      <td>
+                        {{ line.productName }}<span class="ob-mini-sub">{{ line.productId }}</span>
+                      </td>
+                      <td class="ob-num">{{ number(line.acceptedQuantity) }}</td>
+                      <td class="ob-num" [class.ob-tone-danger]="line.rejectedQuantity > 0">
+                        {{ blankZero(line.rejectedQuantity) }}
+                      </td>
+                      <td class="ob-num">{{ money(line.unitCost) }}</td>
+                      <td class="ob-num">{{ money(line.lineTotal) }}</td>
+                      <td>{{ line.note }}</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Tổng</td>
+                    <td class="ob-num">{{ number(accepted(r)) }}</td>
+                    <td class="ob-num">{{ blankZero(r.rejectedQuantity) }}</td>
+                    <td></td>
+                    <td class="ob-num">{{ money(r.total) }}</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+          <section class="ob-doc-panel">
+            <div class="ob-doc-panel-head"><h4 class="ob-section-title">Thông tin</h4></div>
+            <div class="ob-doc-panel-body">
+              <dl class="ob-detail-grid">
+                <div>
+                  <dt>Đơn đặt hàng</dt>
+                  <dd>{{ r.purchaseOrderId }}</dd>
+                </div>
+                <div>
+                  <dt>Nhà cung cấp</dt>
+                  <dd>{{ r.supplierId }} - {{ r.supplierName }}</dd>
+                </div>
+                <div>
+                  <dt>Cửa hàng</dt>
+                  <dd>{{ r.storeName }}</dd>
+                </div>
+                <div>
+                  <dt>Người nhận</dt>
+                  <dd>{{ r.employeeName }} lúc {{ date(r.receivedAt, 'datetime') }}</dd>
+                </div>
+                <div>
+                  <dt>Số chứng từ NCC</dt>
+                  <dd>{{ orDash(r.supplierDocument) }}</dd>
+                </div>
+                <div class="ob-wide">
+                  <dt>Ghi chú</dt>
+                  <dd>{{ orDash(r.note) }}</dd>
+                </div>
+              </dl>
+            </div>
           </section>
         </div>
       } @else if (detail.loadError(); as error) {
-        <p class="ob-danger text-sm" role="alert">Không tải được phiếu nhập kho: {{ error }}</p>
+        <ob-error-state
+          [compact]="true"
+          title="Không tải được phiếu nhập kho"
+          [message]="error"
+          (retry)="retry()"
+        />
       } @else {
         <ob-loading-state text="Đang tải phiếu nhập kho..." />
       }
@@ -215,6 +280,7 @@ export class GoodsReceiptsPage {
   protected readonly date = formatDate;
   protected readonly blankZero = blankZero;
   protected readonly orDash = orDash;
+  protected readonly initials = initials;
 
   constructor() {
     void this.list.searchNow();
@@ -226,5 +292,12 @@ export class GoodsReceiptsPage {
 
   protected accepted(receipt: GoodsReceiptDto): number {
     return (receipt.lines ?? []).reduce((sum, l) => sum + l.acceptedQuantity, 0);
+  }
+
+  protected retry(): void {
+    const id = this.detail.selectedId();
+    if (id) {
+      void this.detail.show(id);
+    }
   }
 }

@@ -25,6 +25,7 @@ import { silentErrors } from '../../../core/errors/http-context';
 import { Notifier } from '../../../core/errors/notifier';
 import { describe, toProblem } from '../../../core/errors/problem';
 import { formatMoney, formatNumber } from '../../../shared/pipes/format';
+import { Field } from '../../../shared/ui/field';
 import {
   BOOK_CATEGORIES,
   BOOK_ORIGINS,
@@ -60,9 +61,28 @@ import { ProductGallery } from './product-gallery';
     SelectModule,
     SelectButtonModule,
     TextareaModule,
+    Field,
     ProductGallery,
   ],
   templateUrl: './product-editor.html',
+  styles: `
+    .ob-editor-images {
+      align-self: start;
+      padding: 1rem;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-lg);
+      background: var(--ob-surface-muted);
+    }
+    .ob-editor-fact {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      padding: 0.65rem 0.85rem;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-md);
+      background: var(--ob-surface-muted);
+    }
+  `,
 })
 export class ProductEditor {
   private readonly products = inject(ProductControllerService);

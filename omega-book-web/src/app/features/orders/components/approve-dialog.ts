@@ -27,21 +27,29 @@ import { MoneyBox } from '../../../shared/ui/money-box';
   selector: 'ob-approve-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, ButtonModule, DialogModule, SelectButtonModule, MoneyBox],
+  styles: `
+    .ob-approve-effects {
+      padding: 0.75rem 0.875rem;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-md);
+      background: var(--ob-surface-muted);
+    }
+  `,
   template: `
     <p-dialog
       header="Xác nhận đơn đổi trả"
       [visible]="!!order()"
       (visibleChange)="$event ? null : cancelled.emit()"
       [modal]="true"
-      [style]="{ width: '32rem' }"
+      [style]="{ width: 'min(34rem, 95vw)' }"
       [draggable]="false"
     >
       @if (order(); as order) {
-        <div class="flex flex-col gap-3" data-testid="approve-dialog">
-          <p class="font-semibold">Xác nhận đơn {{ order.returnOrderId }}?</p>
+        <div class="flex flex-col gap-4" data-testid="approve-dialog">
+          <p class="text-base font-semibold">Xác nhận đơn {{ order.returnOrderId }}?</p>
           <ob-money-box testId="approve-amount" [headline]="headline()" />
           @if (order.amountDue > 0) {
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-2">
               <span class="font-medium" id="approve-method-label">
                 Khách đổi sang hàng đắt hơn. Khách trả phần chênh lệch bằng:
               </span>
@@ -70,12 +78,17 @@ import { MoneyBox } from '../../../shared/ui/money-box';
               }
             </div>
           }
-          <span class="ob-muted text-sm">Khi xác nhận:</span>
-          <ul class="list-disc pl-5 text-sm" data-testid="approve-effects">
-            @for (effect of effects(); track effect) {
-              <li>{{ effect }}</li>
-            }
-          </ul>
+          <div class="ob-approve-effects">
+            <span class="ob-section-title">Khi xác nhận:</span>
+            <ul class="flex flex-col gap-1.5 text-sm" data-testid="approve-effects">
+              @for (effect of effects(); track effect) {
+                <li class="flex items-start gap-2">
+                  <i class="pi pi-check-circle ob-tone-success mt-0.5" aria-hidden="true"></i
+                  ><span>{{ effect }}</span>
+                </li>
+              }
+            </ul>
+          </div>
         </div>
       }
       <ng-template #footer>

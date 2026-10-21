@@ -55,8 +55,8 @@ import type { OrderEditorData } from '../data/purchase-orders.store';
     >
       @if (data(); as d) {
         <div class="flex flex-col gap-3" data-testid="order-editor">
-          <div class="grid gap-3 md:grid-cols-2">
-            <div class="flex flex-col gap-1">
+          <div class="ob-form-grid">
+            <div class="ob-field">
               <label class="ob-label" for="order-supplier">Nhà cung cấp</label>
               <p-select
                 inputId="order-supplier"
@@ -71,7 +71,7 @@ import type { OrderEditorData } from '../data/purchase-orders.store';
               />
               <small class="ob-muted" data-testid="order-terms">{{ termsText() }}</small>
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="ob-field">
               <label class="ob-label" for="order-note">Ghi chú</label>
               <input
                 pInputText

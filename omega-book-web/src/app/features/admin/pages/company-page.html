@@ -1,7 +1,12 @@
 <ob-page-header
   title="Thông tin doanh nghiệp"
   subtitle="In trên hoá đơn, phiếu đổi trả, phiếu quỹ và phiếu voucher"
-/>
+  icon="pi-briefcase"
+>
+  @if (!store.canEdit()) {
+    <ob-badge badges label="Chỉ xem" tone="neutral" icon="pi-eye" />
+  }
+</ob-page-header>
 
 @if (store.loadError() && !store.saved()) {
   <ob-error-state
@@ -11,8 +16,10 @@
   />
 } @else {
   <div class="ob-company">
-    <section class="ob-card p-4" aria-labelledby="company-form-title">
-      <h2 id="company-form-title" class="mb-3 font-semibold">Thông tin in trên phiếu</h2>
+    <ob-section
+      title="Thông tin in trên phiếu"
+      subtitle="Tên, mã số thuế, hotline và lời chân trang dùng chung cho mọi cửa hàng"
+    >
       <form
         class="ob-company-form"
         novalidate
@@ -20,7 +27,7 @@
         (submit)="$event.preventDefault(); store.save()"
       >
         @for (input of inputs; track input.key) {
-          <div class="flex flex-col gap-1" [class.ob-wide]="input.wide">
+          <div class="ob-field" [class.ob-wide]="input.wide">
             <label class="ob-label" [for]="input.id">{{ input.label }}</label>
             <input
               pInputText
@@ -44,10 +51,14 @@
             }
           </div>
         }
-        <div class="ob-wide flex flex-wrap items-center gap-2 pt-2">
-          <span class="ob-muted grow text-sm" data-testid="company-status" aria-live="polite">{{
-            store.status()
-          }}</span>
+        <div class="ob-wide ob-company-actions" [class.ob-company-actions-dirty]="store.dirty()">
+          <span class="ob-company-status">
+            <i
+              class="pi {{ store.dirty() ? 'pi-circle-fill' : 'pi-check-circle' }}"
+              aria-hidden="true"
+            ></i>
+            <span data-testid="company-status" aria-live="polite">{{ store.status() }}</span>
+          </span>
           @if (store.canEdit()) {
             <p-button
               label="Bỏ thay đổi"
@@ -69,13 +80,15 @@
           }
         </div>
       </form>
-    </section>
+    </ob-section>
 
-    <section class="ob-card p-4" aria-labelledby="company-preview-title">
-      <h2 id="company-preview-title" class="font-semibold">Xem trước hoá đơn</h2>
-      <p class="ob-muted mb-3 text-sm">Tên, địa chỉ, điện thoại cửa hàng lấy theo cửa hàng bán</p>
+    <ob-section
+      class="ob-company-side"
+      title="Xem trước hoá đơn"
+      subtitle="Tên, địa chỉ, điện thoại cửa hàng lấy theo cửa hàng bán"
+    >
       @let head = store.preview();
-      <div class="ob-receipt-preview" data-testid="company-preview">
+      <div class="ob-receipt-preview ob-receipt-paper" data-testid="company-preview">
         <p class="ob-receipt-heading" data-testid="preview-heading">{{ head.heading }}</p>
         @if (head.slogan) {
           <p class="ob-receipt-slogan" data-testid="preview-slogan">{{ head.slogan }}</p>
@@ -101,6 +114,6 @@
           <p data-testid="preview-footer">{{ head.footer }}</p>
         }
       </div>
-    </section>
+    </ob-section>
   </div>
 }

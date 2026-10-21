@@ -13,7 +13,7 @@ import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { MoneyBox } from '../../../shared/ui/money-box';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { ReasonDialog, ReasonQuestion } from '../../../shared/ui/reason-dialog';
-import { LoadingState } from '../../../shared/ui/states';
+import { ErrorState, LoadingState } from '../../../shared/ui/states';
 import { StatusTimeline } from '../../../shared/ui/status-timeline';
 import { DocFilterValue } from '../../../shared/utils/doc-query';
 import {
@@ -29,12 +29,16 @@ import {
 import { TransferCreateDialog } from '../components/transfer-create-dialog';
 import { TransferReceiveDialog } from '../components/transfer-receive-dialog';
 import { NOT_RECEIVER, NOT_SENDER, TransfersStore, inTransit } from '../data/transfers.store';
+import { DetailHeader } from '../../../shared/ui/detail-header';
+import { initials } from '../../../shared/utils/text';
 
 /** Chuyển kho (TransfersView của máy quầy). */
 @Component({
   selector: 'ob-transfers-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DetailHeader,
+    ErrorState,
     ButtonModule,
     DrawerModule,
     TableModule,
@@ -54,6 +58,7 @@ import { NOT_RECEIVER, NOT_SENDER, TransfersStore, inTransit } from '../data/tra
   ],
   providers: [TransfersStore],
   templateUrl: './transfers-page.html',
+  styleUrls: ['../documents.css', './transfers-page.css'],
 })
 export class TransfersPage {
   protected readonly store = inject(TransfersStore);
@@ -64,6 +69,7 @@ export class TransfersPage {
   protected readonly date = formatDate;
   protected readonly blankZero = blankZero;
   protected readonly orDash = orDash;
+  protected readonly initials = initials;
   protected readonly signed = signed;
   protected readonly signedClass = signedClass;
   protected readonly statusLabel = transferStatusLabel;
@@ -109,5 +115,17 @@ export class TransfersPage {
       await this.store.cancel(transfer, reason);
     }
     this.closeReason();
+  }
+
+  /** Tổng thực nhận của các dòng (phiếu đã nhận). */
+  protected received(transfer: TransferDto): number {
+    return (transfer.lines ?? []).reduce((sum, line) => sum + (line.receivedQuantity ?? 0), 0);
+  }
+
+  protected retry(): void {
+    const id = this.detail.selectedId();
+    if (id) {
+      void this.detail.show(id);
+    }
   }
 }

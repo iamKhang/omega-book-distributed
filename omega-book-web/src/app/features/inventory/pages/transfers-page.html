@@ -1,6 +1,7 @@
 <ob-page-header
   title="Chuyển kho"
   subtitle="Xuất chuyển sang cửa hàng khác; cửa hàng nhận xác nhận số thực nhận"
+  icon="pi-arrow-right-arrow-left"
 >
   <p-button
     *obCan="'TRANSFER_CREATE'"
@@ -31,12 +32,10 @@
     <ng-template #header>
       <tr>
         <th>Mã phiếu</th>
-        <th>Ngày lập</th>
-        <th>Từ cửa hàng</th>
-        <th>Đến cửa hàng</th>
+        <th>Tuyến chuyển</th>
         <th>Trạng thái</th>
-        <th class="text-right">Số lượng</th>
-        <th class="text-right">Thiếu</th>
+        <th class="ob-num">Số lượng</th>
+        <th class="ob-num">Thiếu</th>
         <th>Người lập</th>
       </tr>
     </ng-template>
@@ -47,14 +46,30 @@
         [class.p-highlight]="detail.selectedId() === t.transferId"
         [attr.data-testid]="'transfer-row-' + t.transferId"
       >
-        <td class="whitespace-nowrap">{{ t.transferId }}</td>
-        <td class="whitespace-nowrap">{{ date(t.createdAt, 'datetime') }}</td>
-        <td>{{ t.fromStoreName }}</td>
-        <td>{{ t.toStoreName }}</td>
+        <td>
+          <span class="ob-cell-code">{{ t.transferId }}</span>
+          <span class="ob-cell-sub">{{ date(t.createdAt, 'datetime') }}</span>
+        </td>
+        <td>
+          <span class="ob-route">
+            {{ t.fromStoreName }}
+            <i class="pi pi-arrow-right" aria-hidden="true"></i><span class="ob-sr-only">đến</span>
+            {{ t.toStoreName }}
+          </span>
+        </td>
         <td><p-tag [value]="statusLabel(t.status)" [severity]="statusTone(t.status)" /></td>
-        <td class="text-right">{{ number(t.totalQuantity) }}</td>
-        <td class="text-right">{{ blankZero(t.shortage) }}</td>
-        <td>{{ t.createdByName }}</td>
+        <td class="ob-num ob-cell-strong">{{ number(t.totalQuantity) }}</td>
+        <td class="ob-num" [class.ob-tone-danger]="t.shortage > 0">
+          {{ blankZero(t.shortage) }}
+        </td>
+        <td>
+          <span class="ob-cell-person">
+            <span class="ob-avatar ob-avatar-xs" aria-hidden="true">{{
+              initials(t.createdByName)
+            }}</span>
+            {{ t.createdByName }}
+          </span>
+        </td>
       </tr>
     </ng-template>
   </p-table>
@@ -68,20 +83,39 @@
   styleClass="w-full md:w-[40rem]"
 >
   @if (detail.selected(); as t) {
-    <div class="flex flex-col gap-4" data-testid="transfer-detail">
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="text-lg font-semibold">{{ t.transferId }}</h3>
-          <p-tag
-            data-testid="transfer-status"
-            [value]="statusLabel(t.status)"
-            [severity]="statusTone(t.status)"
-          />
+    <div class="ob-doc" data-testid="transfer-detail">
+      <div class="ob-doc-hero">
+        <ob-detail-header
+          icon="pi-arrow-right-arrow-left"
+          [title]="t.transferId ?? ''"
+          [subtitle]="'Lập ' + date(t.createdAt, 'datetime')"
+        >
+          <ng-container badges>
+            <p-tag
+              data-testid="transfer-status"
+              [value]="statusLabel(t.status)"
+              [severity]="statusTone(t.status)"
+            />
+          </ng-container>
+        </ob-detail-header>
+        <div class="ob-transfer-route" aria-label="Tuyến chuyển">
+          <div class="ob-transfer-end">
+            <span class="ob-stat-label">Từ cửa hàng</span>
+            <strong>{{ t.fromStoreName }}</strong>
+            <span class="ob-muted text-xs">{{ orDash(t.createdByName) }}</span>
+          </div>
+          <i class="pi pi-truck ob-transfer-arrow" aria-hidden="true"></i>
+          <div class="ob-transfer-end">
+            <span class="ob-stat-label">Đến cửa hàng</span>
+            <strong>{{ t.toStoreName }}</strong>
+            @if (t.status === 'RECEIVED') {
+              <span class="ob-muted text-xs">{{ orDash(t.closedByName) }}</span>
+            }
+          </div>
         </div>
-        <p class="ob-muted text-sm">{{ t.fromStoreName }} → {{ t.toStoreName }}</p>
+        <ob-status-timeline [steps]="steps(t)" />
       </div>
-      <ob-status-timeline [steps]="steps(t)" />
-      <div class="grid gap-2 md:grid-cols-2">
+      <div class="ob-doc-figures">
         <ob-money-box label="Số lượng chuyển" [value]="number(t.totalQuantity) + ' cái'" />
         <ob-money-box
           label="Nhận thiếu"
@@ -97,80 +131,109 @@
           nhận.
         </p>
       }
-      <section>
-        <h4 class="ob-section-title">Thông tin</h4>
-        <dl class="ob-detail-grid">
-          <div>
-            <dt>Từ cửa hàng</dt>
-            <dd>{{ t.fromStoreName }}</dd>
-          </div>
-          <div>
-            <dt>Đến cửa hàng</dt>
-            <dd>{{ t.toStoreName }}</dd>
-          </div>
-          <div>
-            <dt>Người lập</dt>
-            <dd>{{ orDash(t.createdByName) }}</dd>
-          </div>
-          @if (t.status !== 'IN_TRANSIT') {
-            <div>
-              <dt>{{ t.status === 'CANCELLED' ? 'Người huỷ' : 'Người nhận' }}</dt>
-              <dd>
-                {{ orDash(t.closedByName)
-                }}{{ t.closedAt ? ' lúc ' + date(t.closedAt, 'datetime') : '' }}
-              </dd>
-            </div>
-          }
-          <div class="ob-wide">
-            <dt>Ghi chú</dt>
-            <dd>{{ orDash(t.note) }}</dd>
-          </div>
-          @if (t.receiveNote) {
-            <div class="ob-wide">
-              <dt>{{ t.status === 'CANCELLED' ? 'Lí do huỷ' : 'Ghi chú khi nhận' }}</dt>
-              <dd data-testid="transfer-receive-note">{{ t.receiveNote }}</dd>
-            </div>
-          }
-        </dl>
-      </section>
-      <section>
-        <h4 class="ob-section-title">Dòng hàng ({{ (t.lines ?? []).length }})</h4>
-        <table class="ob-mini-table" data-testid="transfer-lines">
-          <thead>
-            <tr>
-              <th scope="col">Mã sản phẩm</th>
-              <th scope="col">Tên sản phẩm</th>
-              <th scope="col" class="ob-num">Chuyển</th>
-              <th scope="col" class="ob-num">Thực nhận</th>
-              <th scope="col" class="ob-num">Lệch</th>
-              <th scope="col">Ghi chú</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of t.lines ?? []; track $index) {
-              <tr [attr.data-testid]="'transfer-line-' + line.productId">
-                <td class="whitespace-nowrap">{{ line.productId }}</td>
-                <td>{{ line.productName }}</td>
-                <td class="ob-num">{{ number(line.quantity) }}</td>
+      <section class="ob-doc-panel">
+        <div class="ob-doc-panel-head">
+          <h4 class="ob-section-title">Dòng hàng</h4>
+          <span class="ob-doc-count">{{ (t.lines ?? []).length }}</span>
+        </div>
+        <div class="ob-doc-scroll">
+          <table class="ob-mini-table" data-testid="transfer-lines">
+            <thead>
+              <tr>
+                <th scope="col">Sản phẩm</th>
+                <th scope="col" class="ob-num">Chuyển</th>
+                <th scope="col" class="ob-num">Thực nhận</th>
+                <th scope="col" class="ob-num">Lệch</th>
+                <th scope="col">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of t.lines ?? []; track $index) {
+                <tr [attr.data-testid]="'transfer-line-' + line.productId">
+                  <td>
+                    {{ line.productName }}<span class="ob-mini-sub">{{ line.productId }}</span>
+                  </td>
+                  <td class="ob-num">{{ number(line.quantity) }}</td>
+                  <td class="ob-num">
+                    {{
+                      line.receivedQuantity !== undefined && line.receivedQuantity !== null
+                        ? number(line.receivedQuantity)
+                        : ''
+                    }}
+                  </td>
+                  <td [class]="'ob-num ' + signedClass(diff(line))">
+                    {{ diff(line) ? signed(diff(line)) : '' }}
+                  </td>
+                  <td>{{ line.note }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Tổng</td>
+                <td class="ob-num">{{ number(t.totalQuantity) }}</td>
                 <td class="ob-num">
+                  {{ t.status === 'RECEIVED' ? number(received(t)) : '' }}
+                </td>
+                <td [class]="'ob-num ' + signedClass(received(t) - t.totalQuantity)">
                   {{
-                    line.receivedQuantity !== undefined && line.receivedQuantity !== null
-                      ? number(line.receivedQuantity)
+                    t.status === 'RECEIVED' && received(t) !== t.totalQuantity
+                      ? signed(received(t) - t.totalQuantity)
                       : ''
                   }}
                 </td>
-                <td class="ob-num" [class]="signedClass(diff(line))">
-                  {{ diff(line) ? signed(diff(line)) : '' }}
-                </td>
-                <td>{{ line.note }}</td>
+                <td></td>
               </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+      <section class="ob-doc-panel">
+        <div class="ob-doc-panel-head"><h4 class="ob-section-title">Thông tin</h4></div>
+        <div class="ob-doc-panel-body">
+          <dl class="ob-detail-grid">
+            <div>
+              <dt>Từ cửa hàng</dt>
+              <dd>{{ t.fromStoreName }}</dd>
+            </div>
+            <div>
+              <dt>Đến cửa hàng</dt>
+              <dd>{{ t.toStoreName }}</dd>
+            </div>
+            <div>
+              <dt>Người lập</dt>
+              <dd>{{ orDash(t.createdByName) }}</dd>
+            </div>
+            @if (t.status !== 'IN_TRANSIT') {
+              <div>
+                <dt>{{ t.status === 'CANCELLED' ? 'Người huỷ' : 'Người nhận' }}</dt>
+                <dd>
+                  {{ orDash(t.closedByName)
+                  }}{{ t.closedAt ? ' lúc ' + date(t.closedAt, 'datetime') : '' }}
+                </dd>
+              </div>
             }
-          </tbody>
-        </table>
+            <div class="ob-wide">
+              <dt>Ghi chú</dt>
+              <dd>{{ orDash(t.note) }}</dd>
+            </div>
+            @if (t.receiveNote) {
+              <div class="ob-wide">
+                <dt>{{ t.status === 'CANCELLED' ? 'Lí do huỷ' : 'Ghi chú khi nhận' }}</dt>
+                <dd data-testid="transfer-receive-note">{{ t.receiveNote }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
       </section>
     </div>
   } @else if (detail.loadError(); as error) {
-    <p class="ob-danger text-sm" role="alert">Không tải được phiếu chuyển: {{ error }}</p>
+    <ob-error-state
+      [compact]="true"
+      title="Không tải được phiếu chuyển"
+      [message]="error"
+      (retry)="retry()"
+    />
   } @else {
     <ob-loading-state text="Đang tải phiếu chuyển..." />
   }

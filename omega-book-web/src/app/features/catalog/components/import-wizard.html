@@ -4,19 +4,31 @@
   [modal]="true"
   [closable]="false"
   [closeOnEscape]="false"
+  [draggable]="false"
   [style]="{ width: 'min(72rem, 97vw)' }"
   [contentStyle]="{ 'max-height': '78vh', overflow: 'auto' }"
   (keydown.escape)="requestClose()"
 >
-  <nav class="ob-steps" aria-label="Các bước nhập">
-    @for (step of steps; track step.id) {
-      <span
-        [class.ob-step-active]="store.step() === step.id"
-        [attr.aria-current]="store.step() === step.id ? 'step' : null"
-        >{{ step.label }}</span
+  <ol class="ob-wizard-steps" aria-label="Các bước nhập">
+    @for (step of steps; track step.id; let i = $index) {
+      <li
+        class="ob-wizard-step"
+        [class.ob-wizard-step-active]="i === stepIndex()"
+        [class.ob-wizard-step-done]="i < stepIndex()"
+        [attr.aria-current]="i === stepIndex() ? 'step' : null"
       >
+        <span class="ob-wizard-step-index" aria-hidden="true">
+          @if (i < stepIndex()) {
+            <i class="pi pi-check"></i>
+          } @else {
+            {{ i + 1 }}
+          }
+        </span>
+        <span class="ob-sr-only">{{ i + 1 }}.</span>
+        <span>{{ step.label }}</span>
+      </li>
     }
-  </nav>
+  </ol>
 
   <input
     #file
@@ -34,11 +46,16 @@
   }
 
   @if (store.step() === 'FILE') {
-    <div class="grid gap-6 md:grid-cols-[20rem_minmax(0,1fr)]">
-      <div class="flex flex-col gap-6">
-        <section>
-          <h3 class="ob-section-title">Bước 1 · Lấy file mẫu</h3>
-          <p class="ob-note mb-2">
+    <div class="grid gap-5 md:grid-cols-[20rem_minmax(0,1fr)]">
+      <div class="flex flex-col gap-4">
+        <section class="ob-card ob-card-pad flex flex-col gap-3">
+          <div class="flex items-center gap-3">
+            <span class="ob-tile-icon ob-tile-icon-success" aria-hidden="true">
+              <i class="pi pi-file-excel"></i>
+            </span>
+            <h3 class="ob-wizard-title">Bước 1 · Lấy file mẫu</h3>
+          </div>
+          <p class="ob-note">
             Mẫu có hai sheet Sach và VanPhongPham, danh sách chọn theo danh mục hiện tại. Dán ảnh
             vào cột Ảnh.
           </p>
@@ -47,20 +64,35 @@
             icon="pi pi-download"
             severity="secondary"
             [outlined]="true"
+            styleClass="w-full"
             [disabled]="!!store.busy()"
             (onClick)="store.downloadTemplate()"
           />
         </section>
-        <section>
+        <section class="ob-card ob-card-pad">
           <h3 class="ob-section-title">Quy tắc</h3>
-          <p class="ob-note">• Chỉ thêm sản phẩm mới; tồn kho 0, giá vốn 0 như thêm tay.</p>
-          <p class="ob-note">• Dòng đã có (trùng ISBN, mã vạch) được bỏ qua.</p>
-          <p class="ob-note">• Dòng lỗi không được thêm; tải file lỗi để sửa rồi tải lên lại.</p>
-          <p class="ob-note">• Kết quả kiểm tra được giữ 24 giờ.</p>
+          <ul class="ob-wizard-rules">
+            <li>
+              <i class="pi pi-plus-circle" aria-hidden="true"></i>
+              <span>Chỉ thêm sản phẩm mới; tồn kho 0, giá vốn 0 như thêm tay.</span>
+            </li>
+            <li>
+              <i class="pi pi-forward" aria-hidden="true"></i>
+              <span>Dòng đã có (trùng ISBN, mã vạch) được bỏ qua.</span>
+            </li>
+            <li>
+              <i class="pi pi-times-circle" aria-hidden="true"></i>
+              <span>Dòng lỗi không được thêm; tải file lỗi để sửa rồi tải lên lại.</span>
+            </li>
+            <li>
+              <i class="pi pi-clock" aria-hidden="true"></i>
+              <span>Kết quả kiểm tra được giữ 24 giờ.</span>
+            </li>
+          </ul>
         </section>
       </div>
-      <section>
-        <h3 class="ob-section-title">Bước 2 · Tải file lên để kiểm tra</h3>
+      <section class="flex flex-col gap-3">
+        <h3 class="ob-wizard-title">Bước 2 · Tải file lên để kiểm tra</h3>
         <div
           class="ob-dropzone"
           [class.ob-dropzone-over]="dragging()"
@@ -68,9 +100,11 @@
           (dragleave)="dragging.set(false)"
           (drop)="onDrop($event)"
         >
-          <i class="pi pi-cloud-upload text-3xl" aria-hidden="true"></i>
-          <span class="font-semibold">Kéo thả file Excel vào đây</span>
-          <span class="ob-note"
+          <span class="ob-dropzone-icon" aria-hidden="true"
+            ><i class="pi pi-cloud-upload"></i
+          ></span>
+          <span class="text-base font-semibold">Kéo thả file Excel vào đây</span>
+          <span class="ob-note max-w-md"
             >File .xlsx theo mẫu, tối đa 50 MB và 1.000 dòng. Server kiểm tra từng dòng, chưa thêm
             sản phẩm nào cho tới khi bạn bấm Nhập.</span
           >
@@ -83,7 +117,7 @@
         </div>
         @if (store.fileMessage(); as message) {
           <p
-            class="ob-danger mt-2 text-sm whitespace-pre-line"
+            class="ob-callout ob-callout-danger text-sm whitespace-pre-line"
             role="alert"
             data-testid="import-file-message"
           >
@@ -93,55 +127,61 @@
       </section>
     </div>
   } @else if (store.current(); as result) {
-    <div class="mb-3 flex flex-wrap items-center gap-2">
-      <i class="pi pi-file-excel" aria-hidden="true"></i>
-      <span class="font-semibold" data-testid="import-file-name">{{ result.fileName }}</span>
-      <p-tag
-        [value]="importStatusLabel(result.status)"
-        [severity]="importStatusTone(result.status)"
-        data-testid="import-status"
-      />
+    <div class="ob-card ob-card-pad mb-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="ob-tile-icon ob-tile-icon-success" aria-hidden="true">
+          <i class="pi pi-file-excel"></i>
+        </span>
+        <div class="flex min-w-0 grow flex-col">
+          <span class="truncate font-semibold" data-testid="import-file-name">{{
+            result.fileName
+          }}</span>
+          <span class="ob-muted text-sm" data-testid="import-summary">{{ summaryText() }}</span>
+        </div>
+        <p-tag
+          [value]="importStatusLabel(result.status)"
+          [severity]="importStatusTone(result.status)"
+          data-testid="import-status"
+        />
+      </div>
+      @if (hintText()) {
+        <p class="ob-note" data-testid="import-hint">{{ hintText() }}</p>
+      }
+      @if (resultMessage()) {
+        <p class="ob-callout ob-callout-success" role="status" data-testid="import-result">
+          <i class="pi pi-check-circle" aria-hidden="true"></i><span>{{ resultMessage() }}</span>
+        </p>
+      }
+      @if (store.notice(); as notice) {
+        <p
+          class="ob-callout whitespace-pre-line"
+          [class.ob-callout-warn]="notice.tone !== 'info'"
+          role="alert"
+        >
+          {{ notice.text }}
+        </p>
+      }
     </div>
-    <p data-testid="import-summary">{{ summaryText() }}</p>
-    @if (hintText()) {
-      <p class="ob-note" data-testid="import-hint">{{ hintText() }}</p>
-    }
-    @if (resultMessage()) {
-      <p class="ob-callout ob-callout-success my-2" role="status" data-testid="import-result">
-        {{ resultMessage() }}
-      </p>
-    }
-    @if (store.notice(); as notice) {
-      <p
-        class="ob-callout my-2 whitespace-pre-line"
-        [class.ob-callout-warn]="notice.tone !== 'info'"
-        role="alert"
-      >
-        {{ notice.text }}
-      </p>
-    }
 
-    <div class="my-3 flex flex-wrap gap-2" role="group" aria-label="Lọc dòng">
+    <div class="ob-wizard-counters mb-4" role="group" aria-label="Lọc dòng">
       @for (filter of filters; track filter.value) {
         <button
           type="button"
-          class="ob-counter"
+          class="ob-counter ob-counter-{{ filter.tone }}"
           [class.ob-counter-active]="store.filter() === filter.value"
           [attr.aria-pressed]="store.filter() === filter.value"
           [attr.data-testid]="'import-filter-' + filter.value"
           (click)="store.setFilter(filter.value)"
         >
-          <span class="font-semibold ob-tone-{{ filter.tone }}">{{
-            store.counts()[filter.value]
-          }}</span>
-          {{ filter.label }}
+          <span class="ob-counter-value">{{ store.counts()[filter.value] }}</span>
+          <span class="ob-counter-label">{{ filter.label }}</span>
         </button>
       }
     </div>
 
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div class="min-w-0">
-        <div class="mb-2 flex gap-1" role="tablist" aria-label="Sheet">
+        <div class="ob-wizard-tabs" role="tablist" aria-label="Sheet">
           <p-button
             role="tab"
             [label]="'Sách (' + store.bookRows().length + ')'"
@@ -162,19 +202,18 @@
         <p-table
           [value]="rows()"
           size="small"
-          styleClass="text-sm"
           [scrollable]="true"
           scrollHeight="22rem"
           dataKey="rowNumber"
         >
           <ng-template #header>
             <tr>
-              <th class="w-14">Dòng</th>
+              <th class="ob-num w-14">Dòng</th>
               <th>Trạng thái</th>
               <th>Tên</th>
               <th>ISBN / Mã vạch</th>
-              <th class="text-right">Giá</th>
-              <th class="text-right">Ảnh</th>
+              <th class="ob-num">Giá</th>
+              <th class="ob-num">Ảnh</th>
               <th>Thông báo</th>
             </tr>
           </ng-template>
@@ -187,36 +226,59 @@
               (click)="store.select(row)"
               (keydown.enter)="store.select(row)"
             >
-              <td>{{ row.rowNumber }}</td>
+              <td class="ob-num ob-muted">{{ row.rowNumber }}</td>
               <td><p-tag [value]="statusText(row)" [severity]="statusTone(row)" /></td>
-              <td>{{ row.name }}</td>
-              <td>{{ code(row) }}</td>
-              <td class="text-right">{{ priceText(row) }}</td>
-              <td class="text-right">{{ row.images?.length ?? 0 }}</td>
-              <td class="max-w-80 truncate" [title]="messageSummary(row)">
+              <td class="font-medium">{{ row.name }}</td>
+              <td class="ob-tabular whitespace-nowrap">{{ code(row) }}</td>
+              <td class="ob-num">{{ priceText(row) }}</td>
+              <td class="ob-num">{{ row.images?.length ?? 0 }}</td>
+              <td class="ob-muted max-w-80 truncate" [title]="messageSummary(row)">
                 {{ messageSummary(row) }}
               </td>
             </tr>
           </ng-template>
           <ng-template #emptymessage>
             <tr>
-              <td colspan="7" class="ob-muted py-4 text-center">Không có dòng nào</td>
+              <td colspan="7" class="ob-muted py-6 text-center">
+                <i class="pi pi-filter-slash mr-2" aria-hidden="true"></i>Không có dòng nào
+              </td>
             </tr>
           </ng-template>
         </p-table>
       </div>
 
-      <aside class="ob-card p-3" aria-label="Dòng đang chọn" data-testid="import-row-detail">
+      <aside
+        class="ob-card ob-card-pad ob-wizard-side"
+        aria-label="Dòng đang chọn"
+        data-testid="import-row-detail"
+      >
         @if (store.selected(); as row) {
-          <h4 class="mb-2 font-semibold">
-            Dòng {{ row.rowNumber }}{{ row.name ? ' · ' + row.name : '' }}
-          </h4>
+          <div class="mb-3 flex items-start gap-2">
+            <span class="ob-avatar ob-tabular" aria-hidden="true">{{ row.rowNumber }}</span>
+            <h4 class="font-semibold leading-snug">
+              Dòng {{ row.rowNumber }}{{ row.name ? ' · ' + row.name : '' }}
+            </h4>
+          </div>
           @if (selectedMessages().length === 0) {
-            <p class="ob-note">Không có lỗi, cảnh báo.</p>
+            <p class="ob-callout ob-callout-success text-sm">
+              <i class="pi pi-check-circle" aria-hidden="true"></i
+              ><span>Không có lỗi, cảnh báo.</span>
+            </p>
           } @else {
-            <ul class="mb-3 flex flex-col gap-1 text-sm">
+            <ul class="mb-4 flex flex-col gap-1.5 text-sm">
               @for (line of selectedMessages(); track $index) {
-                <li [class.ob-danger]="line.startsWith('Lỗi')">{{ line }}</li>
+                <li
+                  class="ob-wizard-message"
+                  [class.ob-wizard-message-error]="line.startsWith('Lỗi')"
+                >
+                  <i
+                    class="pi"
+                    [class.pi-times-circle]="line.startsWith('Lỗi')"
+                    [class.pi-exclamation-triangle]="!line.startsWith('Lỗi')"
+                    aria-hidden="true"
+                  ></i>
+                  <span>{{ line }}</span>
+                </li>
               }
             </ul>
           }
@@ -229,7 +291,10 @@
             </div>
           }
         } @else {
-          <p class="ob-note">Chọn một dòng để xem thông báo và ảnh</p>
+          <div class="ob-state ob-state-sm">
+            <span class="ob-state-icon" aria-hidden="true"><i class="pi pi-list"></i></span>
+            <p class="ob-state-detail">Chọn một dòng để xem thông báo và ảnh</p>
+          </div>
         }
       </aside>
     </div>

@@ -1,18 +1,24 @@
-<ob-page-header title="Phiếu hệ thống cũ" />
+<ob-page-header title="Phiếu hệ thống cũ" icon="pi-folder">
+  <ob-badge badges label="Chỉ xem" tone="neutral" icon="pi-eye" />
+  <p-tabs tabs [value]="tab()" (valueChange)="setTab($event)">
+    <p-tablist>
+      <p-tab value="counts" data-testid="tab-counts">
+        <i class="pi pi-calculator mr-1.5" aria-hidden="true"></i>Phiếu kiểm tiền
+      </p-tab>
+      <p-tab value="vouchers" data-testid="tab-vouchers">
+        <i class="pi pi-file mr-1.5" aria-hidden="true"></i>Phiếu kết toán
+      </p-tab>
+    </p-tablist>
+  </p-tabs>
+</ob-page-header>
+
 <p class="ob-callout mb-4 text-sm" data-testid="legacy-note">
   <i class="pi pi-info-circle" aria-hidden="true"></i>
   Phiếu của hệ thống cũ (trước khi có ca thu ngân), chỉ xem. Chênh lệch theo cách tính cũ: trừ cố
   định 1.765.000đ tiền lẻ đầu ca.
 </p>
 
-<p-tabs [value]="tab()" (valueChange)="setTab($event)">
-  <p-tablist>
-    <p-tab value="counts" data-testid="tab-counts">Phiếu kiểm tiền</p-tab>
-    <p-tab value="vouchers" data-testid="tab-vouchers">Phiếu kết toán</p-tab>
-  </p-tablist>
-</p-tabs>
-
-<div class="mt-4">
+<div>
   @if (tab() === 'counts') {
     <ob-list-view
       [list]="store.counts"
@@ -41,8 +47,8 @@
             <th>Kết thúc</th>
             <th>Người kiểm</th>
             <th>Người đồng kiểm</th>
-            <th class="text-right">Tổng tiền</th>
-            <th class="text-right">Chênh lệch (cách tính cũ)</th>
+            <th class="ob-num">Tổng tiền</th>
+            <th class="ob-num">Chênh lệch (cách tính cũ)</th>
           </tr>
         </ng-template>
         <ng-template #body let-c>
@@ -52,13 +58,13 @@
             [class.p-highlight]="store.countDetail.selectedId() === c.sheetId"
             [attr.data-testid]="'legacy-count-' + c.sheetId"
           >
-            <td class="whitespace-nowrap">{{ c.sheetId }}</td>
+            <td class="font-medium whitespace-nowrap">{{ c.sheetId }}</td>
             <td class="whitespace-nowrap">{{ date(c.startedAt, 'datetime') }}</td>
             <td class="whitespace-nowrap">{{ date(c.endedAt, 'datetime') }}</td>
             <td>{{ c.counterName }}</td>
             <td>{{ c.witnessName }}</td>
-            <td class="text-right whitespace-nowrap">{{ money(c.total) }}</td>
-            <td class="text-right whitespace-nowrap">{{ money(c.difference) }}</td>
+            <td class="ob-num">{{ money(c.total) }}</td>
+            <td class="ob-num">{{ money(c.difference) }}</td>
           </tr>
         </ng-template>
       </p-table>
@@ -89,11 +95,11 @@
             <th>Mã phiếu</th>
             <th>Bắt đầu</th>
             <th>Kết thúc</th>
-            <th class="text-right">Số hoá đơn</th>
-            <th class="text-right">Doanh thu</th>
-            <th class="text-right">Thanh toán ATM</th>
-            <th class="text-right">Tiền rút</th>
-            <th class="text-right">Chênh lệch (cách tính cũ)</th>
+            <th class="ob-num">Số hoá đơn</th>
+            <th class="ob-num">Doanh thu</th>
+            <th class="ob-num">Thanh toán ATM</th>
+            <th class="ob-num">Tiền rút</th>
+            <th class="ob-num">Chênh lệch (cách tính cũ)</th>
           </tr>
         </ng-template>
         <ng-template #body let-v>
@@ -103,14 +109,14 @@
             [class.p-highlight]="store.voucherDetail.selectedId() === v.voucherId"
             [attr.data-testid]="'legacy-voucher-' + v.voucherId"
           >
-            <td class="whitespace-nowrap">{{ v.voucherId }}</td>
+            <td class="font-medium whitespace-nowrap">{{ v.voucherId }}</td>
             <td class="whitespace-nowrap">{{ date(v.startedAt, 'datetime') }}</td>
             <td class="whitespace-nowrap">{{ date(v.endedAt, 'datetime') }}</td>
-            <td class="text-right">{{ v.billCount }}</td>
-            <td class="text-right whitespace-nowrap">{{ money(v.sale) }}</td>
-            <td class="text-right whitespace-nowrap">{{ money(v.payViaAtm) }}</td>
-            <td class="text-right whitespace-nowrap">{{ money(v.withdraw) }}</td>
-            <td class="text-right whitespace-nowrap">{{ money(v.difference) }}</td>
+            <td class="ob-num">{{ v.billCount }}</td>
+            <td class="ob-num">{{ money(v.sale) }}</td>
+            <td class="ob-num">{{ money(v.payViaAtm) }}</td>
+            <td class="ob-num">{{ money(v.withdraw) }}</td>
+            <td class="ob-num">{{ money(v.difference) }}</td>
           </tr>
         </ng-template>
       </p-table>
@@ -150,15 +156,15 @@
   styleClass="w-full md:w-[36rem]"
 >
   @if (store.countDetail.selected(); as c) {
-    <div class="flex flex-col gap-4" data-testid="legacy-count-detail">
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="text-lg font-semibold">Phiếu {{ c.sheetId }}</h3>
-          <p-tag value="Hệ thống cũ" severity="secondary" />
-        </div>
-        <p class="ob-muted text-sm">{{ period(c.startedAt, c.endedAt) }}</p>
-      </div>
-      <div class="grid gap-2 md:grid-cols-2">
+    <div class="ob-detail-body" data-testid="legacy-count-detail">
+      <ob-detail-header
+        [title]="'Phiếu ' + c.sheetId"
+        [subtitle]="period(c.startedAt, c.endedAt)"
+        icon="pi-calculator"
+      >
+        <p-tag badges value="Hệ thống cũ" severity="secondary" />
+      </ob-detail-header>
+      <div class="ob-money-strip">
         <ob-money-box label="Tổng tiền" [value]="money(c.total)" />
         <ob-money-box
           label="Chênh lệch (cách tính cũ)"
@@ -166,28 +172,31 @@
           tone="secondary"
         />
       </div>
-      <dl class="ob-detail-grid">
-        <div>
-          <dt>Thời gian</dt>
-          <dd>{{ period(c.startedAt, c.endedAt) }}</dd>
-        </div>
-        <div>
-          <dt>Tổng tiền</dt>
-          <dd>{{ money(c.total) }}</dd>
-        </div>
-        <div>
-          <dt>Người kiểm</dt>
-          <dd>{{ c.counterName }}</dd>
-        </div>
-        <div>
-          <dt>Người đồng kiểm</dt>
-          <dd>{{ c.witnessName }}</dd>
-        </div>
-        <div>
-          <dt>Chênh lệch (cách tính cũ)</dt>
-          <dd>{{ money(c.difference) }}</dd>
-        </div>
-      </dl>
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Thời gian</dt>
+            <dd>{{ period(c.startedAt, c.endedAt) }}</dd>
+          </div>
+          <div>
+            <dt>Tổng tiền</dt>
+            <dd>{{ money(c.total) }}</dd>
+          </div>
+          <div>
+            <dt>Người kiểm</dt>
+            <dd>{{ c.counterName }}</dd>
+          </div>
+          <div>
+            <dt>Người đồng kiểm</dt>
+            <dd>{{ c.witnessName }}</dd>
+          </div>
+          <div>
+            <dt>Chênh lệch (cách tính cũ)</dt>
+            <dd>{{ money(c.difference) }}</dd>
+          </div>
+        </dl>
+      </section>
       <ng-container *ngTemplateOutlet="countLines; context: { $implicit: c.counts ?? [] }" />
     </div>
   } @else if (store.countDetail.loadError(); as error) {
@@ -205,15 +214,15 @@
   styleClass="w-full md:w-[36rem]"
 >
   @if (store.voucherDetail.selected(); as v) {
-    <div class="flex flex-col gap-4" data-testid="legacy-voucher-detail">
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="text-lg font-semibold">Phiếu {{ v.voucherId }}</h3>
-          <p-tag value="Hệ thống cũ" severity="secondary" />
-        </div>
-        <p class="ob-muted text-sm">{{ period(v.startedAt, v.endedAt) }}</p>
-      </div>
-      <div class="grid gap-2 md:grid-cols-3">
+    <div class="ob-detail-body" data-testid="legacy-voucher-detail">
+      <ob-detail-header
+        [title]="'Phiếu ' + v.voucherId"
+        [subtitle]="period(v.startedAt, v.endedAt)"
+        icon="pi-file"
+      >
+        <p-tag badges value="Hệ thống cũ" severity="secondary" />
+      </ob-detail-header>
+      <div class="ob-money-strip">
         <ob-money-box label="Doanh thu" [value]="money(v.sale)" />
         <ob-money-box label="Thanh toán ATM" [value]="money(v.payViaAtm)" tone="secondary" />
         <ob-money-box
@@ -222,47 +231,50 @@
           tone="secondary"
         />
       </div>
-      <dl class="ob-detail-grid">
-        <div>
-          <dt>Thời gian</dt>
-          <dd>{{ period(v.startedAt, v.endedAt) }}</dd>
-        </div>
-        <div>
-          <dt>Số hoá đơn</dt>
-          <dd>{{ v.billCount }}</dd>
-        </div>
-        <div>
-          <dt>Doanh thu</dt>
-          <dd>{{ money(v.sale) }}</dd>
-        </div>
-        <div>
-          <dt>Thanh toán ATM</dt>
-          <dd>{{ money(v.payViaAtm) }}</dd>
-        </div>
-        <div>
-          <dt>Tiền rút (cách tính cũ)</dt>
-          <dd>{{ money(v.withdraw) }}</dd>
-        </div>
-        <div>
-          <dt>Chênh lệch (cách tính cũ)</dt>
-          <dd>{{ money(v.difference) }}</dd>
-        </div>
-        @if (v.cashCount; as count) {
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
           <div>
-            <dt>Phiếu kiểm tiền</dt>
-            <dd>{{ count.sheetId }}, tổng {{ money(count.total) }}</dd>
+            <dt>Thời gian</dt>
+            <dd>{{ period(v.startedAt, v.endedAt) }}</dd>
           </div>
           <div>
-            <dt>Người kiểm, đồng kiểm</dt>
-            <dd>{{ count.counterName }}, {{ count.witnessName }}</dd>
+            <dt>Số hoá đơn</dt>
+            <dd>{{ v.billCount }}</dd>
           </div>
-        } @else {
           <div>
-            <dt>Phiếu kiểm tiền</dt>
-            <dd>Không có</dd>
+            <dt>Doanh thu</dt>
+            <dd>{{ money(v.sale) }}</dd>
           </div>
-        }
-      </dl>
+          <div>
+            <dt>Thanh toán ATM</dt>
+            <dd>{{ money(v.payViaAtm) }}</dd>
+          </div>
+          <div>
+            <dt>Tiền rút (cách tính cũ)</dt>
+            <dd>{{ money(v.withdraw) }}</dd>
+          </div>
+          <div>
+            <dt>Chênh lệch (cách tính cũ)</dt>
+            <dd>{{ money(v.difference) }}</dd>
+          </div>
+          @if (v.cashCount; as count) {
+            <div>
+              <dt>Phiếu kiểm tiền</dt>
+              <dd>{{ count.sheetId }}, tổng {{ money(count.total) }}</dd>
+            </div>
+            <div>
+              <dt>Người kiểm, đồng kiểm</dt>
+              <dd>{{ count.counterName }}, {{ count.witnessName }}</dd>
+            </div>
+          } @else {
+            <div>
+              <dt>Phiếu kiểm tiền</dt>
+              <dd>Không có</dd>
+            </div>
+          }
+        </dl>
+      </section>
       @if (v.cashCount; as count) {
         <ng-container *ngTemplateOutlet="countLines; context: { $implicit: count.counts ?? [] }" />
       }

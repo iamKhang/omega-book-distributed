@@ -59,7 +59,7 @@ import { EventList } from '../../../shared/ui/event-list';
           <input
             pInputText
             id="lookup-code"
-            class="grow font-mono"
+            class="ob-lookup-input grow"
             autocomplete="off"
             placeholder="Nhập hoặc quét mã voucher"
             [ngModel]="text()"
@@ -69,10 +69,13 @@ import { EventList } from '../../../shared/ui/event-list';
           <p-button type="submit" label="Tra" icon="pi pi-search" [loading]="loading()" />
         </form>
         @if (error(); as message) {
-          <p class="ob-field-error" role="alert" data-testid="lookup-error">{{ message }}</p>
+          <p class="ob-callout ob-callout-danger text-sm" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span data-testid="lookup-error">{{ message }}</span>
+          </p>
         }
         @if (found(); as f) {
-          <div class="ob-card flex flex-col gap-2 p-4" data-testid="lookup-result">
+          <div class="ob-lookup-ticket" data-testid="lookup-result">
             <div class="flex flex-wrap gap-2">
               <p-tag
                 data-testid="lookup-status"
@@ -84,7 +87,7 @@ import { EventList } from '../../../shared/ui/event-list';
                 [severity]="batchTone(f.batch?.status)"
               />
             </div>
-            <strong class="font-mono text-2xl tracking-wider" data-testid="lookup-code-value">{{
+            <strong class="ob-lookup-code" data-testid="lookup-code-value">{{
               f.code?.code
             }}</strong>
             <span class="ob-muted text-sm">{{ headline() }}</span>
@@ -143,23 +146,52 @@ import { EventList } from '../../../shared/ui/event-list';
             </dl>
           </section>
           @if (f.code?.masked) {
-            <p class="ob-note">Mã bị che vì bạn không có quyền xem toàn bộ mã.</p>
+            <p class="ob-callout text-sm">
+              <i class="pi pi-eye-slash" aria-hidden="true"></i>
+              <span>Mã bị che vì bạn không có quyền xem toàn bộ mã.</span>
+            </p>
           }
           <section>
             <h4 class="ob-section-title">Dòng thời gian</h4>
             <ob-event-list [events]="events()" testId="lookup-history" />
           </section>
         } @else if (!error()) {
-          <p class="ob-note">
-            Mã in trên phiếu, có hoặc không có dấu gạch. Mã sinh tự động có kí tự kiểm tra ở cuối
-            nên gõ nhầm một kí tự sẽ được báo ngay.
-          </p>
+          <div class="ob-state ob-state-sm">
+            <span class="ob-state-icon" aria-hidden="true"><i class="pi pi-qrcode"></i></span>
+            <p class="ob-state-detail">
+              Mã in trên phiếu, có hoặc không có dấu gạch. Mã sinh tự động có kí tự kiểm tra ở cuối
+              nên gõ nhầm một kí tự sẽ được báo ngay.
+            </p>
+          </div>
         }
       </div>
       <ng-template #footer>
         <p-button label="Đóng" severity="secondary" [text]="true" (onClick)="closed.emit()" />
       </ng-template>
     </p-dialog>
+  `,
+  styles: `
+    .ob-lookup-input,
+    .ob-lookup-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.04em;
+    }
+    .ob-lookup-ticket {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 1rem 1.25rem;
+      border: 1px solid var(--ob-accent-border);
+      border-left: 4px solid var(--ob-accent);
+      border-radius: var(--ob-radius-lg);
+      background: var(--ob-accent-softer);
+    }
+    .ob-lookup-code {
+      color: var(--ob-text-primary);
+      font-size: var(--ob-text-2xl);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
   `,
 })
 export class VoucherLookupDialog {

@@ -15,6 +15,7 @@ import {
   referenceProblem,
   refundDetail,
   refundSummary,
+  returnSteps,
   statusLabel,
   typeLabel,
 } from './order-text';
@@ -144,5 +145,31 @@ describe('order-text', () => {
       status: 'PENDING',
       to: '2026-12-22',
     });
+  });
+
+  it('dòng trạng thái đơn đổi trả', () => {
+    const states = (order: ReturnType<typeof returnOrder>) =>
+      returnSteps(order).map((step) => `${step.label}:${step.state}`);
+    expect(states(returnOrder({ createdAt: '2026-12-20T09:00:00' }))).toEqual([
+      'Lập đơn:done',
+      'Xác nhận:active',
+      'Hoàn tiền:pending',
+    ]);
+    expect(
+      states(returnOrder({ status: 'APPROVED', refundStatus: 'PENDING', decidedAt: 'x' })),
+    ).toEqual(['Lập đơn:done', 'Xác nhận:done', 'Hoàn tiền:active']);
+    expect(states(returnOrder({ status: 'APPROVED', refundStatus: 'REFUNDED' }))).toEqual([
+      'Lập đơn:done',
+      'Xác nhận:done',
+      'Hoàn tiền:done',
+    ]);
+    expect(states(returnOrder({ status: 'REJECTED' }))).toEqual([
+      'Lập đơn:done',
+      'Từ chối:stopped',
+    ]);
+    expect(states(returnOrder({ refund: 0, amountDue: 20000, type: 'EXCHANGE' }))).toEqual([
+      'Lập đơn:done',
+      'Xác nhận:active',
+    ]);
   });
 });

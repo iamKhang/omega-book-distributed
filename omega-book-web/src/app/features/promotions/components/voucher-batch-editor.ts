@@ -101,7 +101,7 @@ const FIELDS = [
           class="grid gap-6 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]"
           data-testid="voucher-editor"
         >
-          <div class="flex flex-col gap-4">
+          <div class="ob-form min-w-0">
             @if (limited()) {
               <p class="ob-callout ob-callout-warn text-sm" data-testid="voucher-limited">
                 <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -111,8 +111,8 @@ const FIELDS = [
                 </span>
               </p>
             }
-            <section class="flex flex-col gap-3">
-              <h3 class="ob-section-title">Thông tin</h3>
+            <section class="ob-form-section min-w-0">
+              <h3 class="ob-form-section-title">Thông tin</h3>
               <div class="flex flex-col gap-1">
                 <label class="ob-label" for="voucher-name">Tên đợt *</label>
                 <input
@@ -140,8 +140,8 @@ const FIELDS = [
               </div>
             </section>
 
-            <section class="flex flex-col gap-2">
-              <h3 class="ob-section-title">Mã voucher</h3>
+            <section class="ob-form-section min-w-0">
+              <h3 class="ob-form-section-title">Mã voucher</h3>
               <label class="ob-label" for="voucher-prefix">Tiền tố của mã</label>
               <input
                 pInputText
@@ -163,8 +163,8 @@ const FIELDS = [
               <small class="ob-field-error" role="alert">{{ errors()['prefix'] }}</small>
             </section>
 
-            <section class="flex flex-col gap-3">
-              <h3 class="ob-section-title">Mức giảm</h3>
+            <section class="ob-form-section min-w-0">
+              <h3 class="ob-form-section-title">Mức giảm</h3>
               <div class="grid gap-3 sm:grid-cols-2">
                 <div class="flex flex-col gap-1">
                   <label class="ob-label" for="voucher-type">Cách giảm</label>
@@ -227,8 +227,8 @@ const FIELDS = [
               </div>
             </section>
 
-            <section class="flex flex-col gap-3">
-              <h3 class="ob-section-title">Điều kiện</h3>
+            <section class="ob-form-section min-w-0">
+              <h3 class="ob-form-section-title">Điều kiện</h3>
               <div class="grid gap-3 sm:grid-cols-2">
                 <div class="flex flex-col gap-1">
                   <label class="ob-label" for="voucher-audience">Đối tượng</label>
@@ -297,8 +297,8 @@ const FIELDS = [
               </p>
             </section>
 
-            <section class="flex flex-col gap-3">
-              <h3 class="ob-section-title">Thời hạn</h3>
+            <section class="ob-form-section min-w-0">
+              <h3 class="ob-form-section-title">Thời hạn</h3>
               <div class="grid gap-3 sm:grid-cols-3">
                 <div class="flex flex-col gap-1">
                   <label class="ob-label" for="voucher-start">Từ ngày</label>
@@ -345,8 +345,8 @@ const FIELDS = [
               </p>
             </section>
 
-            <section class="flex flex-col gap-2">
-              <h3 class="ob-section-title">Nơi áp dụng</h3>
+            <section class="ob-form-section min-w-0">
+              <h3 class="ob-form-section-title">Nơi áp dụng</h3>
               <ob-store-picker
                 [stores]="editing()!.stores"
                 permission="VOUCHER_MANAGE"
@@ -358,20 +358,26 @@ const FIELDS = [
             </section>
           </div>
 
-          <div class="flex min-w-0 flex-col gap-4">
-            <div class="ob-card flex flex-col gap-2 p-4" data-testid="voucher-preview">
-              <span class="ob-section-title">Phiếu voucher</span>
-              <strong class="font-mono text-xl tracking-wider" data-testid="voucher-sample">{{
-                preview().code
-              }}</strong>
-              <strong class="text-base" data-testid="voucher-preview-headline">{{
-                preview().headline
-              }}</strong>
-              <ul class="ob-muted flex list-disc flex-col gap-1 pl-5 text-sm">
-                @for (line of preview().lines; track $index) {
-                  <li>{{ line }}</li>
-                }
-              </ul>
+          <div class="ob-editor-side flex min-w-0 flex-col gap-4">
+            <div class="ob-ticket" data-testid="voucher-preview">
+              <div class="ob-ticket-head">
+                <span class="ob-section-title mb-0">
+                  <i class="pi pi-ticket mr-1" aria-hidden="true"></i>Phiếu voucher
+                </span>
+                <strong class="ob-ticket-code" data-testid="voucher-sample">{{
+                  preview().code
+                }}</strong>
+              </div>
+              <div class="ob-ticket-body">
+                <strong class="text-base" data-testid="voucher-preview-headline">{{
+                  preview().headline
+                }}</strong>
+                <ul class="ob-muted flex list-disc flex-col gap-1 pl-5 text-sm">
+                  @for (line of preview().lines; track $index) {
+                    <li>{{ line }}</li>
+                  }
+                </ul>
+              </div>
             </div>
             <p class="ob-note">
               Sau khi lưu nháp: sinh hoặc nhập mã, rồi kích hoạt đợt để phát hành mã cho khách.
@@ -380,7 +386,7 @@ const FIELDS = [
         </div>
         @if (formError(); as message) {
           <p
-            class="ob-field-error mt-3 whitespace-pre-line"
+            class="ob-callout ob-callout-danger mt-4 text-sm whitespace-pre-line"
             role="alert"
             data-testid="voucher-editor-error"
           >
@@ -404,6 +410,43 @@ const FIELDS = [
         />
       </ng-template>
     </p-dialog>
+  `,
+  styles: `
+    .ob-ticket {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--ob-accent-border);
+      border-radius: var(--ob-radius-lg);
+      background: var(--ob-surface);
+      box-shadow: var(--ob-shadow-sm);
+    }
+    .ob-ticket-head {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      padding: 1rem 1.25rem;
+      background: var(--ob-accent-soft);
+    }
+    .ob-ticket-code {
+      color: var(--ob-accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: var(--ob-text-xl);
+      letter-spacing: 0.08em;
+      overflow-wrap: anywhere;
+    }
+    .ob-ticket-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 1rem 1.25rem;
+      border-top: 2px dashed var(--ob-accent-border);
+    }
+    @media (min-width: 1024px) {
+      .ob-editor-side {
+        padding-left: 1.5rem;
+        border-left: 1px solid var(--ob-border);
+      }
+    }
   `,
 })
 export class VoucherBatchEditor {

@@ -12,6 +12,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { CanDirective } from '../../../core/access/can.directive';
 import type { ProductDto, ProductKind } from '../../../core/api/model';
 import { formatMoney, formatNumber } from '../../../shared/pipes/format';
+import { Badge } from '../../../shared/ui/badge';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { ProductImage } from '../../../shared/ui/product-image';
@@ -39,6 +40,7 @@ import { ProductsStore } from '../data/products.store';
     SelectModule,
     TableModule,
     TooltipModule,
+    Badge,
     CanDirective,
     ListRow,
     ListView,
@@ -51,6 +53,18 @@ import { ProductsStore } from '../data/products.store';
   ],
   providers: [ProductsStore, ConfirmationService],
   templateUrl: './products-page.html',
+  styles: `
+    .ob-product-thumb {
+      width: 2.75rem;
+      height: 2.75rem;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-md);
+      background: var(--ob-surface-muted);
+    }
+    .ob-product-thumb ::ng-deep .pi {
+      font-size: 1.1rem;
+    }
+  `,
 })
 export class ProductsPage {
   protected readonly store = inject(ProductsStore);
@@ -73,6 +87,9 @@ export class ProductsPage {
   protected readonly number = formatNumber;
   protected readonly categoryOf = categoryOf;
   protected readonly kindOf = (product: ProductDto) => labelOf(PRODUCT_KINDS, product.kind);
+  /** Mã sản phẩm và mã quét (ISBN hoặc mã vạch) dưới tên. */
+  protected readonly codeLine = (product: ProductDto) =>
+    [product.productId, product.isbn || product.barcode].filter(Boolean).join(' · ');
 
   protected setKind(kind: ProductKind | null): void {
     void this.list.setFilters({ kind, category: null } as Partial<ProductFilters>);

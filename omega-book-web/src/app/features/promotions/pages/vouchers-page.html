@@ -1,4 +1,8 @@
-<ob-page-header title="Voucher" subtitle="Mã giảm giá dùng một lần, phát hành theo đợt">
+<ob-page-header
+  title="Voucher"
+  subtitle="Mã giảm giá dùng một lần, phát hành theo đợt"
+  icon="pi-ticket"
+>
   <ng-container *obCan="'VOUCHER_MANAGE'">
     <p-button
       label="Mở khoá nhập voucher"
@@ -54,36 +58,51 @@
     />
   </ng-container>
 
-  <p-table [value]="list.items()" styleClass="text-sm" [rowHover]="true">
+  <p-table [value]="list.items()" [rowHover]="true">
     <ng-template #header>
       <tr>
-        <th>Mã đợt</th>
-        <th>Tên đợt</th>
-        <th>Mức giảm</th>
-        <th class="text-right">Đơn tối thiểu</th>
+        <th>Đợt</th>
+        <th class="ob-num">Mức giảm</th>
+        <th class="ob-num">Đơn tối thiểu</th>
         <th>Hạn dùng</th>
         <th>Áp dụng tại</th>
-        <th>Mã</th>
+        <th class="min-w-48">Mã</th>
         <th>Trạng thái</th>
       </tr>
     </ng-template>
     <ng-template #body let-item>
+      @let b = item.batch;
       <tr
         obListRow
         (rowOpen)="store.open(item)"
-        [class.p-highlight]="detail.selectedId() === item.batch?.batchId"
-        [attr.data-testid]="'batch-row-' + item.batch?.batchId"
+        [class.p-highlight]="detail.selectedId() === b?.batchId"
+        [attr.data-testid]="'batch-row-' + b?.batchId"
       >
-        <td class="whitespace-nowrap">{{ item.batch?.batchId }}</td>
-        <td>{{ item.batch?.name }}</td>
-        <td class="whitespace-nowrap">{{ discount(item.batch) }}</td>
-        <td class="text-right whitespace-nowrap">
-          {{ item.batch?.minSubtotal > 0 ? money(item.batch?.minSubtotal) : 'Mọi đơn' }}
+        <td class="min-w-60">
+          <span class="flex items-center gap-3">
+            <span class="ob-batch-icon" aria-hidden="true"><i class="pi pi-ticket"></i></span>
+            <span class="flex min-w-0 flex-col">
+              <span class="font-medium">{{ b?.name }}</span>
+              <span class="ob-muted ob-tabular text-xs">{{ b?.batchId }}</span>
+            </span>
+          </span>
         </td>
-        <td>{{ validity(item.batch) }}</td>
-        <td>{{ whereOf(item) }}</td>
-        <td class="min-w-40">
-          <div class="flex flex-col gap-1">
+        <td class="ob-num">
+          <span class="ob-batch-discount">{{ discount(b) }}</span>
+        </td>
+        <td class="ob-num">
+          {{ b?.minSubtotal > 0 ? money(b?.minSubtotal) : 'Mọi đơn' }}
+        </td>
+        <td class="text-sm">{{ validity(b) }}</td>
+        <td>
+          @if (item.allStores) {
+            <ob-badge label="Toàn chuỗi" tone="neutral" icon="pi-sitemap" />
+          } @else {
+            <span class="text-sm">{{ whereOf(item) }}</span>
+          }
+        </td>
+        <td>
+          <div class="flex flex-col gap-1.5">
             <span class="ob-voucher-bar ob-voucher-bar-sm" aria-hidden="true">
               @for (part of bar(item); track part.key) {
                 <span
@@ -92,7 +111,7 @@
                 ></span>
               }
             </span>
-            <span class="text-xs">{{ progress(item.counts) }}</span>
+            <span class="ob-muted ob-tabular text-xs">{{ progress(item.counts) }}</span>
           </div>
         </td>
         <td>
@@ -113,7 +132,10 @@
   @if (detail.selected(); as d) {
     <ob-batch-panel [detail]="d" (changed)="store.changed($event)" />
   } @else if (detail.loadError(); as error) {
-    <p class="ob-danger text-sm" role="alert">Không tải được đợt: {{ error }}</p>
+    <p class="ob-callout ob-callout-danger text-sm" role="alert">
+      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+      <span>Không tải được đợt: {{ error }}</span>
+    </p>
   } @else {
     <ob-loading-state text="Đang tải đợt..." />
   }
@@ -196,11 +218,12 @@
   (visibleChange)="$event ? null : store.closeWarnings()"
   [modal]="true"
   [draggable]="false"
-  [style]="{ width: 'min(32rem, 95vw)' }"
+  [style]="{ width: 'min(34rem, 95vw)' }"
 >
-  <p class="whitespace-pre-line text-sm" data-testid="batch-warnings">
-    {{ store.warnings()?.message }}
-  </p>
+  <div class="ob-callout ob-callout-warn text-sm">
+    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+    <p class="whitespace-pre-line" data-testid="batch-warnings">{{ store.warnings()?.message }}</p>
+  </div>
   <ng-template #footer>
     <p-button label="Đã hiểu" (onClick)="store.closeWarnings()" />
   </ng-template>

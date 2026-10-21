@@ -108,7 +108,7 @@ type Scope = 'ALL' | 'KIND' | 'LIST';
               (input)="ids.set($any($event.target).value); error.set(null)"
             ></textarea>
           </fieldset>
-          <div class="flex flex-col gap-1">
+          <div class="ob-field">
             <label class="ob-label" for="stocktake-note">Ghi chú</label>
             <input
               pInputText

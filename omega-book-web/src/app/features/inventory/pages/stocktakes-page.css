@@ -1,0 +1,13 @@
+.ob-count-bar {
+  height: 0.375rem;
+  margin-top: 0.4rem;
+  overflow: hidden;
+  border-radius: var(--ob-radius-full);
+  background: var(--ob-surface-muted);
+}
+.ob-count-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ob-accent);
+}

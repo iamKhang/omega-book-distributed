@@ -1,27 +1,35 @@
 <p-tabs [value]="tab()" (valueChange)="tab.set($event)">
-  <p-tablist>
-    <p-tab value="card" data-testid="tab-card">Thẻ kho</p-tab>
-    <p-tab value="summary" data-testid="tab-summary">Nhập – xuất – tồn</p-tab>
-  </p-tablist>
-  <p-tabpanels>
+  <ob-page-header
+    title="Thẻ kho"
+    icon="pi-list"
+    [subtitle]="
+      tab() === 'summary'
+        ? 'Báo cáo nhập – xuất – tồn theo kỳ của từng sản phẩm'
+        : 'Mỗi dòng là một lần tồn thay đổi; cột Tồn sau là số dư sau nghiệp vụ'
+    "
+  >
+    @if (tab() !== 'summary') {
+      <p-button
+        label="Xuất Excel"
+        icon="pi pi-file-excel"
+        severity="secondary"
+        [outlined]="true"
+        data-testid="card-export"
+        [loading]="store.exporting()"
+        (onClick)="store.exportCard()"
+      />
+    }
+    <p-tablist tabs>
+      <p-tab value="card" data-testid="tab-card">
+        <i class="pi pi-list mr-2" aria-hidden="true"></i>Thẻ kho
+      </p-tab>
+      <p-tab value="summary" data-testid="tab-summary">
+        <i class="pi pi-chart-bar mr-2" aria-hidden="true"></i>Nhập – xuất – tồn
+      </p-tab>
+    </p-tablist>
+  </ob-page-header>
+  <p-tabpanels class="ob-card-tabpanels">
     <p-tabpanel value="card">
-      <header class="mb-4">
-        <h1 class="text-xl font-semibold">Thẻ kho</h1>
-        <p class="ob-muted text-sm">
-          Mỗi dòng là một lần tồn thay đổi; cột Tồn sau là số dư sau nghiệp vụ
-        </p>
-      </header>
-      <div class="mb-3 flex justify-end">
-        <p-button
-          label="Xuất Excel"
-          icon="pi pi-file-excel"
-          severity="secondary"
-          [outlined]="true"
-          data-testid="card-export"
-          [loading]="store.exporting()"
-          (onClick)="store.exportCard()"
-        />
-      </div>
       <ob-list-view
         [list]="list"
         searchHint="Mã sản phẩm"
@@ -83,13 +91,12 @@
             <tr>
               <th>Thời gian</th>
               <th>Cửa hàng</th>
-              <th>Mã sản phẩm</th>
-              <th>Tên sản phẩm</th>
+              <th>Sản phẩm</th>
               <th>Nghiệp vụ</th>
               <th>Kho</th>
-              <th class="text-right">Nhập/xuất</th>
-              <th class="text-right">Tồn sau</th>
-              <th class="text-right">Giá vốn</th>
+              <th class="ob-num">Nhập/xuất</th>
+              <th class="ob-num">Tồn sau</th>
+              <th class="ob-num">Giá vốn</th>
               <th>Chứng từ</th>
               <th>Nhân viên</th>
               <th>Ghi chú</th>
@@ -99,14 +106,16 @@
             <tr [attr.data-testid]="'movement-' + m.id">
               <td class="whitespace-nowrap">{{ date(m.createdAt, 'datetime') }}</td>
               <td>{{ store.storeName(m.storeId) }}</td>
-              <td class="whitespace-nowrap">{{ m.productId }}</td>
-              <td>{{ m.productName }}</td>
+              <td>
+                <span class="font-medium">{{ m.productName }}</span>
+                <span class="ob-cell-sub">{{ m.productId }}</span>
+              </td>
               <td><p-tag [value]="movement(m.type)" [severity]="movementTone(m.type)" /></td>
               <td>{{ bucket(m.bucket) }}</td>
-              <td class="text-right" [class]="signedClass(m.quantity)">{{ signed(m.quantity) }}</td>
-              <td class="text-right font-semibold">{{ number(m.balanceAfter) }}</td>
-              <td class="text-right whitespace-nowrap">{{ money(m.unitCost) }}</td>
-              <td class="whitespace-nowrap">{{ m.referenceId }}</td>
+              <td [class]="'ob-num ' + signedClass(m.quantity)">{{ signed(m.quantity) }}</td>
+              <td class="ob-num ob-cell-strong">{{ number(m.balanceAfter) }}</td>
+              <td class="ob-num">{{ money(m.unitCost) }}</td>
+              <td class="ob-cell-code">{{ m.referenceId }}</td>
               <td>{{ m.employeeName }}</td>
               <td>{{ m.note }}</td>
             </tr>
@@ -116,74 +125,13 @@
     </p-tabpanel>
 
     <p-tabpanel value="summary">
-      <header class="mb-4">
-        <h2 class="text-xl font-semibold">Nhập – xuất – tồn</h2>
-        <p class="ob-muted text-sm">
-          Tồn đầu kỳ + nhập − xuất = tồn cuối kỳ, theo giá vốn hiện tại
-        </p>
-      </header>
-      <form
-        class="mb-3 flex flex-wrap items-end gap-3"
-        data-testid="summary-form"
-        (submit)="$event.preventDefault(); store.runSummary()"
+      <ob-section
+        title="Nhập – xuất – tồn"
+        subtitle="Tồn đầu kỳ + nhập − xuất = tồn cuối kỳ, theo giá vốn hiện tại"
+        [flush]="true"
       >
-        @if (store.chooseStore) {
-          <div class="flex flex-col gap-1">
-            <label class="ob-label" for="summary-store">Cửa hàng</label>
-            <p-select
-              inputId="summary-store"
-              ariaLabel="Cửa hàng báo cáo"
-              [options]="store.reportStores()"
-              optionLabel="label"
-              optionValue="value"
-              [ngModel]="store.summaryStore()"
-              (ngModelChange)="store.setSummary({ summaryStore: $event })"
-              [ngModelOptions]="{ standalone: true }"
-            />
-          </div>
-        }
-        <div class="flex flex-col gap-1">
-          <label class="ob-label" for="summary-bucket">Kho</label>
-          <p-select
-            inputId="summary-bucket"
-            ariaLabel="Kho báo cáo"
-            [options]="reportBuckets"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="store.summaryBucket()"
-            (ngModelChange)="store.setSummary({ summaryBucket: $event })"
-            [ngModelOptions]="{ standalone: true }"
-          />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="ob-label" for="summary-from">Từ ngày</label>
-          <input
-            pInputText
-            id="summary-from"
-            type="date"
-            [value]="store.summaryFrom() ?? ''"
-            (input)="store.setSummary({ summaryFrom: $any($event.target).value || null })"
-          />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="ob-label" for="summary-to">Đến ngày</label>
-          <input
-            pInputText
-            id="summary-to"
-            type="date"
-            [value]="store.summaryTo() ?? ''"
-            (input)="store.setSummary({ summaryTo: $any($event.target).value || null })"
-          />
-        </div>
         <p-button
-          type="submit"
-          label="Xem báo cáo"
-          icon="pi pi-search"
-          data-testid="summary-run"
-          [loading]="store.reportLoading()"
-        />
-        <span class="grow"></span>
-        <p-button
+          actions
           label="Xuất Excel"
           icon="pi pi-file-excel"
           severity="secondary"
@@ -192,56 +140,121 @@
           [disabled]="store.exporting()"
           (onClick)="store.exportSummary()"
         />
-      </form>
-      @if (store.report(); as rows) {
-        <p-table
-          [value]="rows"
-          dataKey="productId"
-          styleClass="text-sm"
-          data-testid="summary-table"
+        <form
+          class="ob-summary-form"
+          data-testid="summary-form"
+          (submit)="$event.preventDefault(); store.runSummary()"
         >
-          <ng-template #header>
-            <tr>
-              <th>Mã sản phẩm</th>
-              <th>Tên sản phẩm</th>
-              <th class="text-right">Tồn đầu kỳ</th>
-              <th class="text-right">Nhập trong kỳ</th>
-              <th class="text-right">Xuất trong kỳ</th>
-              <th class="text-right">Tồn cuối kỳ</th>
-              <th class="text-right">Giá vốn</th>
-              <th class="text-right">Giá trị tồn cuối</th>
-            </tr>
-          </ng-template>
-          <ng-template #body let-r>
-            <tr [attr.data-testid]="'summary-' + r.productId">
-              <td class="whitespace-nowrap">{{ r.productId }}</td>
-              <td>{{ r.productName }}</td>
-              <td class="text-right">{{ number(r.opening) }}</td>
-              <td class="text-right" [class]="signedClass(r.received)">
-                {{ r.received ? signed(r.received) : '' }}
-              </td>
-              <td class="text-right" [class]="signedClass(-r.issued)">
-                {{ r.issued ? signed(-r.issued) : '' }}
-              </td>
-              <td class="text-right font-semibold">{{ number(r.closing) }}</td>
-              <td class="text-right whitespace-nowrap">{{ money(r.costPrice) }}</td>
-              <td class="text-right whitespace-nowrap">{{ money(r.closingValue) }}</td>
-            </tr>
-          </ng-template>
-          <ng-template #emptymessage>
-            <tr>
-              <td colspan="8" class="ob-muted">Không có phát sinh hay tồn kho trong kỳ</td>
-            </tr>
-          </ng-template>
-        </p-table>
-        <p class="ob-note mt-2" data-testid="summary-total">{{ store.reportTotal() }}</p>
-      } @else {
-        <ob-empty-state
-          icon="pi-list"
-          title="Chọn kỳ rồi bấm Xem báo cáo"
-          detail="Báo cáo tính tồn đầu kỳ, nhập, xuất và tồn cuối kỳ của từng sản phẩm."
-        />
-      }
+          @if (store.chooseStore) {
+            <div class="flex flex-col gap-1">
+              <label class="ob-label" for="summary-store">Cửa hàng</label>
+              <p-select
+                inputId="summary-store"
+                ariaLabel="Cửa hàng báo cáo"
+                [options]="store.reportStores()"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="store.summaryStore()"
+                (ngModelChange)="store.setSummary({ summaryStore: $event })"
+                [ngModelOptions]="{ standalone: true }"
+              />
+            </div>
+          }
+          <div class="flex flex-col gap-1">
+            <label class="ob-label" for="summary-bucket">Kho</label>
+            <p-select
+              inputId="summary-bucket"
+              ariaLabel="Kho báo cáo"
+              [options]="reportBuckets"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="store.summaryBucket()"
+              (ngModelChange)="store.setSummary({ summaryBucket: $event })"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="ob-label" for="summary-from">Từ ngày</label>
+            <input
+              pInputText
+              id="summary-from"
+              type="date"
+              [value]="store.summaryFrom() ?? ''"
+              (input)="store.setSummary({ summaryFrom: $any($event.target).value || null })"
+            />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="ob-label" for="summary-to">Đến ngày</label>
+            <input
+              pInputText
+              id="summary-to"
+              type="date"
+              [value]="store.summaryTo() ?? ''"
+              (input)="store.setSummary({ summaryTo: $any($event.target).value || null })"
+            />
+          </div>
+          <p-button
+            type="submit"
+            label="Xem báo cáo"
+            icon="pi pi-search"
+            data-testid="summary-run"
+            [loading]="store.reportLoading()"
+          />
+        </form>
+        @if (store.report(); as rows) {
+          <p-table
+            [value]="rows"
+            dataKey="productId"
+            styleClass="text-sm"
+            data-testid="summary-table"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Mã sản phẩm</th>
+                <th>Tên sản phẩm</th>
+                <th class="ob-num">Tồn đầu kỳ</th>
+                <th class="ob-num">Nhập trong kỳ</th>
+                <th class="ob-num">Xuất trong kỳ</th>
+                <th class="ob-num">Tồn cuối kỳ</th>
+                <th class="ob-num">Giá vốn</th>
+                <th class="ob-num">Giá trị tồn cuối</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-r>
+              <tr [attr.data-testid]="'summary-' + r.productId">
+                <td class="ob-cell-code">{{ r.productId }}</td>
+                <td>{{ r.productName }}</td>
+                <td class="ob-num">{{ number(r.opening) }}</td>
+                <td [class]="'ob-num ' + signedClass(r.received)">
+                  {{ r.received ? signed(r.received) : '' }}
+                </td>
+                <td [class]="'ob-num ' + signedClass(-r.issued)">
+                  {{ r.issued ? signed(-r.issued) : '' }}
+                </td>
+                <td class="ob-num ob-cell-strong">{{ number(r.closing) }}</td>
+                <td class="ob-num">{{ money(r.costPrice) }}</td>
+                <td class="ob-num">{{ money(r.closingValue) }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="8" class="ob-muted py-6 text-center">
+                  Không có phát sinh hay tồn kho trong kỳ
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+          <p class="ob-summary-total" data-testid="summary-total">
+            <i class="pi pi-calculator" aria-hidden="true"></i>{{ store.reportTotal() }}
+          </p>
+        } @else {
+          <ob-empty-state
+            icon="pi-chart-bar"
+            title="Chọn kỳ rồi bấm Xem báo cáo"
+            detail="Báo cáo tính tồn đầu kỳ, nhập, xuất và tồn cuối kỳ của từng sản phẩm."
+          />
+        }
+      </ob-section>
     </p-tabpanel>
   </p-tabpanels>
 </p-tabs>

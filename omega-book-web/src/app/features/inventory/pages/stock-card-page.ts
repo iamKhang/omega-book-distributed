@@ -23,6 +23,8 @@ import {
   signedClass,
 } from '../../../shared/utils/stock-text';
 import { CardFilters, StockCardStore } from '../data/stock-card.store';
+import { PageHeader } from '../../../shared/ui/page-header';
+import { Section } from '../../../shared/ui/section';
 
 /**
  * Thẻ kho (StockCardView của máy quầy): tab "Thẻ kho" (sổ cái từng lần tồn thay đổi) và tab
@@ -32,6 +34,8 @@ import { CardFilters, StockCardStore } from '../data/stock-card.store';
   selector: 'ob-stock-card-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageHeader,
+    Section,
     FormsModule,
     ButtonModule,
     InputTextModule,
@@ -45,6 +49,7 @@ import { CardFilters, StockCardStore } from '../data/stock-card.store';
   ],
   providers: [StockCardStore],
   templateUrl: './stock-card-page.html',
+  styleUrls: ['../documents.css', './stock-card-page.css'],
 })
 export class StockCardPage {
   protected readonly store = inject(StockCardStore);

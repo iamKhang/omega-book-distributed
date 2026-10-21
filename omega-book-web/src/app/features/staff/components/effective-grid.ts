@@ -23,48 +23,49 @@ import { effectiveRows } from '../data/access-math';
     @if (groups().length === 0) {
       <p class="ob-muted text-sm">Chưa có quyền nào</p>
     } @else {
-      <div class="overflow-x-auto">
-        <table class="ob-mini-table" data-testid="effective-grid">
+      <div class="ob-eff-scroll">
+        <table class="ob-eff" data-testid="effective-grid">
           <thead>
             <tr>
-              <th scope="col">Quyền</th>
-              <th scope="col" class="text-center">Toàn chuỗi</th>
+              <th scope="col" class="ob-eff-name">Quyền</th>
+              <th scope="col" class="ob-eff-cell">Toàn chuỗi</th>
               @for (s of stores(); track s.storeId) {
-                <th scope="col" class="text-center">{{ s.name }}</th>
+                <th scope="col" class="ob-eff-cell">{{ s.name }}</th>
               }
             </tr>
           </thead>
           <tbody>
             @for (group of groups(); track group.label) {
-              <tr>
-                <th scope="colgroup" class="pt-2 text-left" [attr.colspan]="stores().length + 2">
+              <tr class="ob-eff-group">
+                <th scope="colgroup" [attr.colspan]="stores().length + 2">
                   {{ group.label }}
+                  <span class="ob-eff-group-count">{{ group.rows.length }}</span>
                 </th>
               </tr>
               @for (row of group.rows; track row.permission) {
                 <tr [attr.data-testid]="'eff-' + row.permission">
-                  <td>
-                    {{ info[row.permission].name }}
-                    <span class="ob-chip ob-chip-muted ml-1" [pTooltip]="hint(row.permission)">{{
+                  <td class="ob-eff-name">
+                    <span class="ob-eff-perm">{{ info[row.permission].name }}</span>
+                    <span class="ob-chip ob-chip-muted" [pTooltip]="hint(row.permission)">{{
                       scopeLabel(row.permission)
                     }}</span>
                   </td>
-                  <td class="text-center" [attr.data-testid]="'eff-' + row.permission + '-chain'">
+                  <td class="ob-eff-cell" [attr.data-testid]="'eff-' + row.permission + '-chain'">
                     @if (row.chain) {
-                      <i class="pi pi-check ob-tone-success" aria-label="Có"></i>
+                      <span class="ob-eff-on"><i class="pi pi-check" aria-label="Có"></i></span>
                     } @else {
-                      <span class="ob-muted" aria-label="Không">·</span>
+                      <span class="ob-eff-off" aria-label="Không"></span>
                     }
                   </td>
                   @for (on of row.stores; track $index) {
                     <td
-                      class="text-center"
+                      class="ob-eff-cell"
                       [attr.data-testid]="'eff-' + row.permission + '-' + stores()[$index].storeId"
                     >
                       @if (on) {
-                        <i class="pi pi-check ob-tone-success" aria-label="Có"></i>
+                        <span class="ob-eff-on"><i class="pi pi-check" aria-label="Có"></i></span>
                       } @else {
-                        <span class="ob-muted" aria-label="Không">·</span>
+                        <span class="ob-eff-off" aria-label="Không"></span>
                       }
                     </td>
                   }
@@ -74,6 +75,87 @@ import { effectiveRows } from '../data/access-math';
           </tbody>
         </table>
       </div>
+    }
+  `,
+  styles: `
+    .ob-eff-scroll {
+      max-height: 60vh;
+      overflow: auto;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-md);
+    }
+    .ob-eff {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: var(--ob-text-sm);
+    }
+    .ob-eff th,
+    .ob-eff td {
+      padding: 0.45rem 0.75rem;
+      border-bottom: 1px solid var(--ob-border);
+      background: var(--ob-surface);
+    }
+    .ob-eff thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--ob-surface-muted);
+      color: var(--ob-text-secondary);
+      font-size: var(--ob-text-xs);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .ob-eff-name {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      min-width: 14rem;
+      text-align: left;
+    }
+    .ob-eff thead .ob-eff-name {
+      z-index: 3;
+    }
+    .ob-eff-cell {
+      text-align: center;
+    }
+    .ob-eff-group th {
+      padding-top: 0.7rem;
+      background: color-mix(in srgb, var(--ob-surface-muted) 50%, var(--ob-surface));
+      color: var(--ob-text-secondary);
+      font-size: var(--ob-text-2xs);
+      font-weight: 650;
+      letter-spacing: 0.05em;
+      text-align: left;
+      text-transform: uppercase;
+    }
+    .ob-eff-group-count {
+      margin-left: 0.35rem;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    .ob-eff tbody tr:not(.ob-eff-group):hover td {
+      background: color-mix(in srgb, var(--ob-accent) 5%, var(--ob-surface));
+    }
+    .ob-eff-perm {
+      margin-right: 0.4rem;
+    }
+    .ob-eff-on {
+      display: inline-grid;
+      place-items: center;
+      width: 1.35rem;
+      height: 1.35rem;
+      border-radius: var(--ob-radius-full);
+      background: var(--ob-success-soft);
+      color: var(--ob-success);
+      font-size: 0.65rem;
+    }
+    .ob-eff-off {
+      display: inline-block;
+      width: 0.4rem;
+      height: 0.4rem;
+      border-radius: var(--ob-radius-full);
+      background: var(--ob-border-strong);
     }
   `,
 })

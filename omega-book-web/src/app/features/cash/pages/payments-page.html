@@ -1,6 +1,7 @@
 <ob-page-header
   title="Đối soát thanh toán"
   subtitle="Chuyển khoản PayOS, ví MoMo: giao dịch lệch, tiền tới muộn, xác nhận tay, hoàn tiền"
+  icon="pi-qrcode"
 />
 
 <ob-list-view
@@ -40,14 +41,12 @@
   <p-table [value]="list.items()" dataKey="attemptId" styleClass="text-sm" [rowHover]="true">
     <ng-template #header>
       <tr>
-        <th>Mã</th>
-        <th>Tạo lúc</th>
+        <th>Giao dịch</th>
         <th>Cổng</th>
         <th>Trạng thái</th>
-        <th class="text-right">Số tiền</th>
-        <th class="text-right">Đã nhận</th>
+        <th class="ob-num">Số tiền</th>
+        <th class="ob-num">Đã nhận</th>
         <th>Hoá đơn</th>
-        <th>Quầy</th>
         <th>Thu ngân</th>
         <th>Vấn đề</th>
         <th>Mã giao dịch cổng</th>
@@ -61,21 +60,34 @@
         [class.ob-row-alert]="needsAttention(t)"
         [attr.data-testid]="'payment-row-' + t.attemptId"
       >
-        <td class="whitespace-nowrap">{{ t.attemptId }}</td>
-        <td class="whitespace-nowrap">{{ date(t.createdAt, 'datetime') }}</td>
-        <td class="whitespace-nowrap">
-          {{ providerLabel(t.provider) }}{{ t.sandbox ? ' (thử)' : '' }}
+        <td>
+          <div class="ob-cell-main">{{ t.attemptId }}</div>
+          <div class="ob-cell-sub">{{ date(t.createdAt, 'datetime') }}</div>
+        </td>
+        <td>
+          <span class="ob-provider" [class.ob-provider-momo]="t.provider === 'MOMO'">
+            <span class="ob-provider-icon" aria-hidden="true"
+              ><i class="pi {{ t.provider === 'MOMO' ? 'pi-wallet' : 'pi-building-columns' }}"></i
+            ></span>
+            {{ providerLabel(t.provider) }}{{ t.sandbox ? ' (thử)' : '' }}
+          </span>
         </td>
         <td><p-tag [value]="statusLabel(t.status)" [severity]="statusTone(t.status)" /></td>
-        <td class="text-right whitespace-nowrap">{{ money(t.amount) }}</td>
-        <td class="text-right whitespace-nowrap">
+        <td class="ob-num font-semibold">{{ money(t.amount) }}</td>
+        <td class="ob-num">
           {{ t.paidAmount === null || t.paidAmount === undefined ? '' : money(t.paidAmount) }}
         </td>
-        <td>{{ t.orderId }}</td>
-        <td>{{ t.registerId }}</td>
-        <td>{{ t.employeeName }}</td>
-        <td [attr.data-testid]="'payment-issue-' + t.attemptId">{{ issueText(t) }}</td>
-        <td>{{ t.providerTransactionId }}</td>
+        <td class="whitespace-nowrap">{{ t.orderId }}</td>
+        <td>
+          <div class="truncate">{{ t.employeeName }}</div>
+          <div class="ob-cell-sub">{{ t.registerId }}</div>
+        </td>
+        <td [attr.data-testid]="'payment-issue-' + t.attemptId">
+          @if (issueText(t); as issue) {
+            <ob-badge [label]="issue" [tone]="t.resolvedAt ? 'secondary' : 'warn'" />
+          }
+        </td>
+        <td class="ob-cell-sub">{{ t.providerTransactionId }}</td>
       </tr>
     </ng-template>
   </p-table>
@@ -89,22 +101,27 @@
   styleClass="w-full md:w-[44rem]"
 >
   @if (detail.selected()?.transaction; as t) {
-    <div class="flex flex-col gap-4" data-testid="payment-detail">
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="text-lg font-semibold">Giao dịch {{ t.attemptId }}</h3>
-          <p-tag
-            data-testid="payment-status"
-            [value]="statusLabel(t.status)"
-            [severity]="statusTone(t.status)"
-          />
-        </div>
-        <p class="ob-muted text-sm">
-          {{ providerLabel(t.provider) }}{{ t.sandbox ? ' (môi trường thử)' : '' }} ·
-          {{ t.storeName }} · {{ t.registerId }}
-        </p>
-      </div>
-      <div class="grid gap-2 md:grid-cols-3">
+    <div class="ob-detail-body" data-testid="payment-detail">
+      <ob-detail-header
+        [title]="'Giao dịch ' + t.attemptId"
+        [subtitle]="
+          providerLabel(t.provider) +
+          (t.sandbox ? ' (môi trường thử)' : '') +
+          ' · ' +
+          t.storeName +
+          ' · ' +
+          t.registerId
+        "
+        icon="pi-qrcode"
+      >
+        <p-tag
+          badges
+          data-testid="payment-status"
+          [value]="statusLabel(t.status)"
+          [severity]="statusTone(t.status)"
+        />
+      </ob-detail-header>
+      <div class="ob-money-strip">
         <ob-money-box label="Số tiền của đơn" [value]="money(t.amount)" tone="secondary" />
         <ob-money-box
           label="Cổng đã nhận"
@@ -198,7 +215,7 @@
             <tbody>
               @for (r of detail.selected()?.refunds ?? []; track r.refundId) {
                 <tr>
-                  <td>{{ r.refundId }}</td>
+                  <td class="font-medium">{{ r.refundId }}</td>
                   <td class="whitespace-nowrap">{{ date(r.createdAt, 'datetime') }}</td>
                   <td class="ob-num whitespace-nowrap">{{ money(r.amount) }}</td>
                   <td>{{ refundStatusLabel(r.status) }}</td>

@@ -10,6 +10,8 @@ import { TooltipModule } from 'primeng/tooltip';
 import { CanDirective } from '../../../core/access/can.directive';
 import type { PaymentTransactionDto } from '../../../core/api/model';
 import { formatDate, formatMoney } from '../../../shared/pipes/format';
+import { Badge } from '../../../shared/ui/badge';
+import { DetailHeader } from '../../../shared/ui/detail-header';
 import { DocFilters } from '../../../shared/ui/doc-filters';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { MoneyBox } from '../../../shared/ui/money-box';
@@ -44,6 +46,8 @@ import { PaymentFilters, PaymentsStore } from '../data/payments.store';
     TagModule,
     TooltipModule,
     CanDirective,
+    Badge,
+    DetailHeader,
     DocFilters,
     ListRow,
     ListView,
@@ -54,6 +58,7 @@ import { PaymentFilters, PaymentsStore } from '../data/payments.store';
   ],
   providers: [PaymentsStore],
   templateUrl: './payments-page.html',
+  styleUrl: './cash-ui.css',
 })
 export class PaymentsPage {
   protected readonly store = inject(PaymentsStore);

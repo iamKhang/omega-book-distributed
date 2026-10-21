@@ -1,6 +1,7 @@
 <ob-page-header
   title="Phiên bản máy quầy"
   subtitle="Máy chủ phát bản mới, máy quầy tự cập nhật khi mở lại ứng dụng"
+  icon="pi-cloud-download"
 >
   <p-button
     label="Làm mới"
@@ -28,17 +29,25 @@
     data-testid="release-file"
     (change)="fileChosen($event)"
   />
+  <p-tabs tabs [value]="tab()" (valueChange)="setTab($event)">
+    <p-tablist>
+      <p-tab value="releases" data-testid="tab-releases">
+        <i class="pi pi-box mr-1.5" aria-hidden="true"></i>Bản phát hành
+      </p-tab>
+      <p-tab value="platforms" data-testid="tab-platforms">
+        <i class="pi pi-desktop mr-1.5" aria-hidden="true"></i>Nền tảng và máy quầy
+      </p-tab>
+      <p-tab value="history" data-testid="tab-history">
+        <i class="pi pi-history mr-1.5" aria-hidden="true"></i>Nhật ký
+      </p-tab>
+    </p-tablist>
+  </p-tabs>
 </ob-page-header>
 
-<p class="ob-muted mb-3 text-sm" data-testid="release-key">{{ store.keyText() }}</p>
-
-<p-tabs [value]="tab()" (valueChange)="setTab($event)">
-  <p-tablist>
-    <p-tab value="releases" data-testid="tab-releases">Bản phát hành</p-tab>
-    <p-tab value="platforms" data-testid="tab-platforms">Nền tảng và máy quầy</p-tab>
-    <p-tab value="history" data-testid="tab-history">Nhật ký</p-tab>
-  </p-tablist>
-</p-tabs>
+<p class="ob-release-key" data-testid="release-key">
+  <i class="pi pi-key" aria-hidden="true"></i>
+  <span>{{ store.keyText() }}</span>
+</p>
 
 @switch (tab()) {
   @case ('releases') {
@@ -49,8 +58,8 @@
         (retry)="store.load()"
       />
     } @else {
-      <div class="ob-release-split mt-4">
-        <section class="ob-card min-w-0 p-3" aria-label="Bản phát hành">
+      <div class="ob-release-split">
+        <section class="ob-card ob-release-list min-w-0" aria-label="Bản phát hành">
           <p-table
             [value]="store.releases()"
             dataKey="releaseId"
@@ -77,15 +86,30 @@
                 [class.p-highlight]="store.selectedId() === r.releaseId"
                 [attr.data-testid]="'release-row-' + r.version + '-' + r.platform"
               >
-                <td>{{ platformName(r.platform) }}</td>
-                <td>{{ r.version }}</td>
+                <td>
+                  <span class="ob-platform">
+                    <i class="pi {{ platformIcon(r.platform) }}" aria-hidden="true"></i>
+                    {{ platformName(r.platform) }}
+                  </span>
+                </td>
+                <td class="ob-tabular font-semibold">{{ r.version }}</td>
                 <td><p-tag [value]="statusLabel(r.status)" [severity]="statusTone(r.status)" /></td>
-                <td>{{ signatureText(r.signature) }}</td>
-                <td class="whitespace-nowrap">
+                <td>
+                  <span class="ob-signature" [class.ob-signature-ok]="r.signature === 'VERIFIED'">
+                    <i
+                      class="pi {{
+                        r.signature === 'VERIFIED' ? 'pi-verified' : 'pi-exclamation-triangle'
+                      }}"
+                      aria-hidden="true"
+                    ></i>
+                    {{ signatureText(r.signature) }}
+                  </span>
+                </td>
+                <td class="ob-tabular whitespace-nowrap">
                   {{ r.fileCount }} file · {{ sizeText(r.totalBytes) }}
                 </td>
-                <td class="whitespace-nowrap">{{ date(r.uploadedAt, 'datetime') }}</td>
-                <td class="whitespace-nowrap">{{ date(r.publishedAt, 'datetime') }}</td>
+                <td class="ob-tabular whitespace-nowrap">{{ date(r.uploadedAt, 'datetime') }}</td>
+                <td class="ob-tabular whitespace-nowrap">{{ date(r.publishedAt, 'datetime') }}</td>
               </tr>
             </ng-template>
             <ng-template #emptymessage>
@@ -103,16 +127,21 @@
         </section>
 
         <section
-          class="ob-card min-w-0 p-4"
+          class="ob-card ob-release-detail min-w-0"
           aria-label="Chi tiết bản phát hành"
           data-testid="release-detail"
         >
           @if (store.detail(); as d) {
             @let r = d.release!;
-            <div class="flex flex-col gap-3">
-              <h2 class="text-lg font-semibold" data-testid="release-title">
-                {{ r.version }} · {{ platformName(r.platform) }}
-              </h2>
+            <div class="flex flex-col gap-4">
+              <div class="ob-release-head">
+                <span class="ob-release-icon" aria-hidden="true"
+                  ><i class="pi {{ platformIcon(r.platform) }}"></i
+                ></span>
+                <h2 class="ob-release-title" data-testid="release-title">
+                  {{ r.version }} · {{ platformName(r.platform) }}
+                </h2>
+              </div>
               <div class="flex flex-wrap gap-2">
                 <p-tag
                   [value]="statusLabel(r.status)"
@@ -133,7 +162,13 @@
                 [class.ob-callout-warn]="r.signature !== 'VERIFIED'"
                 data-testid="release-check"
               >
-                {{ checkText(d) }}
+                <i
+                  class="pi {{
+                    r.signature === 'VERIFIED' ? 'pi-verified' : 'pi-exclamation-triangle'
+                  }}"
+                  aria-hidden="true"
+                ></i>
+                <span>{{ checkText(d) }}</span>
               </p>
               <div class="flex flex-wrap gap-2">
                 @if (r.status !== 'PUBLISHED') {
@@ -226,7 +261,7 @@
                   <tbody>
                     @for (file of d.files ?? []; track file.path) {
                       <tr>
-                        <td>{{ file.path }}</td>
+                        <td class="break-all">{{ file.path }}</td>
                         <td class="whitespace-nowrap">{{ sizeText(file.size) }}</td>
                         <td class="font-mono text-xs">
                           {{ (file.sha256 ?? '').substring(0, 16) }}…
@@ -240,20 +275,32 @@
           } @else if (store.selectedId() !== null) {
             <ob-loading-state text="Đang tải chi tiết..." />
           } @else {
-            <p class="ob-muted text-sm">Chọn một bản phát hành để xem chi tiết</p>
+            <ob-empty-state
+              icon="pi-box"
+              title="Chọn một bản phát hành để xem chi tiết"
+              [compact]="true"
+            />
           }
         </section>
       </div>
     }
   }
   @case ('platforms') {
-    <div class="mt-4 flex flex-col gap-4">
-      <section class="ob-card p-4" aria-labelledby="platforms-title">
-        <h2 id="platforms-title" class="font-semibold">Phiên bản theo nền tảng</h2>
-        <p class="ob-muted mb-3 text-sm">
-          Máy quầy JavaFX cũ hơn phiên bản tối thiểu không đăng nhập được, phải cập nhật trước. Bản
-          Swing cũ không bị kiểm tra.
-        </p>
+    <div class="flex flex-col gap-4">
+      <ob-section
+        title="Phiên bản theo nền tảng"
+        subtitle="Máy quầy JavaFX cũ hơn phiên bản tối thiểu không đăng nhập được, phải cập nhật trước. Bản Swing cũ không bị kiểm tra."
+        [flush]="true"
+      >
+        <p-button
+          actions
+          label="Đặt phiên bản tối thiểu"
+          icon="pi pi-pencil"
+          size="small"
+          data-testid="release-set-minimum"
+          [disabled]="store.busy() || !platform()"
+          (onClick)="openMinimum()"
+        />
         <p-table
           [value]="store.platforms()"
           dataKey="platform"
@@ -278,11 +325,19 @@
               [class.p-highlight]="platform()?.platform === p.platform"
               [attr.data-testid]="'platform-row-' + p.platform"
             >
-              <td>{{ p.platformName }}</td>
-              <td [attr.data-testid]="'platform-latest-' + p.platform">
+              <td>
+                <span class="ob-platform">
+                  <i class="pi {{ platformIcon(p.platform) }}" aria-hidden="true"></i>
+                  {{ p.platformName }}
+                </span>
+              </td>
+              <td
+                class="ob-tabular font-semibold"
+                [attr.data-testid]="'platform-latest-' + p.platform"
+              >
                 {{ orDash(p.latestVersion) }}
               </td>
-              <td [attr.data-testid]="'platform-minimum-' + p.platform">
+              <td class="ob-tabular" [attr.data-testid]="'platform-minimum-' + p.platform">
                 {{ p.minimumVersion ?? 'Không giới hạn' }}
               </td>
               <td class="whitespace-nowrap">{{ date(p.updatedAt, 'datetime') }}</td>
@@ -290,19 +345,9 @@
             </tr>
           </ng-template>
         </p-table>
-        <div class="mt-3 flex justify-end">
-          <p-button
-            label="Đặt phiên bản tối thiểu"
-            icon="pi pi-pencil"
-            data-testid="release-set-minimum"
-            [disabled]="store.busy() || !platform()"
-            (onClick)="openMinimum()"
-          />
-        </div>
-      </section>
+      </ob-section>
 
-      <section class="ob-card p-4" aria-labelledby="usage-title">
-        <h2 id="usage-title" class="mb-3 font-semibold">Máy đang đăng nhập</h2>
+      <ob-section title="Máy đang đăng nhập" [flush]="true">
         <p-table
           [value]="store.usage() ?? []"
           styleClass="text-sm"
@@ -314,7 +359,7 @@
               <th>Ứng dụng</th>
               <th>Nền tảng</th>
               <th>Phiên bản</th>
-              <th class="text-right">Số máy đang đăng nhập</th>
+              <th class="ob-num">Số máy đang đăng nhập</th>
               <th>Đăng nhập gần nhất</th>
             </tr>
           </ng-template>
@@ -323,7 +368,7 @@
               <td>{{ appName(u.app) }}</td>
               <td>{{ u.platform ? platformName(u.platform) : 'Không rõ' }}</td>
               <td>{{ u.version ?? 'Không rõ' }}</td>
-              <td class="text-right">{{ number(u.openSessions) }}</td>
+              <td class="ob-num font-semibold">{{ number(u.openSessions) }}</td>
               <td class="whitespace-nowrap">{{ date(u.lastLoginAt, 'datetime') }}</td>
             </tr>
           </ng-template>
@@ -335,11 +380,11 @@
             </tr>
           </ng-template>
         </p-table>
-      </section>
+      </ob-section>
     </div>
   }
   @case ('history') {
-    <section class="ob-card mt-4 p-3">
+    <section class="ob-card ob-release-history">
       <p-table
         [value]="store.history()?.content ?? []"
         dataKey="auditId"
@@ -359,8 +404,8 @@
         </ng-template>
         <ng-template #body let-a>
           <tr>
-            <td class="whitespace-nowrap">{{ date(a.at, 'datetime') }}</td>
-            <td>{{ a.actorName }}</td>
+            <td class="ob-tabular whitespace-nowrap">{{ date(a.at, 'datetime') }}</td>
+            <td class="font-medium">{{ a.actorName }}</td>
             <td>{{ platformName(a.platform) }}</td>
             <td>{{ orDash(a.version) }}</td>
             <td>{{ actionText(a.action) }}</td>
@@ -373,7 +418,7 @@
           </tr>
         </ng-template>
       </p-table>
-      <div class="mt-2 flex items-center gap-2">
+      <div class="ob-release-history-foot">
         <span class="ob-muted grow text-sm">{{ historyInfo() }}</span>
         <p-button
           icon="pi pi-chevron-left"
@@ -410,26 +455,30 @@
 >
   @if (minimumFor(); as policy) {
     <form
-      class="flex flex-col gap-2"
+      class="ob-form"
       novalidate
       data-testid="minimum-dialog"
       (submit)="$event.preventDefault(); saveMinimum()"
     >
-      <label class="ob-label" for="minimum-version">Phiên bản tối thiểu</label>
-      <input
-        pInputText
-        id="minimum-version"
-        name="minimum"
-        autocomplete="off"
-        [placeholder]="policy.latestVersion ?? 'ví dụ 2.1.0'"
-        [value]="minimumText()"
-        (input)="minimumText.set($any($event.target).value); minimumProblem.set(null)"
-      />
-      @if (minimumProblem(); as problem) {
-        <small class="ob-field-error" role="alert" data-testid="minimum-error">{{ problem }}</small>
-      }
-      <small class="ob-note">{{ minimumHint(policy.latestVersion) }}</small>
-      <div class="mt-2 flex justify-end gap-2">
+      <div class="ob-field">
+        <label class="ob-label" for="minimum-version">Phiên bản tối thiểu</label>
+        <input
+          pInputText
+          id="minimum-version"
+          name="minimum"
+          autocomplete="off"
+          [placeholder]="policy.latestVersion ?? 'ví dụ 2.1.0'"
+          [value]="minimumText()"
+          (input)="minimumText.set($any($event.target).value); minimumProblem.set(null)"
+        />
+        @if (minimumProblem(); as problem) {
+          <small class="ob-field-error" role="alert" data-testid="minimum-error">{{
+            problem
+          }}</small>
+        }
+        <small class="ob-note">{{ minimumHint(policy.latestVersion) }}</small>
+      </div>
+      <div class="ob-form-actions">
         <p-button
           label="Quay lại"
           severity="secondary"

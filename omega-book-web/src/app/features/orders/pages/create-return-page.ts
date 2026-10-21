@@ -22,9 +22,18 @@ import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/for
 import { PageHeader } from '../../../shared/ui/page-header';
 import { EmptyState, LoadingState } from '../../../shared/ui/states';
 import { Breakdown, MoneyBox } from '../../../shared/ui/money-box';
+import { ReturnStepper, WizardStep } from '../components/return-stepper';
 import { CreateReturnStore, ReturnField, STEP_NAMES, STEPS } from '../data/create-return.store';
 import { REASON_MAX } from '../data/return-draft';
 import { createdMessage, customerText, headline, orderHeadline } from '../data/order-text';
+
+/** Gợi ý ngắn dưới tên từng bước của thanh bước. */
+const STEP_HINTS = [
+  'Quét mã trên hoá đơn',
+  'Số lượng, hàng lỗi',
+  'Hoàn tiền hay đổi sang hàng khác',
+  'Lí do và tài khoản nhận',
+];
 
 /**
  * Tạo đơn đổi trả (CreateReturnView của máy quầy, thay ReturnOrder_GUI): bốn bước Hoá đơn → Hàng
@@ -46,16 +55,22 @@ import { createdMessage, customerText, headline, orderHeadline } from '../data/o
     LoadingState,
     MoneyBox,
     Breakdown,
+    ReturnStepper,
   ],
   providers: [CreateReturnStore],
   templateUrl: './create-return-page.html',
+  styleUrl: './create-return-page.css',
 })
 export class CreateReturnPage {
   protected readonly store = inject(CreateReturnStore);
   private readonly access = inject(AccessService);
   private readonly router = inject(Router);
 
-  protected readonly steps = STEP_NAMES.map((name, i) => ({ index: i + 1, name }));
+  protected readonly steps: WizardStep[] = STEP_NAMES.map((name, i) => ({
+    index: i + 1,
+    name,
+    hint: STEP_HINTS[i],
+  }));
   protected readonly lastStep = STEPS;
   protected readonly reasonMax = REASON_MAX;
   protected readonly types = [

@@ -1,24 +1,27 @@
-.ob-chip-active {
-  background: color-mix(in srgb, var(--ob-accent) 14%, transparent);
-  border-color: var(--ob-accent);
-  color: var(--ob-accent);
-}
 .ob-sales {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--ob-space-3);
   height: 100%;
-  min-height: 32rem;
+  min-height: 34rem;
 }
 .ob-sales-top {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--ob-space-2);
 }
+.ob-sales-banner {
+  align-items: center;
+}
+.ob-sales-banner > .pi {
+  margin-top: 0;
+}
+
+/* ------------------------------------------------------------------ bố cục hai cột */
 .ob-sales-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(24rem, 1fr);
-  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) minmax(25rem, 30rem);
+  gap: var(--ob-space-4);
   flex: 1;
   min-height: 0;
 }
@@ -28,51 +31,134 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  border: 1px solid var(--ob-border);
+  border-radius: var(--ob-radius-xl);
+  background: var(--ob-surface);
+  box-shadow: var(--ob-shadow-xs);
 }
-.ob-sales-grid,
-.ob-sales-cart {
+.ob-sales-products {
+  background: color-mix(in srgb, var(--ob-surface-muted) 55%, var(--ob-surface));
+}
+
+/* ------------------------------------------------------------------ tìm / quét */
+.ob-sales-search-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ob-space-3);
+  padding: var(--ob-space-4);
+  border-bottom: 1px solid var(--ob-border);
+  background: var(--ob-surface);
+}
+.ob-sales-search {
+  position: relative;
+  display: block;
+}
+.ob-sales-search > .pi {
+  position: absolute;
+  top: 50%;
+  left: 0.95rem;
+  translate: 0 -50%;
+  color: var(--ob-text-secondary);
+  font-size: 1.05rem;
+  pointer-events: none;
+}
+.ob-sales-search input {
+  width: 100%;
+  height: 3rem;
+  padding-left: 2.75rem;
+  padding-right: 4.5rem;
+  border-radius: var(--ob-radius-lg);
+  font-size: var(--ob-text-md);
+}
+.ob-sales-search-key {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.ob-sales-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ob-space-3);
+}
+.ob-segmented {
+  display: inline-flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--ob-border);
+  border-radius: var(--ob-radius-md);
+  background: var(--ob-surface-muted);
+}
+.ob-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: calc(var(--ob-radius-md) - 2px);
+  background: transparent;
+  color: var(--ob-text-secondary);
+  font-size: var(--ob-text-sm);
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background-color var(--ob-duration-fast) ease,
+    color var(--ob-duration-fast) ease;
+}
+.ob-segment .pi {
+  font-size: 0.8rem;
+}
+.ob-segment:hover {
+  background: var(--ob-hover);
+  color: var(--ob-text-primary);
+}
+.ob-segment-active,
+.ob-segment-active:hover {
+  background: var(--ob-surface);
+  color: var(--ob-accent);
+  box-shadow: var(--ob-shadow-sm);
+}
+.ob-sales-scan-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  color: var(--ob-text-secondary);
+  font-size: var(--ob-text-xs);
+}
+.ob-sales-grid {
   flex: 1;
   min-height: 8rem;
   overflow-y: auto;
-  padding: 0 0.75rem 0.75rem;
+  padding: var(--ob-space-4);
 }
-.ob-border-b {
-  border-bottom: 1px solid var(--ob-border);
+
+@keyframes ob-sales-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
-.ob-border-t {
-  border-top: 1px solid var(--ob-border);
+
+/* Máy tính bảng ngang hẹp: cột đơn hàng hẹp lại */
+@media (max-width: 1280px) {
+  .ob-sales-body {
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem);
+  }
+  .ob-total-due dd {
+    font-size: var(--ob-text-2xl);
+  }
 }
-.ob-last-sale {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0.5rem 0.75rem 0;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--ob-success) 40%, transparent);
-  border-radius: 0.5rem;
-  color: var(--ob-success);
-}
-.ob-notice {
-  font-size: 0.85rem;
-}
-.ob-totals {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.15rem 1rem;
-  font-size: 0.9rem;
-}
-.ob-totals dd {
-  margin: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.ob-total-due {
-  margin-top: 0.25rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-@media (max-width: 1000px) {
+/* Máy tính bảng dọc: xếp chồng, lưới sản phẩm thấp lại */
+@media (max-width: 1023px) {
   .ob-sales-body {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(16rem, 0.9fr) minmax(26rem, 1.1fr);
+  }
+  .ob-sales-scan-hint {
+    display: none;
   }
 }

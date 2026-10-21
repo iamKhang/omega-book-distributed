@@ -91,8 +91,8 @@ type Field = 'amount' | 'method' | 'reference' | 'note';
               (onClick)="setAmount(b.balance)"
             />
           </div>
-          <div class="grid gap-3 md:grid-cols-2">
-            <div class="flex flex-col gap-1">
+          <div class="ob-form-grid">
+            <div class="ob-field">
               <label class="ob-label" for="payment-amount">Số tiền thanh toán</label>
               <input
                 pInputText
@@ -106,7 +106,7 @@ type Field = 'amount' | 'method' | 'reference' | 'note';
                 <small class="ob-field-error" role="alert">{{ message }}</small>
               }
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="ob-field">
               <label class="ob-label" for="payment-method">Hình thức</label>
               <p-select
                 inputId="payment-method"
@@ -121,7 +121,7 @@ type Field = 'amount' | 'method' | 'reference' | 'note';
                 <small class="ob-field-error" role="alert">{{ message }}</small>
               }
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="ob-field">
               <label class="ob-label" for="payment-reference">Mã giao dịch</label>
               <input
                 pInputText
@@ -135,7 +135,7 @@ type Field = 'amount' | 'method' | 'reference' | 'note';
                 <small class="ob-field-error" role="alert">{{ message }}</small>
               }
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="ob-field">
               <label class="ob-label" for="payment-note">Ghi chú</label>
               <input
                 pInputText

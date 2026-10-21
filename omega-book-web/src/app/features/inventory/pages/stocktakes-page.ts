@@ -14,7 +14,7 @@ import { DocFilters } from '../../../shared/ui/doc-filters';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { ProgressCell } from '../../../shared/ui/progress-cell';
-import { LoadingState } from '../../../shared/ui/states';
+import { ErrorState, LoadingState } from '../../../shared/ui/states';
 import { StatusTimeline } from '../../../shared/ui/status-timeline';
 import { ask } from '../../../shared/utils/ask';
 import { DocFilterValue } from '../../../shared/utils/doc-query';
@@ -37,12 +37,15 @@ import {
   StocktakesStore,
   isOpen,
 } from '../data/stocktakes.store';
+import { DetailHeader } from '../../../shared/ui/detail-header';
 
 /** Kiểm kê (StocktakesView của máy quầy). */
 @Component({
   selector: 'ob-stocktakes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DetailHeader,
+    ErrorState,
     ButtonModule,
     ConfirmDialogModule,
     DrawerModule,
@@ -62,6 +65,7 @@ import {
   ],
   providers: [StocktakesStore, ConfirmationService],
   templateUrl: './stocktakes-page.html',
+  styleUrls: ['../documents.css', './stocktakes-page.css'],
 })
 export class StocktakesPage {
   protected readonly store = inject(StocktakesStore);
@@ -116,6 +120,20 @@ export class StocktakesPage {
     });
     if (yes) {
       await this.store.cancel(stocktake);
+    }
+  }
+
+  /** Phần trăm sản phẩm đã đếm (thanh dưới ô "Sản phẩm đã đếm"). */
+  protected countedPercent(stocktake: StocktakeDto): number {
+    return stocktake.lineCount > 0
+      ? Math.round((stocktake.countedCount / stocktake.lineCount) * 100)
+      : 0;
+  }
+
+  protected retry(): void {
+    const id = this.detail.selectedId();
+    if (id) {
+      void this.detail.show(id);
     }
   }
 }

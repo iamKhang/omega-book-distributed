@@ -27,11 +27,17 @@ export interface ExportChoice {
       [visible]="visible()"
       (visibleChange)="visible.set($event)"
       [modal]="true"
-      [style]="{ width: 'min(26rem, 95vw)' }"
+      [draggable]="false"
+      [style]="{ width: 'min(28rem, 95vw)' }"
     >
-      <p class="ob-note mb-3">Xuất mọi sản phẩm thuộc loại, danh mục đã chọn ra file Excel.</p>
-      <div class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
+      <div class="mb-4 flex items-start gap-3">
+        <span class="ob-tile-icon ob-tile-icon-success" aria-hidden="true">
+          <i class="pi pi-file-excel"></i>
+        </span>
+        <p class="ob-note">Xuất mọi sản phẩm thuộc loại, danh mục đã chọn ra file Excel.</p>
+      </div>
+      <div class="ob-form">
+        <div class="ob-field">
           <label class="ob-label" for="export-kind">Loại sản phẩm</label>
           <p-select
             inputId="export-kind"
@@ -44,7 +50,7 @@ export interface ExportChoice {
             (ngModelChange)="setKind($event)"
           />
         </div>
-        <div class="flex flex-col gap-1">
+        <div class="ob-field">
           <label class="ob-label" for="export-category">Danh mục</label>
           <p-select
             inputId="export-category"
@@ -57,7 +63,7 @@ export interface ExportChoice {
             [ngModel]="category()"
             (ngModelChange)="category.set($event)"
           />
-          <small class="ob-note">Chọn loại sản phẩm để lọc theo danh mục</small>
+          <small class="ob-help">Chọn loại sản phẩm để lọc theo danh mục</small>
         </div>
       </div>
       <ng-template #footer>

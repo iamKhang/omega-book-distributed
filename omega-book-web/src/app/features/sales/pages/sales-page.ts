@@ -16,19 +16,18 @@ import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { PaymentAttemptControllerService } from '../../../core/api/endpoints/payment-attempt-controller/payment-attempt-controller.service';
-import type { ProductKind, QuoteLine } from '../../../core/api/model';
+import type { ProductDto, ProductKind, QuoteLine } from '../../../core/api/model';
 import { CashRegisterStore } from '../../../core/cash/cash-register.store';
 import { silentErrors } from '../../../core/errors/http-context';
 import { HotkeyService } from '../../../core/hotkeys/hotkey.service';
 import { ScannerService } from '../../../core/scanner/scanner.service';
 import { formatMoney } from '../../../shared/pipes/format';
 import { isTextInput } from '../../../shared/utils/dom';
-import { CartView, QuantityChange } from '../components/cart-view';
+import { CartProduct, CartView, QuantityChange } from '../components/cart-view';
 import { CheckoutPanel } from '../components/checkout-panel';
 import { CustomerBox } from '../components/customer-box';
 import { DraftTabs } from '../components/draft-tabs';
@@ -37,7 +36,7 @@ import { PromotionPicker } from '../components/promotion-picker';
 import { VoucherBox } from '../components/voucher-box';
 import { CheckoutStore } from '../data/checkout.store';
 import { SalesStore } from '../data/sales.store';
-import { methodName, notices } from '../data/sales-text';
+import { Tone, methodName, notices } from '../data/sales-text';
 
 /**
  * Màn hình Bán hàng (POS) của bản web, thay Sales của máy quầy JavaFX: tìm/quét sản phẩm, giỏ
@@ -47,12 +46,11 @@ import { methodName, notices } from '../data/sales-text';
 @Component({
   selector: 'ob-sales-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './sales-page.css',
+  styleUrls: ['./sales-page.css', './sales-order.css'],
   imports: [
     ButtonModule,
     ConfirmDialogModule,
     InputTextModule,
-    MessageModule,
     ProgressSpinnerModule,
     TooltipModule,
     CartView,
@@ -85,11 +83,18 @@ export class SalesPage {
 
   protected readonly searchText = signal('');
   protected readonly kind = signal<ProductKind | null>(null);
-  protected readonly kinds: { label: string; value: ProductKind | null; id: string }[] = [
-    { label: 'Tất cả', value: null, id: 'all' },
-    { label: 'Sách', value: 'BOOK', id: 'book' },
-    { label: 'Văn phòng phẩm', value: 'STATIONERY', id: 'stationery' },
+  protected readonly kinds: {
+    label: string;
+    value: ProductKind | null;
+    id: string;
+    icon: string;
+  }[] = [
+    { label: 'Tất cả', value: null, id: 'all', icon: 'pi-th-large' },
+    { label: 'Sách', value: 'BOOK', id: 'book', icon: 'pi-book' },
+    { label: 'Văn phòng phẩm', value: 'STATIONERY', id: 'stationery', icon: 'pi-pencil' },
   ];
+  /** Ảnh / loại của sản phẩm đã thấy trên lưới: giỏ hiện ảnh nhỏ mà không gọi thêm máy chủ. */
+  protected readonly knownProducts = signal<ReadonlyMap<string, CartProduct>>(new Map());
   protected readonly money = formatMoney;
   protected readonly methodName = methodName;
   protected readonly notices = computed(() =>
@@ -215,6 +220,30 @@ export class SalesPage {
     bind('sales.decrease.numpad', () => s.step(-1));
     bind('sales.removeLine', () => s.removeSelected());
     bind('sales.editQuantity', () => s.focus('quantity'));
+  }
+
+  protected rememberProducts(products: readonly ProductDto[]): void {
+    const known = this.knownProducts();
+    const fresh = products.filter((p) => p.productId && !known.has(p.productId));
+    if (fresh.length === 0) return;
+    const next = new Map(known);
+    for (const p of fresh) {
+      next.set(p.productId!, { hasImage: p.hasImage, kind: p.kind });
+    }
+    this.knownProducts.set(next);
+  }
+
+  protected noticeIcon(tone: Tone): string {
+    switch (tone) {
+      case 'success':
+        return 'pi-check-circle';
+      case 'danger':
+        return 'pi-times-circle';
+      case 'warn':
+        return 'pi-exclamation-triangle';
+      default:
+        return 'pi-info-circle';
+    }
   }
 
   protected onSearchInput(value: string): void {

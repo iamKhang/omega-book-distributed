@@ -1,4 +1,8 @@
-<ob-page-header title="Quản lí đơn bán" subtitle="Hoá đơn đã thanh toán, mới nhất trước">
+<ob-page-header
+  title="Quản lí đơn bán"
+  subtitle="Hoá đơn đã thanh toán, mới nhất trước"
+  icon="pi-receipt"
+>
   <p-button
     label="Xuất Excel"
     icon="pi pi-file-excel"
@@ -51,13 +55,11 @@
   <p-table [value]="list.items()" dataKey="orderId" styleClass="text-sm" [rowHover]="true">
     <ng-template #header>
       <tr>
-        <th>Mã hoá đơn</th>
-        <th>Ngày mua</th>
-        <th>Nhân viên</th>
+        <th>Hoá đơn</th>
         <th>Khách hàng</th>
-        <th>Số điện thoại</th>
+        <th>Nhân viên</th>
         <th>Thanh toán</th>
-        <th class="text-right">Khách trả</th>
+        <th class="ob-num">Khách trả</th>
         <th>Đổi trả</th>
       </tr>
     </ng-template>
@@ -68,13 +70,30 @@
         [class.p-highlight]="selected()?.orderId === b.orderId"
         [attr.data-testid]="'bill-row-' + b.orderId"
       >
-        <td class="whitespace-nowrap">{{ b.orderId }}</td>
-        <td class="whitespace-nowrap">{{ date(b.orderAt, 'datetime') }}</td>
-        <td>{{ b.employeeName }}</td>
-        <td>{{ b.customerName }}</td>
-        <td>{{ b.customerPhone }}</td>
-        <td>{{ methodName(b.paymentMethod) }}</td>
-        <td class="text-right whitespace-nowrap">{{ money(b.totalDue) }}</td>
+        <td>
+          <span class="ob-cell-code">{{ b.orderId }}</span>
+          <span class="ob-cell-sub">{{ date(b.orderAt, 'datetime') }}</span>
+        </td>
+        <td>
+          {{ b.customerName }}
+          @if (b.customerPhone) {
+            <span class="ob-cell-sub">{{ b.customerPhone }}</span>
+          }
+        </td>
+        <td>
+          <span class="ob-cell-person">
+            <span class="ob-avatar ob-avatar-xs" aria-hidden="true">{{
+              initials(b.employeeName)
+            }}</span>
+            {{ b.employeeName }}
+          </span>
+        </td>
+        <td>
+          @if (b.paymentMethod) {
+            <p-tag [value]="methodName(b.paymentMethod)" [severity]="methodTone(b.paymentMethod)" />
+          }
+        </td>
+        <td class="ob-num ob-cell-strong">{{ money(b.totalDue) }}</td>
         <td>
           @if (b.returnCount > 0) {
             <p-tag [value]="b.returnCount + ' đơn'" severity="warn" />
@@ -93,111 +112,86 @@
   styleClass="w-full md:w-[34rem]"
 >
   @if (bill(); as bill) {
-    <div class="flex flex-col gap-4" data-testid="bill-detail">
-      <div>
-        <h3 class="text-lg font-semibold">{{ bill.orderId }}</h3>
-        <p class="ob-muted text-sm">
-          {{ date(bill.orderAt, 'datetime') }}{{ bill.storeName ? ' · ' + bill.storeName : '' }}
-        </p>
-        <div class="mt-1 flex flex-wrap gap-1">
-          @if (bill.paymentMethod) {
-            <p-tag
-              [value]="methodName(bill.paymentMethod)"
-              [severity]="methodTone(bill.paymentMethod)"
-            />
-          }
-          @if (bill.voucherCode) {
-            <p-tag [value]="'Voucher ' + bill.voucherCode" />
-          }
-          @if ((selected()?.returnCount ?? 0) > 0) {
-            <p-tag [value]="selected()!.returnCount + ' đơn đổi trả'" severity="warn" />
-          }
-        </div>
-      </div>
-      <ob-money-box
-        testId="bill-total"
-        label="Khách đã trả"
-        [value]="money(bill.totalDue)"
-        [caption]="discountCaption(bill)"
-      />
-      <section>
-        <h4 class="ob-section-title">Thông tin</h4>
-        <dl class="ob-detail-grid">
-          <div>
-            <dt>Khách hàng</dt>
-            <dd>{{ customerText(bill.customer) || '—' }}</dd>
-          </div>
-          <div>
-            <dt>Nhân viên</dt>
-            <dd>{{ bill.employeeName }}</dd>
-          </div>
-          <div>
-            <dt>Cửa hàng</dt>
-            <dd>{{ bill.storeName }}</dd>
-          </div>
-          <div>
-            <dt>Thanh toán</dt>
-            <dd>{{ methodName(bill.paymentMethod) }}</dd>
-          </div>
-          <div>
-            <dt>Khuyến mãi</dt>
-            <dd>{{ promotionText(bill) }}</dd>
-          </div>
-          <div>
-            <dt>Voucher</dt>
-            <dd>{{ voucherText(bill.voucherCode, bill.voucherDiscount) }}</dd>
-          </div>
-          <div>
-            <dt>Điểm tích luỹ</dt>
-            <dd>{{ points(bill.pointsEarned) }}</dd>
-          </div>
-          @if (bill.paymentMethod === 'CASH' && bill.moneyGiven > 0) {
-            <div>
-              <dt>Tiền khách đưa</dt>
-              <dd>{{ money(bill.moneyGiven) }}</dd>
-            </div>
-            <div>
-              <dt>Tiền thối</dt>
-              <dd>{{ money(bill.change) }}</dd>
-            </div>
-          }
-        </dl>
-      </section>
-      <section>
-        <h4 class="ob-section-title">Sản phẩm ({{ bill.lines?.length ?? 0 }})</h4>
-        <table class="ob-mini-table" data-testid="bill-lines">
-          <thead>
-            <tr>
-              <th scope="col">Sản phẩm</th>
-              <th scope="col" class="ob-num">SL</th>
-              <th scope="col" class="ob-num">Đơn giá</th>
-              <th scope="col" class="ob-num">Giảm giá</th>
-              <th scope="col" class="ob-num">Thành tiền</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of bill.lines ?? []; track $index) {
-              <tr>
-                <td>
-                  {{ line.productName }}
-                  <span class="ob-mini-sub">
-                    {{ line.productId }}{{ lineNote(line) ? ' · ' + lineNote(line) : '' }}
-                  </span>
-                </td>
-                <td class="ob-num">{{ number(line.quantity) }}</td>
-                <td class="ob-num">{{ money(line.unitPrice) }}</td>
-                <td class="ob-num">
-                  {{ line.discountAmount > 0 ? '−' + money(line.discountAmount) : '' }}
-                </td>
-                <td class="ob-num">{{ money(line.lineTotal) }}</td>
-              </tr>
+    <div class="ob-doc" data-testid="bill-detail">
+      <div class="ob-doc-hero">
+        <ob-detail-header
+          icon="pi-receipt"
+          [title]="bill.orderId ?? ''"
+          [subtitle]="'Thanh toán ' + date(bill.orderAt, 'datetime')"
+        >
+          <ng-container badges>
+            @if (bill.paymentMethod) {
+              <p-tag
+                [value]="methodName(bill.paymentMethod)"
+                [severity]="methodTone(bill.paymentMethod)"
+              />
             }
-          </tbody>
-        </table>
-      </section>
-      <section>
-        <h4 class="ob-section-title">Tổng tiền</h4>
-        <ob-breakdown [rows]="totals(bill)" />
+            @if (bill.voucherCode) {
+              <p-tag [value]="'Voucher ' + bill.voucherCode" />
+            }
+            @if ((selected()?.returnCount ?? 0) > 0) {
+              <p-tag [value]="selected()!.returnCount + ' đơn đổi trả'" severity="warn" />
+            }
+          </ng-container>
+        </ob-detail-header>
+        <ul class="ob-doc-meta" aria-label="Tóm tắt hoá đơn">
+          @if (bill.storeName) {
+            <li><i class="pi pi-building" aria-hidden="true"></i>{{ bill.storeName }}</li>
+          }
+          @if (customerText(bill.customer); as customer) {
+            <li>
+              <i class="pi pi-user" aria-hidden="true"></i><strong>{{ customer }}</strong>
+            </li>
+          }
+          <li><i class="pi pi-id-card" aria-hidden="true"></i>{{ bill.employeeName }}</li>
+        </ul>
+        <ob-money-box
+          testId="bill-total"
+          label="Khách đã trả"
+          [value]="money(bill.totalDue)"
+          [caption]="discountCaption(bill)"
+        />
+      </div>
+      <section class="ob-doc-panel">
+        <div class="ob-doc-panel-head">
+          <h4 class="ob-section-title">Sản phẩm</h4>
+          <span class="ob-doc-count">{{ bill.lines?.length ?? 0 }}</span>
+        </div>
+        <div class="ob-doc-scroll">
+          <table class="ob-mini-table" data-testid="bill-lines">
+            <thead>
+              <tr>
+                <th scope="col">Sản phẩm</th>
+                <th scope="col" class="ob-num">SL</th>
+                <th scope="col" class="ob-num">Đơn giá</th>
+                <th scope="col" class="ob-num">Giảm giá</th>
+                <th scope="col" class="ob-num">Thành tiền</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of bill.lines ?? []; track $index) {
+                <tr>
+                  <td>
+                    {{ line.productName }}
+                    <span class="ob-mini-sub">
+                      {{ line.productId }}{{ lineNote(line) ? ' · ' + lineNote(line) : '' }}
+                    </span>
+                  </td>
+                  <td class="ob-num">{{ number(line.quantity) }}</td>
+                  <td class="ob-num">{{ money(line.unitPrice) }}</td>
+                  <td class="ob-num">
+                    {{ line.discountAmount > 0 ? '−' + money(line.discountAmount) : '' }}
+                  </td>
+                  <td class="ob-num">{{ money(line.lineTotal) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="ob-doc-panel-foot">
+          <h4 class="ob-sr-only">Tổng tiền</h4>
+          <ob-breakdown [rows]="totals(bill)" />
+        </div>
       </section>
       @if (hasNonReturnable(bill)) {
         <p class="ob-callout text-sm">
@@ -205,9 +199,59 @@
           Hàng khuyến mãi "không đổi trả" chỉ được đổi hàng lỗi lấy đúng sản phẩm đó, cùng số lượng.
         </p>
       }
+      <section class="ob-doc-panel">
+        <div class="ob-doc-panel-head"><h4 class="ob-section-title">Thông tin</h4></div>
+        <div class="ob-doc-panel-body">
+          <dl class="ob-detail-grid">
+            <div>
+              <dt>Khách hàng</dt>
+              <dd>{{ customerText(bill.customer) || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Nhân viên</dt>
+              <dd>{{ bill.employeeName }}</dd>
+            </div>
+            <div>
+              <dt>Cửa hàng</dt>
+              <dd>{{ bill.storeName }}</dd>
+            </div>
+            <div>
+              <dt>Thanh toán</dt>
+              <dd>{{ methodName(bill.paymentMethod) }}</dd>
+            </div>
+            <div>
+              <dt>Khuyến mãi</dt>
+              <dd>{{ promotionText(bill) }}</dd>
+            </div>
+            <div>
+              <dt>Voucher</dt>
+              <dd>{{ voucherText(bill.voucherCode, bill.voucherDiscount) }}</dd>
+            </div>
+            <div>
+              <dt>Điểm tích luỹ</dt>
+              <dd>{{ points(bill.pointsEarned) }}</dd>
+            </div>
+            @if (bill.paymentMethod === 'CASH' && bill.moneyGiven > 0) {
+              <div>
+                <dt>Tiền khách đưa</dt>
+                <dd>{{ money(bill.moneyGiven) }}</dd>
+              </div>
+              <div>
+                <dt>Tiền thối</dt>
+                <dd>{{ money(bill.change) }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
+      </section>
     </div>
   } @else if (loadError(); as error) {
-    <p class="ob-danger text-sm" role="alert">Không tải được hoá đơn: {{ error }}</p>
+    <ob-error-state
+      [compact]="true"
+      title="Không tải được hoá đơn"
+      [message]="error"
+      (retry)="open(selected()!)"
+    />
   } @else {
     <ob-loading-state text="Đang tải hoá đơn..." />
   }

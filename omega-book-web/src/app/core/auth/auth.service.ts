@@ -35,6 +35,14 @@ export class AuthService {
   private readonly sessionState = signal<SessionDto | null>(null);
 
   readonly session = this.sessionState.asReadonly();
+
+  /**
+   * Đã bấm đăng xuất (hoặc phiên vừa hết) và chưa đăng nhập lại: trang đang đóng có thể còn yêu cầu
+   * đổi dữ liệu đang chờ gửi (báo giá lại, lưu tạm…). Gửi lúc này máy chủ chỉ trả lỗi (cookie phiên
+   * đã xoá), nên `apiInterceptor` bỏ chúng.
+   */
+  private readonly signedOutState = signal(false);
+  readonly signedOut = this.signedOutState.asReadonly();
   readonly isAuthenticated = computed(() => this.sessionState() !== null);
   readonly employee = computed<EmployeeDto | null>(() => this.sessionState()?.employee ?? null);
   readonly access = computed(() => {
@@ -51,6 +59,7 @@ export class AuthService {
     if (hasCookie(SIGNED_IN_COOKIE)) {
       try {
         const session = await firstValueFrom(this.api.authMe({ context: silentErrors() }));
+        this.signedOutState.set(false);
         this.sessionState.set(session);
       } catch {
         this.sessionState.set(null);
@@ -68,6 +77,7 @@ export class AuthService {
   login(request: LoginRequest): Observable<LoginResponse> {
     return this.api.authLogin(request, { context: silentErrors() }).pipe(
       tap((response) => {
+        this.signedOutState.set(false);
         this.sessionState.set({
           shiftId: response.shiftId,
           employee: response.employee,
@@ -94,6 +104,7 @@ export class AuthService {
    * trang này), xoá đơn đang lập, về trang đăng nhập.
    */
   async logout(): Promise<void> {
+    this.signedOutState.set(true);
     if (this.sessionState()) {
       try {
         await firstValueFrom(this.api.authLogout({ context: silentErrors() }));
@@ -114,6 +125,7 @@ export class AuthService {
       return;
     }
     const returnUrl = this.router.url;
+    this.signedOutState.set(true);
     this.sessionState.set(null);
     void this.router.navigate(['/login'], {
       queryParams: returnUrl && !returnUrl.startsWith('/login') ? { returnUrl } : {},

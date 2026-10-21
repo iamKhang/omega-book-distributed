@@ -1,20 +1,18 @@
-<ob-page-header title="Khách hàng" subtitle="Thành viên, điểm tích luỹ và hạng">
-  <div class="flex flex-wrap gap-2">
-    <p-button
-      label="Xuất Excel"
-      icon="pi pi-file-excel"
-      severity="secondary"
-      [outlined]="true"
-      [loading]="exporting()"
-      (onClick)="export()"
-    />
-    <p-button
-      *obCan="'CUSTOMER_EDIT'"
-      label="Thêm khách hàng"
-      icon="pi pi-user-plus"
-      (onClick)="openCreate()"
-    />
-  </div>
+<ob-page-header title="Khách hàng" subtitle="Thành viên, điểm tích luỹ và hạng" icon="pi-id-card">
+  <p-button
+    label="Xuất Excel"
+    icon="pi pi-file-excel"
+    severity="secondary"
+    [outlined]="true"
+    [loading]="exporting()"
+    (onClick)="export()"
+  />
+  <p-button
+    *obCan="'CUSTOMER_EDIT'"
+    label="Thêm khách hàng"
+    icon="pi pi-user-plus"
+    (onClick)="openCreate()"
+  />
 </ob-page-header>
 
 <ob-list-view
@@ -54,7 +52,7 @@
     />
   </ng-container>
 
-  <p-table [value]="list.items()" dataKey="customerId" styleClass="text-sm" [rowHover]="true">
+  <p-table [value]="list.items()" dataKey="customerId" [rowHover]="true">
     <ng-template #header>
       <tr>
         <th>Mã</th>
@@ -62,7 +60,7 @@
         <th>Số điện thoại</th>
         <th>Ngày sinh</th>
         <th>Giới tính</th>
-        <th class="text-right">Điểm</th>
+        <th class="ob-num">Điểm</th>
         <th>Hạng</th>
       </tr>
     </ng-template>
@@ -73,12 +71,24 @@
         [class.p-highlight]="selected()?.customerId === c.customerId"
         [attr.data-testid]="'customer-row-' + c.customerId"
       >
-        <td>{{ c.customerId }}</td>
-        <td>{{ c.name }}</td>
-        <td>{{ c.phoneNumber }}</td>
-        <td>{{ date(c.dateOfBirth) }}</td>
+        <td class="ob-muted whitespace-nowrap tabular-nums">{{ c.customerId }}</td>
+        <td>
+          <span class="flex items-center gap-3">
+            <span class="ob-avatar" [class.ob-avatar-off]="c.defaultCustomer" aria-hidden="true">{{
+              avatar(c)
+            }}</span>
+            <span class="min-w-0">
+              <span class="block font-medium">{{ c.name }}</span>
+              @if (c.defaultCustomer) {
+                <span class="ob-muted block text-xs">Khách vãng lai</span>
+              }
+            </span>
+          </span>
+        </td>
+        <td class="whitespace-nowrap tabular-nums">{{ c.phoneNumber }}</td>
+        <td class="whitespace-nowrap tabular-nums">{{ date(c.dateOfBirth) }}</td>
         <td>{{ genderLabel(c.gender) }}</td>
-        <td class="text-right">{{ number(c.score) }}</td>
+        <td class="ob-num font-medium">{{ number(c.score) }}</td>
         <td><p-tag [value]="rankLabel(c.rank)" [severity]="rankTone(c.rank)" /></td>
       </tr>
     </ng-template>
@@ -93,26 +103,30 @@
   styleClass="w-full md:w-[28rem]"
 >
   @if (selected(); as customer) {
-    <div class="flex flex-col gap-4">
-      <div>
-        <h3 class="text-lg font-semibold" data-testid="detail-name">{{ customer.name }}</h3>
-        <div class="mt-1 flex flex-wrap gap-1">
-          <p-tag
-            [value]="'Hạng ' + rankLabel(customer.rank)"
-            [severity]="rankTone(customer.rank)"
-          />
-          @if (customer.defaultCustomer) {
-            <p-tag value="Khách vãng lai" severity="secondary" />
-          }
-        </div>
-      </div>
+    <ob-detail-header
+      [title]="customer.name ?? ''"
+      [subtitle]="customer.phoneNumber || null"
+      [avatar]="avatar(customer)"
+      [muted]="customer.defaultCustomer"
+      titleTestId="detail-name"
+    >
+      <p-tag
+        badges
+        [value]="'Hạng ' + rankLabel(customer.rank)"
+        [severity]="rankTone(customer.rank)"
+      />
+      @if (customer.defaultCustomer) {
+        <p-tag badges value="Khách vãng lai" severity="secondary" />
+      }
+    </ob-detail-header>
+    <div class="ob-detail-body">
       @if (customer.defaultCustomer) {
         <p class="ob-callout text-sm">
           <i class="pi pi-info-circle" aria-hidden="true"></i>
           Khách hàng mặc định dùng cho khách lẻ ở quầy: không tích điểm và không sửa được.
         </p>
       } @else {
-        <div class="flex flex-col gap-2">
+        <section class="ob-customer-rank">
           <div class="ob-stat-row">
             <div class="ob-stat">
               <span class="ob-stat-value">{{ number(customer.score) }}</span>
@@ -132,18 +146,18 @@
             />
           }
           <p class="ob-note">{{ toNextRank(customer) }}</p>
-        </div>
+        </section>
       }
       <section>
         <h4 class="ob-section-title">Thông tin</h4>
         <dl class="ob-detail-grid">
           <div>
             <dt>Mã khách hàng</dt>
-            <dd>{{ customer.customerId }}</dd>
+            <dd class="tabular-nums">{{ customer.customerId }}</dd>
           </div>
           <div>
             <dt>Số điện thoại</dt>
-            <dd>{{ customer.phoneNumber || '—' }}</dd>
+            <dd class="tabular-nums">{{ customer.phoneNumber || '—' }}</dd>
           </div>
           <div>
             <dt>Ngày sinh</dt>

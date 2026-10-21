@@ -86,13 +86,13 @@ const CHAIN = '';
             <div class="flex flex-col gap-4">
               <section>
                 <h4 class="ob-section-title">Vai trò được phân công</h4>
-                <ul class="flex flex-col gap-1">
+                <ul class="ob-acc-lines">
                   @for (a of d.assignments; track $index) {
                     <li
-                      class="flex items-center gap-2"
                       [attr.data-testid]="'assignment-' + a.roleId + '-' + (a.storeId ?? 'chain')"
                     >
-                      <span class="grow">{{ a.roleName }}</span>
+                      <i class="pi pi-key ob-accent" aria-hidden="true"></i>
+                      <span class="grow font-medium">{{ a.roleName }}</span>
                       <span class="ob-chip ob-chip-muted">{{ d.scope(a.storeId) }}</span>
                       @if (editable()) {
                         <p-button
@@ -108,11 +108,11 @@ const CHAIN = '';
                       }
                     </li>
                   } @empty {
-                    <li class="ob-muted text-sm">Chưa được phân công vai trò nào.</li>
+                    <li class="ob-muted ob-acc-empty text-sm">Chưa được phân công vai trò nào.</li>
                   }
                 </ul>
                 @if (editable()) {
-                  <div class="ob-card mt-2 flex flex-col gap-2 p-3">
+                  <div class="ob-acc-add">
                     <p-select
                       inputId="add-role"
                       ariaLabel="Vai trò"
@@ -155,10 +155,9 @@ const CHAIN = '';
               </section>
               <section>
                 <h4 class="ob-section-title">Quyền lẻ (cộng/trừ)</h4>
-                <ul class="flex flex-col gap-1">
+                <ul class="ob-acc-lines">
                   @for (o of d.adjustments; track $index) {
                     <li
-                      class="flex items-center gap-2"
                       [attr.data-testid]="
                         'adjustment-' + o.permission + '-' + (o.storeId ?? 'chain')
                       "
@@ -180,11 +179,11 @@ const CHAIN = '';
                       }
                     </li>
                   } @empty {
-                    <li class="ob-muted text-sm">Không có quyền lẻ.</li>
+                    <li class="ob-muted ob-acc-empty text-sm">Không có quyền lẻ.</li>
                   }
                 </ul>
                 @if (editable()) {
-                  <div class="ob-card mt-2 flex flex-col gap-2 p-3">
+                  <div class="ob-acc-add">
                     <p-select
                       inputId="add-permission"
                       ariaLabel="Quyền"
@@ -294,6 +293,40 @@ const CHAIN = '';
         }
       </ng-template>
     </p-dialog>
+  `,
+  styles: `
+    .ob-acc-lines {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-md);
+      list-style: none;
+    }
+    .ob-acc-lines > li {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-height: 2.6rem;
+      padding: 0.3rem 0.4rem 0.3rem 0.75rem;
+    }
+    .ob-acc-lines > li + li {
+      border-top: 1px solid var(--ob-border);
+    }
+    .ob-acc-empty {
+      justify-content: center;
+    }
+    .ob-acc-add {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 0.6rem;
+      padding: 0.75rem;
+      border: 1px dashed var(--ob-border-strong);
+      border-radius: var(--ob-radius-md);
+      background: color-mix(in srgb, var(--ob-surface-muted) 50%, var(--ob-surface));
+    }
   `,
 })
 export class AccessEditor {

@@ -1,6 +1,7 @@
 <ob-page-header
   title="Kiểm kê"
   subtitle="Đếm thực tế, ghi nguyên nhân lệch, cân bằng kho theo chênh lệch lúc đếm"
+  icon="pi-check-square"
 >
   <p-button
     *obCan="'STOCKTAKE_OPEN'"
@@ -30,13 +31,11 @@
     <ng-template #header>
       <tr>
         <th>Mã phiếu</th>
-        <th>Ngày mở</th>
         <th>Cửa hàng</th>
-        <th>Phạm vi</th>
         <th>Trạng thái</th>
-        <th class="text-right">Đã đếm</th>
-        <th class="text-right">Thừa</th>
-        <th class="text-right">Thiếu</th>
+        <th>Đã đếm</th>
+        <th class="ob-num">Thừa</th>
+        <th class="ob-num">Thiếu</th>
       </tr>
     </ng-template>
     <ng-template #body let-s>
@@ -46,18 +45,22 @@
         [class.p-highlight]="detail.selectedId() === s.stocktakeId"
         [attr.data-testid]="'stocktake-row-' + s.stocktakeId"
       >
-        <td class="whitespace-nowrap">{{ s.stocktakeId }}</td>
-        <td class="whitespace-nowrap">{{ date(s.createdAt, 'datetime') }}</td>
-        <td>{{ s.storeName }}</td>
-        <td>{{ s.scope }}</td>
+        <td>
+          <span class="ob-cell-code">{{ s.stocktakeId }}</span>
+          <span class="ob-cell-sub">{{ date(s.createdAt, 'datetime') }}</span>
+        </td>
+        <td>
+          <span class="font-medium">{{ s.storeName }}</span>
+          <span class="ob-cell-sub">{{ s.scope }}</span>
+        </td>
         <td><p-tag [value]="statusLabel(s.status)" [severity]="statusTone(s.status)" /></td>
-        <td class="text-right">
+        <td>
           <ob-progress-cell [done]="s.countedCount" [total]="s.lineCount" label="Đã đếm" />
         </td>
-        <td class="text-right whitespace-nowrap">
+        <td class="ob-num ob-tone-success">
           {{ s.surplusValue ? money(s.surplusValue) : '' }}
         </td>
-        <td class="text-right whitespace-nowrap">
+        <td class="ob-num ob-tone-danger">
           {{ s.shortageValue ? money(s.shortageValue) : '' }}
         </td>
       </tr>
@@ -73,30 +76,43 @@
   styleClass="w-full md:w-[46rem]"
 >
   @if (detail.selected(); as s) {
-    <div class="flex flex-col gap-4" data-testid="stocktake-detail">
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="text-lg font-semibold">{{ s.stocktakeId }}</h3>
-          <p-tag
-            data-testid="stocktake-status"
-            [value]="statusLabel(s.status)"
-            [severity]="statusTone(s.status)"
-          />
-        </div>
-        <p class="ob-muted text-sm">{{ s.storeName }} · {{ s.scope }}</p>
+    <div class="ob-doc" data-testid="stocktake-detail">
+      <div class="ob-doc-hero">
+        <ob-detail-header
+          icon="pi-check-square"
+          [title]="s.stocktakeId ?? ''"
+          [subtitle]="s.storeName + ' · ' + s.scope"
+        >
+          <ng-container badges>
+            <p-tag
+              data-testid="stocktake-status"
+              [value]="statusLabel(s.status)"
+              [severity]="statusTone(s.status)"
+            />
+          </ng-container>
+        </ob-detail-header>
+        <ul class="ob-doc-meta" aria-label="Tóm tắt phiếu kiểm kê">
+          <li><i class="pi pi-user" aria-hidden="true"></i>{{ orDash(s.createdByName) }}</li>
+          <li>
+            <i class="pi pi-calendar" aria-hidden="true"></i>Mở
+            {{ date(s.createdAt, 'datetime') }}
+          </li>
+        </ul>
+        <ob-status-timeline [steps]="steps(s)" />
       </div>
-      <ob-status-timeline [steps]="steps(s)" />
       <div class="ob-stat-row">
         <div class="ob-stat">
           <span class="ob-stat-value" data-testid="stocktake-counted">
             {{ number(s.countedCount) }}/{{ number(s.lineCount) }}
           </span>
           <span class="ob-stat-label">Sản phẩm đã đếm</span>
+          <div class="ob-count-bar" aria-hidden="true">
+            <span [style.width.%]="countedPercent(s)"></span>
+          </div>
         </div>
         <div class="ob-stat">
           <span
-            class="ob-stat-value"
-            [class]="signedClass(s.surplusQuantity)"
+            [class]="'ob-stat-value ' + signedClass(s.surplusQuantity)"
             data-testid="stocktake-surplus"
           >
             {{ signed(s.surplusQuantity) }}
@@ -105,8 +121,7 @@
         </div>
         <div class="ob-stat">
           <span
-            class="ob-stat-value"
-            [class]="signedClass(-s.shortageQuantity)"
+            [class]="'ob-stat-value ' + signedClass(-s.shortageQuantity)"
             data-testid="stocktake-shortage"
           >
             {{ signed(-s.shortageQuantity) }}
@@ -121,44 +136,16 @@
           kho.
         </p>
       }
-      <section>
-        <h4 class="ob-section-title">Thông tin</h4>
-        <dl class="ob-detail-grid">
-          <div>
-            <dt>Cửa hàng</dt>
-            <dd>{{ s.storeName }}</dd>
-          </div>
-          <div>
-            <dt>Phạm vi</dt>
-            <dd>{{ orDash(s.scope) }}</dd>
-          </div>
-          <div>
-            <dt>Người mở</dt>
-            <dd>{{ orDash(s.createdByName) }} lúc {{ date(s.createdAt, 'datetime') }}</dd>
-          </div>
-          @if (!isOpen(s)) {
-            <div>
-              <dt>{{ s.status === 'CANCELLED' ? 'Người huỷ' : 'Người cân bằng' }}</dt>
-              <dd>
-                {{ orDash(s.closedByName)
-                }}{{ s.closedAt ? ' lúc ' + date(s.closedAt, 'datetime') : '' }}
-              </dd>
-            </div>
-          }
-          <div class="ob-wide">
-            <dt>Ghi chú</dt>
-            <dd>{{ orDash(s.note) }}</dd>
-          </div>
-        </dl>
-      </section>
-      <section>
-        <h4 class="ob-section-title">Bảng đếm ({{ (s.lines ?? []).length }})</h4>
-        <div class="overflow-x-auto">
+      <section class="ob-doc-panel">
+        <div class="ob-doc-panel-head">
+          <h4 class="ob-section-title">Bảng đếm</h4>
+          <span class="ob-doc-count">{{ (s.lines ?? []).length }}</span>
+        </div>
+        <div class="ob-doc-scroll">
           <table class="ob-mini-table" data-testid="stocktake-lines">
             <thead>
               <tr>
-                <th scope="col">Mã sản phẩm</th>
-                <th scope="col">Tên sản phẩm</th>
+                <th scope="col">Sản phẩm</th>
                 <th scope="col" class="ob-num">Tồn hệ thống</th>
                 <th scope="col" class="ob-num">Thực đếm</th>
                 <th scope="col" class="ob-num">Chênh lệch</th>
@@ -170,8 +157,9 @@
             <tbody>
               @for (line of s.lines ?? []; track line.productId) {
                 <tr [attr.data-testid]="'stocktake-line-' + line.productId">
-                  <td class="whitespace-nowrap">{{ line.productId }}</td>
-                  <td>{{ line.productName }}</td>
+                  <td>
+                    {{ line.productName }}<span class="ob-mini-sub">{{ line.productId }}</span>
+                  </td>
                   <td class="ob-num">
                     {{
                       line.systemQuantity !== undefined && line.systemQuantity !== null
@@ -186,7 +174,7 @@
                         : ''
                     }}
                   </td>
-                  <td class="ob-num" [class]="signedClass(line.difference)">
+                  <td [class]="'ob-num ' + signedClass(line.difference)">
                     {{ line.difference ? signed(line.difference) : '' }}
                   </td>
                   <td class="ob-num">
@@ -195,7 +183,9 @@
                   <td>{{ line.reason }}</td>
                   <td class="text-xs">
                     {{ line.countedByName ?? '' }}
-                    {{ line.countedAt ? date(line.countedAt, 'datetime') : '' }}
+                    @if (line.countedAt) {
+                      <span class="ob-cell-sub">{{ date(line.countedAt, 'datetime') }}</span>
+                    }
                   </td>
                 </tr>
               }
@@ -203,9 +193,46 @@
           </table>
         </div>
       </section>
+      <section class="ob-doc-panel">
+        <div class="ob-doc-panel-head"><h4 class="ob-section-title">Thông tin</h4></div>
+        <div class="ob-doc-panel-body">
+          <dl class="ob-detail-grid">
+            <div>
+              <dt>Cửa hàng</dt>
+              <dd>{{ s.storeName }}</dd>
+            </div>
+            <div>
+              <dt>Phạm vi</dt>
+              <dd>{{ orDash(s.scope) }}</dd>
+            </div>
+            <div>
+              <dt>Người mở</dt>
+              <dd>{{ orDash(s.createdByName) }} lúc {{ date(s.createdAt, 'datetime') }}</dd>
+            </div>
+            @if (!isOpen(s)) {
+              <div>
+                <dt>{{ s.status === 'CANCELLED' ? 'Người huỷ' : 'Người cân bằng' }}</dt>
+                <dd>
+                  {{ orDash(s.closedByName)
+                  }}{{ s.closedAt ? ' lúc ' + date(s.closedAt, 'datetime') : '' }}
+                </dd>
+              </div>
+            }
+            <div class="ob-wide">
+              <dt>Ghi chú</dt>
+              <dd>{{ orDash(s.note) }}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
     </div>
   } @else if (detail.loadError(); as error) {
-    <p class="ob-danger text-sm" role="alert">Không tải được phiếu kiểm kê: {{ error }}</p>
+    <ob-error-state
+      [compact]="true"
+      title="Không tải được phiếu kiểm kê"
+      [message]="error"
+      (retry)="retry()"
+    />
   } @else {
     <ob-loading-state text="Đang tải phiếu kiểm kê..." />
   }

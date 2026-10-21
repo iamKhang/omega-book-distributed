@@ -24,12 +24,14 @@ import { Notifier } from '../../../core/errors/notifier';
 import { describe, toProblem } from '../../../core/errors/problem';
 import { formatDate, formatNumber } from '../../../shared/pipes/format';
 import { CustomerFormDialog } from '../../../shared/ui/customer-form-dialog';
+import { DetailHeader } from '../../../shared/ui/detail-header';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { AGE_GROUPS, CUSTOMER_RANKS, GENDERS } from '../../../shared/utils/catalog-labels';
 import { MAX_PAGE_SIZE, collectPages, toPage } from '../../../shared/utils/local-page';
 import { PagedList } from '../../../shared/utils/paged-list';
 import { TableExporter } from '../../../shared/utils/table-export';
+import { initials } from '../../../shared/utils/text';
 import {
   CustomerFilters,
   NO_CUSTOMER_FILTERS,
@@ -62,11 +64,23 @@ import {
     TooltipModule,
     CanDirective,
     CustomerFormDialog,
+    DetailHeader,
     ListRow,
     ListView,
     PageHeader,
   ],
   templateUrl: './customers-page.html',
+  styles: `
+    .ob-customer-rank {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      padding: 1rem;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-lg);
+      background: var(--ob-surface-muted);
+    }
+  `,
 })
 export class CustomersPage {
   private readonly api = inject(CustomerControllerService);
@@ -105,6 +119,8 @@ export class CustomersPage {
   protected readonly rankTone = rankTone;
   protected readonly genderLabel = genderLabel;
   protected readonly toNextRank = toNextRank;
+  protected readonly avatar = (customer: CustomerDto) =>
+    customer.defaultCustomer ? 'KL' : initials(customer.name);
   protected readonly birthdayText = (date: string | undefined) => birthdayText(date);
 
   private loadRequest = 0;

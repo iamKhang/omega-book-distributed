@@ -1,25 +1,68 @@
+.ob-pay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ob-space-5);
+  min-height: 100%;
+}
+.ob-pay-hero {
+  padding: var(--ob-space-4) var(--ob-space-5);
+  border: 1px solid var(--ob-accent-border);
+  border-radius: var(--ob-radius-xl);
+  background: var(--ob-accent-softer);
+}
+.ob-pay-hero-label,
+.ob-pay-sum-label {
+  color: var(--ob-text-secondary);
+  font-size: var(--ob-text-sm);
+  font-weight: 550;
+}
 .ob-pay-due {
-  font-size: 2rem;
-  font-weight: 700;
+  color: var(--ob-accent);
+  font-size: var(--ob-text-3xl);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
+}
+.ob-pay-hero-line,
+.ob-pay-hint {
+  color: var(--ob-text-secondary);
+  font-size: var(--ob-text-sm);
 }
 .ob-pay-methods {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: var(--ob-space-2);
 }
 .ob-pay-method {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.7rem;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.7rem;
   border: 1px solid var(--ob-border);
-  border-radius: 0.5rem;
+  border-radius: var(--ob-radius-lg);
   background: var(--ob-surface);
   color: var(--ob-text-primary);
+  font-weight: 550;
   cursor: pointer;
+  transition:
+    border-color var(--ob-duration-fast) ease,
+    background-color var(--ob-duration-fast) ease;
 }
-.ob-pay-method span {
+.ob-pay-method:hover:not(:disabled) {
+  border-color: var(--ob-border-strong);
+}
+.ob-pay-method-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--ob-radius-md);
+  background: var(--ob-surface-muted);
+  color: var(--ob-text-secondary);
+}
+.ob-pay-method-label {
   flex: 1;
   text-align: left;
 }
@@ -27,63 +70,59 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-.ob-pay-method-active {
+.ob-pay-method-active,
+.ob-pay-method-active:hover:not(:disabled) {
   border-color: var(--ob-accent);
-  background: color-mix(in srgb, var(--ob-accent) 12%, transparent);
+  background: var(--ob-accent-soft);
+  box-shadow: 0 0 0 1px var(--ob-accent);
 }
-.ob-notes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
-  gap: 0.4rem;
+.ob-pay-method-active .ob-pay-method-icon {
+  background: var(--ob-accent);
+  color: var(--ob-accent-text);
 }
-.ob-note {
+.ob-pay-gateway {
   display: flex;
-  border: 1px solid var(--ob-border);
-  border-radius: 0.5rem;
-  overflow: hidden;
-}
-.ob-note-picked {
-  border-color: var(--ob-accent);
-}
-.ob-note-add {
-  position: relative;
-  display: flex;
-  flex: 1;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
-  padding: 0.4rem 0.5rem;
-  border: 0;
-  background: var(--ob-surface);
-  color: var(--ob-text-primary);
-  cursor: pointer;
+  align-items: center;
+  gap: var(--ob-space-2);
+  padding: var(--ob-space-4);
+  border: 1px solid var(--ob-border);
+  border-radius: var(--ob-radius-xl);
+  text-align: center;
 }
-.ob-note-count {
-  position: absolute;
-  top: 0.3rem;
-  right: 0.35rem;
-  color: var(--ob-accent);
-  font-weight: 700;
+.ob-pay-gateway-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 650;
 }
-.ob-note-minus {
-  width: 1.75rem;
-  border: 0;
-  border-left: 1px solid var(--ob-border);
-  background: var(--ob-surface-muted);
-  color: var(--ob-text-secondary);
-  cursor: pointer;
+.ob-pay-qr {
+  padding: var(--ob-space-3);
+  border-radius: var(--ob-radius-lg);
+  background: var(--ob-qr-light);
+  box-shadow: var(--ob-shadow-sm);
 }
-.ob-note-minus:disabled {
-  opacity: 0.4;
-  cursor: default;
+.ob-pay-status {
+  font-size: var(--ob-text-sm);
+  font-weight: 600;
 }
-.ob-change {
-  padding: 0.6rem 0.75rem;
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--ob-success) 10%, transparent);
+.ob-pay-status-paid {
   color: var(--ob-success);
 }
-.ob-change-short {
-  background: color-mix(in srgb, var(--ob-danger) 10%, transparent);
-  color: var(--ob-danger);
+.ob-pay-footer {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--ob-space-2);
+  margin-top: auto;
+  padding: var(--ob-space-3) 0;
+  background: var(--ob-surface);
+}
+.ob-pay-footer ::ng-deep .p-button {
+  min-height: 3rem;
+}
+.ob-pay-confirm ::ng-deep .p-button {
+  font-size: var(--ob-text-md);
+  font-weight: 650;
 }

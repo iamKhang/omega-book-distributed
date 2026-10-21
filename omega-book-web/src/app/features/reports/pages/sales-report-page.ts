@@ -36,11 +36,13 @@ type Tab = 'period' | 'store' | 'vat' | 'payment';
     ReportTable,
     ReportTile,
   ],
+  styleUrl: './report-pages.css',
   providers: [SalesReportStore, ReportDocumentsStore],
   template: `
     <ob-report-frame
       [kit]="kit"
       title="Thống kê doanh thu"
+      icon="pi-chart-line"
       subtitle="Doanh thu, hoá đơn, hàng trả, thuế và thanh toán theo kỳ; bấm vào cột hoặc mở một dòng để xem chứng từ"
       [empty]="store.empty()"
       (refresh)="store.refresh()"
@@ -66,13 +68,45 @@ type Tab = 'period' | 'store' | 'vat' | 'payment';
             label="Doanh thu thuần (chưa VAT)"
             [tile]="t.revenue"
             testId="tile-revenue"
+            icon="pi-wallet"
+            tone="accent"
           />
-          <ob-report-tile label="Số hoá đơn" [tile]="t.bills" testId="tile-bills" />
-          <ob-report-tile label="Trung bình / hoá đơn" [tile]="t.average" testId="tile-average" />
-          <ob-report-tile label="Số lượng / hoá đơn" [tile]="t.quantity" testId="tile-quantity" />
-          <ob-report-tile label="Hàng bán bị trả lại" [tile]="t.returns" testId="tile-returns" />
+          <ob-report-tile
+            label="Số hoá đơn"
+            [tile]="t.bills"
+            testId="tile-bills"
+            icon="pi-receipt"
+            tone="info"
+          />
+          <ob-report-tile
+            label="Trung bình / hoá đơn"
+            [tile]="t.average"
+            testId="tile-average"
+            icon="pi-calculator"
+            tone="accent"
+          />
+          <ob-report-tile
+            label="Số lượng / hoá đơn"
+            [tile]="t.quantity"
+            testId="tile-quantity"
+            icon="pi-box"
+            tone="neutral"
+          />
+          <ob-report-tile
+            label="Hàng bán bị trả lại"
+            [tile]="t.returns"
+            testId="tile-returns"
+            icon="pi-replay"
+            tone="danger"
+          />
           @if (t.profit) {
-            <ob-report-tile label="Lợi nhuận gộp" [tile]="t.profit" testId="tile-profit" />
+            <ob-report-tile
+              label="Lợi nhuận gộp"
+              [tile]="t.profit"
+              testId="tile-profit"
+              icon="pi-chart-line"
+              tone="success"
+            />
           }
         </div>
       }

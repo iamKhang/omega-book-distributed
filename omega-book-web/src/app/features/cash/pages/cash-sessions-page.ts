@@ -16,6 +16,7 @@ import { CanDirective } from '../../../core/access/can.directive';
 import type { CashSessionDto } from '../../../core/api/model';
 import { CashRegisterStore } from '../../../core/cash/cash-register.store';
 import { formatDate, formatMoney } from '../../../shared/pipes/format';
+import { DetailHeader } from '../../../shared/ui/detail-header';
 import { DocFilters } from '../../../shared/ui/doc-filters';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { MoneyBox } from '../../../shared/ui/money-box';
@@ -23,6 +24,7 @@ import { NoteDialog, NoteQuestion } from '../../../shared/ui/note-dialog';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { LoadingState } from '../../../shared/ui/states';
 import { DocFilterValue } from '../../../shared/utils/doc-query';
+import { initials } from '../../../shared/utils/text';
 import {
   atmIn,
   attention,
@@ -48,6 +50,7 @@ import {
 
 interface Step {
   readonly title: string;
+  readonly icon: string;
   readonly at: string | undefined;
   readonly by: string | undefined;
   readonly confirmedBy: string | undefined;
@@ -67,6 +70,7 @@ interface Step {
     TagModule,
     TooltipModule,
     CanDirective,
+    DetailHeader,
     DocFilters,
     ListRow,
     ListView,
@@ -77,6 +81,7 @@ interface Step {
   ],
   providers: [CashSessionsStore],
   templateUrl: './cash-sessions-page.html',
+  styleUrl: './cash-ui.css',
 })
 export class CashSessionsPage {
   protected readonly store = inject(CashSessionsStore);
@@ -86,6 +91,7 @@ export class CashSessionsPage {
   protected readonly statuses = SESSION_STATUSES;
   protected readonly date = formatDate;
   protected readonly money = formatMoney;
+  protected readonly initials = initials;
   protected readonly moneyOrDash = moneyOrDash;
   protected readonly statusLabel = statusLabel;
   protected readonly varianceText = varianceText;
@@ -123,6 +129,7 @@ export class CashSessionsPage {
     const steps: Step[] = [
       {
         title: 'Mở ca',
+        icon: 'pi-lock-open',
         at: s.openedAt,
         by: s.openedByName,
         confirmedBy: '',
@@ -134,6 +141,7 @@ export class CashSessionsPage {
     for (const drop of s.drops ?? []) {
       steps.push({
         title: `Nộp tiền ${drop.dropId}`,
+        icon: 'pi-arrow-up-right',
         at: drop.createdAt,
         by: drop.createdByName,
         confirmedBy: drop.approvedByName,
@@ -145,6 +153,7 @@ export class CashSessionsPage {
     if (s.status === 'CLOSED') {
       steps.push({
         title: s.closedOnBehalf ? 'Kết ca (kết hộ)' : 'Kết ca',
+        icon: 'pi-lock',
         at: s.closedAt,
         by: s.closedByName,
         confirmedBy: s.witnessName,

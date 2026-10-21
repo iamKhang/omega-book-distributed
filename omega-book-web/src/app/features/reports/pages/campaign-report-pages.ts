@@ -14,11 +14,13 @@ const IMPORTS = [ReportChart, ReportFrame, ReportTable, ReportTile];
   selector: 'ob-promotion-report-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: IMPORTS,
+  styleUrl: './report-pages.css',
   providers: [PromotionReportStore],
   template: `
     <ob-report-frame
       [kit]="kit"
       title="Thống kê khuyến mãi"
+      icon="pi-chart-pie"
       subtitle="Hiệu quả từng chương trình trong kỳ, hoá đơn có và không có khuyến mãi"
       [empty]="store.empty()"
       (refresh)="store.refresh()"
@@ -31,16 +33,22 @@ const IMPORTS = [ReportChart, ReportFrame, ReportTable, ReportTile];
             label="Hoá đơn có khuyến mãi"
             [tile]="t.bills"
             testId="tile-promotion-bills"
+            icon="pi-receipt"
+            tone="accent"
           />
           <ob-report-tile
             label="Tổng tiền giảm"
             [tile]="t.discount"
             testId="tile-promotion-discount"
+            icon="pi-percentage"
+            tone="warn"
           />
           <ob-report-tile
             label="Chương trình có hoá đơn"
             [tile]="t.programs"
             testId="tile-promotion-programs"
+            icon="pi-megaphone"
+            tone="info"
           />
         </div>
       }
@@ -120,11 +128,13 @@ export class PromotionReportPage {
   selector: 'ob-voucher-report-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: IMPORTS,
+  styleUrl: './report-pages.css',
   providers: [VoucherReportStore],
   template: `
     <ob-report-frame
       [kit]="kit"
       title="Thống kê voucher"
+      icon="pi-ticket"
       subtitle="Mã voucher phát hành, đã dùng và tiền giảm của từng đợt; hoá đơn có và không có mã"
       [empty]="store.empty()"
       (refresh)="store.refresh()"
@@ -137,16 +147,22 @@ export class PromotionReportPage {
             label="Hoá đơn dùng mã voucher"
             [tile]="t.bills"
             testId="tile-voucher-bills"
+            icon="pi-receipt"
+            tone="accent"
           />
           <ob-report-tile
             label="Tiền voucher đã giảm"
             [tile]="t.discount"
             testId="tile-voucher-discount"
+            icon="pi-percentage"
+            tone="warn"
           />
           <ob-report-tile
             label="Mã đã dùng / phát hành"
             [tile]="t.codes"
             testId="tile-voucher-codes"
+            icon="pi-ticket"
+            tone="info"
           />
         </div>
       }

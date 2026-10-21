@@ -13,6 +13,7 @@ import type {
 import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/format';
 import { Choice, labelOf } from '../../../shared/utils/catalog-labels';
 import { methodName } from '../../../shared/utils/payment-methods';
+import type { TimelineStep } from '../../../shared/utils/stock-text';
 import type { Headline, Tone } from '../../../shared/utils/tone';
 
 /**
@@ -419,4 +420,31 @@ export function refundTable(
       channel(r),
     ]),
   };
+}
+
+/**
+ * Dòng trạng thái của đơn đổi trả: Lập đơn → Xác nhận (hoặc Từ chối) → Hoàn tiền (chỉ khi đơn có
+ * tiền hoàn chuyển khoản).
+ */
+export function returnSteps(order: ReturnOrderDto): TimelineStep[] {
+  const created: TimelineStep = { label: 'Lập đơn', at: order.createdAt ?? null, state: 'done' };
+  const decided = order.decidedAt ?? null;
+  const refunds = order.refund > 0 || (order.refundStatus ?? 'NONE') !== 'NONE';
+  if (order.status === 'REJECTED') {
+    return [created, { label: 'Từ chối', at: decided, state: 'stopped' }];
+  }
+  const approved = order.status === 'APPROVED';
+  const steps: TimelineStep[] = [
+    created,
+    { label: 'Xác nhận', at: approved ? decided : null, state: approved ? 'done' : 'active' },
+  ];
+  if (refunds) {
+    const refunded = order.refundStatus === 'REFUNDED';
+    steps.push({
+      label: 'Hoàn tiền',
+      at: refunded ? (order.refundedAt ?? null) : null,
+      state: refunded ? 'done' : approved ? 'active' : 'pending',
+    });
+  }
+  return steps;
 }

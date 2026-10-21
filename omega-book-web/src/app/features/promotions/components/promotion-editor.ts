@@ -109,7 +109,7 @@ const FIELDS = [
           class="grid gap-6 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]"
           data-testid="promo-editor"
         >
-          <div class="flex flex-col gap-4">
+          <div class="ob-form min-w-0">
             @if (limited()) {
               <p class="ob-callout ob-callout-warn text-sm" data-testid="promo-limited">
                 <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -121,8 +121,8 @@ const FIELDS = [
                 </span>
               </p>
             }
-            <section class="flex flex-col gap-3">
-              <h3 class="ob-section-title">Thông tin</h3>
+            <section class="ob-form-section min-w-0">
+              <h3 class="ob-form-section-title">Thông tin</h3>
               <div class="flex flex-col gap-1">
                 <label class="ob-label" for="promo-name">Tên chương trình *</label>
                 <input
@@ -149,8 +149,8 @@ const FIELDS = [
               </div>
             </section>
 
-            <section class="flex flex-col gap-3">
-              <h3 class="ob-section-title">Mức giảm</h3>
+            <section class="ob-form-section min-w-0">
+              <h3 class="ob-form-section-title">Mức giảm</h3>
               <div class="grid gap-3 sm:grid-cols-2">
                 <div class="flex flex-col gap-1">
                   <label class="ob-label" for="promo-type">Cách giảm</label>
@@ -185,8 +185,8 @@ const FIELDS = [
             </section>
 
             @if (product()) {
-              <section class="flex flex-col gap-2">
-                <h3 class="ob-section-title">Đổi trả</h3>
+              <section class="ob-form-section min-w-0">
+                <h3 class="ob-form-section-title">Đổi trả</h3>
                 <span class="flex items-center gap-2">
                   <p-checkbox
                     [binary]="true"
@@ -201,8 +201,8 @@ const FIELDS = [
                 </p>
               </section>
             } @else {
-              <section class="flex flex-col gap-3">
-                <h3 class="ob-section-title">Điều kiện</h3>
+              <section class="ob-form-section min-w-0">
+                <h3 class="ob-form-section-title">Điều kiện</h3>
                 <div class="grid gap-3 sm:grid-cols-2">
                   <div class="flex flex-col gap-1">
                     <label class="ob-label" for="promo-max">Giảm tối đa</label>
@@ -276,8 +276,8 @@ const FIELDS = [
               </section>
             }
 
-            <section class="flex flex-col gap-3">
-              <h3 class="ob-section-title">Thời gian</h3>
+            <section class="ob-form-section min-w-0">
+              <h3 class="ob-form-section-title">Thời gian</h3>
               <div class="grid gap-3 sm:grid-cols-2">
                 <div class="flex flex-col gap-1">
                   <label class="ob-label" for="promo-start">Từ ngày</label>
@@ -306,8 +306,8 @@ const FIELDS = [
               </div>
             </section>
 
-            <section class="flex flex-col gap-2">
-              <h3 class="ob-section-title">Nơi áp dụng</h3>
+            <section class="ob-form-section min-w-0">
+              <h3 class="ob-form-section-title">Nơi áp dụng</h3>
               <ob-store-picker
                 [stores]="editing()!.stores"
                 permission="PROMOTION_MANAGE"
@@ -319,9 +319,11 @@ const FIELDS = [
             </section>
           </div>
 
-          <div class="flex min-w-0 flex-col gap-4">
-            <div class="ob-card flex flex-col gap-2 p-4" data-testid="promo-preview">
-              <span class="ob-section-title">Xem trước</span>
+          <div class="ob-editor-side flex min-w-0 flex-col gap-4">
+            <div class="ob-editor-preview" data-testid="promo-preview">
+              <span class="ob-section-title mb-0">
+                <i class="pi pi-eye mr-1" aria-hidden="true"></i>Xem trước
+              </span>
               <strong class="text-base" data-testid="promo-preview-headline">{{
                 preview().headline
               }}</strong>
@@ -333,8 +335,8 @@ const FIELDS = [
             </div>
 
             @if (product()) {
-              <section class="flex min-w-0 flex-col gap-2">
-                <h3 class="ob-section-title">Sản phẩm áp dụng</h3>
+              <section class="ob-form-section min-w-0">
+                <h3 class="ob-form-section-title">Sản phẩm áp dụng</h3>
                 <div class="flex items-start gap-2">
                   <div class="flex flex-1 flex-col gap-1">
                     <label class="sr-only" for="promo-product-code">Thêm sản phẩm</label>
@@ -442,7 +444,7 @@ const FIELDS = [
         </div>
         @if (formError(); as message) {
           <p
-            class="ob-field-error mt-3 whitespace-pre-line"
+            class="ob-callout ob-callout-danger mt-4 text-sm whitespace-pre-line"
             role="alert"
             data-testid="promo-editor-error"
           >
@@ -471,6 +473,23 @@ const FIELDS = [
       (found)="addFound($event)"
       (cancelled)="filterOpen.set(false)"
     />
+  `,
+  styles: `
+    .ob-editor-preview {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 1rem 1.125rem;
+      border: 1px solid var(--ob-accent-border);
+      border-radius: var(--ob-radius-lg);
+      background: var(--ob-accent-softer);
+    }
+    @media (min-width: 1024px) {
+      .ob-editor-side {
+        padding-left: 1.5rem;
+        border-left: 1px solid var(--ob-border);
+      }
+    }
   `,
 })
 export class PromotionEditor {

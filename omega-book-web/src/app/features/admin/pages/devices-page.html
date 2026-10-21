@@ -1,22 +1,31 @@
 <ob-page-header
   title="Máy quầy web"
   subtitle="Đăng kí trình duyệt làm quầy thu ngân để mở ca, kết ca trên web"
+  icon="pi-desktop"
 />
 
-<section class="ob-card mb-6 p-4" aria-labelledby="this-device-title">
-  <h2 id="this-device-title" class="mb-1 font-semibold">Máy này</h2>
-  <p class="mb-4" data-testid="this-device">{{ thisDevice() }}</p>
+<section
+  class="ob-card ob-device-hero"
+  [class.ob-device-hero-on]="device.registered()"
+  aria-labelledby="this-device-title"
+>
+  <div class="ob-device-hero-head">
+    <span class="ob-device-hero-icon" aria-hidden="true"><i class="pi pi-desktop"></i></span>
+    <div class="min-w-0 grow">
+      <h2 id="this-device-title" class="ob-device-hero-title">Máy này</h2>
+      <p class="ob-device-hero-label" data-testid="this-device">{{ thisDevice() }}</p>
+    </div>
+    <ob-badge
+      [label]="device.registered() ? 'Đã đăng kí' : 'Chưa đăng kí'"
+      [tone]="device.registered() ? 'success' : 'neutral'"
+    />
+  </div>
 
   @if (stores().length === 0 && !allStores.isLoading()) {
     <p class="ob-muted">Bạn không quản lý máy quầy ở cửa hàng nào.</p>
   } @else {
-    <form
-      class="grid gap-3 md:grid-cols-4"
-      (submit)="submit($event)"
-      novalidate
-      aria-label="Đăng kí máy này"
-    >
-      <div class="flex flex-col gap-1">
+    <form class="ob-device-form" (submit)="submit($event)" novalidate aria-label="Đăng kí máy này">
+      <div class="ob-field">
         <label for="device-store" class="ob-label">Cửa hàng</label>
         <p-select
           inputId="device-store"
@@ -29,7 +38,7 @@
           placeholder="Chọn cửa hàng"
         />
       </div>
-      <div class="flex flex-col gap-1">
+      <div class="ob-field">
         <label for="device-register" class="ob-label">Quầy</label>
         <p-select
           inputId="device-register"
@@ -45,7 +54,7 @@
         />
         <small class="ob-field-error">{{ fieldErrors()['registerId'] }}</small>
       </div>
-      <div class="flex flex-col gap-1">
+      <div class="ob-field">
         <label for="device-name" class="ob-label">Tên máy</label>
         <input
           id="device-name"
@@ -55,7 +64,7 @@
         />
         <small class="ob-field-error">{{ fieldErrors()['name'] }}</small>
       </div>
-      <div class="flex items-start pt-6">
+      <div class="ob-device-submit">
         <p-button
           type="submit"
           [label]="device.registered() ? 'Đăng kí lại máy này' : 'Đăng kí máy này'"
@@ -70,16 +79,22 @@
         error
       }}</p-message>
     }
-    <p class="ob-muted mt-3 text-xs">
-      Máy chủ đặt mã máy vào cookie của trình duyệt này (không đọc được bằng JavaScript). Xoá dữ
-      liệu trình duyệt thì phải đăng kí lại.
+    <p class="ob-muted mt-3 flex items-start gap-2 text-xs">
+      <i class="pi pi-shield mt-0.5" aria-hidden="true"></i>
+      <span
+        >Máy chủ đặt mã máy vào cookie của trình duyệt này (không đọc được bằng JavaScript). Xoá dữ
+        liệu trình duyệt thì phải đăng kí lại.</span
+      >
     </p>
   }
 </section>
 
-<section class="ob-card p-4" aria-labelledby="devices-title">
-  <div class="mb-3 flex flex-wrap items-center gap-3">
-    <h2 id="devices-title" class="grow font-semibold">Máy đã đăng kí</h2>
+<ob-section
+  title="Máy đã đăng kí"
+  subtitle="Trình duyệt được dùng làm quầy thu ngân"
+  [flush]="true"
+>
+  <div actions class="flex flex-wrap items-center gap-3">
     <p-select
       [options]="stores()"
       optionLabel="name"
@@ -103,7 +118,7 @@
   @if (list.isLoading() && !list.hasValue()) {
     <ob-loading-state />
   } @else if (listError(); as error) {
-    <ob-error-state [message]="error" (retry)="list.reload()" />
+    <ob-error-state [message]="error" (retry)="list.reload()" [compact]="true" />
   } @else if ((list.value() ?? []).length === 0) {
     <ob-empty-state
       title="Chưa có máy nào"
@@ -132,14 +147,23 @@
       <ng-template #body let-row>
         <tr>
           <td>
-            {{ row.name }}
-            @if (isThisDevice(row)) {
-              <p-tag value="Máy này" severity="info" styleClass="ml-1" />
-            }
+            <span class="ob-device-name">
+              <span
+                class="ob-device-mark"
+                [class.ob-device-mark-off]="!row.active"
+                aria-hidden="true"
+                ><i class="pi pi-desktop"></i
+              ></span>
+              <span class="font-semibold">{{ row.name }}</span>
+              @if (isThisDevice(row)) {
+                <p-tag value="Máy này" severity="info" />
+              }
+            </span>
           </td>
           <td>{{ row.storeName }}</td>
           <td>
-            {{ row.registerName }} <span class="ob-muted text-xs">{{ row.registerId }}</span>
+            {{ row.registerName }}
+            <div class="ob-muted text-xs">{{ row.registerId }}</div>
           </td>
           <td>
             {{ row.createdAt | viDate: 'datetime' }}
@@ -173,5 +197,5 @@
       </ng-template>
     </p-table>
   }
-</section>
+</ob-section>
 <p-confirmdialog />

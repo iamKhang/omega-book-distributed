@@ -27,6 +27,7 @@ import type {
 import { formatDate, formatNumber } from '../../../shared/pipes/format';
 import { ListRow } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
+import { Section } from '../../../shared/ui/section';
 import { ReasonDialog, ReasonQuestion } from '../../../shared/ui/reason-dialog';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/states';
 import { ask } from '../../../shared/utils/ask';
@@ -68,12 +69,21 @@ type Tab = 'releases' | 'platforms' | 'history';
     ListRow,
     LoadingState,
     PageHeader,
+    Section,
     ReasonDialog,
   ],
   providers: [ReleasesStore, ConfirmationService],
   templateUrl: './releases-page.html',
+  styleUrl: './releases-page.css',
 })
 export class ReleasesPage {
+  /** Biểu tượng nền tảng (Windows, macOS, Linux). */
+  protected platformIcon(id: string | null | undefined): string {
+    if (id?.startsWith('win')) return 'pi-microsoft';
+    if (id?.startsWith('mac')) return 'pi-apple';
+    return 'pi-server';
+  }
+
   protected readonly store = inject(ReleasesStore);
   private readonly confirmation = inject(ConfirmationService);
   protected readonly tab = signal<Tab>('releases');

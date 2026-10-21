@@ -3,18 +3,19 @@
   [visible]="visible()"
   (visibleChange)="visible.set($event)"
   [modal]="true"
-  [style]="{ width: 'min(60rem, 96vw)' }"
-  [contentStyle]="{ 'max-height': '75vh', overflow: 'auto' }"
+  [draggable]="false"
+  [style]="{ width: 'min(64rem, 96vw)' }"
+  [contentStyle]="{ 'max-height': '76vh', overflow: 'auto' }"
 >
   <form
     id="product-form"
-    class="grid gap-5 md:grid-cols-[minmax(0,1fr)_18rem]"
+    class="grid gap-6 md:grid-cols-[minmax(0,1fr)_19rem]"
     novalidate
     aria-label="Thông tin sản phẩm"
     (submit)="$event.preventDefault(); submit()"
   >
-    <div class="flex min-w-0 flex-col gap-5">
-      <div class="flex flex-col gap-1">
+    <div class="ob-form min-w-0">
+      <div class="ob-form-section">
         <span class="ob-label" id="product-kind-label">Loại sản phẩm</span>
         <p-selectbutton
           ariaLabelledBy="product-kind-label"
@@ -28,166 +29,165 @@
           (ngModelChange)="patch({ kind: $event })"
         />
         @if (editing()) {
-          <small class="ob-note">Không thể đổi loại của sản phẩm đã có.</small>
+          <small class="ob-help">
+            <i class="pi pi-lock mr-1 text-[0.7rem]" aria-hidden="true"></i>Không thể đổi loại của
+            sản phẩm đã có.
+          </small>
         }
       </div>
 
-      <section aria-labelledby="product-general">
-        <h3 id="product-general" class="ob-section-title">Thông tin chung</h3>
-        <p class="ob-note mb-2">Tên, mã để quét và giá bán (sách nhập đúng giá bìa)</p>
-        <div class="grid grid-cols-2 gap-3">
-          <div class="col-span-2 flex flex-col gap-1">
-            <label class="ob-label" for="product-name">Tên sản phẩm</label>
+      <section class="ob-form-section" aria-labelledby="product-general">
+        <h3 id="product-general" class="ob-form-section-title">Thông tin chung</h3>
+        <p class="ob-form-section-desc">Tên, mã để quét và giá bán (sách nhập đúng giá bìa)</p>
+        <div class="ob-form-grid">
+          <ob-field label="Tên sản phẩm" inputId="product-name" [error]="err('name')" wide>
             <input
               pInputText
               id="product-name"
               name="name"
               autocomplete="off"
+              aria-describedby="product-name-error"
               [ngModel]="value().name"
               (ngModelChange)="patch({ name: $event })"
             />
-            <small class="ob-field-error">{{ err('name') }}</small>
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="ob-label" for="product-isbn">ISBN</label>
+          </ob-field>
+          <ob-field
+            label="ISBN"
+            inputId="product-isbn"
+            help="Bỏ trống nếu không có"
+            [error]="err('isbn')"
+          >
             <input
               pInputText
               id="product-isbn"
               name="isbn"
               autocomplete="off"
               placeholder="ISBN-10 hoặc ISBN-13"
+              aria-describedby="product-isbn-help product-isbn-error"
               [ngModel]="value().isbn"
               (ngModelChange)="patch({ isbn: $event })"
             />
-            <small class="ob-note">Bỏ trống nếu không có</small>
-            <small class="ob-field-error">{{ err('isbn') }}</small>
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="ob-label" for="product-barcode">Mã vạch</label>
+          </ob-field>
+          <ob-field
+            label="Mã vạch"
+            inputId="product-barcode"
+            help="Bỏ trống nếu không có"
+            [error]="err('barcode')"
+          >
             <input
               pInputText
               id="product-barcode"
               name="barcode"
               autocomplete="off"
               placeholder="EAN-8, UPC-A, EAN-13 hoặc GTIN-14"
+              aria-describedby="product-barcode-help product-barcode-error"
               [ngModel]="value().barcode"
               (ngModelChange)="patch({ barcode: $event })"
             />
-            <small class="ob-note">Bỏ trống nếu không có</small>
-            <small class="ob-field-error">{{ err('barcode') }}</small>
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="ob-label" for="product-price">Giá bán</label>
+          </ob-field>
+          <ob-field label="Giá bán" inputId="product-price" [error]="err('price')">
             <input
               pInputText
               id="product-price"
               name="price"
-              inputmode="decimal"
               autocomplete="off"
+              inputmode="decimal"
               placeholder="VD: 86000"
+              aria-describedby="product-price-error"
               [ngModel]="value().price"
               (ngModelChange)="patch({ price: $event })"
             />
-            <small class="ob-field-error">{{ err('price') }}</small>
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="ob-label" for="product-vat">VAT (%)</label>
+          </ob-field>
+          <ob-field label="VAT (%)" inputId="product-vat" [error]="err('vat')">
             <input
               pInputText
               id="product-vat"
               name="vat"
-              inputmode="decimal"
               autocomplete="off"
+              inputmode="decimal"
               placeholder="VD: 5, 10"
+              aria-describedby="product-vat-error"
               [ngModel]="value().vat"
               (ngModelChange)="patch({ vat: $event })"
             />
-            <small class="ob-field-error">{{ err('vat') }}</small>
-          </div>
+          </ob-field>
         </div>
       </section>
 
       @if (value().kind === 'BOOK') {
-        <section aria-labelledby="product-book">
-          <h3 id="product-book" class="ob-section-title">Chi tiết sách</h3>
-          <p class="ob-note mb-2">Thông tin in trên bìa và trang bản quyền</p>
-          <div class="grid grid-cols-2 gap-3">
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="book-author">Tác giả</label>
+        <section class="ob-form-section" aria-labelledby="product-book">
+          <h3 id="product-book" class="ob-form-section-title">Chi tiết sách</h3>
+          <p class="ob-form-section-desc">Thông tin in trên bìa và trang bản quyền</p>
+          <div class="ob-form-grid">
+            <ob-field label="Tác giả" inputId="book-author" [error]="err('book.author')">
               <input
                 pInputText
                 id="book-author"
                 name="author"
                 autocomplete="off"
+                aria-describedby="book-author-error"
                 [ngModel]="value().author"
                 (ngModelChange)="patch({ author: $event })"
               />
-              <small class="ob-field-error">{{ err('book.author') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="book-publisher">Nhà xuất bản</label>
+            </ob-field>
+            <ob-field label="Nhà xuất bản" inputId="book-publisher" [error]="err('book.publisher')">
               <input
                 pInputText
                 id="book-publisher"
                 name="publisher"
                 autocomplete="off"
+                aria-describedby="book-publisher-error"
                 [ngModel]="value().publisher"
                 (ngModelChange)="patch({ publisher: $event })"
               />
-              <small class="ob-field-error">{{ err('book.publisher') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="book-year">Năm xuất bản</label>
+            </ob-field>
+            <ob-field label="Năm xuất bản" inputId="book-year" [error]="err('book.publishYear')">
               <input
                 pInputText
                 id="book-year"
                 name="publishYear"
-                inputmode="numeric"
                 autocomplete="off"
+                inputmode="numeric"
+                aria-describedby="book-year-error"
                 [ngModel]="value().publishYear"
                 (ngModelChange)="patch({ publishYear: $event })"
               />
-              <small class="ob-field-error">{{ err('book.publishYear') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="book-pages">Số trang</label>
+            </ob-field>
+            <ob-field label="Số trang" inputId="book-pages" [error]="err('book.pageQuantity')">
               <input
                 pInputText
                 id="book-pages"
                 name="pages"
-                inputmode="numeric"
                 autocomplete="off"
+                inputmode="numeric"
+                aria-describedby="book-pages-error"
                 [ngModel]="value().pages"
                 (ngModelChange)="patch({ pages: $event })"
               />
-              <small class="ob-field-error">{{ err('book.pageQuantity') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="book-language">Ngôn ngữ</label>
+            </ob-field>
+            <ob-field label="Ngôn ngữ" inputId="book-language" [error]="err('book.language')">
               <input
                 pInputText
                 id="book-language"
                 name="language"
                 autocomplete="off"
+                aria-describedby="book-language-error"
                 [ngModel]="value().language"
                 (ngModelChange)="patch({ language: $event })"
               />
-              <small class="ob-field-error">{{ err('book.language') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="book-translator">Dịch giả</label>
+            </ob-field>
+            <ob-field label="Dịch giả" inputId="book-translator" [error]="err('book.translator')">
               <input
                 pInputText
                 id="book-translator"
                 name="translator"
                 autocomplete="off"
+                aria-describedby="book-translator-error"
                 [ngModel]="value().translator"
                 (ngModelChange)="patch({ translator: $event })"
               />
-              <small class="ob-field-error">{{ err('book.translator') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="book-category">Thể loại</label>
+            </ob-field>
+            <ob-field label="Thể loại" inputId="book-category" [error]="err('book.category')">
               <p-select
                 inputId="book-category"
                 ariaLabel="Thể loại"
@@ -199,10 +199,8 @@
                 [ngModel]="value().category"
                 (ngModelChange)="patch({ category: $event })"
               />
-              <small class="ob-field-error">{{ err('book.category') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="book-origin">Nguồn gốc</label>
+            </ob-field>
+            <ob-field label="Nguồn gốc" inputId="book-origin" [error]="err('book.origin')">
               <p-select
                 inputId="book-origin"
                 ariaLabel="Nguồn gốc"
@@ -214,9 +212,8 @@
                 [ngModel]="value().origin"
                 (ngModelChange)="patch({ origin: $event })"
               />
-              <small class="ob-field-error">{{ err('book.origin') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
+            </ob-field>
+            <div class="ob-field">
               <span class="ob-label" id="book-cover-label">Loại bìa</span>
               <p-selectbutton
                 ariaLabelledBy="book-cover-label"
@@ -229,33 +226,40 @@
                 (ngModelChange)="patch({ hardCover: $event })"
               />
             </div>
-            <div class="col-span-2 flex flex-col gap-1">
-              <label class="ob-label" for="book-description">Mô tả</label>
+            <ob-field
+              label="Mô tả"
+              inputId="book-description"
+              [error]="err('book.description')"
+              wide
+            >
               <textarea
                 pTextarea
                 id="book-description"
                 name="description"
                 rows="3"
+                aria-describedby="book-description-error"
                 [ngModel]="value().description"
                 (ngModelChange)="patch({ description: $event })"
               ></textarea>
-              <small class="ob-field-error">{{ err('book.description') }}</small>
-            </div>
+            </ob-field>
           </div>
         </section>
       } @else {
-        <section aria-labelledby="product-stationery">
-          <h3 id="product-stationery" class="ob-section-title">Chi tiết văn phòng phẩm</h3>
-          <p class="ob-note mb-2">
+        <section class="ob-form-section" aria-labelledby="product-stationery">
+          <h3 id="product-stationery" class="ob-form-section-title">Chi tiết văn phòng phẩm</h3>
+          <p class="ob-form-section-desc">
             {{
               brands().length === 0
                 ? 'Chưa có thương hiệu nào: thêm ở mục "Thương hiệu" trước'
                 : 'Phân loại và đặc điểm'
             }}
           </p>
-          <div class="grid grid-cols-2 gap-3">
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="stationery-type">Loại văn phòng phẩm</label>
+          <div class="ob-form-grid">
+            <ob-field
+              label="Loại văn phòng phẩm"
+              inputId="stationery-type"
+              [error]="err('stationery.type')"
+            >
               <p-select
                 inputId="stationery-type"
                 ariaLabel="Loại văn phòng phẩm"
@@ -267,10 +271,12 @@
                 [ngModel]="value().type"
                 (ngModelChange)="patch({ type: $event })"
               />
-              <small class="ob-field-error">{{ err('stationery.type') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="stationery-brand">Thương hiệu</label>
+            </ob-field>
+            <ob-field
+              label="Thương hiệu"
+              inputId="stationery-brand"
+              [error]="err('stationery.brandId')"
+            >
               <p-select
                 inputId="stationery-brand"
                 ariaLabel="Thương hiệu"
@@ -278,86 +284,100 @@
                 appendTo="body"
                 placeholder="Chọn thương hiệu"
                 [filter]="true"
+                emptyMessage="Chưa có thương hiệu nào"
                 [options]="brandOptions()"
                 optionLabel="label"
                 optionValue="value"
-                emptyMessage="Chưa có thương hiệu nào"
                 [ngModel]="value().brandId"
                 (ngModelChange)="patch({ brandId: $event })"
               />
-              <small class="ob-field-error">{{ err('stationery.brandId') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="stationery-color">Màu sắc</label>
+            </ob-field>
+            <ob-field label="Màu sắc" inputId="stationery-color" [error]="err('stationery.color')">
               <input
                 pInputText
                 id="stationery-color"
                 name="color"
                 autocomplete="off"
+                aria-describedby="stationery-color-error"
                 [ngModel]="value().color"
                 (ngModelChange)="patch({ color: $event })"
               />
-              <small class="ob-field-error">{{ err('stationery.color') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="stationery-material">Chất liệu</label>
+            </ob-field>
+            <ob-field
+              label="Chất liệu"
+              inputId="stationery-material"
+              [error]="err('stationery.material')"
+            >
               <input
                 pInputText
                 id="stationery-material"
                 name="material"
                 autocomplete="off"
+                aria-describedby="stationery-material-error"
                 [ngModel]="value().material"
                 (ngModelChange)="patch({ material: $event })"
               />
-              <small class="ob-field-error">{{ err('stationery.material') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="stationery-weight">Trọng lượng (gam)</label>
+            </ob-field>
+            <ob-field
+              label="Trọng lượng (gam)"
+              inputId="stationery-weight"
+              [error]="err('stationery.weight')"
+            >
               <input
                 pInputText
                 id="stationery-weight"
                 name="weight"
-                inputmode="decimal"
                 autocomplete="off"
+                inputmode="decimal"
                 placeholder="Gam, VD: 5, 10.5"
+                aria-describedby="stationery-weight-error"
                 [ngModel]="value().weight"
                 (ngModelChange)="patch({ weight: $event })"
               />
-              <small class="ob-field-error">{{ err('stationery.weight') }}</small>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="ob-label" for="stationery-origin">Xuất xứ</label>
+            </ob-field>
+            <ob-field
+              label="Xuất xứ"
+              inputId="stationery-origin"
+              [error]="err('stationery.origin')"
+            >
               <input
                 pInputText
                 id="stationery-origin"
                 name="madeIn"
                 autocomplete="off"
+                aria-describedby="stationery-origin-error"
                 [ngModel]="value().madeIn"
                 (ngModelChange)="patch({ madeIn: $event })"
               />
-              <small class="ob-field-error">{{ err('stationery.origin') }}</small>
-            </div>
+            </ob-field>
           </div>
         </section>
       }
 
       @if (editing(); as product) {
-        <section aria-labelledby="product-stock">
-          <h3 id="product-stock" class="ob-section-title">Kho và giá vốn</h3>
-          <dl class="ob-detail-grid mb-1">
-            <dt>Giá vốn</dt>
-            <dt>Tồn toàn chuỗi</dt>
-            <dd>{{ money(product.costPrice) }}</dd>
-            <dd>{{ number(product.inventory) }}</dd>
-          </dl>
-          <p class="ob-note">Giá vốn và tồn kho chỉ thay đổi qua nhập hàng, kiểm kho.</p>
+        <section class="ob-form-section" aria-labelledby="product-stock">
+          <h3 id="product-stock" class="ob-form-section-title">Kho và giá vốn</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="ob-editor-fact">
+              <span class="ob-muted text-xs">Giá vốn</span>
+              <span class="ob-tabular font-semibold">{{ money(product.costPrice) }}</span>
+            </div>
+            <div class="ob-editor-fact">
+              <span class="ob-muted text-xs">Tồn toàn chuỗi</span>
+              <span class="ob-tabular font-semibold">{{ number(product.inventory) }}</span>
+            </div>
+          </div>
+          <p class="ob-note">
+            <i class="pi pi-info-circle mr-1 text-[0.75rem]" aria-hidden="true"></i>Giá vốn và tồn
+            kho chỉ thay đổi qua nhập hàng, kiểm kho.
+          </p>
         </section>
       }
     </div>
 
-    <section aria-labelledby="product-images">
-      <h3 id="product-images" class="ob-section-title">Hình ảnh</h3>
-      <p class="ob-note mb-2">
+    <section class="ob-editor-images" aria-labelledby="product-images">
+      <h3 id="product-images" class="ob-form-section-title">Hình ảnh</h3>
+      <p class="ob-form-section-desc mt-0 mb-3">
         Tối đa {{ limits().maxImagesPerProduct }} ảnh, ảnh đầu tiên là ảnh chính
       </p>
       <ob-product-gallery
@@ -373,7 +393,9 @@
   <ng-template #footer>
     <div class="flex w-full flex-wrap items-center justify-end gap-2">
       @if (error(); as message) {
-        <p class="ob-danger mr-auto text-sm" role="alert">{{ message }}</p>
+        <p class="ob-callout ob-callout-danger mr-auto text-sm" role="alert">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ message }}</span>
+        </p>
       }
       <p-button label="Đóng" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
       <p-button

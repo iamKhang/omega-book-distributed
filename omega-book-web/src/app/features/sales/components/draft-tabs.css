@@ -1,26 +1,65 @@
 .ob-draft-tabs {
   display: flex;
   align-items: stretch;
-  gap: 0.4rem;
+  gap: var(--ob-space-2);
   overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: thin;
 }
 .ob-draft-tab {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 0.5rem;
-  max-width: 14rem;
-  padding: 0.35rem 0.6rem;
+  gap: 0.6rem;
+  max-width: 15rem;
+  min-height: 3rem;
+  padding: 0.4rem 0.55rem 0.4rem 0.7rem;
   border: 1px solid var(--ob-border);
-  border-radius: 0.5rem;
+  border-radius: var(--ob-radius-lg);
   background: var(--ob-surface);
+  box-shadow: var(--ob-shadow-xs);
   color: var(--ob-text-primary);
+  text-align: left;
   cursor: pointer;
+  transition:
+    border-color var(--ob-duration-fast) ease,
+    background-color var(--ob-duration-fast) ease;
 }
-.ob-draft-active {
+.ob-draft-tab:hover {
+  border-color: var(--ob-border-strong);
+}
+.ob-draft-tab > .pi {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: var(--ob-radius-md);
+  background: var(--ob-surface-muted);
+  color: var(--ob-text-secondary);
+  font-size: 0.85rem;
+}
+.ob-draft-active,
+.ob-draft-active:hover {
   border-color: var(--ob-accent);
-  box-shadow: inset 0 -2px 0 var(--ob-accent);
+  background: var(--ob-accent-softer);
+  box-shadow: 0 0 0 1px var(--ob-accent);
+}
+.ob-draft-active > .pi {
+  background: var(--ob-accent);
+  color: var(--ob-accent-text);
 }
 .ob-draft-title {
-  font-weight: 500;
-  font-size: 0.85rem;
+  max-width: 10rem;
+  font-size: var(--ob-text-sm);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ob-draft-tab .ob-chip-close {
+  margin-left: 0.15rem;
+  padding: 0.35rem;
+  color: var(--ob-text-secondary);
+}
+.ob-draft-tab .ob-chip-close:hover {
+  color: var(--ob-danger);
 }

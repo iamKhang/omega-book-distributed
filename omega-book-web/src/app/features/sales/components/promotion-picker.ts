@@ -16,12 +16,25 @@ import { describePromotion } from '../data/sales-text';
   selector: 'ob-promotion-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ButtonModule, DialogModule, EmptyState],
+  styles: `
+    .ob-promo-icon {
+      display: inline-grid;
+      flex: none;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: var(--ob-radius-md);
+      background: var(--ob-success-soft);
+      color: var(--ob-success);
+    }
+  `,
   template: `
     <p-dialog
       header="Khuyến mãi hoá đơn"
       [visible]="visible()"
       (visibleChange)="!$event && closed.emit()"
       [modal]="true"
+      [draggable]="false"
       [style]="{ width: 'min(32rem, 95vw)' }"
     >
       <p class="ob-muted mb-3 text-sm">Chọn khuyến mãi cho hoá đơn</p>
@@ -44,13 +57,16 @@ import { describePromotion } from '../data/sales-text';
               (dblclick)="choose.emit(option.promotion?.promotionId ?? null)"
               (keydown.enter)="choose.emit(option.promotion?.promotionId ?? null)"
             >
-              <span class="grow">
+              <span class="ob-promo-icon" aria-hidden="true"><i class="pi pi-percentage"></i></span>
+              <span class="min-w-0 grow">
                 <span class="block font-semibold">{{ option.promotion?.name }}</span>
                 <span class="ob-muted block text-xs">
                   {{ option.promotion?.promotionId }} · {{ describe(option) }}
                 </span>
               </span>
-              <span class="ob-tone-success font-semibold">−{{ money(option.discountAmount) }}</span>
+              <span class="ob-tone-success whitespace-nowrap font-semibold tabular-nums"
+                >−{{ money(option.discountAmount) }}</span
+              >
             </li>
           }
         </ul>

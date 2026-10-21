@@ -110,43 +110,176 @@ export class ImportImage {
   providers: [ImportStore, provideImportAsk()],
   templateUrl: './import-wizard.html',
   styles: `
+    .ob-wizard-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0;
+      margin: 0 0 1.25rem;
+      padding: 0;
+      list-style: none;
+      font-size: var(--ob-text-sm);
+    }
+    .ob-wizard-step {
+      display: flex;
+      flex: 1 1 12rem;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--ob-text-secondary);
+    }
+    .ob-wizard-step:not(:last-child)::after {
+      content: '';
+      flex: 1;
+      height: 2px;
+      margin: 0 0.75rem;
+      border-radius: var(--ob-radius-full);
+      background: var(--ob-border);
+    }
+    .ob-wizard-step-done:not(:last-child)::after {
+      background: var(--ob-accent);
+    }
+    .ob-wizard-step-index {
+      display: inline-grid;
+      flex: none;
+      place-items: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border: 1px solid var(--ob-border-strong);
+      border-radius: var(--ob-radius-full);
+      background: var(--ob-surface);
+      font-size: var(--ob-text-xs);
+      font-weight: 650;
+    }
+    .ob-wizard-step-active {
+      color: var(--ob-text-primary);
+      font-weight: 600;
+    }
+    .ob-wizard-step-active .ob-wizard-step-index {
+      border-color: var(--ob-accent);
+      box-shadow: 0 0 0 4px var(--ob-accent-soft);
+      color: var(--ob-accent);
+    }
+    .ob-wizard-step-done .ob-wizard-step-index {
+      border-color: var(--ob-accent);
+      background: var(--ob-accent);
+      color: var(--ob-accent-text);
+    }
+    .ob-wizard-title {
+      font-size: var(--ob-text-base);
+      font-weight: 650;
+    }
+    .ob-wizard-rules {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: var(--ob-text-sm);
+    }
+    .ob-wizard-rules li,
+    .ob-wizard-message {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .ob-wizard-rules .pi {
+      color: var(--ob-accent);
+    }
+    .ob-wizard-message .pi {
+      color: var(--ob-warning);
+    }
+    .ob-wizard-message-error,
+    .ob-wizard-message-error .pi {
+      color: var(--ob-danger);
+    }
     .ob-dropzone {
       display: flex;
+      flex: 1;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0.5rem;
-      min-height: 14rem;
-      padding: 1.5rem;
+      gap: 0.6rem;
+      min-height: 16rem;
+      padding: 2rem 1.5rem;
       text-align: center;
-      border: 2px dashed var(--ob-border);
-      border-radius: 0.75rem;
+      border: 2px dashed var(--ob-border-strong);
+      border-radius: var(--ob-radius-xl);
       background: var(--ob-surface-muted);
+      transition:
+        border-color var(--ob-duration-fast) var(--ob-ease),
+        background-color var(--ob-duration-fast) var(--ob-ease);
     }
     .ob-dropzone-over {
       border-color: var(--ob-accent);
-      background: color-mix(in srgb, var(--ob-accent) 8%, transparent);
+      background: var(--ob-accent-softer);
     }
-    .ob-steps {
-      display: flex;
-      gap: 1rem;
-      margin-bottom: 1rem;
-      font-size: 0.85rem;
-    }
-    .ob-step-active {
-      font-weight: 600;
+    .ob-dropzone-icon {
+      display: grid;
+      place-items: center;
+      width: 3.5rem;
+      height: 3.5rem;
+      border-radius: var(--ob-radius-full);
+      background: var(--ob-accent-soft);
       color: var(--ob-accent);
+      font-size: 1.5rem;
+    }
+    .ob-wizard-counters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+      gap: 0.6rem;
     }
     .ob-counter {
-      padding: 0.35rem 0.6rem;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.1rem;
+      padding: 0.6rem 0.85rem;
       border: 1px solid var(--ob-border);
-      border-radius: 0.5rem;
+      border-left: 3px solid var(--ob-counter-tone, var(--ob-accent));
+      border-radius: var(--ob-radius-md);
       background: var(--ob-surface);
+      color: var(--ob-text-primary);
+      font: inherit;
+      text-align: left;
       cursor: pointer;
+    }
+    .ob-counter:hover {
+      border-color: var(--ob-border-strong);
+      border-left-color: var(--ob-counter-tone, var(--ob-accent));
+    }
+    .ob-counter-success {
+      --ob-counter-tone: var(--ob-success);
+    }
+    .ob-counter-danger {
+      --ob-counter-tone: var(--ob-danger);
+    }
+    .ob-counter-warn {
+      --ob-counter-tone: var(--ob-warning);
+    }
+    .ob-counter-secondary {
+      --ob-counter-tone: var(--ob-text-secondary);
     }
     .ob-counter-active {
       border-color: var(--ob-accent);
-      background: color-mix(in srgb, var(--ob-accent) 10%, transparent);
+      background: var(--ob-accent-soft);
+    }
+    .ob-counter-value {
+      font-size: var(--ob-text-lg);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .ob-counter-label {
+      color: var(--ob-text-secondary);
+      font-size: var(--ob-text-xs);
+    }
+    .ob-wizard-tabs {
+      display: flex;
+      gap: 0.25rem;
+      margin-bottom: 0.5rem;
+    }
+    .ob-wizard-side {
+      align-self: start;
     }
     :host ::ng-deep .ob-import-image {
       display: grid;
@@ -155,7 +288,8 @@ export class ImportImage {
       height: 6rem;
       overflow: hidden;
       border: 1px solid var(--ob-border);
-      border-radius: 0.4rem;
+      border-radius: var(--ob-radius-md);
+      background: var(--ob-surface-muted);
     }
   `,
 })
@@ -172,10 +306,13 @@ export class ImportWizard {
   protected readonly bookSheet = BOOK_SHEET;
   protected readonly stationerySheet = STATIONERY_SHEET;
   protected readonly steps = [
-    { id: 'FILE', label: '1. Chuẩn bị file' },
-    { id: 'PREVIEW', label: '2. Kiểm tra và xem trước' },
-    { id: 'RESULT', label: '3. Kết quả' },
+    { id: 'FILE', label: 'Chuẩn bị file' },
+    { id: 'PREVIEW', label: 'Kiểm tra và xem trước' },
+    { id: 'RESULT', label: 'Kết quả' },
   ];
+  protected readonly stepIndex = computed(() =>
+    this.steps.findIndex((step) => step.id === this.store.step()),
+  );
   protected readonly summaryText = computed(() => {
     const current = this.store.current();
     return current ? summary(current) : '';

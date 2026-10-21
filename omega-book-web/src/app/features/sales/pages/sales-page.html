@@ -1,4 +1,6 @@
 <div class="ob-sales">
+  <h1 class="ob-sr-only">Bán hàng</h1>
+
   <div class="ob-sales-top" #tabsHost>
     <ob-draft-tabs
       class="min-w-0 grow"
@@ -22,11 +24,17 @@
   </div>
 
   @if (cash.deviceProblem(); as problem) {
-    <p-message severity="warn" styleClass="w-full" data-testid="device-problem">{{
-      problem
-    }}</p-message>
+    <div
+      class="ob-callout ob-callout-warn ob-sales-banner"
+      role="alert"
+      data-testid="device-problem"
+    >
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span class="grow">{{ problem }}</span>
+    </div>
   } @else if (cash.registered() && !cash.isOpen()) {
-    <p-message severity="info" styleClass="w-full" data-testid="session-required">
+    <div class="ob-callout ob-sales-banner" role="status" data-testid="session-required">
+      <i class="pi pi-lock" aria-hidden="true"></i>
       <span class="grow">
         {{ cash.device()?.registerName }} chưa mở ca. Mở ca trước khi thu tiền (Alt+C).
       </span>
@@ -34,26 +42,21 @@
         label="Mở ca"
         size="small"
         icon="pi pi-lock-open"
-        class="ml-3"
         (onClick)="cash.showOpen()"
         data-testid="open-session"
       />
-    </p-message>
+    </div>
   }
 
   <div class="ob-sales-body">
     <!-- Bên trái: tìm, lưới sản phẩm -->
-    <section class="ob-sales-products ob-card" aria-label="Sản phẩm">
-      <div class="flex flex-col gap-2 p-3">
-        <span class="relative block">
-          <i
-            class="pi pi-search ob-muted absolute left-3 top-1/2 -translate-y-1/2"
-            aria-hidden="true"
-          ></i>
+    <section class="ob-sales-products" aria-label="Sản phẩm">
+      <div class="ob-sales-search-bar">
+        <span class="ob-sales-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
           <input
             #search
             pInputText
-            class="w-full pl-9"
             id="sales-search"
             autocomplete="off"
             aria-label="Tìm hoặc quét mã sản phẩm"
@@ -61,36 +64,44 @@
             (input)="onSearchInput($any($event.target).value)"
             (keydown)="onSearchKey($event)"
           />
+          <kbd class="ob-kbd ob-sales-search-key" aria-hidden="true">Ctrl F</kbd>
         </span>
-        <div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Loại sản phẩm">
-          @for (option of kinds; track option.id) {
-            <button
-              type="button"
-              role="radio"
-              class="ob-chip"
-              [class.ob-chip-active]="kind() === option.value"
-              [attr.aria-checked]="kind() === option.value"
-              [attr.data-testid]="'kind-' + option.id"
-              (click)="kind.set(option.value)"
-            >
-              {{ option.label }}
-            </button>
-          }
-          <span class="ob-muted ml-auto text-xs">Quét mã vạch ở bất kì đâu trên màn hình</span>
+        <div class="ob-sales-filter-row">
+          <div class="ob-segmented" role="radiogroup" aria-label="Loại sản phẩm">
+            @for (option of kinds; track option.id) {
+              <button
+                type="button"
+                role="radio"
+                class="ob-segment"
+                [class.ob-segment-active]="kind() === option.value"
+                [attr.aria-checked]="kind() === option.value"
+                [attr.data-testid]="'kind-' + option.id"
+                (click)="kind.set(option.value)"
+              >
+                <i class="pi {{ option.icon }}" aria-hidden="true"></i>
+                {{ option.label }}
+              </button>
+            }
+          </div>
+          <span class="ob-sales-scan-hint">
+            <i class="pi pi-barcode" aria-hidden="true"></i>
+            Quét mã vạch ở bất kì đâu trên màn hình
+          </span>
         </div>
       </div>
       <div class="ob-sales-grid">
         <ob-product-grid
           [text]="searchText()"
           [kind]="kind()"
+          (loaded)="rememberProducts($event)"
           (pick)="sales.addItem($event.productId ?? '')"
         />
       </div>
     </section>
 
     <!-- Bên phải: khách, giỏ, tổng tiền -->
-    <section class="ob-sales-order ob-card" aria-label="Đơn hàng">
-      <div class="border-b p-3 ob-border-b">
+    <section class="ob-sales-order" aria-label="Đơn hàng">
+      <div class="ob-sales-customer">
         <ob-customer-box
           [customer]="sales.customer()"
           [cartEmpty]="sales.isEmpty()"
@@ -103,9 +114,9 @@
         />
       </div>
 
-      <div class="flex items-center gap-2 px-3 pt-2">
-        <h2 class="font-semibold">Giỏ hàng</h2>
-        <span class="ob-chip ob-chip-muted" data-testid="cart-count">{{ sales.itemCount() }}</span>
+      <div class="ob-sales-cart-head">
+        <h2 class="ob-sales-cart-title">Giỏ hàng</h2>
+        <span class="ob-sales-count" data-testid="cart-count">{{ sales.itemCount() }}</span>
         @if (sales.requests.busy()) {
           <p-progress-spinner
             strokeWidth="6"
@@ -113,15 +124,13 @@
             ariaLabel="Đang xử lí"
           />
         }
-        <span class="ob-muted ml-auto text-xs" data-testid="order-info">{{
-          sales.orderInfo()
-        }}</span>
+        <span class="ob-sales-order-info" data-testid="order-info">{{ sales.orderInfo() }}</span>
       </div>
 
       @if (sales.lastBill(); as bill) {
         <div class="ob-last-sale" data-testid="last-sale" role="status">
-          <i class="pi pi-check-circle" aria-hidden="true"></i>
-          <span class="grow" data-testid="last-sale-text">
+          <span class="ob-last-sale-icon" aria-hidden="true"><i class="pi pi-check"></i></span>
+          <span class="ob-last-sale-text" data-testid="last-sale-text">
             Đơn {{ bill.orderId }} · {{ money(bill.totalDue) }}
             @if (bill.paymentMethod === 'CASH') {
               · Tiền thối {{ money(bill.change) }}
@@ -136,7 +145,8 @@
             label="In lại hoá đơn"
             icon="pi pi-print"
             size="small"
-            [text]="true"
+            severity="secondary"
+            [outlined]="true"
             data-testid="last-sale-print"
             (onClick)="sales.reprint()"
           />
@@ -156,19 +166,21 @@
           [lines]="sales.lines()"
           [selected]="sales.selectedProductId()"
           [revision]="cartRevision()"
+          [products]="knownProducts()"
           (picked)="sales.select($event)"
           (quantityChange)="onQuantity($event)"
           (remove)="onRemove($event)"
         />
       </div>
 
-      <div class="flex flex-col gap-2 border-t p-3 ob-border-t">
+      <div class="ob-sales-summary">
         @for (notice of notices(); track notice.text) {
-          <p class="ob-notice ob-tone-{{ notice.tone }}" data-testid="sales-notice">
-            {{ notice.text }}
+          <p class="ob-sales-notice ob-tone-{{ notice.tone }}" data-testid="sales-notice">
+            <i class="pi {{ noticeIcon(notice.tone) }}" aria-hidden="true"></i>
+            <span>{{ notice.text }}</span>
           </p>
         }
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="ob-sales-offers">
           <button
             type="button"
             class="ob-chip"
@@ -188,18 +200,28 @@
           />
         </div>
         <dl class="ob-totals">
-          <dt>Tạm tính</dt>
-          <dd data-testid="subtotal">{{ money(sales.subTotal()) }}</dd>
-          <dt>Giảm giá sản phẩm</dt>
-          <dd>{{ money(sales.lineDiscount()) }}</dd>
-          <dt>Khuyến mãi hoá đơn</dt>
-          <dd>{{ money(sales.orderDiscount()) }}</dd>
-          <dt>Voucher</dt>
-          <dd data-testid="voucher-discount">{{ money(sales.voucherDiscount()) }}</dd>
-          <dt class="ob-total-due">Khách phải trả</dt>
-          <dd class="ob-total-due" data-testid="total-due">{{ money(sales.totalDue()) }}</dd>
+          <div>
+            <dt>Tạm tính</dt>
+            <dd data-testid="subtotal">{{ money(sales.subTotal()) }}</dd>
+          </div>
+          <div [class.ob-totals-off]="sales.lineDiscount() > 0">
+            <dt>Giảm giá sản phẩm</dt>
+            <dd>{{ money(sales.lineDiscount()) }}</dd>
+          </div>
+          <div [class.ob-totals-off]="sales.orderDiscount() > 0">
+            <dt>Khuyến mãi hoá đơn</dt>
+            <dd>{{ money(sales.orderDiscount()) }}</dd>
+          </div>
+          <div [class.ob-totals-off]="sales.voucherDiscount() > 0">
+            <dt>Voucher</dt>
+            <dd data-testid="voucher-discount">{{ money(sales.voucherDiscount()) }}</dd>
+          </div>
+          <div class="ob-total-due">
+            <dt>Khách phải trả</dt>
+            <dd data-testid="total-due">{{ money(sales.totalDue()) }}</dd>
+          </div>
         </dl>
-        <div class="flex gap-2">
+        <div class="ob-sales-actions">
           <p-button
             label="Huỷ đơn"
             icon="pi pi-times"
@@ -219,14 +241,19 @@
             data-testid="save-draft"
           />
           <p-button
-            label="Thanh toán"
-            icon="pi pi-wallet"
-            class="grow"
+            class="ob-sales-pay"
             styleClass="w-full"
             pTooltip="Thanh toán (F9 hoặc Ctrl+Enter)"
+            ariaLabel="Thanh toán"
             (onClick)="sales.openCheckout()"
             data-testid="checkout"
-          />
+          >
+            <span class="ob-sales-pay-label">
+              <i class="pi pi-wallet" aria-hidden="true"></i>
+              Thanh toán
+            </span>
+            <kbd class="ob-sales-pay-key" aria-hidden="true">F9</kbd>
+          </p-button>
         </div>
       </div>
     </section>

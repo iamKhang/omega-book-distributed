@@ -56,6 +56,58 @@ import {
   selector: 'ob-count-sheet-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, SelectModule],
+  styles: `
+    .ob-count-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem 1.5rem;
+      padding: 1rem;
+      border: 1px solid var(--ob-accent-border);
+      border-radius: var(--ob-radius-lg);
+      background: var(--ob-accent-softer);
+    }
+    .ob-count-scan {
+      display: flex;
+      flex: 1 1 24rem;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .ob-count-scan-icon {
+      color: var(--ob-accent);
+      font-size: 1.5rem;
+    }
+    .ob-count-scan-input {
+      flex: 1;
+      min-width: 0;
+      padding-block: 0.7rem;
+      font-size: var(--ob-text-lg);
+      font-weight: 500;
+    }
+    .ob-count-progress {
+      display: flex;
+      flex: 0 1 18rem;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .ob-count-track {
+      height: 0.5rem;
+      overflow: hidden;
+      border-radius: var(--ob-radius-full);
+      background: var(--ob-surface);
+      box-shadow: inset 0 0 0 1px var(--ob-border);
+    }
+    .ob-count-track span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--ob-success);
+    }
+    .ob-count-input {
+      width: 5.5rem;
+      font-weight: 600;
+    }
+  `,
   template: `
     <p-dialog
       [header]="header()"
@@ -69,23 +121,35 @@ import {
     >
       @if (sheet(); as s) {
         <div
-          class="flex flex-col gap-3"
+          class="flex flex-col gap-4"
           data-testid="count-sheet"
           role="group"
           tabindex="-1"
           (keydown.escape)="close()"
         >
-          <div class="flex flex-wrap items-center gap-2">
-            <input
-              #scan
-              pInputText
-              id="count-scan"
-              class="w-80 max-w-full"
-              autocomplete="off"
-              aria-label="Quét hoặc nhập mã sản phẩm"
-              placeholder="Quét/nhập mã, Enter để +1"
-              (keydown.enter)="$event.preventDefault(); scanTyped()"
-            />
+          <div class="ob-count-top">
+            <div class="ob-count-scan">
+              <i class="pi pi-barcode ob-count-scan-icon" aria-hidden="true"></i>
+              <input
+                #scan
+                pInputText
+                id="count-scan"
+                class="ob-count-scan-input"
+                autocomplete="off"
+                aria-label="Quét hoặc nhập mã sản phẩm"
+                placeholder="Quét/nhập mã, Enter để +1"
+                (keydown.enter)="$event.preventDefault(); scanTyped()"
+              />
+              <span class="ob-kbd" aria-hidden="true">Enter</span>
+            </div>
+            <div class="ob-count-progress">
+              <strong data-testid="count-summary">{{ summaryText() }}</strong>
+              <div class="ob-count-track" aria-hidden="true">
+                <span [style.width.%]="progress()"></span>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-start gap-3">
             <p-select
               inputId="count-filter"
               ariaLabel="Hiện"
@@ -95,21 +159,18 @@ import {
               [ngModel]="filter()"
               (ngModelChange)="filter.set($event)"
             />
-            <span class="grow"></span>
-            <strong data-testid="count-summary">{{ summaryText() }}</strong>
+            <p class="ob-note min-w-64 flex-1">
+              <i class="pi pi-info-circle mr-1" aria-hidden="true"></i>
+              Đếm thực tế rồi ghi vào cột Thực đếm (để trống: chưa đếm). Tồn hệ thống được chụp lúc
+              lưu số đếm, nên cửa hàng vẫn bán được trong lúc kiểm. Dòng lệch cần ghi nguyên nhân
+              trước khi cân bằng kho.
+            </p>
           </div>
-          <p class="ob-callout text-sm">
-            <i class="pi pi-info-circle" aria-hidden="true"></i>
-            Đếm thực tế rồi ghi vào cột Thực đếm (để trống: chưa đếm). Tồn hệ thống được chụp lúc
-            lưu số đếm, nên cửa hàng vẫn bán được trong lúc kiểm. Dòng lệch cần ghi nguyên nhân
-            trước khi cân bằng kho.
-          </p>
           <div class="ob-line-table-wrap">
             <table class="ob-line-table" data-testid="count-lines">
               <thead>
                 <tr>
-                  <th scope="col">Mã sản phẩm</th>
-                  <th scope="col">Tên sản phẩm</th>
+                  <th scope="col">Sản phẩm</th>
                   <th scope="col" class="ob-num">Tồn hệ thống</th>
                   <th scope="col" class="ob-num">Thực đếm</th>
                   <th scope="col" class="ob-num">Chênh lệch</th>
@@ -125,8 +186,10 @@ import {
                       [class.ob-line-selected]="row.dirty"
                       [attr.data-testid]="'count-' + row.line.productId"
                     >
-                      <td class="whitespace-nowrap">{{ row.line.productId }}</td>
-                      <td>{{ row.line.productName }}</td>
+                      <td>
+                        <span class="font-medium">{{ row.line.productName }}</span>
+                        <span class="ob-mini-sub">{{ row.line.productId }}</span>
+                      </td>
                       <td class="ob-num">
                         {{
                           row.line.systemQuantity !== undefined && row.line.systemQuantity !== null
@@ -137,7 +200,7 @@ import {
                       <td class="ob-num">
                         <input
                           pInputText
-                          class="ob-cell-input ob-cell-edit w-20"
+                          class="ob-cell-input ob-cell-edit ob-count-input"
                           inputmode="numeric"
                           autocomplete="off"
                           [attr.aria-label]="'Thực đếm ' + row.line.productId"
@@ -146,8 +209,9 @@ import {
                         />
                       </td>
                       <td
-                        class="ob-num"
-                        [class]="row.dirty ? 'ob-muted' : signedClass(row.line.difference)"
+                        [class]="
+                          'ob-num ' + (row.dirty ? 'ob-muted' : signedClass(row.line.difference))
+                        "
                       >
                         {{
                           row.dirty
@@ -228,6 +292,13 @@ export class CountSheetDialog {
   protected readonly summaryText = computed(() => {
     const sheet = this.sheet();
     return sheet ? summary(sheet, this.rows()) : '';
+  });
+  /** Phần trăm sản phẩm đã lưu số đếm (thanh tiến độ). */
+  protected readonly progress = computed(() => {
+    const sheet = this.sheet();
+    return sheet && sheet.lineCount > 0
+      ? Math.round((sheet.countedCount / sheet.lineCount) * 100)
+      : 0;
   });
   protected readonly header = computed(() => {
     const s = this.stocktake();

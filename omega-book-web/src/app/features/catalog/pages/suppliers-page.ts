@@ -14,10 +14,15 @@ import { silentErrors } from '../../../core/errors/http-context';
 import { Notifier } from '../../../core/errors/notifier';
 import { describe, toProblem } from '../../../core/errors/problem';
 import { formatNumber } from '../../../shared/pipes/format';
+import { Badge } from '../../../shared/ui/badge';
+import { DetailHeader } from '../../../shared/ui/detail-header';
+import { Field } from '../../../shared/ui/field';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
+import { StatCard } from '../../../shared/ui/stat-card';
 import { localPage } from '../../../shared/utils/local-page';
 import { PagedList } from '../../../shared/utils/paged-list';
+import { initials } from '../../../shared/utils/text';
 import {
   FieldErrors,
   SupplierFormValue,
@@ -41,12 +46,40 @@ import {
     DrawerModule,
     InputTextModule,
     TableModule,
+    Badge,
     CanDirective,
+    DetailHeader,
+    Field,
     ListRow,
     ListView,
     PageHeader,
+    StatCard,
   ],
   templateUrl: './suppliers-page.html',
+  styles: `
+    .ob-contact-list {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .ob-contact-list li {
+      display: grid;
+      grid-template-columns: 1.25rem 8rem minmax(0, 1fr);
+      align-items: baseline;
+      gap: 0.5rem;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid var(--ob-border);
+      font-size: var(--ob-text-sm);
+    }
+    .ob-contact-list li:last-child {
+      border-bottom: 0;
+    }
+    .ob-contact-list .pi {
+      color: var(--ob-text-secondary);
+    }
+  `,
 })
 export class SuppliersPage {
   private readonly api = inject(SupplierControllerService);
@@ -74,6 +107,7 @@ export class SuppliersPage {
   protected readonly saving = signal(false);
   protected readonly number = formatNumber;
   protected readonly percent = percent;
+  protected readonly avatar = (name: string | null | undefined) => initials(name);
 
   constructor() {
     void this.list.searchNow();

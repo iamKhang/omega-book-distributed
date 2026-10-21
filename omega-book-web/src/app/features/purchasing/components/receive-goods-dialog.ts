@@ -57,8 +57,8 @@ import {
             Nhà cung cấp {{ o.supplierName }} · {{ o.storeName }}. Số nhận đạt mặc định bằng số còn
             lại; sửa ô có nền màu nếu giao thiếu, hàng hỏng ghi ở cột Hỏng/thiếu kèm ghi chú.
           </p>
-          <div class="grid gap-3 md:grid-cols-2">
-            <div class="flex flex-col gap-1">
+          <div class="ob-form-grid">
+            <div class="ob-field">
               <label class="ob-label" for="receipt-document">Số hoá đơn/phiếu giao của NCC</label>
               <input
                 pInputText
@@ -69,7 +69,7 @@ import {
                 (input)="document.set($any($event.target).value)"
               />
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="ob-field">
               <label class="ob-label" for="receipt-note">Ghi chú</label>
               <input
                 pInputText
@@ -165,9 +165,7 @@ import {
           </div>
           <div class="ob-stat-row">
             <div class="ob-stat">
-              <span class="ob-stat-value ob-money" data-testid="receive-value">{{
-                money(value())
-              }}</span>
+              <span class="ob-stat-value" data-testid="receive-value">{{ money(value()) }}</span>
               <span class="ob-stat-label">Trị giá nhập, ghi nợ nhà cung cấp</span>
             </div>
             <div class="ob-stat">

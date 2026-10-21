@@ -19,6 +19,7 @@ import { Notifier } from '../../../core/errors/notifier';
 import { HotkeyService } from '../../../core/hotkeys/hotkey.service';
 import type { SystemSettingDto } from '../../../core/api/model';
 import { formatDate, formatNumber } from '../../../shared/pipes/format';
+import { Badge } from '../../../shared/ui/badge';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/states';
 import { ask } from '../../../shared/utils/ask';
@@ -50,10 +51,12 @@ import {
     EmptyState,
     ErrorState,
     LoadingState,
+    Badge,
     PageHeader,
   ],
   providers: [SettingsStore, ConfirmationService],
   templateUrl: './settings-page.html',
+  styleUrl: './settings-page.css',
 })
 export class SettingsPage {
   protected readonly store = inject(SettingsStore);
@@ -66,6 +69,23 @@ export class SettingsPage {
   protected readonly hint = settingHint;
   protected readonly historyValue = historyValue;
   protected readonly groups = computed(() => groupSettings(this.store.settings()));
+  protected readonly dirtyCount = computed(() => Object.keys(this.store.changed()).length);
+
+  protected isChanged(s: SystemSettingDto): boolean {
+    return !!s.key && s.key in this.store.changed();
+  }
+
+  /** Biểu tượng của nhóm cài đặt (theo tên nhóm máy chủ gửi). */
+  protected groupIcon(group: string): string {
+    const name = group.toLowerCase();
+    if (name.includes('voucher')) return 'pi-ticket';
+    if (name.includes('đổi trả')) return 'pi-replay';
+    if (name.includes('bán hàng')) return 'pi-shopping-cart';
+    if (name.includes('ảnh')) return 'pi-image';
+    if (name.includes('quỹ') || name.includes('tiền')) return 'pi-wallet';
+    if (name.includes('kho')) return 'pi-box';
+    return 'pi-sliders-h';
+  }
 
   constructor() {
     void this.store.load();

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   ElementRef,
   effect,
   inject,
@@ -19,7 +20,7 @@ import { silentErrors } from '../../../core/errors/http-context';
 import { describe, toProblem } from '../../../core/errors/problem';
 import { formatMoney } from '../../../shared/pipes/format';
 import { ProductImage } from '../../../shared/ui/product-image';
-import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/states';
+import { EmptyState, ErrorState } from '../../../shared/ui/states';
 import { productQuery } from '../data/sales.store';
 import { stockBadge, stockTone } from '../data/sales-text';
 
@@ -34,7 +35,7 @@ export const SEARCH_DELAY_MS = 250;
   selector: 'ob-product-grid',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './product-grid.css',
-  imports: [ButtonModule, ProductImage, LoadingState, EmptyState, ErrorState],
+  imports: [ButtonModule, ProductImage, EmptyState, ErrorState],
   template: `
     <div class="ob-product-tiles" role="list" aria-label="Sản phẩm">
       @for (product of products(); track product.productId) {
@@ -55,16 +56,30 @@ export const SEARCH_DELAY_MS = 250;
               [hasImage]="product.hasImage"
               [fallbackIcon]="product.kind === 'STATIONERY' ? 'pi-pencil' : 'pi-book'"
             />
-            <span class="ob-stock-badge ob-tone-{{ tone(product) }}">{{ badge(product) }}</span>
+            <span class="ob-stock-badge ob-stock-{{ tone(product) }}">{{ badge(product) }}</span>
+            <span class="ob-product-add" aria-hidden="true"><i class="pi pi-plus"></i></span>
           </span>
-          <span class="ob-product-name">{{ product.name }}</span>
-          <span class="ob-muted text-xs">{{ product.productId }}</span>
-          <span class="font-semibold">{{ money(product.price) }}</span>
+          <span class="ob-product-body">
+            <span class="ob-product-name">{{ product.name }}</span>
+            <span class="ob-product-code">{{ product.productId }}</span>
+            <span class="ob-product-price">{{ money(product.price) }}</span>
+          </span>
         </button>
+      }
+      @if (loading()) {
+        @for (i of placeholders(); track i) {
+          <span class="ob-product-tile ob-product-ghost" aria-hidden="true">
+            <span class="ob-product-thumb ob-skeleton"></span>
+            <span class="ob-product-body">
+              <span class="ob-skeleton ob-ghost-line"></span>
+              <span class="ob-skeleton ob-ghost-line ob-ghost-short"></span>
+            </span>
+          </span>
+        }
       }
     </div>
     @if (loading()) {
-      <ob-loading-state text="Đang tải sản phẩm..." />
+      <span class="ob-sr-only" role="status">Đang tải sản phẩm...</span>
     } @else if (error(); as message) {
       <ob-error-state title="Không tải được sản phẩm" [message]="message" />
     } @else if (products().length === 0) {
@@ -75,7 +90,7 @@ export const SEARCH_DELAY_MS = 250;
       />
     }
     @if (hasNext() && !loading()) {
-      <div class="mt-3 flex justify-center">
+      <div class="mt-4 flex justify-center">
         <p-button
           label="Xem thêm sản phẩm"
           severity="secondary"
@@ -92,6 +107,8 @@ export class ProductGrid {
   readonly text = input('');
   readonly kind = input<ProductKind | null>(null);
   readonly pick = output<ProductDto>();
+  /** Danh sách đang hiện (sau mỗi lần tải): trang Bán hàng nhớ ảnh / loại cho giỏ. */
+  readonly loaded = output<readonly ProductDto[]>();
 
   protected readonly products = signal<ProductDto[]>([]);
   protected readonly loading = signal(false);
@@ -103,6 +120,10 @@ export class ProductGrid {
   protected readonly money = formatMoney;
   protected readonly badge = stockBadge;
   protected readonly tone = stockTone;
+  /** Ô giả khi đang tải (lần đầu: đủ một màn; xem thêm: một hàng). */
+  protected readonly placeholders = computed(() =>
+    this.products().length === 0 ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 1, 2, 3],
+  );
 
   constructor() {
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -159,6 +180,7 @@ export class ProductGrid {
           this.hasNext.set((result.page ?? page) + 1 < (result.totalPages ?? 0));
           this.products.update((list) => [...list, ...(result.content ?? [])]);
           this.loading.set(false);
+          this.loaded.emit(this.products());
         },
         error: (error: unknown) => {
           if (requested !== this.generation) return;

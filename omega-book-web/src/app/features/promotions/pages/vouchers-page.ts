@@ -17,6 +17,7 @@ import type {
   VoucherBatchSummaryDto,
 } from '../../../core/api/model';
 import { formatMoney } from '../../../shared/pipes/format';
+import { Badge } from '../../../shared/ui/badge';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { ReasonDialog, ReasonQuestion } from '../../../shared/ui/reason-dialog';
@@ -48,6 +49,7 @@ import { VoucherFilters, VouchersStore, activateBatchMessage } from '../data/vou
     TableModule,
     TagModule,
     TooltipModule,
+    Badge,
     BatchPanel,
     CanDirective,
     ListRow,
@@ -61,6 +63,23 @@ import { VoucherFilters, VouchersStore, activateBatchMessage } from '../data/vou
   ],
   providers: [VouchersStore, ConfirmationService],
   templateUrl: './vouchers-page.html',
+  styles: `
+    .ob-batch-icon {
+      display: inline-grid;
+      flex: none;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: var(--ob-radius-md);
+      background: var(--ob-accent-soft);
+      color: var(--ob-accent);
+    }
+    .ob-batch-discount {
+      color: var(--ob-text-primary);
+      font-size: var(--ob-text-md);
+      font-weight: 700;
+    }
+  `,
 })
 export class VouchersPage {
   protected readonly store = inject(VouchersStore);

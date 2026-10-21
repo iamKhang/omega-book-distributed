@@ -52,7 +52,7 @@ import {
             Từ {{ t.fromStoreName }}. Số thực nhận mặc định bằng số chuyển; nhận thiếu thì sửa ô có
             nền màu và ghi chú lí do.
           </p>
-          <div class="flex flex-col gap-1">
+          <div class="ob-field">
             <label class="ob-label" for="transfer-receive-note">Ghi chú</label>
             <input
               pInputText

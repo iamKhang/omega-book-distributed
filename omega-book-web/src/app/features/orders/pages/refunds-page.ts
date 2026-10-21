@@ -20,7 +20,9 @@ import { CanDirective } from '../../../core/access/can.directive';
 import type { RefundDto, RefundStatus } from '../../../core/api/model';
 import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/format';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
+import { DetailHeader } from '../../../shared/ui/detail-header';
 import { PageHeader } from '../../../shared/ui/page-header';
+import { StatCard } from '../../../shared/ui/stat-card';
 import { MoneyBox } from '../../../shared/ui/money-box';
 import {
   REFUND_STATUSES,
@@ -53,11 +55,14 @@ import { RefundsStore } from '../data/refunds.store';
     CanDirective,
     ListRow,
     ListView,
+    DetailHeader,
     PageHeader,
+    StatCard,
     MoneyBox,
   ],
   providers: [RefundsStore],
   templateUrl: './refunds-page.html',
+  styleUrl: '../documents.css',
 })
 export class RefundsPage {
   protected readonly store = inject(RefundsStore);

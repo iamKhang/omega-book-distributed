@@ -109,6 +109,7 @@ async function imageSize(file: Blob): Promise<{ width: number; height: number } 
 
       <div
         class="ob-gallery-main"
+        [class.ob-gallery-tall]="!editable()"
         [class.ob-gallery-drop]="dragging()"
         (dragover)="onDragOver($event)"
         (dragleave)="dragging.set(false)"
@@ -123,21 +124,45 @@ async function imageSize(file: Blob): Promise<{ width: number; height: number } 
             <i class="pi pi-spin pi-spinner ob-muted" aria-hidden="true"></i>
           }
         } @else if (editable()) {
-          <div class="ob-muted p-4 text-center text-sm">
-            <i class="pi pi-images mb-2 text-2xl" aria-hidden="true"></i>
+          <div class="ob-gallery-empty">
+            <span class="ob-gallery-empty-icon" aria-hidden="true"
+              ><i class="pi pi-images"></i
+            ></span>
             <div class="font-semibold">Kéo thả ảnh vào đây</div>
-            <div>{{ dropHint() }}</div>
+            <div class="ob-muted text-xs">{{ dropHint() }}</div>
           </div>
         } @else {
-          <div class="ob-muted flex flex-col items-center gap-1 text-sm">
-            <i class="pi pi-image text-2xl" aria-hidden="true"></i>
-            Chưa có ảnh
+          <div class="ob-gallery-empty">
+            <span class="ob-gallery-empty-icon" aria-hidden="true"
+              ><i class="pi pi-image"></i
+            ></span>
+            <span class="ob-muted">Chưa có ảnh</span>
           </div>
+        }
+        @if (model().items().length > 1) {
+          <button
+            type="button"
+            class="ob-gallery-nav ob-gallery-prev"
+            aria-label="Xem ảnh trước"
+            [disabled]="model().selected() <= 0"
+            (click)="model().select(model().selected() - 1)"
+          >
+            <i class="pi pi-chevron-left" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="ob-gallery-nav ob-gallery-next"
+            aria-label="Xem ảnh sau"
+            [disabled]="model().selected() >= model().items().length - 1"
+            (click)="model().select(model().selected() + 1)"
+          >
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
         }
       </div>
 
       @if (model().items().length > 1 || editable()) {
-        <div class="flex flex-wrap gap-1" role="listbox" aria-label="Ảnh sản phẩm">
+        <div class="flex flex-wrap gap-2" role="listbox" aria-label="Ảnh sản phẩm">
           @for (item of model().items(); track item.key; let i = $index) {
             <button
               type="button"
@@ -162,55 +187,137 @@ async function imageSize(file: Blob): Promise<{ width: number; height: number } 
               }
             </button>
           }
+          @if (editable()) {
+            <button
+              type="button"
+              class="ob-gallery-thumb ob-gallery-add"
+              aria-label="Thêm ảnh"
+              (click)="pick()"
+            >
+              <i class="pi pi-plus" aria-hidden="true"></i>
+            </button>
+          }
         </div>
       }
       @if (model().items().length > 0 || editable()) {
         <span class="ob-muted text-xs" data-testid="gallery-caption">{{ model().caption() }}</span>
       }
       @if (model().notice(); as notice) {
-        <p class="ob-tone-warn text-sm whitespace-pre-line" role="alert">{{ notice }}</p>
+        <p class="ob-callout ob-callout-warn text-sm whitespace-pre-line" role="alert">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i><span>{{ notice }}</span>
+        </p>
       }
     </div>
   `,
   styles: `
     .ob-gallery-main {
+      position: relative;
       display: grid;
       place-items: center;
       height: 14rem;
       overflow: hidden;
-      border: 1px dashed var(--ob-border);
-      border-radius: 0.6rem;
+      border: 1px dashed var(--ob-border-strong);
+      border-radius: var(--ob-radius-lg);
       background: var(--ob-surface-muted);
+      transition: border-color var(--ob-duration-fast) var(--ob-ease);
+    }
+    .ob-gallery-tall {
+      height: 17rem;
+      border-style: solid;
+      border-color: var(--ob-border);
     }
     .ob-gallery-drop {
       border-color: var(--ob-accent);
-      background: color-mix(in srgb, var(--ob-accent) 8%, transparent);
+      background: var(--ob-accent-softer);
+    }
+    .ob-gallery-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 1rem;
+      text-align: center;
+      font-size: var(--ob-text-sm);
+    }
+    .ob-gallery-empty-icon {
+      display: grid;
+      place-items: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      margin-bottom: 0.25rem;
+      border-radius: var(--ob-radius-full);
+      background: var(--ob-accent-soft);
+      color: var(--ob-accent);
+      font-size: 1.15rem;
+    }
+    .ob-gallery-nav {
+      position: absolute;
+      top: 50%;
+      display: grid;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      margin-top: -1.125rem;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-full);
+      background: var(--ob-surface);
+      box-shadow: var(--ob-shadow-sm);
+      color: var(--ob-text-primary);
+      cursor: pointer;
+    }
+    .ob-gallery-nav:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .ob-gallery-nav:not(:disabled):hover {
+      border-color: var(--ob-border-strong);
+    }
+    .ob-gallery-prev {
+      left: 0.6rem;
+    }
+    .ob-gallery-next {
+      right: 0.6rem;
     }
     .ob-gallery-thumb {
       position: relative;
       display: grid;
       place-items: center;
-      width: 3.5rem;
-      height: 3.5rem;
+      width: 3.75rem;
+      height: 3.75rem;
       overflow: hidden;
-      border: 2px solid var(--ob-border);
-      border-radius: 0.4rem;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-md);
       background: var(--ob-surface);
       cursor: pointer;
+      transition:
+        border-color var(--ob-duration-fast) var(--ob-ease),
+        box-shadow var(--ob-duration-fast) var(--ob-ease);
+    }
+    .ob-gallery-thumb:hover {
+      border-color: var(--ob-border-strong);
     }
     .ob-gallery-thumb-active {
       border-color: var(--ob-accent);
+      box-shadow: 0 0 0 2px var(--ob-accent-border);
+    }
+    .ob-gallery-add {
+      border-style: dashed;
+      color: var(--ob-text-secondary);
     }
     .ob-gallery-badge {
       position: absolute;
       left: 0;
+      right: 0;
       bottom: 0;
-      padding: 0 0.25rem;
-      font-size: 0.6rem;
-      color: #fff;
+      padding: 0.05rem 0;
+      font-size: 0.625rem;
+      font-weight: 600;
+      text-align: center;
+      color: var(--ob-accent-text);
       background: var(--ob-accent);
     }
     .ob-gallery-badge-error {
+      color: var(--ob-surface);
       background: var(--ob-danger);
     }
   `,

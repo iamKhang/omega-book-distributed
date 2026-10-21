@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+import type { StatTone } from '../../../shared/ui/stat-card';
 import { Tile, deltaCaption } from '../data/report-format';
 
 /**
@@ -12,7 +13,14 @@ import { Tile, deltaCaption } from '../data/report-format';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ob-tile', role: 'group', '[attr.aria-label]': 'label()' },
   template: `
-    <span class="ob-tile-label">{{ label() }}</span>
+    <span class="ob-tile-head">
+      <span class="ob-tile-label">{{ label() }}</span>
+      @if (icon(); as name) {
+        <span [class]="'ob-tile-icon ob-tile-icon-' + tone()" aria-hidden="true">
+          <i class="pi {{ name }}"></i>
+        </span>
+      }
+    </span>
     <span class="ob-tile-value" [attr.data-testid]="testId()">{{ tile()?.value ?? '—' }}</span>
     @if (tile()?.detail) {
       <span class="ob-tile-detail" [attr.data-testid]="testId() ? testId() + '-detail' : null">{{
@@ -28,7 +36,7 @@ import { Tile, deltaCaption } from '../data/report-format';
             [class.ob-delta-worse]="delta.better === false"
             [attr.aria-label]="deltaLabel()"
           >
-            <i class="pi {{ icon() }}" aria-hidden="true"></i>
+            <i class="pi {{ arrow() }}" aria-hidden="true"></i>
             {{ delta.changeText }}
           </span>
         }
@@ -41,13 +49,16 @@ export class ReportTile {
   readonly label = input.required<string>();
   readonly tile = input<Tile | null | undefined>(null);
   readonly testId = input<string | null>(null);
+  /** Biểu tượng PrimeIcons trong ô màu (`pi-wallet`), như `ob-stat-card`. */
+  readonly icon = input<string | null>(null);
+  readonly tone = input<StatTone>('accent');
 
   protected readonly caption = computed(() => {
     const delta = this.tile()?.delta;
     return delta ? deltaCaption(delta) : '';
   });
 
-  protected readonly icon = computed(() => {
+  protected readonly arrow = computed(() => {
     switch (this.tile()?.delta?.direction) {
       case 'UP':
         return 'pi-arrow-up';

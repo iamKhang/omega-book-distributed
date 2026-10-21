@@ -1,17 +1,20 @@
 <ob-page-header
   title="Quầy thu ngân"
   subtitle="Các quầy của cửa hàng, ca đang mở và cài đặt quỹ tiền mặt"
+  icon="pi-desktop"
 >
-  <label for="register-store" class="ob-label">Cửa hàng</label>
-  <p-select
-    inputId="register-store"
-    ariaLabel="Cửa hàng"
-    [options]="store.choices()"
-    optionLabel="label"
-    optionValue="value"
-    [ngModel]="store.storeId()"
-    (ngModelChange)="setStore($event)"
-  />
+  <div class="ob-register-store">
+    <label for="register-store" class="ob-label">Cửa hàng</label>
+    <p-select
+      inputId="register-store"
+      ariaLabel="Cửa hàng"
+      [options]="store.choices()"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="store.storeId()"
+      (ngModelChange)="setStore($event)"
+    />
+  </div>
   <p-button
     icon="pi pi-refresh"
     severity="secondary"
@@ -31,134 +34,173 @@
     detail="Bạn chưa có quyền quỹ tiền mặt ở cửa hàng nào."
   />
 } @else {
-  <div class="flex flex-col gap-4">
-    <section class="ob-card p-4" aria-labelledby="registers-title">
-      <div class="mb-3 flex flex-wrap items-center gap-2">
-        <h2 id="registers-title" class="grow font-semibold">Quầy thu ngân</h2>
-        @if (store.manageAnywhere()) {
-          <p-button
-            label="Thêm quầy"
-            icon="pi pi-plus"
-            data-testid="register-add"
-            [disabled]="!store.manage() || store.loading()"
-            (onClick)="store.edit('new')"
-          />
+  @if (store.registers().length > 0) {
+    <div class="ob-stat-grid mb-6" data-testid="register-figures">
+      <ob-stat-card label="Số quầy" [value]="count(store.registers().length)" icon="pi-desktop" />
+      <ob-stat-card
+        label="Đang mở ca"
+        [value]="count(openCount())"
+        icon="pi-lock-open"
+        tone="info"
+      />
+      <ob-stat-card
+        label="Sẵn sàng"
+        [value]="count(readyCount())"
+        icon="pi-check-circle"
+        tone="success"
+      />
+      <ob-stat-card label="Ngừng dùng" [value]="count(offCount())" icon="pi-ban" tone="neutral" />
+    </div>
+  }
+  <div class="ob-register-layout">
+    <ob-section
+      title="Quầy thu ngân"
+      subtitle="Chọn một quầy để sửa tên hoặc ngừng dùng"
+      testId="registers-table"
+    >
+      @if (store.manageAnywhere()) {
+        <div actions class="flex flex-wrap gap-2">
           <p-button
             label="Sửa quầy"
             icon="pi pi-pencil"
             severity="secondary"
             [outlined]="true"
+            size="small"
             data-testid="register-edit"
             [disabled]="!store.manage() || !selected() || store.loading()"
             (onClick)="store.edit(selected()!)"
           />
-        }
-      </div>
-      <p-table
-        [value]="store.registers()"
-        dataKey="registerId"
-        selectionMode="single"
-        [selection]="selected()"
-        (selectionChange)="selected.set($event)"
-        styleClass="text-sm"
-        [loading]="store.loading()"
-        data-testid="registers-table"
-      >
-        <ng-template #header>
-          <tr>
-            <th>Mã quầy</th>
-            <th>Tên quầy</th>
-            <th>Đang dùng</th>
-            <th>Ca đang mở</th>
-            <th>Người mở ca</th>
-            <th>Mở lúc</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-r>
-          <tr [pSelectableRow]="r" [attr.data-testid]="'register-row-' + r.registerId">
-            <td class="whitespace-nowrap">{{ r.registerId }}</td>
-            <td>{{ r.name }}</td>
-            <td>
-              <p-tag
-                [value]="r.active ? 'Có' : 'Ngừng dùng'"
-                [severity]="r.active ? 'success' : 'secondary'"
-              />
-            </td>
-            <td>{{ r.openSessionId }}</td>
-            <td>{{ r.openedByName }}</td>
-            <td class="whitespace-nowrap">{{ date(r.openedAt, 'datetime') }}</td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr>
-            <td colspan="6">
-              @if (store.error(); as error) {
-                <ob-empty-state
-                  icon="pi-wifi"
-                  title="Không tải được quầy thu ngân"
-                  [detail]="error"
-                />
-              } @else {
-                <ob-empty-state
-                  icon="pi-desktop"
-                  title="Chưa có quầy nào"
-                  [detail]="
-                    store.manage()
-                      ? 'Bấm &quot;Thêm quầy&quot; để tạo quầy thu ngân đầu tiên.'
-                      : null
-                  "
-                />
-              }
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </section>
+          <p-button
+            label="Thêm quầy"
+            icon="pi pi-plus"
+            size="small"
+            data-testid="register-add"
+            [disabled]="!store.manage() || store.loading()"
+            (onClick)="store.edit('new')"
+          />
+        </div>
+      }
+      @if (store.registers().length > 0) {
+        <ul class="ob-register-grid" [attr.aria-busy]="store.loading()">
+          @for (r of store.registers(); track r.registerId) {
+            <li>
+              <button
+                type="button"
+                class="ob-register"
+                [class.ob-register-selected]="selected()?.registerId === r.registerId"
+                [class.ob-register-off]="!r.active"
+                [attr.aria-pressed]="selected()?.registerId === r.registerId"
+                [attr.data-testid]="'register-row-' + r.registerId"
+                (click)="toggle(r)"
+              >
+                <span class="ob-register-head">
+                  <span
+                    class="ob-register-icon"
+                    [class.ob-register-icon-open]="!!r.openSessionId"
+                    aria-hidden="true"
+                  >
+                    <i class="pi pi-desktop"></i>
+                  </span>
+                  <span class="min-w-0 grow">
+                    <span class="ob-register-name">{{ r.name }}</span>
+                    <span class="ob-register-id">{{ r.registerId }}</span>
+                  </span>
+                  <ob-badge [label]="stateLabel(r)" [tone]="stateTone(r)" />
+                </span>
+                @if (r.openSessionId) {
+                  <span class="ob-register-session">
+                    <span class="ob-avatar" aria-hidden="true">{{ initials(r.openedByName) }}</span>
+                    <span class="min-w-0">
+                      <span class="block truncate font-medium">{{ r.openedByName }}</span>
+                      <span class="ob-register-meta"
+                        >Ca {{ r.openSessionId }} · mở {{ date(r.openedAt, 'datetime') }}</span
+                      >
+                    </span>
+                  </span>
+                } @else {
+                  <span class="ob-register-session ob-register-idle">
+                    <i class="pi pi-moon" aria-hidden="true"></i>
+                    {{ r.active ? 'Chưa có ca mở' : 'Không mở ca mới được' }}
+                  </span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (store.loading()) {
+        <ob-loading-state text="Đang tải quầy thu ngân..." />
+      } @else if (store.error(); as error) {
+        <ob-empty-state icon="pi-wifi" title="Không tải được quầy thu ngân" [detail]="error" />
+      } @else {
+        <ob-empty-state
+          icon="pi-desktop"
+          title="Chưa có quầy nào"
+          [detail]="
+            store.manage() ? 'Bấm &quot;Thêm quầy&quot; để tạo quầy thu ngân đầu tiên.' : null
+          "
+        />
+      }
+    </ob-section>
 
-    <section class="ob-card p-4" aria-labelledby="settings-title">
-      <h2 id="settings-title" class="mb-3 font-semibold">Cài đặt quỹ tiền mặt</h2>
-      <div class="grid max-w-xl gap-3">
-        <div class="flex flex-col gap-1">
-          <label for="settings-float" class="ob-label"
-            >Tiền lẻ để lại đầu ca (mặc định khi kết ca)</label
-          >
-          <input
-            pInputText
-            id="settings-float"
-            inputmode="numeric"
-            [disabled]="!store.manage()"
-            [value]="openingFloat()"
-            (input)="openingFloat.set($any($event.target).value)"
-          />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label for="settings-tolerance" class="ob-label"
-            >Ngưỡng chênh lệch cần quản lý xác nhận</label
-          >
-          <input
-            pInputText
-            id="settings-tolerance"
-            inputmode="numeric"
-            [disabled]="!store.manage()"
-            [value]="tolerance()"
-            (input)="tolerance.set($any($event.target).value)"
-          />
-        </div>
-        <p class="ob-muted text-sm" data-testid="settings-store">{{ store.settingsText() }}</p>
-        @if (store.manageAnywhere()) {
-          <div>
-            <p-button
-              label="Lưu cài đặt"
-              icon="pi pi-save"
-              data-testid="settings-save"
-              [disabled]="!store.manage() || !store.settings()"
-              [loading]="store.saving() && !store.editing()"
-              (onClick)="saveSettings()"
+    <ob-section
+      class="ob-register-side"
+      title="Cài đặt quỹ tiền mặt"
+      subtitle="Áp dụng cho mọi quầy của cửa hàng đang chọn"
+    >
+      <div class="ob-form">
+        <ob-field
+          label="Tiền lẻ để lại đầu ca (mặc định khi kết ca)"
+          inputId="settings-float"
+          [reserveError]="false"
+        >
+          <p-inputgroup>
+            <input
+              pInputText
+              id="settings-float"
+              inputmode="numeric"
+              [disabled]="!store.manage()"
+              [value]="openingFloat()"
+              (input)="openingFloat.set($any($event.target).value)"
             />
-          </div>
-        }
+            <p-inputgroup-addon>₫</p-inputgroup-addon>
+          </p-inputgroup>
+        </ob-field>
+        <ob-field
+          label="Ngưỡng chênh lệch cần quản lý xác nhận"
+          inputId="settings-tolerance"
+          [reserveError]="false"
+        >
+          <p-inputgroup>
+            <input
+              pInputText
+              id="settings-tolerance"
+              inputmode="numeric"
+              [disabled]="!store.manage()"
+              [value]="tolerance()"
+              (input)="tolerance.set($any($event.target).value)"
+            />
+            <p-inputgroup-addon>₫</p-inputgroup-addon>
+          </p-inputgroup>
+        </ob-field>
+        <p class="text-sm" [class.ob-callout]="!!store.settingsText()" data-testid="settings-store">
+          @if (store.settingsText()) {
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+          }
+          <span>{{ store.settingsText() }}</span>
+        </p>
       </div>
-    </section>
+      @if (store.manageAnywhere()) {
+        <p-button
+          footer
+          label="Lưu cài đặt"
+          icon="pi pi-save"
+          data-testid="settings-save"
+          [disabled]="!store.manage() || !store.settings()"
+          [loading]="store.saving() && !store.editing()"
+          (onClick)="saveSettings()"
+        />
+      }
+    </ob-section>
   </div>
 }
 
@@ -170,8 +212,8 @@
   [style]="{ width: 'min(28rem, 95vw)' }"
   [draggable]="false"
 >
-  <div class="flex flex-col gap-3" data-testid="register-dialog">
-    <div class="flex flex-col gap-1">
+  <div class="ob-form" data-testid="register-dialog">
+    <div class="ob-field">
       <label for="register-name" class="ob-label">Tên quầy</label>
       <input
         pInputText
@@ -186,7 +228,7 @@
       }
     </div>
     @if (editingRegister(); as r) {
-      <div class="flex flex-col gap-1">
+      <div class="ob-field">
         <span class="ob-label">Trạng thái</span>
         <div class="flex items-center gap-2">
           <p-checkbox

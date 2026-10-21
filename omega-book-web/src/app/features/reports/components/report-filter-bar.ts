@@ -16,7 +16,7 @@ import { ReportFilters } from '../data/report-query';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, SelectModule],
   template: `
-    <div class="flex flex-wrap items-end gap-3">
+    <div class="ob-rf">
       <div class="flex flex-col gap-1">
         <label class="ob-label" for="report-store">Cửa hàng</label>
         <p-select
@@ -47,28 +47,30 @@ import { ReportFilters } from '../data/report-query';
           }
         </div>
       </div>
-      <label class="flex flex-col gap-1">
-        <span class="ob-label">Từ ngày</span>
-        <input
-          type="date"
-          class="p-inputtext"
-          aria-label="Từ ngày"
-          data-testid="report-from"
-          [value]="filters().from() ?? ''"
-          (change)="setFrom($event)"
-        />
-      </label>
-      <label class="flex flex-col gap-1">
-        <span class="ob-label">Đến ngày</span>
-        <input
-          type="date"
-          class="p-inputtext"
-          aria-label="Đến ngày"
-          data-testid="report-to"
-          [value]="filters().to() ?? ''"
-          (change)="setTo($event)"
-        />
-      </label>
+      <div class="ob-rf-dates">
+        <label class="flex flex-col gap-1">
+          <span class="ob-label">Từ ngày</span>
+          <input
+            type="date"
+            class="p-inputtext"
+            aria-label="Từ ngày"
+            data-testid="report-from"
+            [value]="filters().from() ?? ''"
+            (change)="setFrom($event)"
+          />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="ob-label">Đến ngày</span>
+          <input
+            type="date"
+            class="p-inputtext"
+            aria-label="Đến ngày"
+            data-testid="report-to"
+            [value]="filters().to() ?? ''"
+            (change)="setTo($event)"
+          />
+        </label>
+      </div>
       @if (filters().withCompare) {
         <div class="flex flex-col gap-1">
           <label class="ob-label" for="report-compare">So sánh</label>
@@ -86,6 +88,48 @@ import { ReportFilters } from '../data/report-query';
       }
       <ng-content />
     </div>
+  `,
+  styles: `
+    .ob-rf {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 0.75rem 1rem;
+    }
+    .ob-rf-dates {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 0.5rem;
+    }
+    .ob-period {
+      gap: 2px;
+      padding: 3px;
+      border-color: var(--ob-border);
+      background: var(--ob-surface-muted);
+    }
+    .ob-period-button {
+      padding: 0.4rem 0.75rem;
+      border: 0;
+      border-radius: var(--ob-radius-sm);
+      background: transparent;
+      color: var(--ob-text-secondary);
+      font-size: var(--ob-text-sm);
+      font-weight: 500;
+      transition:
+        background-color var(--ob-duration-fast) ease,
+        color var(--ob-duration-fast) ease;
+    }
+    .ob-period-button:hover {
+      background: var(--ob-hover);
+      color: var(--ob-text-primary);
+    }
+    .ob-period-button.ob-period-active {
+      background: var(--ob-surface);
+      color: var(--ob-accent);
+      font-weight: 650;
+      box-shadow: var(--ob-shadow-sm);
+    }
   `,
 })
 export class ReportFilterBar {

@@ -11,14 +11,17 @@ import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { CanDirective } from '../../../core/access/can.directive';
-import type { PaymentMethod, ReturnOrderDto } from '../../../core/api/model';
+import type { PaymentMethod, ReturnLineDto, ReturnOrderDto } from '../../../core/api/model';
 import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/format';
 import { DateRangeFilter } from '../../../shared/ui/date-range-filter';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
-import { LoadingState } from '../../../shared/ui/states';
+import { DetailHeader } from '../../../shared/ui/detail-header';
+import { ErrorState, LoadingState } from '../../../shared/ui/states';
+import { StatusTimeline } from '../../../shared/ui/status-timeline';
 import { ask } from '../../../shared/utils/ask';
 import { DateRange } from '../../../shared/utils/date-range';
+import { initials } from '../../../shared/utils/text';
 import { ApproveDialog } from '../components/approve-dialog';
 import { Breakdown, MoneyBox } from '../../../shared/ui/money-box';
 import { ReturnFilters } from '../data/order-queries';
@@ -34,6 +37,7 @@ import {
   refundDetail,
   refundStatusLabel,
   refundTone,
+  returnSteps,
   statusLabel,
   statusTone,
   typeLabel,
@@ -63,14 +67,18 @@ import { ReturnsStore, approvable, pending } from '../data/returns.store';
     DateRangeFilter,
     ListRow,
     ListView,
+    DetailHeader,
+    ErrorState,
     LoadingState,
     PageHeader,
+    StatusTimeline,
     ApproveDialog,
     Breakdown,
     MoneyBox,
   ],
   providers: [ReturnsStore, ConfirmationService],
   templateUrl: './returns-page.html',
+  styleUrl: '../documents.css',
 })
 export class ReturnsPage {
   protected readonly store = inject(ReturnsStore);
@@ -101,6 +109,8 @@ export class ReturnsPage {
   protected readonly headline = orderHeadline;
   protected readonly pending = pending;
   protected readonly approvable = approvable;
+  protected readonly steps = returnSteps;
+  protected readonly initials = initials;
 
   constructor() {
     void this.list.searchNow();
@@ -120,6 +130,27 @@ export class ReturnsPage {
       rows.push(['Tiền hàng đổi', formatMoney(order.exchangeValue)]);
     }
     return rows;
+  }
+
+  protected damaged(line: ReturnLineDto): number {
+    return Math.max(0, line.quantity - line.restockQuantity);
+  }
+
+  protected totalDamaged(order: ReturnOrderDto): number {
+    return (order.lines ?? []).reduce((total, line) => total + this.damaged(line), 0);
+  }
+
+  protected sum<T>(rows: readonly T[] | undefined, key: keyof T): number {
+    return (rows ?? []).reduce((total, row) => total + (Number(row[key]) || 0), 0);
+  }
+
+  /** Tải lại đơn đang mở sau lỗi. */
+  protected retry(): void {
+    const id = this.store.selectedId();
+    const summary = this.list.items().find((row) => row.returnOrderId === id);
+    if (summary) {
+      void this.store.open(summary);
+    }
   }
 
   protected approve(method: PaymentMethod | null): void {

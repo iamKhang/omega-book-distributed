@@ -69,7 +69,7 @@ import { ReportTable } from './report-table';
               />
             }
           </div>
-          <section class="ob-card min-w-0 p-3" aria-live="polite" data-testid="document-detail">
+          <section class="ob-card min-w-0 p-5" aria-live="polite" data-testid="document-detail">
             @if (store.detailLoading()) {
               <ob-loading-state
                 [text]="'Đang tải ' + kindOf() + ' ' + (store.selected()?.documentId ?? '') + '...'"

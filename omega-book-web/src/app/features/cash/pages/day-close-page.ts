@@ -8,12 +8,14 @@ import { TagModule } from 'primeng/tag';
 
 import { CanDirective } from '../../../core/access/can.directive';
 import { formatDate, formatMoney } from '../../../shared/pipes/format';
+import { DetailHeader } from '../../../shared/ui/detail-header';
 import { DocFilters } from '../../../shared/ui/doc-filters';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { MoneyBox } from '../../../shared/ui/money-box';
 import { PageHeader } from '../../../shared/ui/page-header';
-import { LoadingState } from '../../../shared/ui/states';
+import { EmptyState, LoadingState } from '../../../shared/ui/states';
 import { DocFilterValue } from '../../../shared/utils/doc-query';
+import { initials } from '../../../shared/utils/text';
 import { DayCloseDialog } from '../components/day-close-dialog';
 import {
   atmIn,
@@ -39,7 +41,9 @@ import { DayCloseStore } from '../data/day-close.store';
     TagModule,
     CanDirective,
     DayCloseDialog,
+    DetailHeader,
     DocFilters,
+    EmptyState,
     ListRow,
     ListView,
     LoadingState,
@@ -48,6 +52,7 @@ import { DayCloseStore } from '../data/day-close.store';
   ],
   providers: [DayCloseStore, ConfirmationService],
   templateUrl: './day-close-page.html',
+  styleUrl: './cash-ui.css',
 })
 export class DayClosePage {
   protected readonly store = inject(DayCloseStore);
@@ -55,6 +60,7 @@ export class DayClosePage {
   protected readonly detail = this.store.detail;
   protected readonly date = formatDate;
   protected readonly money = formatMoney;
+  protected readonly initials = initials;
   protected readonly cashIn = cashIn;
   protected readonly atmIn = atmIn;
   protected readonly varianceText = varianceText;

@@ -1,4 +1,12 @@
-<ob-page-header title="Sản phẩm" subtitle="Sách, văn phòng phẩm, ảnh và tồn kho">
+<ob-page-header title="Sản phẩm" subtitle="Sách, văn phòng phẩm, ảnh và tồn kho" icon="pi-book">
+  @if (list.result(); as page) {
+    <ob-badge
+      badges
+      [label]="number(page.totalElements) + ' sản phẩm'"
+      tone="neutral"
+      [dot]="false"
+    />
+  }
   <div class="flex flex-wrap gap-2">
     <p-button
       *obCan="'PRODUCT_IMPORT'"
@@ -70,22 +78,21 @@
         [ngModel]="list.filters().outOfStock"
         (ngModelChange)="setFilter({ outOfStock: $event })"
       />
-      <label for="filter-out-of-stock" class="text-sm">Hết hàng ở cửa hàng</label>
+      <label for="filter-out-of-stock" class="cursor-pointer text-sm">Hết hàng ở cửa hàng</label>
     </span>
   </ng-container>
 
-  <p-table [value]="list.items()" dataKey="productId" styleClass="text-sm" [rowHover]="true">
+  <p-table [value]="list.items()" dataKey="productId" [rowHover]="true">
     <ng-template #header>
       <tr>
-        <th class="w-14"><span class="sr-only">Ảnh</span></th>
-        <th>Mã</th>
-        <th>Tên sản phẩm</th>
+        <th class="w-16"><span class="sr-only">Ảnh</span></th>
+        <th>Sản phẩm</th>
         <th>Loại</th>
         <th>Danh mục</th>
-        <th class="text-right">Giá bán</th>
-        <th class="text-right">Giá vốn</th>
-        <th class="text-right">Tồn cửa hàng</th>
-        <th class="text-right">Toàn chuỗi</th>
+        <th class="ob-num">Giá bán</th>
+        <th class="ob-num">Giá vốn</th>
+        <th class="ob-num">Tồn cửa hàng</th>
+        <th class="ob-num">Toàn chuỗi</th>
       </tr>
     </ng-template>
     <ng-template #body let-p>
@@ -97,22 +104,34 @@
       >
         <td>
           <ob-product-image
-            class="h-10 w-10"
+            class="ob-product-thumb"
             [productId]="p.productId"
             [hasImage]="p.hasImage"
             [fallbackIcon]="p.kind === 'STATIONERY' ? 'pi-pencil' : 'pi-book'"
           />
         </td>
-        <td class="whitespace-nowrap">{{ p.productId }}</td>
-        <td>{{ p.name }}</td>
-        <td>{{ kindOf(p) }}</td>
-        <td>{{ categoryOf(p) }}</td>
-        <td class="text-right whitespace-nowrap">{{ money(p.price) }}</td>
-        <td class="text-right whitespace-nowrap">{{ money(p.costPrice) }}</td>
-        <td class="text-right" [class.ob-tone-warn]="p.storeInventory <= 0">
-          {{ number(p.storeInventory) }}
+        <td class="min-w-56">
+          <span class="flex flex-col">
+            <span class="font-medium">{{ p.name }}</span>
+            <span class="ob-muted ob-tabular text-xs">{{ codeLine(p) }}</span>
+          </span>
         </td>
-        <td class="text-right">{{ number(p.inventory) }}</td>
+        <td class="whitespace-nowrap">
+          <ob-badge
+            [label]="kindOf(p)"
+            [icon]="p.kind === 'STATIONERY' ? 'pi-pencil' : 'pi-book'"
+          />
+        </td>
+        <td class="ob-muted">{{ categoryOf(p) || '—' }}</td>
+        <td class="ob-num font-semibold">{{ money(p.price) }}</td>
+        <td class="ob-num ob-muted">{{ money(p.costPrice) }}</td>
+        <td class="ob-num">
+          <ob-badge
+            [label]="number(p.storeInventory)"
+            [tone]="p.storeInventory <= 0 ? 'warn' : 'success'"
+          />
+        </td>
+        <td class="ob-num">{{ number(p.inventory) }}</td>
       </tr>
     </ng-template>
   </p-table>
@@ -123,7 +142,7 @@
   [visible]="store.detailOpen()"
   (visibleChange)="$event ? null : store.close()"
   [header]="'Sản phẩm ' + (store.selected()?.productId ?? '')"
-  styleClass="w-full md:w-[30rem]"
+  styleClass="w-full md:w-[36rem]"
 >
   @if (store.selected(); as product) {
     <ob-product-detail

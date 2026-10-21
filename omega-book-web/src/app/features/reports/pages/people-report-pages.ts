@@ -34,11 +34,13 @@ import {
     ReportTable,
     ReportTile,
   ],
+  styleUrl: './report-pages.css',
   providers: [CustomerReportStore],
   template: `
     <ob-report-frame
       [kit]="kit"
       title="Thống kê khách hàng"
+      icon="pi-users"
       subtitle="Khách thành viên mua hàng theo hạng, giới tính, tuổi; khách mới, quay lại và mua nhiều nhất"
       [empty]="store.empty()"
       (refresh)="store.refresh()"
@@ -51,27 +53,43 @@ import {
             label="Hoá đơn có khách thành viên"
             [tile]="t['memberShare']"
             testId="tile-member-share"
+            icon="pi-id-card"
+            tone="accent"
           />
           <ob-report-tile
             label="Khách thành viên mua hàng"
             [tile]="t['customers']"
             testId="tile-customers"
+            icon="pi-users"
+            tone="info"
           />
           <ob-report-tile
             label="Khách mới"
             [tile]="t['newCustomers']"
             testId="tile-new-customers"
+            icon="pi-user-plus"
+            tone="success"
           />
-          <ob-report-tile label="Khách quay lại" [tile]="t['returning']" testId="tile-returning" />
+          <ob-report-tile
+            label="Khách quay lại"
+            [tile]="t['returning']"
+            testId="tile-returning"
+            icon="pi-replay"
+            tone="accent"
+          />
           <ob-report-tile
             label="Tỉ lệ mua lại trong kỳ"
             [tile]="t['repeat']"
             testId="tile-repeat"
+            icon="pi-sync"
+            tone="info"
           />
           <ob-report-tile
             label="Doanh thu thuần / khách"
             [tile]="t['revenuePerCustomer']"
             testId="tile-revenue-per-customer"
+            icon="pi-wallet"
+            tone="success"
           />
         </div>
       }
@@ -199,11 +217,13 @@ export class CustomerReportPage {
   selector: 'ob-employee-report-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TabsModule, ReportChart, ReportFrame, ReportTable, ReportTile],
+  styleUrl: './report-pages.css',
   providers: [EmployeeReportStore],
   template: `
     <ob-report-frame
       [kit]="kit"
       title="Thống kê nhân viên"
+      icon="pi-user"
       subtitle="Bán hàng theo người bán và ca thu ngân trong kỳ"
       [empty]="store.empty()"
       (refresh)="store.refresh()"
@@ -216,12 +236,22 @@ export class CustomerReportPage {
             label="Người bán có hoá đơn"
             [tile]="t['sellers']"
             testId="tile-sellers"
+            icon="pi-users"
+            tone="accent"
           />
-          <ob-report-tile label="Số hoá đơn" [tile]="t['bills']" testId="tile-employee-bills" />
+          <ob-report-tile
+            label="Số hoá đơn"
+            [tile]="t['bills']"
+            testId="tile-employee-bills"
+            icon="pi-receipt"
+            tone="info"
+          />
           <ob-report-tile
             label="Doanh thu thuần"
             [tile]="t['revenue']"
             testId="tile-employee-revenue"
+            icon="pi-wallet"
+            tone="success"
           />
         </div>
       }

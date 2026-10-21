@@ -16,7 +16,8 @@ import { MoneyBox } from '../../../shared/ui/money-box';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { ProgressCell } from '../../../shared/ui/progress-cell';
 import { ReasonDialog, ReasonQuestion } from '../../../shared/ui/reason-dialog';
-import { LoadingState } from '../../../shared/ui/states';
+import { DetailHeader } from '../../../shared/ui/detail-header';
+import { ErrorState, LoadingState } from '../../../shared/ui/states';
 import { StatusTimeline } from '../../../shared/ui/status-timeline';
 import { ask } from '../../../shared/utils/ask';
 import { DocFilterValue } from '../../../shared/utils/doc-query';
@@ -63,6 +64,8 @@ interface ReasonAction {
     DocFilters,
     ListRow,
     ListView,
+    DetailHeader,
+    ErrorState,
     LoadingState,
     MoneyBox,
     PageHeader,
@@ -74,6 +77,7 @@ interface ReasonAction {
   ],
   providers: [PurchaseOrdersStore, ConfirmationService],
   templateUrl: './purchase-orders-page.html',
+  styleUrl: '../documents.css',
 })
 export class PurchaseOrdersPage {
   protected readonly store = inject(PurchaseOrdersStore);
@@ -105,6 +109,22 @@ export class PurchaseOrdersPage {
 
   protected setFilters(patch: Partial<DocFilterValue>): void {
     void this.list.setFilters(patch);
+  }
+
+  protected sum<T>(rows: readonly T[] | undefined, key: keyof T): number {
+    return (rows ?? []).reduce((total, row) => total + (Number(row[key]) || 0), 0);
+  }
+
+  /** "60% giá trị đơn" dưới cột Đã nhận. */
+  protected percent(part: number, whole: number): string {
+    return whole > 0 ? `${formatNumber(Math.round((part / whole) * 100))}% giá trị đơn` : '';
+  }
+
+  protected retry(): void {
+    const id = this.detail.selectedId();
+    if (id) {
+      void this.detail.show(id);
+    }
   }
 
   protected receivedCount(order: PurchaseOrderDto): string {

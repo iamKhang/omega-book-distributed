@@ -50,7 +50,7 @@ const METHODS: readonly MethodOption[] = [
 @Component({
   selector: 'ob-checkout-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './checkout-panel.css',
+  styleUrls: ['./checkout-panel.css', './checkout-cash.css'],
   imports: [ButtonModule, DialogModule, DrawerModule, InputTextModule, MessageModule, QrCode],
   templateUrl: './checkout-panel.html',
 })

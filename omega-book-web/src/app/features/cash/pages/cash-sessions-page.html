@@ -1,6 +1,7 @@
 <ob-page-header
   title="Ca thu ngân"
   subtitle="Tiền đầu ca, nộp giữa ca, kết ca và chênh lệch của từng quầy"
+  icon="pi-wallet"
 />
 
 <ob-list-view
@@ -21,16 +22,13 @@
   <p-table [value]="list.items()" dataKey="sessionId" styleClass="text-sm" [rowHover]="true">
     <ng-template #header>
       <tr>
-        <th>Mã ca</th>
-        <th>Ngày</th>
-        <th>Cửa hàng</th>
+        <th>Ca</th>
         <th>Quầy</th>
         <th>Trạng thái</th>
         <th>Người mở ca</th>
-        <th>Mở lúc</th>
         <th>Kết lúc</th>
-        <th class="text-right">Tiền đếm</th>
-        <th>Chênh lệch</th>
+        <th class="ob-num">Tiền đếm</th>
+        <th class="ob-num">Chênh lệch</th>
         <th>Xử lí chênh lệch</th>
       </tr>
     </ng-template>
@@ -42,23 +40,34 @@
         [class.ob-row-alert]="attention(s)"
         [attr.data-testid]="'cash-row-' + s.sessionId"
       >
-        <td class="whitespace-nowrap">{{ s.sessionId }}</td>
-        <td class="whitespace-nowrap">{{ date(s.businessDate) }}</td>
-        <td>{{ s.storeName }}</td>
-        <td>{{ s.registerName }}</td>
+        <td>
+          <div class="ob-cell-main">{{ s.sessionId }}</div>
+          <div class="ob-cell-sub">Ngày {{ date(s.businessDate) }}</div>
+        </td>
+        <td>
+          <div class="font-medium">{{ s.registerName }}</div>
+          <div class="ob-cell-sub">{{ s.storeName }}</div>
+        </td>
         <td>
           <p-tag
             [value]="statusLabel(s.status)"
             [severity]="s.status === 'OPEN' ? 'info' : 'secondary'"
           />
         </td>
-        <td>{{ s.openedByName }}</td>
-        <td class="whitespace-nowrap">{{ date(s.openedAt, 'datetime') }}</td>
+        <td>
+          <div class="ob-person">
+            <span class="ob-avatar" aria-hidden="true">{{ initials(s.openedByName) }}</span>
+            <div class="min-w-0">
+              <div class="truncate">{{ s.openedByName }}</div>
+              <div class="ob-cell-sub">Mở {{ date(s.openedAt, 'datetime') }}</div>
+            </div>
+          </div>
+        </td>
         <td class="whitespace-nowrap">{{ date(s.closedAt, 'datetime') }}</td>
-        <td class="text-right whitespace-nowrap">
+        <td class="ob-num">
           {{ s.counted === null || s.counted === undefined ? '' : money(s.counted) }}
         </td>
-        <td class="whitespace-nowrap" [attr.data-testid]="'cash-variance-' + s.sessionId">
+        <td class="ob-num" [attr.data-testid]="'cash-variance-' + s.sessionId">
           @if (s.variance !== null && s.variance !== undefined) {
             <p-tag [value]="varianceText(s.variance)" [severity]="varianceTone(s.variance)" />
           }
@@ -81,22 +90,21 @@
   styleClass="w-full md:w-[44rem]"
 >
   @if (detail.selected(); as s) {
-    <div class="flex flex-col gap-4" data-testid="cash-detail">
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="text-lg font-semibold">Ca {{ s.sessionId }}</h3>
-          <p-tag
-            data-testid="cash-status"
-            [value]="statusLabel(s.status)"
-            [severity]="s.status === 'OPEN' ? 'info' : 'secondary'"
-          />
-        </div>
-        <p class="ob-muted text-sm">
-          {{ s.registerName }} · {{ s.storeName }} · ngày {{ date(s.businessDate) }}
-        </p>
-      </div>
+    <div class="ob-detail-body" data-testid="cash-detail">
+      <ob-detail-header
+        [title]="'Ca ' + s.sessionId"
+        [subtitle]="s.registerName + ' · ' + s.storeName + ' · ngày ' + date(s.businessDate)"
+        icon="pi-wallet"
+      >
+        <p-tag
+          badges
+          data-testid="cash-status"
+          [value]="statusLabel(s.status)"
+          [severity]="s.status === 'OPEN' ? 'info' : 'secondary'"
+        />
+      </ob-detail-header>
       @if (s.status === 'CLOSED') {
-        <div class="grid gap-2 md:grid-cols-3">
+        <div class="ob-money-strip">
           <ob-money-box label="Tiền phải có" [value]="moneyOrDash(s.expected)" tone="secondary" />
           <ob-money-box label="Tiền đếm được" [value]="moneyOrDash(s.counted)" />
           <ob-money-box
@@ -217,38 +225,33 @@
       </section>
       <section>
         <h4 class="ob-section-title">Các bước</h4>
-        <div class="overflow-x-auto">
-          <table class="ob-mini-table" data-testid="cash-steps">
-            <thead>
-              <tr>
-                <th scope="col">Bước</th>
-                <th scope="col">Thời gian</th>
-                <th scope="col">Người thực hiện</th>
-                <th scope="col">Người xác nhận</th>
-                <th scope="col" class="ob-num">Số tiền</th>
-                <th scope="col">Theo mệnh giá</th>
-                <th scope="col">Ghi chú</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (step of steps(s); track $index) {
-                <tr>
-                  <td class="whitespace-nowrap">{{ step.title }}</td>
-                  <td class="whitespace-nowrap">{{ date(step.at, 'datetime') }}</td>
-                  <td>{{ step.by }}</td>
-                  <td>{{ step.confirmedBy }}</td>
-                  <td class="ob-num whitespace-nowrap">
-                    {{
-                      step.amount === null || step.amount === undefined ? '' : money(step.amount)
-                    }}
-                  </td>
-                  <td>{{ step.counts }}</td>
-                  <td>{{ step.note }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <ol class="ob-cash-steps" data-testid="cash-steps">
+          @for (step of steps(s); track $index) {
+            <li class="ob-cash-step">
+              <span class="ob-cash-step-dot" aria-hidden="true"
+                ><i class="pi {{ step.icon }}"></i
+              ></span>
+              <div class="ob-cash-step-card">
+                <div class="ob-cash-step-head">
+                  <span class="ob-cash-step-title">{{ step.title }}</span>
+                  @if (step.amount !== null && step.amount !== undefined) {
+                    <span class="ob-cash-step-amount">{{ money(step.amount) }}</span>
+                  }
+                </div>
+                <div class="ob-cash-step-meta">
+                  {{ date(step.at, 'datetime') }}{{ step.by ? ' · ' + step.by : ''
+                  }}{{ step.confirmedBy ? ' · xác nhận: ' + step.confirmedBy : '' }}
+                </div>
+                @if (step.counts) {
+                  <div class="ob-cash-step-meta">Theo mệnh giá: {{ step.counts }}</div>
+                }
+                @if (step.note) {
+                  <p class="ob-cash-step-note">{{ step.note }}</p>
+                }
+              </div>
+            </li>
+          }
+        </ol>
       </section>
     </div>
   } @else if (detail.loadError(); as error) {

@@ -48,11 +48,13 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
     ReportTable,
     ReportTile,
   ],
+  styleUrl: './report-pages.css',
   providers: [ProductReportStore],
   template: `
     <ob-report-frame
       [kit]="kit"
       title="Thống kê hàng hoá"
+      icon="pi-chart-bar"
       subtitle="Sản phẩm bán trong kỳ, số liệu theo nhóm và hàng chậm bán"
       [empty]="store.empty()"
       [exportable]="store.canExport()"
@@ -66,16 +68,22 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
             label="Sản phẩm bán trong kỳ"
             [tile]="t.products"
             testId="tile-products"
+            icon="pi-book"
+            tone="accent"
           />
           <ob-report-tile
             label="Số lượng thực bán"
             [tile]="t.quantity"
             testId="tile-net-quantity"
+            icon="pi-box"
+            tone="info"
           />
           <ob-report-tile
             label="Doanh thu thuần"
             [tile]="t.revenue"
             testId="tile-product-revenue"
+            icon="pi-wallet"
+            tone="success"
           />
         </div>
       }

@@ -33,7 +33,9 @@ import { Notifier } from '../../../core/errors/notifier';
 import { describe, toProblem } from '../../../core/errors/problem';
 import { ViDatePipe } from '../../../shared/pipes/vi-date.pipe';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/states';
+import { Badge } from '../../../shared/ui/badge';
 import { PageHeader } from '../../../shared/ui/page-header';
+import { Section } from '../../../shared/ui/section';
 
 interface RegisterForm {
   storeId: string;
@@ -60,13 +62,16 @@ interface RegisterForm {
     TagModule,
     ToggleSwitchModule,
     ViDatePipe,
+    Badge,
     PageHeader,
+    Section,
     LoadingState,
     EmptyState,
     ErrorState,
   ],
   providers: [ConfirmationService],
   templateUrl: './devices-page.html',
+  styleUrl: './devices-page.css',
 })
 export class DevicesPage {
   private readonly access = inject(AccessService);

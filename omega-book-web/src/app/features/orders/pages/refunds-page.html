@@ -1,6 +1,7 @@
 <ob-page-header
   title="Hoàn tiền"
   subtitle="Chuyển khoản cho khách trong 7 ngày sau khi đơn đổi trả được xác nhận, rồi ghi mã giao dịch"
+  icon="pi-money-bill"
 >
   <p-button
     label="Xuất Excel"
@@ -12,29 +13,36 @@
   />
 </ob-page-header>
 
-<div class="mb-3 flex flex-col gap-2">
-  <div class="ob-stat-row max-w-2xl">
-    <div class="ob-stat" data-testid="kpi-refund-count">
-      <span class="ob-stat-label">Số khoản</span>
-      <span class="ob-stat-value">{{ number(store.total()) }}</span>
-      <span class="ob-stat-label">khoản</span>
-    </div>
-    @if (store.pendingShown()) {
-      <div class="ob-stat" data-testid="kpi-refund-overdue">
-        <span class="ob-stat-label">Quá hạn (trang này)</span>
-        <span class="ob-stat-value" [class.ob-overdue]="store.overdue() > 0">
-          {{ number(store.overdue()) }}
-        </span>
-        <span class="ob-stat-label">khoản</span>
-      </div>
-    }
-    <div class="ob-stat" data-testid="kpi-refund-amount">
-      <span class="ob-stat-label">Tổng tiền (trang này)</span>
-      <span class="ob-stat-value">{{ money(store.amount()) }}</span>
-    </div>
-  </div>
-  <p class="ob-muted text-sm" data-testid="refund-summary">{{ store.summary() }}</p>
+<div class="ob-stat-grid mb-2">
+  <ob-stat-card
+    data-testid="kpi-refund-count"
+    label="Số khoản"
+    icon="pi-list"
+    [value]="number(store.total())"
+    caption="khoản"
+    [loading]="list.loading() && !list.result()"
+  />
+  @if (store.pendingShown()) {
+    <ob-stat-card
+      data-testid="kpi-refund-overdue"
+      label="Quá hạn (trang này)"
+      icon="pi-clock"
+      [tone]="store.overdue() > 0 ? 'danger' : 'neutral'"
+      [value]="number(store.overdue())"
+      caption="khoản"
+      [loading]="list.loading() && !list.result()"
+    />
+  }
+  <ob-stat-card
+    data-testid="kpi-refund-amount"
+    label="Tổng tiền (trang này)"
+    icon="pi-wallet"
+    tone="success"
+    [value]="money(store.amount())"
+    [loading]="list.loading() && !list.result()"
+  />
 </div>
+<p class="ob-muted mb-4 text-sm" data-testid="refund-summary">{{ store.summary() }}</p>
 
 <ob-list-view
   [list]="list"
@@ -59,18 +67,13 @@
     <ng-template #header>
       <tr>
         <th>Mã đơn</th>
-        <th>Hoá đơn</th>
         <th>Khách hàng</th>
-        <th>Số điện thoại</th>
-        <th class="text-right">Số tiền</th>
+        <th class="ob-num">Số tiền</th>
         <th>Hoàn qua</th>
-        <th>Ngân hàng</th>
-        <th>Số tài khoản</th>
-        <th>Chủ tài khoản</th>
+        <th>Tài khoản nhận</th>
         <th>Xác nhận lúc</th>
         <th>Hạn chót</th>
-        <th>Hoàn lúc</th>
-        <th>Người hoàn</th>
+        <th>Đã hoàn</th>
         <th>Mã giao dịch</th>
       </tr>
     </ng-template>
@@ -81,20 +84,38 @@
         [class.p-highlight]="store.selected()?.returnOrderId === r.returnOrderId"
         [attr.data-testid]="'refund-row-' + r.returnOrderId"
       >
-        <td class="whitespace-nowrap">{{ r.returnOrderId }}</td>
-        <td class="whitespace-nowrap">{{ r.orderId }}</td>
-        <td>{{ r.customerName }}</td>
-        <td>{{ r.customerPhone }}</td>
-        <td class="text-right whitespace-nowrap">{{ money(r.amount) }}</td>
+        <td>
+          <span class="ob-cell-code">{{ r.returnOrderId }}</span>
+          <span class="ob-cell-sub">{{ r.orderId }}</span>
+        </td>
+        <td>
+          {{ r.customerName }}
+          @if (r.customerPhone) {
+            <span class="ob-cell-sub">{{ r.customerPhone }}</span>
+          }
+        </td>
+        <td class="ob-num ob-cell-strong">{{ money(r.amount) }}</td>
         <td>{{ channel(r) }}</td>
-        <td>{{ r.bankAccount?.bankName }}</td>
-        <td>{{ r.bankAccount?.accountNumber }}</td>
-        <td>{{ r.bankAccount?.accountHolder }}</td>
+        <td>
+          @if (r.bankAccount; as bank) {
+            <span class="ob-tabular whitespace-nowrap">{{ bank.accountNumber }}</span>
+            <span class="ob-cell-sub">{{ bank.bankName }} · {{ bank.accountHolder }}</span>
+          }
+        </td>
         <td class="whitespace-nowrap">{{ date(r.approvedAt, 'datetime') }}</td>
-        <td class="whitespace-nowrap" [class.ob-overdue]="r.overdue">{{ dueText(r) }}</td>
-        <td class="whitespace-nowrap">{{ date(r.refundedAt, 'datetime') }}</td>
-        <td>{{ r.refundedByName }}</td>
-        <td>{{ r.reference }}</td>
+        <td class="whitespace-nowrap" [class.ob-overdue]="r.overdue">
+          @if (r.overdue) {
+            <i class="pi pi-exclamation-circle mr-1" aria-hidden="true"></i>
+          }
+          {{ dueText(r) }}
+        </td>
+        <td class="whitespace-nowrap">
+          {{ date(r.refundedAt, 'datetime') }}
+          @if (r.refundedByName) {
+            <span class="ob-cell-sub">{{ r.refundedByName }}</span>
+          }
+        </td>
+        <td class="ob-tabular">{{ r.reference }}</td>
       </tr>
     </ng-template>
   </p-table>
@@ -108,49 +129,68 @@
   styleClass="w-full md:w-[30rem]"
 >
   @if (store.selected(); as refund) {
-    <div class="flex flex-col gap-4" data-testid="refund-detail">
-      <div>
-        <h3 class="text-lg font-semibold">{{ refund.returnOrderId }}</h3>
-        <p class="ob-muted text-sm">Hoá đơn {{ refund.orderId }}</p>
-        <div class="mt-1 flex flex-wrap gap-1">
-          <p-tag
-            data-testid="refund-status"
-            [value]="refundStatusLabel(refund.status)"
-            [severity]="refundTone(refund.status)"
-          />
-          @if (refund.overdue) {
-            <p-tag value="Quá hạn" severity="danger" />
+    <div class="ob-doc" data-testid="refund-detail">
+      <div class="ob-doc-hero">
+        <ob-detail-header
+          icon="pi-money-bill"
+          [title]="refund.returnOrderId ?? ''"
+          [subtitle]="'Hoá đơn ' + refund.orderId"
+        >
+          <ng-container badges>
+            <p-tag
+              data-testid="refund-status"
+              [value]="refundStatusLabel(refund.status)"
+              [severity]="refundTone(refund.status)"
+            />
+            @if (refund.overdue) {
+              <p-tag value="Quá hạn" severity="danger" />
+            }
+          </ng-container>
+        </ob-detail-header>
+        <ul class="ob-doc-meta" aria-label="Tóm tắt khoản hoàn">
+          @if (refund.customerName) {
+            <li>
+              <i class="pi pi-user" aria-hidden="true"></i
+              ><strong>{{ refund.customerName }}</strong>
+            </li>
           }
-        </div>
+          @if (refund.customerPhone) {
+            <li><i class="pi pi-phone" aria-hidden="true"></i>{{ refund.customerPhone }}</li>
+          }
+          <li><i class="pi pi-send" aria-hidden="true"></i>{{ channel(refund) }}</li>
+        </ul>
+        @if (refund.status === 'PENDING') {
+          <ob-money-box
+            testId="refund-amount"
+            label="Cần chuyển cho khách"
+            [value]="money(refund.amount)"
+            [caption]="
+              'Hạn chót ' + date(refund.dueAt, 'datetime') + (refund.overdue ? ' (đã quá hạn)' : '')
+            "
+            [tone]="refund.overdue ? 'danger' : 'warn'"
+          />
+        } @else {
+          <ob-money-box
+            testId="refund-amount"
+            label="Đã chuyển cho khách"
+            [value]="money(refund.amount)"
+            [caption]="'Lúc ' + date(refund.refundedAt, 'datetime')"
+            tone="success"
+          />
+        }
       </div>
-      @if (refund.status === 'PENDING') {
-        <ob-money-box
-          testId="refund-amount"
-          label="Cần chuyển cho khách"
-          [value]="money(refund.amount)"
-          [caption]="
-            'Hạn chót ' + date(refund.dueAt, 'datetime') + (refund.overdue ? ' (đã quá hạn)' : '')
-          "
-          [tone]="refund.overdue ? 'danger' : 'warn'"
-        />
-      } @else {
-        <ob-money-box
-          testId="refund-amount"
-          label="Đã chuyển cho khách"
-          [value]="money(refund.amount)"
-          [caption]="'Lúc ' + date(refund.refundedAt, 'datetime')"
-          tone="success"
-        />
-      }
       @if (gatewayNote(refund); as note) {
         <p [class]="gatewayClass(refund) + ' text-sm'" data-testid="refund-gateway">
           <i class="pi pi-info-circle" aria-hidden="true"></i><span>{{ note.text }}</span>
         </p>
       }
       @if (refund.bankAccount; as bank) {
-        <section>
-          <h4 class="ob-section-title">Tài khoản nhận tiền</h4>
-          <div class="flex flex-col gap-2">
+        <section class="ob-doc-panel">
+          <div class="ob-doc-panel-head">
+            <h4 class="ob-section-title">Tài khoản nhận tiền</h4>
+            <i class="pi pi-building-columns ob-muted" aria-hidden="true"></i>
+          </div>
+          <ul class="ob-copy-list">
             @for (
               row of [
                 ['Số tài khoản', bank.accountNumber],
@@ -159,21 +199,22 @@
               ];
               track row[0]
             ) {
-              <div class="flex items-center gap-2">
-                <div class="grow">
+              <li class="ob-copy-row">
+                <div class="min-w-0 grow">
                   <span class="ob-stat-label block">{{ row[0] }}</span>
-                  <span class="font-medium">{{ row[1] }}</span>
+                  <span class="ob-copy-value">{{ row[1] }}</span>
                 </div>
                 <p-button
                   icon="pi pi-copy"
                   severity="secondary"
                   [text]="true"
                   [ariaLabel]="'Sao chép ' + row[0].toLowerCase()"
+                  [pTooltip]="'Sao chép ' + row[0].toLowerCase()"
                   (onClick)="store.copy(row[0], row[1])"
                 />
-              </div>
+              </li>
             }
-          </div>
+          </ul>
         </section>
       } @else if (!refund.gatewayStatus) {
         <p class="ob-callout ob-callout-warn text-sm">
@@ -181,40 +222,42 @@
           Đơn không có tài khoản ngân hàng của khách.
         </p>
       }
-      <section>
-        <h4 class="ob-section-title">Thông tin</h4>
-        <dl class="ob-detail-grid">
-          <div>
-            <dt>Khách hàng</dt>
-            <dd>{{ refund.customerName }}</dd>
-          </div>
-          <div>
-            <dt>Số điện thoại</dt>
-            <dd>{{ refund.customerPhone }}</dd>
-          </div>
-          <div>
-            <dt>Xác nhận lúc</dt>
-            <dd>{{ date(refund.approvedAt, 'datetime') }}</dd>
-          </div>
-          <div>
-            <dt>Hạn chót</dt>
-            <dd>{{ date(refund.dueAt, 'datetime') }}</dd>
-          </div>
-          @if (refund.status !== 'PENDING') {
+      <section class="ob-doc-panel">
+        <div class="ob-doc-panel-head"><h4 class="ob-section-title">Thông tin</h4></div>
+        <div class="ob-doc-panel-body">
+          <dl class="ob-detail-grid">
             <div>
-              <dt>Hoàn lúc</dt>
-              <dd>{{ date(refund.refundedAt, 'datetime') }}</dd>
+              <dt>Khách hàng</dt>
+              <dd>{{ refund.customerName }}</dd>
             </div>
             <div>
-              <dt>Người hoàn</dt>
-              <dd>{{ refund.refundedByName }}</dd>
+              <dt>Số điện thoại</dt>
+              <dd>{{ refund.customerPhone }}</dd>
             </div>
-            <div class="ob-wide">
-              <dt>Mã giao dịch</dt>
-              <dd data-testid="refund-reference">{{ refund.reference }}</dd>
+            <div>
+              <dt>Xác nhận lúc</dt>
+              <dd>{{ date(refund.approvedAt, 'datetime') }}</dd>
             </div>
-          }
-        </dl>
+            <div>
+              <dt>Hạn chót</dt>
+              <dd [class.ob-overdue]="refund.overdue">{{ date(refund.dueAt, 'datetime') }}</dd>
+            </div>
+            @if (refund.status !== 'PENDING') {
+              <div>
+                <dt>Hoàn lúc</dt>
+                <dd>{{ date(refund.refundedAt, 'datetime') }}</dd>
+              </div>
+              <div>
+                <dt>Người hoàn</dt>
+                <dd>{{ refund.refundedByName }}</dd>
+              </div>
+              <div class="ob-wide">
+                <dt>Mã giao dịch</dt>
+                <dd data-testid="refund-reference">{{ refund.reference }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
       </section>
     </div>
   }
@@ -274,10 +317,10 @@
   (onShow)="focusReference()"
   [modal]="true"
   [draggable]="false"
-  [style]="{ width: '28rem' }"
+  [style]="{ width: 'min(30rem, 95vw)' }"
 >
   @if (store.completing(); as refund) {
-    <form class="flex flex-col gap-3" (ngSubmit)="complete()" data-testid="refund-complete-form">
+    <form class="ob-form" (ngSubmit)="complete()" data-testid="refund-complete-form">
       <ob-money-box
         testId="refund-confirm-amount"
         label="Số tiền đã chuyển"
@@ -286,15 +329,19 @@
         tone="success"
       />
       @if (refund.bankAccount) {
-        <p class="ob-note">{{ bankText(refund.bankAccount) }}</p>
+        <p class="ob-note">
+          <i class="pi pi-building-columns mr-1" aria-hidden="true"></i
+          >{{ bankText(refund.bankAccount) }}
+        </p>
       }
-      <div class="flex flex-col gap-1">
+      <div class="ob-field">
         <label for="refund-reference" class="ob-label">Mã giao dịch chuyển khoản</label>
         <input
           #referenceInput
           pInputText
           id="refund-reference"
           name="reference"
+          class="w-full"
           autocomplete="off"
           placeholder="Mã giao dịch trên sao kê ngân hàng"
           [class.ng-invalid]="!!referenceError()"

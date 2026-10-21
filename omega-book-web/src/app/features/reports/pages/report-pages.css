@@ -1,0 +1,24 @@
+/* Thẻ biểu đồ, bảng của các trang thống kê (chỉ token --ob-*). */
+.ob-report-card {
+  padding: 1.15rem 1.25rem 1rem;
+}
+.ob-report-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.15rem;
+  font-size: var(--ob-text-md);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.ob-report-card-title::before {
+  content: '';
+  flex: none;
+  width: 0.25rem;
+  height: 1rem;
+  border-radius: var(--ob-radius-full);
+  background: var(--ob-accent);
+}
+.ob-report-card > .ob-note:first-of-type {
+  margin-bottom: 0.75rem;
+}

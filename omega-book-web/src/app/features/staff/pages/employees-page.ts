@@ -16,6 +16,7 @@ import { CanDirective } from '../../../core/access/can.directive';
 import { permissionName } from '../../../core/access/permission-catalog';
 import type { EmployeeDetailDto, EmployeeSummaryDto } from '../../../core/api/model';
 import { formatDate } from '../../../shared/pipes/format';
+import { DetailHeader } from '../../../shared/ui/detail-header';
 import { DocFilters } from '../../../shared/ui/doc-filters';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
@@ -54,6 +55,7 @@ export const SELF_ACCESS_HINT = 'Bạn không tự sửa quyền của mình đ�
     TooltipModule,
     AccessEditor,
     CanDirective,
+    DetailHeader,
     DocFilters,
     EffectiveGrid,
     EmployeeFormDialog,
@@ -66,6 +68,7 @@ export const SELF_ACCESS_HINT = 'Bạn không tự sửa quyền của mình đ�
   ],
   providers: [EmployeesStore, ConfirmationService],
   templateUrl: './employees-page.html',
+  styleUrl: './staff-ui.css',
 })
 export class EmployeesPage {
   protected readonly store = inject(EmployeesStore);

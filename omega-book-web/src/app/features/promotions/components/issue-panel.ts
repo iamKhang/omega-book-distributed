@@ -78,7 +78,7 @@ export const NO_EXPORT =
       }
       <fieldset class="flex flex-col gap-3" [disabled]="!allowed()">
         <legend class="ob-section-title">Cách phát hành</legend>
-        <span class="flex items-center gap-2">
+        <span class="ob-issue-option" [class.ob-issue-option-active]="mode() === 'all'">
           <p-radiobutton
             name="issue-mode"
             value="all"
@@ -91,7 +91,7 @@ export const NO_EXPORT =
             >Mọi mã chưa phát hành của đợt ({{ count(detail().counts?.unissued ?? 0) }} mã)</label
           >
         </span>
-        <span class="flex items-center gap-2">
+        <span class="ob-issue-option" [class.ob-issue-option-active]="mode() === 'selected'">
           <p-radiobutton
             name="issue-mode"
             value="selected"
@@ -104,7 +104,10 @@ export const NO_EXPORT =
             >Các mã đang chọn ở thẻ Mã ({{ count(selected().length) }} mã)</label
           >
         </span>
-        <div class="flex flex-col gap-2">
+        <div
+          class="ob-issue-option flex-col items-stretch"
+          [class.ob-issue-option-active]="mode() === 'range'"
+        >
           <span class="flex items-center gap-2">
             <p-radiobutton
               name="issue-mode"
@@ -145,7 +148,10 @@ export const NO_EXPORT =
             </div>
           </div>
         </div>
-        <div class="flex flex-col gap-2">
+        <div
+          class="ob-issue-option flex-col items-stretch"
+          [class.ob-issue-option-active]="mode() === 'customer'"
+        >
           <span class="flex items-center gap-2">
             <p-radiobutton
               name="issue-mode"
@@ -237,6 +243,24 @@ export const NO_EXPORT =
         </div>
       }
     </div>
+  `,
+  styles: `
+    .ob-issue-option {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid var(--ob-border);
+      border-radius: var(--ob-radius-md);
+      background: var(--ob-surface);
+      transition:
+        border-color var(--ob-duration-fast) var(--ob-ease),
+        background-color var(--ob-duration-fast) var(--ob-ease);
+    }
+    .ob-issue-option-active {
+      border-color: var(--ob-accent);
+      background: var(--ob-accent-softer);
+    }
   `,
 })
 export class IssuePanel {

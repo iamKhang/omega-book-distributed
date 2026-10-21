@@ -1,16 +1,72 @@
 .ob-customer-chip {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--ob-space-3);
+  padding: 0.6rem 0.6rem 0.6rem 0.7rem;
+  border: 1px solid var(--ob-accent-border);
+  border-radius: var(--ob-radius-lg);
+  background: var(--ob-accent-softer);
 }
-.ob-avatar {
-  display: inline-flex;
+.ob-customer-walkin {
+  border-color: var(--ob-border);
+  background: var(--ob-surface-muted);
+}
+.ob-customer-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--ob-radius-full);
+  background: var(--ob-accent);
+  color: var(--ob-accent-text);
+  font-size: var(--ob-text-sm);
+  font-weight: 700;
+}
+.ob-customer-walkin .ob-customer-avatar {
+  background: var(--ob-surface);
+  color: var(--ob-text-secondary);
+  box-shadow: inset 0 0 0 1px var(--ob-border);
+}
+.ob-customer-name {
+  overflow: hidden;
+  font-size: var(--ob-text-md);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ob-customer-detail {
+  display: block;
+  overflow: hidden;
+  color: var(--ob-text-secondary);
+  font-size: var(--ob-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ob-customer-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ob-accent) 16%, transparent);
-  color: var(--ob-accent);
-  font-weight: 600;
+  gap: var(--ob-space-2);
+}
+.ob-customer-phone {
+  position: relative;
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+.ob-customer-phone > .pi {
+  position: absolute;
+  top: 50%;
+  left: 0.8rem;
+  translate: 0 -50%;
+  color: var(--ob-text-secondary);
+  pointer-events: none;
+}
+.ob-customer-phone input {
+  width: 100%;
+  height: 2.75rem;
+  padding-left: 2.35rem;
+}
+.ob-customer-row ::ng-deep .p-button {
+  min-height: 2.75rem;
 }

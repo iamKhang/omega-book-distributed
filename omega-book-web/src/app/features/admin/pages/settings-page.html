@@ -1,17 +1,25 @@
 <ob-page-header
   title="Cài đặt hệ thống"
   subtitle="Tham số nghiệp vụ dùng chung cho mọi cửa hàng; lưu là áp dụng ngay"
-/>
-
-<p-tabs [value]="tab()" (valueChange)="setTab($event)">
-  <p-tablist>
-    <p-tab value="settings" data-testid="tab-settings">Cài đặt</p-tab>
-    <p-tab value="history" data-testid="tab-history">Lịch sử thay đổi</p-tab>
-  </p-tablist>
-</p-tabs>
+  icon="pi-sliders-h"
+>
+  @if (!store.canEdit()) {
+    <ob-badge badges label="Chỉ xem" tone="neutral" icon="pi-eye" />
+  }
+  <p-tabs tabs [value]="tab()" (valueChange)="setTab($event)">
+    <p-tablist>
+      <p-tab value="settings" data-testid="tab-settings">
+        <i class="pi pi-sliders-h mr-1.5" aria-hidden="true"></i>Cài đặt
+      </p-tab>
+      <p-tab value="history" data-testid="tab-history">
+        <i class="pi pi-history mr-1.5" aria-hidden="true"></i>Lịch sử thay đổi
+      </p-tab>
+    </p-tablist>
+  </p-tabs>
+</ob-page-header>
 
 @if (tab() === 'settings') {
-  <div class="mt-4 flex flex-col gap-4" data-testid="settings-groups">
+  <div class="ob-settings" data-testid="settings-groups">
     @if (store.loadError() && store.settings().length === 0) {
       <ob-error-state
         title="Không tải được cài đặt"
@@ -23,23 +31,41 @@
     } @else {
       @for (group of groups(); track group.group) {
         <section
-          class="ob-card p-4"
+          class="ob-card ob-settings-group"
           [attr.aria-labelledby]="'settings-group-' + slug(group.group)"
           [attr.data-testid]="'settings-group-' + slug(group.group)"
         >
-          <h2 [id]="'settings-group-' + slug(group.group)" class="mb-3 font-semibold">
-            {{ group.group }}
-          </h2>
-          <div class="flex flex-col gap-5">
+          <header class="ob-settings-group-head">
+            <span class="ob-settings-group-icon" aria-hidden="true"
+              ><i class="pi {{ groupIcon(group.group) }}"></i
+            ></span>
+            <h2 [id]="'settings-group-' + slug(group.group)" class="ob-settings-group-title">
+              {{ group.group }}
+            </h2>
+            <span class="ob-muted text-xs">{{ group.items.length }} tham số</span>
+          </header>
+          <div class="ob-settings-rows">
             @for (s of group.items; track s.key) {
-              <div class="ob-setting-row">
-                <div class="flex min-w-64 flex-col gap-1">
-                  <label class="ob-label" [for]="inputId(s.key)">{{ s.label }}</label>
-                  <p-inputgroup class="max-w-60">
+              <div class="ob-settings-row" [class.ob-settings-row-changed]="isChanged(s)">
+                <div class="ob-settings-text">
+                  <div class="ob-settings-label-row">
+                    <label class="ob-settings-label" [for]="inputId(s.key)">{{ s.label }}</label>
+                    @if (isChanged(s)) {
+                      <ob-badge label="Đã sửa" tone="warn" />
+                    }
+                  </div>
+                  <p class="ob-muted text-sm">{{ s.description }}</p>
+                  <p class="ob-muted text-xs" [attr.data-testid]="inputId(s.key) + '-modified'">
+                    {{ modified(s) }}
+                  </p>
+                </div>
+                <div class="ob-settings-input">
+                  <p-inputgroup>
                     <input
                       pInputText
                       inputmode="numeric"
                       autocomplete="off"
+                      class="ob-tabular"
                       [id]="inputId(s.key)"
                       [readonly]="!store.canEdit()"
                       [disabled]="store.saving()"
@@ -60,16 +86,11 @@
                       >{{ error }}</small
                     >
                   }
-                </div>
-                <div class="flex min-w-0 grow flex-col gap-1">
-                  <p class="ob-muted text-sm">{{ s.description }}</p>
-                  <p class="ob-muted text-xs" [attr.data-testid]="inputId(s.key) + '-modified'">
-                    {{ modified(s) }}
-                  </p>
                   @if (store.canEdit() && showDefault(s)) {
                     <div>
                       <p-button
                         label="Dùng mặc định"
+                        icon="pi pi-replay"
                         size="small"
                         [text]="true"
                         [attr.data-testid]="inputId(s.key) + '-default'"
@@ -84,10 +105,14 @@
           </div>
         </section>
       }
-      <div class="ob-card flex flex-wrap items-center gap-2 p-3">
-        <span class="ob-muted grow text-sm" data-testid="settings-changes">{{
-          store.changesText()
-        }}</span>
+      <div class="ob-card ob-settings-bar" [class.ob-settings-bar-dirty]="dirtyCount() > 0">
+        <span class="ob-settings-bar-status">
+          <i
+            class="pi {{ dirtyCount() > 0 ? 'pi-circle-fill' : 'pi-check-circle' }}"
+            aria-hidden="true"
+          ></i>
+          <span data-testid="settings-changes">{{ store.changesText() }}</span>
+        </span>
         @if (store.canEdit()) {
           <p-button
             label="Bỏ thay đổi"
@@ -110,7 +135,7 @@
     }
   </div>
 } @else {
-  <section class="ob-card mt-4 p-3">
+  <section class="ob-card ob-settings-history">
     <p-table
       [value]="store.history()?.content ?? []"
       dataKey="id"
@@ -129,11 +154,14 @@
       </ng-template>
       <ng-template #body let-a>
         <tr>
-          <td class="whitespace-nowrap">{{ date(a.at, 'datetime') }}</td>
-          <td>{{ a.actorName }}</td>
+          <td class="ob-tabular whitespace-nowrap">{{ date(a.at, 'datetime') }}</td>
+          <td class="font-medium">{{ a.actorName }}</td>
           <td>{{ a.label }}</td>
-          <td>{{ historyValue(a.key, a.oldValue) }}</td>
-          <td>{{ historyValue(a.key, a.newValue) }}</td>
+          <td class="ob-muted ob-tabular">{{ historyValue(a.key, a.oldValue) }}</td>
+          <td class="ob-tabular">
+            <i class="pi pi-arrow-right ob-muted mr-1.5 text-xs" aria-hidden="true"></i
+            >{{ historyValue(a.key, a.newValue) }}
+          </td>
         </tr>
       </ng-template>
       <ng-template #emptymessage>
@@ -144,7 +172,7 @@
         </tr>
       </ng-template>
     </p-table>
-    <div class="mt-2 flex items-center gap-2">
+    <div class="ob-settings-history-foot">
       <span class="ob-muted grow text-sm" data-testid="settings-history-page">{{
         historyInfo()
       }}</span>

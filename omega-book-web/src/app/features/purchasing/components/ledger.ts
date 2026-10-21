@@ -33,10 +33,11 @@ export const LEDGER_PAGE_SIZE = 20;
   selector: 'ob-ledger',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ButtonModule, TagModule],
+  styleUrl: '../documents.css',
   template: `
-    <section>
-      <div class="flex flex-wrap items-center gap-2">
-        <h4 class="ob-section-title grow">Sổ chi tiết công nợ</h4>
+    <section class="ob-doc-panel">
+      <div class="ob-doc-panel-head">
+        <h4 class="ob-section-title">Sổ chi tiết công nợ</h4>
         <span class="ob-muted text-xs" data-testid="ledger-info">{{ info() }}</span>
         <p-button
           icon="pi pi-chevron-left"
@@ -58,9 +59,9 @@ export const LEDGER_PAGE_SIZE = 20;
         />
       </div>
       @if (error(); as message) {
-        <p class="ob-danger text-sm" role="alert">{{ message }}</p>
+        <p class="ob-danger px-3.5 pt-3 text-sm" role="alert">{{ message }}</p>
       }
-      <div class="overflow-x-auto">
+      <div class="ob-doc-scroll">
         <table class="ob-mini-table" data-testid="ledger">
           <thead>
             <tr>
@@ -81,17 +82,23 @@ export const LEDGER_PAGE_SIZE = 20;
               <tr>
                 <td class="whitespace-nowrap">{{ date(t.createdAt, 'datetime') }}</td>
                 <td><p-tag [value]="typeLabel(t.type)" [severity]="typeTone(t.type)" /></td>
-                <td class="whitespace-nowrap">{{ t.referenceId }}</td>
-                <td class="ob-num" [class]="t.amount > 0 ? 'ob-qty-out' : 'ob-qty-in'">
+                <td class="ob-cell-code">{{ t.referenceId }}</td>
+                <td [class]="'ob-num ' + (t.amount > 0 ? 'ob-qty-out' : 'ob-qty-in')">
                   {{ amount(t) }}
                 </td>
-                <td class="ob-num">{{ money(t.balanceAfter) }}</td>
+                <td class="ob-num ob-cell-strong">{{ money(t.balanceAfter) }}</td>
                 <td class="whitespace-nowrap">{{ t.dueDate ? date(t.dueDate, 'date') : '' }}</td>
                 <td>{{ method(t.method) }}</td>
                 <td>{{ t.paymentReference }}</td>
                 <td>{{ t.employeeName }}</td>
                 <td>{{ t.note }}</td>
               </tr>
+            } @empty {
+              @if (!loading() && !error()) {
+                <tr>
+                  <td colspan="10" class="ob-muted py-6 text-center">Chưa có phát sinh</td>
+                </tr>
+              }
             }
           </tbody>
         </table>

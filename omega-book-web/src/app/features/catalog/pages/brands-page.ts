@@ -5,7 +5,6 @@ import { DialogModule } from 'primeng/dialog';
 import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
 import { firstValueFrom } from 'rxjs';
 
 import { CanDirective } from '../../../core/access/can.directive';
@@ -16,10 +15,14 @@ import { silentErrors } from '../../../core/errors/http-context';
 import { Notifier } from '../../../core/errors/notifier';
 import { describe, toProblem } from '../../../core/errors/problem';
 import { formatNumber } from '../../../shared/pipes/format';
+import { Badge } from '../../../shared/ui/badge';
+import { DetailHeader } from '../../../shared/ui/detail-header';
+import { Field } from '../../../shared/ui/field';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { localPage } from '../../../shared/utils/local-page';
 import { PagedList } from '../../../shared/utils/paged-list';
+import { initials } from '../../../shared/utils/text';
 import {
   BrandFormValue,
   FieldErrors,
@@ -42,13 +45,29 @@ import {
     DrawerModule,
     InputTextModule,
     TableModule,
-    TagModule,
+    Badge,
     CanDirective,
+    DetailHeader,
+    Field,
     ListRow,
     ListView,
     PageHeader,
   ],
   templateUrl: './brands-page.html',
+  styles: `
+    .ob-brand-count {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+      padding: 1rem 1.25rem;
+    }
+    .ob-brand-count-value {
+      color: var(--ob-text-primary);
+      font-size: var(--ob-text-xl);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+  `,
 })
 export class BrandsPage {
   private readonly api = inject(BrandControllerService);
@@ -112,8 +131,8 @@ export class BrandsPage {
     }
   }
 
-  protected initial(brand: BrandDto): string {
-    return (brand.name ?? '?').trim().charAt(0).toUpperCase();
+  protected avatar(brand: BrandDto): string {
+    return initials(brand.name) || '?';
   }
 
   protected openForm(brand: BrandDto | null): void {

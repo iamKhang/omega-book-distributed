@@ -1,7 +1,15 @@
 <ob-page-header
   title="Quản lí đơn đổi trả"
   subtitle="Xác nhận đơn để nhập lại kho, xuất hàng đổi và mở khoản hoàn tiền"
-/>
+  icon="pi-history"
+>
+  <p-button
+    *obCan="'RETURN_CREATE'"
+    label="Tạo đơn đổi trả"
+    icon="pi pi-plus"
+    routerLink="/sales/returns/new"
+  />
+</ob-page-header>
 
 <ob-list-view
   [list]="list"
@@ -46,26 +54,17 @@
     />
   </ng-container>
 
-  <p-button
-    empty
-    *obCan="'RETURN_CREATE'"
-    label="Tạo đơn đổi trả"
-    icon="pi pi-plus"
-    routerLink="/sales/returns/new"
-  />
-
   <p-table [value]="list.items()" dataKey="returnOrderId" styleClass="text-sm" [rowHover]="true">
     <ng-template #header>
       <tr>
         <th>Mã đơn</th>
         <th>Hoá đơn</th>
-        <th>Ngày lập</th>
         <th>Loại</th>
         <th>Trạng thái</th>
         <th>Khách hàng</th>
         <th>Nhân viên lập</th>
-        <th class="text-right">Hoàn cho khách</th>
-        <th class="text-right">Khách trả thêm</th>
+        <th class="ob-num">Hoàn cho khách</th>
+        <th class="ob-num">Khách trả thêm</th>
         <th>Hoàn tiền</th>
       </tr>
     </ng-template>
@@ -76,15 +75,26 @@
         [class.p-highlight]="store.selectedId() === r.returnOrderId"
         [attr.data-testid]="'return-row-' + r.returnOrderId"
       >
-        <td class="whitespace-nowrap">{{ r.returnOrderId }}</td>
+        <td>
+          <span class="ob-cell-code">{{ r.returnOrderId }}</span>
+          <span class="ob-cell-sub">{{ date(r.createdAt, 'datetime') }}</span>
+        </td>
         <td class="whitespace-nowrap">{{ r.orderId }}</td>
-        <td class="whitespace-nowrap">{{ date(r.createdAt, 'datetime') }}</td>
         <td><p-tag [value]="typeLabel(r.type)" [severity]="typeTone(r.type)" /></td>
         <td><p-tag [value]="statusLabel(r.status)" [severity]="statusTone(r.status)" /></td>
         <td>{{ r.customerName }}</td>
-        <td>{{ r.employeeName }}</td>
-        <td class="text-right whitespace-nowrap">{{ r.refund > 0 ? money(r.refund) : '' }}</td>
-        <td class="text-right whitespace-nowrap">
+        <td>
+          <span class="ob-cell-person">
+            <span class="ob-avatar ob-avatar-xs" aria-hidden="true">{{
+              initials(r.employeeName)
+            }}</span>
+            {{ r.employeeName }}
+          </span>
+        </td>
+        <td class="ob-num" [class.ob-tone-success]="r.refund > 0">
+          {{ r.refund > 0 ? money(r.refund) : '' }}
+        </td>
+        <td class="ob-num" [class.ob-tone-warn]="r.amountDue > 0">
           {{ r.amountDue > 0 ? money(r.amountDue) : '' }}
         </td>
         <td>
@@ -108,152 +118,202 @@
   styleClass="w-full md:w-[34rem]"
 >
   @if (store.selected(); as order) {
-    <div class="flex flex-col gap-4" data-testid="return-detail">
-      <div>
-        <h3 class="text-lg font-semibold">{{ order.returnOrderId }}</h3>
-        <p class="ob-muted text-sm">
-          Lập {{ date(order.createdAt, 'datetime') }} · hoá đơn {{ order.orderId }}
-        </p>
-        <div class="mt-1 flex flex-wrap gap-1">
-          <p-tag [value]="typeLabel(order.type)" [severity]="typeTone(order.type)" />
-          <p-tag
-            data-testid="return-status"
-            [value]="statusLabel(order.status)"
-            [severity]="statusTone(order.status)"
-          />
-          @if (order.refundStatus && order.refundStatus !== 'NONE') {
+    <div class="ob-doc" data-testid="return-detail">
+      <div class="ob-doc-hero">
+        <ob-detail-header
+          icon="pi-replay"
+          [title]="order.returnOrderId ?? ''"
+          [subtitle]="'Lập ' + date(order.createdAt, 'datetime') + ' · hoá đơn ' + order.orderId"
+        >
+          <ng-container badges>
+            <p-tag [value]="typeLabel(order.type)" [severity]="typeTone(order.type)" />
             <p-tag
-              [value]="refundStatusLabel(order.refundStatus)"
-              [severity]="refundTone(order.refundStatus)"
+              data-testid="return-status"
+              [value]="statusLabel(order.status)"
+              [severity]="statusTone(order.status)"
             />
+            @if (order.refundStatus && order.refundStatus !== 'NONE') {
+              <p-tag
+                [value]="refundStatusLabel(order.refundStatus)"
+                [severity]="refundTone(order.refundStatus)"
+              />
+            }
+            @if (order.legacy) {
+              <p-tag value="Hệ thống cũ" severity="secondary" />
+            }
+          </ng-container>
+        </ob-detail-header>
+        <ul class="ob-doc-meta" aria-label="Tóm tắt đơn đổi trả">
+          @if (customerText(order.customer); as customer) {
+            <li>
+              <i class="pi pi-user" aria-hidden="true"></i><strong>{{ customer }}</strong>
+            </li>
           }
-          @if (order.legacy) {
-            <p-tag value="Hệ thống cũ" severity="secondary" />
+          <li><i class="pi pi-id-card" aria-hidden="true"></i>{{ order.employeeName }}</li>
+          @if (order.decidedByName) {
+            <li><i class="pi pi-verified" aria-hidden="true"></i>{{ order.decidedByName }}</li>
           }
-        </div>
+        </ul>
+        @if (!order.legacy) {
+          <ob-status-timeline [steps]="steps(order)" />
+        }
       </div>
-      <ob-money-box testId="return-headline" [headline]="headline(order)" />
-      @if (!order.legacy) {
-        <ob-breakdown [rows]="totals(order)" />
-      }
+      <div class="ob-doc-figures">
+        <ob-money-box testId="return-headline" [headline]="headline(order)" />
+        @if (!order.legacy) {
+          <div class="ob-doc-panel ob-doc-panel-body">
+            <ob-breakdown [rows]="totals(order)" />
+          </div>
+        }
+      </div>
       @if (order.legacy && pending(order)) {
         <p class="ob-callout ob-callout-warn text-sm">
           <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           Đơn hệ thống cũ thiếu thông tin: chỉ có thể từ chối và lập đơn mới.
         </p>
       }
-      <section>
-        <h4 class="ob-section-title">Thông tin</h4>
-        <dl class="ob-detail-grid">
-          <div>
-            <dt>Hoá đơn</dt>
-            <dd>{{ order.orderId }}</dd>
-          </div>
-          <div>
-            <dt>Ngày lập</dt>
-            <dd>{{ date(order.createdAt, 'datetime') }}</dd>
-          </div>
-          <div>
-            <dt>Nhân viên lập</dt>
-            <dd>{{ order.employeeName }}</dd>
-          </div>
-          <div>
-            <dt>Khách hàng</dt>
-            <dd>{{ customerText(order.customer) || '—' }}</dd>
-          </div>
-          <div>
-            <dt>Xử lí</dt>
-            <dd data-testid="return-decided">{{ decidedText(order) }}</dd>
-          </div>
-          <div>
-            <dt>Điểm tích luỹ</dt>
-            <dd>{{ points(order.pointsChange) }}</dd>
-          </div>
-          <div class="ob-wide">
-            <dt>Lí do</dt>
-            <dd>{{ order.reason }}</dd>
-          </div>
-          @if (order.bankAccount) {
-            <div class="ob-wide">
-              <dt>Tài khoản hoàn</dt>
-              <dd>{{ bankText(order.bankAccount) }}</dd>
-            </div>
-          }
-          <div class="ob-wide">
-            <dt>Hoàn tiền</dt>
-            <dd data-testid="return-refund">{{ refundDetail(order) }}</dd>
-          </div>
-        </dl>
-      </section>
-      <section>
-        <h4 class="ob-section-title">Hàng khách trả</h4>
-        <table class="ob-mini-table" data-testid="return-lines">
-          <thead>
-            <tr>
-              <th scope="col">Sản phẩm</th>
-              <th scope="col" class="ob-num">SL trả</th>
-              <th scope="col" class="ob-num">Nhập lại kho</th>
-              <th scope="col" class="ob-num">Hàng lỗi</th>
-              <th scope="col" class="ob-num">Tiền hoàn</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of order.lines ?? []; track $index) {
-              <tr>
-                <td>
-                  {{ line.productName }}<span class="ob-mini-sub">{{ line.productId }}</span>
-                </td>
-                <td class="ob-num">{{ number(line.quantity) }}</td>
-                <td class="ob-num">{{ number(line.restockQuantity) }}</td>
-                <td class="ob-num">
-                  {{
-                    number(
-                      line.quantity - line.restockQuantity > 0
-                        ? line.quantity - line.restockQuantity
-                        : 0
-                    )
-                  }}
-                </td>
-                <td class="ob-num">{{ money(line.amount) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </section>
-      @if ((order.exchangeItems ?? []).length > 0) {
-        <section>
-          <h4 class="ob-section-title">Hàng khách nhận (đổi)</h4>
-          <table class="ob-mini-table" data-testid="return-exchange">
+      <section class="ob-doc-panel">
+        <div class="ob-doc-panel-head">
+          <h4 class="ob-section-title">Hàng khách trả</h4>
+          <span class="ob-doc-count">{{ (order.lines ?? []).length }}</span>
+        </div>
+        <div class="ob-doc-scroll">
+          <table class="ob-mini-table" data-testid="return-lines">
             <thead>
               <tr>
                 <th scope="col">Sản phẩm</th>
-                <th scope="col" class="ob-num">SL</th>
-                <th scope="col" class="ob-num">Đơn giá</th>
-                <th scope="col" class="ob-num">Giảm/SP</th>
-                <th scope="col" class="ob-num">Thành tiền</th>
+                <th scope="col" class="ob-num">SL trả</th>
+                <th scope="col" class="ob-num">Nhập lại kho</th>
+                <th scope="col" class="ob-num">Hàng lỗi</th>
+                <th scope="col" class="ob-num">Tiền hoàn</th>
               </tr>
             </thead>
             <tbody>
-              @for (item of order.exchangeItems ?? []; track $index) {
+              @for (line of order.lines ?? []; track $index) {
                 <tr>
                   <td>
-                    {{ item.productName }}<span class="ob-mini-sub">{{ item.productId }}</span>
+                    {{ line.productName }}<span class="ob-mini-sub">{{ line.productId }}</span>
                   </td>
-                  <td class="ob-num">{{ number(item.quantity) }}</td>
-                  <td class="ob-num">{{ money(item.unitPrice) }}</td>
-                  <td class="ob-num">
-                    {{ item.unitDiscount > 0 ? '−' + money(item.unitDiscount) : '' }}
+                  <td class="ob-num">{{ number(line.quantity) }}</td>
+                  <td class="ob-num">{{ number(line.restockQuantity) }}</td>
+                  <td class="ob-num" [class.ob-tone-warn]="damaged(line) > 0">
+                    {{ number(damaged(line)) }}
                   </td>
-                  <td class="ob-num">{{ money(item.lineTotal) }}</td>
+                  <td class="ob-num">{{ money(line.amount) }}</td>
                 </tr>
               }
             </tbody>
+            @if ((order.lines ?? []).length > 1) {
+              <tfoot>
+                <tr>
+                  <td>Tổng</td>
+                  <td class="ob-num">{{ number(sum(order.lines, 'quantity')) }}</td>
+                  <td class="ob-num">{{ number(sum(order.lines, 'restockQuantity')) }}</td>
+                  <td class="ob-num">{{ number(totalDamaged(order)) }}</td>
+                  <td class="ob-num">{{ money(sum(order.lines, 'amount')) }}</td>
+                </tr>
+              </tfoot>
+            }
           </table>
+        </div>
+      </section>
+      @if ((order.exchangeItems ?? []).length > 0) {
+        <section class="ob-doc-panel">
+          <div class="ob-doc-panel-head">
+            <h4 class="ob-section-title">Hàng khách nhận (đổi)</h4>
+            <span class="ob-doc-count">{{ (order.exchangeItems ?? []).length }}</span>
+          </div>
+          <div class="ob-doc-scroll">
+            <table class="ob-mini-table" data-testid="return-exchange">
+              <thead>
+                <tr>
+                  <th scope="col">Sản phẩm</th>
+                  <th scope="col" class="ob-num">SL</th>
+                  <th scope="col" class="ob-num">Đơn giá</th>
+                  <th scope="col" class="ob-num">Giảm/SP</th>
+                  <th scope="col" class="ob-num">Thành tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of order.exchangeItems ?? []; track $index) {
+                  <tr>
+                    <td>
+                      {{ item.productName }}<span class="ob-mini-sub">{{ item.productId }}</span>
+                    </td>
+                    <td class="ob-num">{{ number(item.quantity) }}</td>
+                    <td class="ob-num">{{ money(item.unitPrice) }}</td>
+                    <td class="ob-num">
+                      {{ item.unitDiscount > 0 ? '−' + money(item.unitDiscount) : '' }}
+                    </td>
+                    <td class="ob-num">{{ money(item.lineTotal) }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Tiền hàng đổi</td>
+                  <td class="ob-num">{{ number(sum(order.exchangeItems, 'quantity')) }}</td>
+                  <td colspan="2"></td>
+                  <td class="ob-num">{{ money(order.exchangeValue) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </section>
       }
+      <section class="ob-doc-panel">
+        <div class="ob-doc-panel-head"><h4 class="ob-section-title">Thông tin</h4></div>
+        <div class="ob-doc-panel-body">
+          <dl class="ob-detail-grid">
+            <div>
+              <dt>Hoá đơn</dt>
+              <dd>{{ order.orderId }}</dd>
+            </div>
+            <div>
+              <dt>Ngày lập</dt>
+              <dd>{{ date(order.createdAt, 'datetime') }}</dd>
+            </div>
+            <div>
+              <dt>Nhân viên lập</dt>
+              <dd>{{ order.employeeName }}</dd>
+            </div>
+            <div>
+              <dt>Khách hàng</dt>
+              <dd>{{ customerText(order.customer) || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Xử lí</dt>
+              <dd data-testid="return-decided">{{ decidedText(order) }}</dd>
+            </div>
+            <div>
+              <dt>Điểm tích luỹ</dt>
+              <dd>{{ points(order.pointsChange) }}</dd>
+            </div>
+            <div class="ob-wide">
+              <dt>Lí do</dt>
+              <dd>{{ order.reason }}</dd>
+            </div>
+            @if (order.bankAccount) {
+              <div class="ob-wide">
+                <dt>Tài khoản hoàn</dt>
+                <dd>{{ bankText(order.bankAccount) }}</dd>
+              </div>
+            }
+            <div class="ob-wide">
+              <dt>Hoàn tiền</dt>
+              <dd data-testid="return-refund">{{ refundDetail(order) }}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
     </div>
   } @else if (store.loadError(); as error) {
-    <p class="ob-danger text-sm" role="alert">Không tải được đơn đổi trả: {{ error }}</p>
+    <ob-error-state
+      [compact]="true"
+      title="Không tải được đơn đổi trả"
+      [message]="error"
+      (retry)="retry()"
+    />
   } @else {
     <ob-loading-state text="Đang tải đơn đổi trả..." />
   }
