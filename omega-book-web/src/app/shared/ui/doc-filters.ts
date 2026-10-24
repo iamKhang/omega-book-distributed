@@ -41,6 +41,7 @@ interface Option {
   template: `
     @if (statuses(); as list) {
       <p-select
+        appendTo="body"
         inputId="filter-status"
         ariaLabel="Trạng thái"
         [options]="statusOptions()"
@@ -52,6 +53,7 @@ interface Option {
     }
     @if (suppliers()) {
       <p-select
+        appendTo="body"
         inputId="filter-supplier"
         ariaLabel="Nhà cung cấp"
         [options]="supplierOptions()"
@@ -64,6 +66,7 @@ interface Option {
     }
     @if (chooseStore) {
       <p-select
+        appendTo="body"
         inputId="filter-store"
         ariaLabel="Cửa hàng"
         [options]="storeOptions()"

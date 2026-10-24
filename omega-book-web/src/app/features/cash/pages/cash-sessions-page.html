@@ -56,7 +56,9 @@
         </td>
         <td>
           <div class="ob-person">
-            <span class="ob-avatar" aria-hidden="true">{{ initials(s.openedByName) }}</span>
+            <span class="ob-avatar ob-avatar-sm" aria-hidden="true">{{
+              initials(s.openedByName)
+            }}</span>
             <div class="min-w-0">
               <div class="truncate">{{ s.openedByName }}</div>
               <div class="ob-cell-sub">Mở {{ date(s.openedAt, 'datetime') }}</div>
@@ -87,7 +89,7 @@
   [visible]="detail.open()"
   (visibleChange)="$event ? null : detail.close()"
   [header]="'Ca ' + (detail.selectedId() ?? '')"
-  styleClass="w-full md:w-[44rem]"
+  styleClass="w-full md:w-[46rem]"
 >
   @if (detail.selected(); as s) {
     <div class="ob-detail-body" data-testid="cash-detail">
@@ -104,7 +106,7 @@
         />
       </ob-detail-header>
       @if (s.status === 'CLOSED') {
-        <div class="ob-money-strip">
+        <div class="ob-figures">
           <ob-money-box label="Tiền phải có" [value]="moneyOrDash(s.expected)" tone="secondary" />
           <ob-money-box label="Tiền đếm được" [value]="moneyOrDash(s.counted)" />
           <ob-money-box

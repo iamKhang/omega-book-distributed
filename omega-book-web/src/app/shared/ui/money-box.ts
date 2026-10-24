@@ -6,7 +6,8 @@ import type { Headline, Tone } from '../utils/tone';
 /**
  * Khối số tiền lớn của chi tiết (OrderParts.money, StockParts.total của máy quầy): hoàn cho khách,
  * khách trả thêm, tổng tiền đơn đặt hàng, còn phải trả nhà cung cấp... Dùng `headline` hoặc ba ô
- * label / value / caption.
+ * label / value / caption. Giọng: `success` / `warn` / `danger` / `info`; `secondary` (nháp, đã
+ * đóng) là khung xám trung tính; `undefined` là màu nhấn.
  */
 @Component({
   selector: 'ob-money-box',
@@ -38,7 +39,7 @@ export class MoneyBox {
   protected readonly shownCaption = computed(() => this.headline()?.caption ?? this.caption());
   protected readonly toneClass = computed(() => {
     const tone = this.headline() ? this.headline()!.tone : this.tone();
-    return tone === 'success' || tone === 'warn' || tone === 'danger' ? `ob-money-${tone}` : '';
+    return moneyToneClass(tone);
   });
 }
 
@@ -57,4 +58,20 @@ export class MoneyBox {
 })
 export class Breakdown {
   readonly rows = input.required<readonly (readonly [string, string])[]>();
+}
+
+/** Lớp giọng của `ob-money` theo `Tone` (dùng chung với chỗ tự dựng khối `.ob-money`). */
+export function moneyToneClass(tone: Tone): string {
+  switch (tone) {
+    case 'success':
+    case 'warn':
+    case 'danger':
+    case 'info':
+      return `ob-money-${tone}`;
+    case 'secondary':
+    case 'contrast':
+      return 'ob-money-neutral';
+    default:
+      return '';
+  }
 }

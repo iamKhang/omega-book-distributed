@@ -143,13 +143,15 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
         </ng-container>
       </ob-detail-header>
 
-      <div class="ob-batch-summary">
-        <span class="ob-batch-summary-icon" aria-hidden="true"><i class="pi pi-ticket"></i></span>
+      <div class="ob-callout ob-callout-card">
+        <span class="ob-icon-box ob-icon-box-round" aria-hidden="true"
+          ><i class="pi pi-ticket"></i
+        ></span>
         <div class="flex min-w-0 flex-col gap-1">
           <span class="ob-section-title mb-0">Đợt này</span>
           <strong class="text-base" data-testid="batch-summary">{{ headline() }}</strong>
           @if (lines().length > 0) {
-            <ul class="ob-batch-lines">
+            <ul class="ob-callout-lines">
               @for (line of lines(); track $index) {
                 <li>{{ line }}</li>
               }
@@ -159,45 +161,43 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
       </div>
 
       <div class="ob-card ob-card-pad flex flex-col gap-4">
-        <div class="ob-batch-stats" data-testid="batch-stats">
-          <div class="ob-batch-stat ob-batch-stat-lead">
-            <span class="ob-batch-stat-label">Mức giảm</span>
-            <span class="ob-batch-stat-value ob-accent" data-testid="voucher-discount">{{
+        <div class="ob-stat-strip" data-testid="batch-stats">
+          <div>
+            <span class="ob-stat-label">Mức giảm</span>
+            <span class="ob-stat-value ob-accent" data-testid="voucher-discount">{{
               discount()
             }}</span>
           </div>
-          <div class="ob-batch-stat">
-            <span class="ob-batch-stat-label">Tổng số mã</span>
-            <span class="ob-batch-stat-value" data-testid="voucher-total">{{
+          <div>
+            <span class="ob-stat-label">Tổng số mã</span>
+            <span class="ob-stat-value" data-testid="voucher-total">{{
               count(counts().total)
             }}</span>
           </div>
-          <div class="ob-batch-stat">
-            <span class="ob-batch-stat-label">
+          <div>
+            <span class="ob-stat-label">
               <span class="ob-voucher-dot ob-voucher-unissued" aria-hidden="true"></span>
               Chưa phát hành
             </span>
-            <span class="ob-batch-stat-value" data-testid="voucher-unissued">{{
+            <span class="ob-stat-value" data-testid="voucher-unissued">{{
               count(counts().unissued)
             }}</span>
           </div>
-          <div class="ob-batch-stat">
-            <span class="ob-batch-stat-label">
+          <div>
+            <span class="ob-stat-label">
               <span class="ob-voucher-dot ob-voucher-issued" aria-hidden="true"></span>
               Đã phát hành
             </span>
-            <span class="ob-batch-stat-value" data-testid="voucher-issued">{{
+            <span class="ob-stat-value" data-testid="voucher-issued">{{
               count(counts().issued)
             }}</span>
           </div>
-          <div class="ob-batch-stat">
-            <span class="ob-batch-stat-label">
+          <div>
+            <span class="ob-stat-label">
               <span class="ob-voucher-dot ob-voucher-used" aria-hidden="true"></span>
               Đã dùng
             </span>
-            <span class="ob-batch-stat-value" data-testid="voucher-used">{{
-              count(counts().used)
-            }}</span>
+            <span class="ob-stat-value" data-testid="voucher-used">{{ count(counts().used) }}</span>
           </div>
         </div>
         <div class="flex flex-col gap-2">
@@ -328,6 +328,7 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
               }
               <div class="flex flex-wrap items-center gap-2">
                 <p-select
+                  appendTo="body"
                   inputId="codes-status"
                   ariaLabel="Trạng thái mã"
                   [options]="codeStatusOptions"
@@ -585,62 +586,6 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
     />
   `,
   styles: `
-    .ob-batch-summary {
-      display: flex;
-      gap: 0.875rem;
-      padding: 1rem 1.125rem;
-      border: 1px solid var(--ob-accent-border);
-      border-radius: var(--ob-radius-lg);
-      background: var(--ob-accent-softer);
-    }
-    .ob-batch-summary-icon {
-      display: inline-grid;
-      flex: none;
-      place-items: center;
-      width: 2.25rem;
-      height: 2.25rem;
-      border-radius: var(--ob-radius-full);
-      background: var(--ob-accent-soft);
-      color: var(--ob-accent);
-    }
-    .ob-batch-lines {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-      margin: 0.25rem 0 0;
-      padding-left: 1.1rem;
-      color: var(--ob-text-secondary);
-      font-size: var(--ob-text-sm);
-      list-style: disc;
-    }
-    .ob-batch-stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-      gap: 1rem;
-    }
-    .ob-batch-stat {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-      min-width: 0;
-    }
-    .ob-batch-stat + .ob-batch-stat {
-      padding-left: 1rem;
-      border-left: 1px solid var(--ob-border);
-    }
-    .ob-batch-stat-label {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      color: var(--ob-text-secondary);
-      font-size: var(--ob-text-xs);
-    }
-    .ob-batch-stat-value {
-      font-size: var(--ob-text-xl);
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.2;
-    }
     .ob-batch-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -650,12 +595,6 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
       border: 1px solid var(--ob-border);
       border-radius: var(--ob-radius-lg);
       background: var(--ob-surface-muted);
-    }
-    .ob-code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: var(--ob-text-sm);
-      font-weight: 500;
-      letter-spacing: 0.02em;
     }
     .ob-batch-terms {
       display: flex;

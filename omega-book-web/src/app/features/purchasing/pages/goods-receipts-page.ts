@@ -45,7 +45,6 @@ import { initials } from '../../../shared/utils/text';
     ReceiveGoodsDialog,
   ],
   providers: [GoodsReceiptsStore],
-  styleUrl: '../documents.css',
   template: `
     <ob-page-header
       title="Phiếu nhập kho"
@@ -96,7 +95,7 @@ import { initials } from '../../../shared/utils/text';
             [attr.data-testid]="'receipt-row-' + r.receiptId"
           >
             <td>
-              <span class="ob-cell-code">{{ r.receiptId }}</span>
+              <span class="ob-cell-main">{{ r.receiptId }}</span>
               <span class="ob-cell-sub">{{ date(r.receivedAt, 'datetime') }}</span>
             </td>
             <td class="whitespace-nowrap">{{ r.purchaseOrderId }}</td>
@@ -105,14 +104,14 @@ import { initials } from '../../../shared/utils/text';
               <span class="ob-cell-sub">{{ r.storeName }}</span>
             </td>
             <td>
-              <span class="ob-cell-person">
-                <span class="ob-avatar ob-avatar-xs" aria-hidden="true">{{
+              <span class="ob-person">
+                <span class="ob-avatar ob-avatar-sm" aria-hidden="true">{{
                   initials(r.employeeName)
                 }}</span>
                 {{ r.employeeName }}
               </span>
             </td>
-            <td class="ob-num ob-cell-strong">{{ money(r.total) }}</td>
+            <td class="ob-num font-semibold">{{ money(r.total) }}</td>
             <td class="ob-num" [class.ob-tone-danger]="r.rejectedQuantity > 0">
               {{ blankZero(r.rejectedQuantity) }}
             </td>
@@ -126,7 +125,7 @@ import { initials } from '../../../shared/utils/text';
       [visible]="detail.open()"
       (visibleChange)="$event ? null : detail.close()"
       [header]="'Phiếu nhập kho ' + (detail.selectedId() ?? '')"
-      styleClass="w-full md:w-[40rem]"
+      styleClass="w-full md:w-[46rem]"
     >
       @if (detail.selected(); as r) {
         <div class="ob-doc" data-testid="receipt-detail">
@@ -156,7 +155,7 @@ import { initials } from '../../../shared/utils/text';
               }
             </ul>
           </div>
-          <div class="ob-doc-figures">
+          <div class="ob-figures">
             <ob-money-box
               label="Giá trị (ghi nợ NCC)"
               [value]="money(r.total)"
@@ -172,7 +171,7 @@ import { initials } from '../../../shared/utils/text';
           <section class="ob-doc-panel">
             <div class="ob-doc-panel-head">
               <h4 class="ob-section-title">Dòng hàng</h4>
-              <span class="ob-doc-count">{{ (r.lines ?? []).length }}</span>
+              <span class="ob-count">{{ (r.lines ?? []).length }}</span>
             </div>
             <div class="ob-doc-scroll">
               <table class="ob-mini-table" data-testid="receipt-lines">

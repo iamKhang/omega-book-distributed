@@ -7,7 +7,8 @@ import { CashRegisterStore } from './cash-register.store';
 
 /**
  * Thanh ca ở khung ứng dụng (như CashBar của máy quầy): chip "Ca ..." / "Chưa mở ca" / "Chưa có
- * quầy" và menu mở ca, nộp tiền giữa ca, kết ca. Quầy là quầy của máy này (cookie mã máy). Khung
+ * quầy" có chấm trạng thái (xanh đang mở, vàng chưa có quầy, xám chưa mở ca) và menu mở ca, nộp
+ * tiền giữa ca, kết ca. Quầy là quầy của máy này (cookie mã máy). Khung
  * ứng dụng nạp lười thành phần này.
  */
 @Component({
@@ -17,14 +18,16 @@ import { CashRegisterStore } from './cash-register.store';
   template: `
     <button
       type="button"
-      class="ob-chip ob-chip-muted"
+      class="ob-chip ob-chip-muted ob-shift-chip"
       [class.ob-chip-success]="cash.isOpen()"
+      [class.ob-chip-warn]="!cash.registered()"
       data-testid="cash-chip"
       aria-haspopup="menu"
       [attr.aria-label]="'Ca thu ngân: ' + cash.label() + ' (Alt+C ở màn hình Bán hàng)'"
       (click)="cashMenu.toggle($event)"
     >
-      <i class="pi pi-wallet" aria-hidden="true"></i>{{ cash.label() }}
+      <span class="ob-shift-dot" aria-hidden="true"></span>{{ cash.label() }}
+      <i class="pi pi-angle-down ob-shift-caret" aria-hidden="true"></i>
     </button>
     <p-menu #cashMenu [model]="menu()" [popup]="true" appendTo="body" />
     <ob-cash-dialogs />

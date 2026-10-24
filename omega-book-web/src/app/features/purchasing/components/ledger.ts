@@ -33,7 +33,6 @@ export const LEDGER_PAGE_SIZE = 20;
   selector: 'ob-ledger',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ButtonModule, TagModule],
-  styleUrl: '../documents.css',
   template: `
     <section class="ob-doc-panel">
       <div class="ob-doc-panel-head">
@@ -82,11 +81,11 @@ export const LEDGER_PAGE_SIZE = 20;
               <tr>
                 <td class="whitespace-nowrap">{{ date(t.createdAt, 'datetime') }}</td>
                 <td><p-tag [value]="typeLabel(t.type)" [severity]="typeTone(t.type)" /></td>
-                <td class="ob-cell-code">{{ t.referenceId }}</td>
+                <td class="ob-cell-main">{{ t.referenceId }}</td>
                 <td [class]="'ob-num ' + (t.amount > 0 ? 'ob-qty-out' : 'ob-qty-in')">
                   {{ amount(t) }}
                 </td>
-                <td class="ob-num ob-cell-strong">{{ money(t.balanceAfter) }}</td>
+                <td class="ob-num font-semibold">{{ money(t.balanceAfter) }}</td>
                 <td class="whitespace-nowrap">{{ t.dueDate ? date(t.dueDate, 'date') : '' }}</td>
                 <td>{{ method(t.method) }}</td>
                 <td>{{ t.paymentReference }}</td>

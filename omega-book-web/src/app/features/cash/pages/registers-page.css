@@ -55,20 +55,6 @@
   align-items: flex-start;
   gap: 0.65rem;
 }
-.ob-register-icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--ob-radius-md);
-  background: var(--ob-surface-muted);
-  color: var(--ob-text-secondary);
-}
-.ob-register-icon-open {
-  background: var(--ob-info-soft);
-  color: var(--ob-info);
-}
 .ob-register-name {
   display: block;
   font-weight: 650;

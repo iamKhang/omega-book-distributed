@@ -50,7 +50,6 @@ import { initials } from '../../../shared/utils/text';
     PaymentDialog,
   ],
   providers: [PayablesStore, ConfirmationService],
-  styleUrl: '../documents.css',
   template: `
     <ob-page-header
       title="Công nợ nhà cung cấp"
@@ -88,6 +87,7 @@ import { initials } from '../../../shared/utils/text';
     >
       <ng-container filters>
         <p-select
+          appendTo="body"
           inputId="filter-outstanding"
           ariaLabel="Còn nợ"
           [options]="outstanding"
@@ -117,7 +117,7 @@ import { initials } from '../../../shared/utils/text';
             [attr.data-testid]="'payable-row-' + b.supplierId"
           >
             <td>
-              <span class="ob-cell-person">
+              <span class="ob-person">
                 <span class="ob-avatar" aria-hidden="true">{{ initials(b.supplierName) }}</span>
                 <span>
                   <span class="font-medium">{{ b.supplierName }}</span>
@@ -126,7 +126,7 @@ import { initials } from '../../../shared/utils/text';
               </span>
             </td>
             <td class="ob-num">{{ number(b.paymentTermDays) }} ngày</td>
-            <td class="ob-num ob-cell-strong">{{ money(b.balance) }}</td>
+            <td class="ob-num font-semibold">{{ money(b.balance) }}</td>
             <td class="ob-num ob-danger">
               {{ b.overdueAmount > 0 ? money(b.overdueAmount) : '' }}
             </td>
@@ -144,7 +144,7 @@ import { initials } from '../../../shared/utils/text';
       [visible]="detail.open()"
       (visibleChange)="$event ? null : detail.close()"
       [header]="'Công nợ ' + (detail.selected()?.supplierName ?? detail.selectedId() ?? '')"
-      styleClass="w-full md:w-[52rem]"
+      styleClass="w-full md:w-[60rem]"
     >
       @if (detail.selected(); as b) {
         <div class="ob-doc" data-testid="payable-detail">
@@ -160,7 +160,7 @@ import { initials } from '../../../shared/utils/text';
                 <p-tag [value]="state(b)" [severity]="tone(state(b))" />
               </ng-container>
             </ob-detail-header>
-            <div class="ob-doc-figures">
+            <div class="ob-figures">
               <ob-money-box
                 label="Còn phải trả"
                 [value]="money(b.balance)"

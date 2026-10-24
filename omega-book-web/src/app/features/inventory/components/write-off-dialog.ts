@@ -34,7 +34,7 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
       (visibleChange)="$event ? null : cancelled.emit()"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: 'min(52rem, 98vw)' }"
+      [style]="{ width: 'min(56rem, 98vw)' }"
     >
       @if (visible()) {
         <div class="flex flex-col gap-3" data-testid="write-off-dialog">

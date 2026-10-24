@@ -39,6 +39,7 @@
 >
   <ng-container filters>
     <p-select
+      appendTo="body"
       inputId="filter-status"
       ariaLabel="Trạng thái"
       [options]="statusOptions"
@@ -48,6 +49,7 @@
       (ngModelChange)="setFilters({ status: $event })"
     />
     <p-select
+      appendTo="body"
       inputId="filter-store"
       ariaLabel="Cửa hàng"
       [options]="storeOptions()"
@@ -80,7 +82,7 @@
       >
         <td class="min-w-60">
           <span class="flex items-center gap-3">
-            <span class="ob-batch-icon" aria-hidden="true"><i class="pi pi-ticket"></i></span>
+            <span class="ob-icon-box" aria-hidden="true"><i class="pi pi-ticket"></i></span>
             <span class="flex min-w-0 flex-col">
               <span class="font-medium">{{ b?.name }}</span>
               <span class="ob-muted ob-tabular text-xs">{{ b?.batchId }}</span>
@@ -88,7 +90,7 @@
           </span>
         </td>
         <td class="ob-num">
-          <span class="ob-batch-discount">{{ discount(b) }}</span>
+          <span class="ob-cell-value">{{ discount(b) }}</span>
         </td>
         <td class="ob-num">
           {{ b?.minSubtotal > 0 ? money(b?.minSubtotal) : 'Mọi đơn' }}
@@ -218,7 +220,7 @@
   (visibleChange)="$event ? null : store.closeWarnings()"
   [modal]="true"
   [draggable]="false"
-  [style]="{ width: 'min(34rem, 95vw)' }"
+  [style]="{ width: 'min(36rem, 95vw)' }"
 >
   <div class="ob-callout ob-callout-warn text-sm">
     <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>

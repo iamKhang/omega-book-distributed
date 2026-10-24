@@ -29,7 +29,7 @@ export interface TemporaryPassword {
       [modal]="true"
       [closable]="false"
       [closeOnEscape]="false"
-      [style]="{ width: 'min(30rem, 95vw)' }"
+      [style]="{ width: 'min(32rem, 95vw)' }"
       [draggable]="false"
     >
       @if (shown(); as s) {

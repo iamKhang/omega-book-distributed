@@ -14,6 +14,7 @@ import { TextareaModule } from 'primeng/textarea';
 
 import { AuthService } from '../auth/auth.service';
 import { formatMoney } from '../../shared/pipes/format';
+import { Field } from '../../shared/ui/field';
 import { DENOMINATIONS, countLines, notesTotal } from '../../shared/utils/cash-notes';
 import { CashCountEditor } from './cash-count-editor';
 import {
@@ -29,7 +30,8 @@ const empty = () => DENOMINATIONS.map(() => 0);
 
 /**
  * Hộp thoại ca thu ngân (CashDialogs của máy quầy): mở ca, chọn việc, nộp tiền giữa ca, kết ca đếm
- * mù có đồng kiểm, kết quả, giải trình chênh lệch, in phiếu. Nạp lười cùng thanh ca.
+ * mù có đồng kiểm, kết quả, giải trình chênh lệch, in phiếu. Nạp lười cùng thanh ca. Bố cục theo
+ * hệ thiết kế: hộp nhắc đầu hộp thoại, bảng đếm tờ tiền chung với Bán hàng, `ob-field` cho ô nhập.
  */
 @Component({
   selector: 'ob-cash-dialogs',
@@ -41,8 +43,50 @@ const empty = () => DENOMINATIONS.map(() => 0);
     MessageModule,
     TextareaModule,
     CashCountEditor,
+    Field,
   ],
   templateUrl: './cash-dialogs.html',
+  styles: `
+    .ob-cash-intro {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 0;
+      font-size: var(--ob-text-sm);
+    }
+    .ob-cash-handover {
+      align-self: flex-end;
+      padding: 0.35rem 0.75rem;
+      border-radius: var(--ob-radius-full);
+      background: var(--ob-surface-muted);
+      font-size: var(--ob-text-sm);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    .ob-cash-result {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1rem 1.125rem;
+      border: 1px solid color-mix(in srgb, var(--ob-success) 30%, var(--ob-surface));
+      border-radius: var(--ob-radius-lg);
+      background: var(--ob-success-soft);
+    }
+    .ob-cash-result-variance {
+      border-color: color-mix(in srgb, var(--ob-danger) 30%, var(--ob-surface));
+      background: var(--ob-danger-soft);
+    }
+    .ob-cash-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      margin: 0;
+      padding: 0.25rem 0 0;
+      list-style: none;
+      font-variant-numeric: tabular-nums;
+      font-weight: 550;
+    }
+  `,
 })
 export class CashDialogs {
   protected readonly cash = inject(CashRegisterStore);

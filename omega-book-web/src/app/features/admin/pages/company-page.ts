@@ -6,6 +6,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Badge } from '../../../shared/ui/badge';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { Section } from '../../../shared/ui/section';
+import { SaveBar } from '../../../shared/ui/save-bar';
 import { ErrorState } from '../../../shared/ui/states';
 import { CompanyStore } from '../data/company.store';
 import { CompanyFormValue } from '../data/company-rules';
@@ -67,7 +68,7 @@ const INPUTS: readonly CompanyInput[] = [
 @Component({
   selector: 'ob-company-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, InputTextModule, Badge, ErrorState, PageHeader, Section],
+  imports: [ButtonModule, InputTextModule, Badge, ErrorState, PageHeader, SaveBar, Section],
   providers: [CompanyStore],
   templateUrl: './company-page.html',
   styleUrl: './company-page.css',

@@ -77,6 +77,7 @@ type Scope = 'ALL' | 'KIND' | 'LIST';
                 <label for="scope-kind">Theo loại</label>
               </span>
               <p-select
+                appendTo="body"
                 inputId="scope-kind-value"
                 ariaLabel="Loại sản phẩm"
                 [options]="kinds"

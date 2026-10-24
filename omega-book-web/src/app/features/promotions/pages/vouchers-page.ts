@@ -63,23 +63,6 @@ import { VoucherFilters, VouchersStore, activateBatchMessage } from '../data/vou
   ],
   providers: [VouchersStore, ConfirmationService],
   templateUrl: './vouchers-page.html',
-  styles: `
-    .ob-batch-icon {
-      display: inline-grid;
-      flex: none;
-      place-items: center;
-      width: 2.25rem;
-      height: 2.25rem;
-      border-radius: var(--ob-radius-md);
-      background: var(--ob-accent-soft);
-      color: var(--ob-accent);
-    }
-    .ob-batch-discount {
-      color: var(--ob-text-primary);
-      font-size: var(--ob-text-md);
-      font-weight: 700;
-    }
-  `,
 })
 export class VouchersPage {
   protected readonly store = inject(VouchersStore);

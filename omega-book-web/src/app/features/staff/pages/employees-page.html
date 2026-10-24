@@ -36,6 +36,7 @@
       (changed)="setStoreFilter($event)"
     />
     <p-select
+      appendTo="body"
       inputId="filter-employee-status"
       ariaLabel="Trạng thái"
       [options]="statuses"
@@ -89,10 +90,10 @@
         </td>
         <td [attr.data-testid]="'employee-roles-' + e.employeeId">
           @if ((e.roles ?? []).length > 0) {
-            <span class="ob-role-chips">
+            <span class="flex flex-wrap gap-1">
               @for (role of e.roles; track role; let last = $last) {
-                <span class="ob-role-chip"
-                  >{{ role }}<span class="ob-sr-only">{{ last ? '' : ', ' }}</span></span
+                <ob-badge [label]="role" [dot]="false"
+                  ><span class="ob-sr-only">{{ last ? '' : ', ' }}</span></ob-badge
                 >
               }
             </span>
@@ -110,7 +111,7 @@
   [visible]="detail.open()"
   (visibleChange)="$event ? null : detail.close()"
   [header]="'Nhân viên ' + (detail.selectedId() ?? '')"
-  styleClass="w-full md:w-[48rem]"
+  styleClass="w-full md:w-[46rem]"
 >
   @if (detail.selected(); as e) {
     <div class="ob-detail-body" data-testid="employee-detail">
@@ -205,9 +206,7 @@
               @if (roles.length > 0) {
                 <div class="flex flex-wrap gap-2" data-testid="employee-role-chips">
                   @for (role of roles; track role) {
-                    <span class="ob-role-chip ob-role-chip-lg"
-                      ><i class="pi pi-key" aria-hidden="true"></i>{{ role }}</span
-                    >
+                    <ob-badge [label]="role" icon="pi-key" />
                   }
                 </div>
               } @else {
@@ -303,20 +302,21 @@
               detail='Cần quyền "Tạo, sửa, xoá vai trò; xem nhật ký phân quyền" để xem nhật ký phân quyền.'
             />
           } @else if (store.audit(); as audit) {
-            <ul class="ob-staff-audit" data-testid="employee-audit">
+            <ol class="ob-events" data-testid="employee-audit">
               @for (item of audit; track item.id) {
-                <li>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <p-tag [value]="auditLabel(item.action)" [severity]="auditTone(item.action)" />
-                    <span class="ob-muted text-sm">{{ date(item.at, 'datetime') }}</span>
+                <li class="ob-event">
+                  <p-tag [value]="auditLabel(item.action)" [severity]="auditTone(item.action)" />
+                  <div class="min-w-0">
+                    <div class="ob-muted text-xs">
+                      {{ date(item.at, 'datetime') }} · Bởi {{ item.actorName ?? '(hệ thống)' }}
+                    </div>
+                    <p class="text-sm whitespace-pre-line">{{ item.detail }}</p>
                   </div>
-                  <p class="mt-1 text-sm whitespace-pre-line">{{ item.detail }}</p>
-                  <p class="ob-muted text-xs">Bởi {{ item.actorName ?? '(hệ thống)' }}</p>
                 </li>
               } @empty {
                 <li><ob-empty-state icon="pi-history" title="Chưa có thay đổi nào" /></li>
               }
-            </ul>
+            </ol>
             @if (store.auditMore()) {
               <p class="ob-muted mt-2 text-sm">
                 Chỉ hiện {{ audit.length }} thay đổi gần nhất; xem đầy đủ ở màn hình Vai trò và

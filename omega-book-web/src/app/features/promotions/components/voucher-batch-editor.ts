@@ -94,7 +94,7 @@ const FIELDS = [
       (visibleChange)="$event ? null : cancelled.emit()"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: 'min(64rem, 98vw)' }"
+      [style]="{ width: 'min(72rem, 98vw)' }"
     >
       @if (editing()) {
         <div
@@ -169,6 +169,7 @@ const FIELDS = [
                 <div class="flex flex-col gap-1">
                   <label class="ob-label" for="voucher-type">Cách giảm</label>
                   <p-select
+                    appendTo="body"
                     inputId="voucher-type"
                     ariaLabel="Cách giảm"
                     [options]="types"
@@ -233,6 +234,7 @@ const FIELDS = [
                 <div class="flex flex-col gap-1">
                   <label class="ob-label" for="voucher-audience">Đối tượng</label>
                   <p-select
+                    appendTo="body"
                     inputId="voucher-audience"
                     ariaLabel="Đối tượng"
                     [options]="audiences"
@@ -246,6 +248,7 @@ const FIELDS = [
                 <div class="flex flex-col gap-1">
                   <label class="ob-label" for="voucher-rank">Hạng thành viên tối thiểu</label>
                   <p-select
+                    appendTo="body"
                     inputId="voucher-rank"
                     ariaLabel="Hạng thành viên tối thiểu"
                     [options]="ranks"
@@ -358,13 +361,13 @@ const FIELDS = [
             </section>
           </div>
 
-          <div class="ob-editor-side flex min-w-0 flex-col gap-4">
+          <div class="ob-side-divider flex min-w-0 flex-col gap-4">
             <div class="ob-ticket" data-testid="voucher-preview">
               <div class="ob-ticket-head">
                 <span class="ob-section-title mb-0">
                   <i class="pi pi-ticket mr-1" aria-hidden="true"></i>Phiếu voucher
                 </span>
-                <strong class="ob-ticket-code" data-testid="voucher-sample">{{
+                <strong class="ob-code ob-ticket-code" data-testid="voucher-sample">{{
                   preview().code
                 }}</strong>
               </div>
@@ -429,10 +432,8 @@ const FIELDS = [
     }
     .ob-ticket-code {
       color: var(--ob-accent);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: var(--ob-text-xl);
       letter-spacing: 0.08em;
-      overflow-wrap: anywhere;
     }
     .ob-ticket-body {
       display: flex;
@@ -440,12 +441,6 @@ const FIELDS = [
       gap: 0.5rem;
       padding: 1rem 1.25rem;
       border-top: 2px dashed var(--ob-accent-border);
-    }
-    @media (min-width: 1024px) {
-      .ob-editor-side {
-        padding-left: 1.5rem;
-        border-left: 1px solid var(--ob-border);
-      }
     }
   `,
 })

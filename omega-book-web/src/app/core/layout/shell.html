@@ -144,8 +144,13 @@
           @if (cashBar(); as bar) {
             <ng-container *ngComponentOutlet="bar" />
           } @else {
-            <span class="ob-chip ob-chip-muted" data-testid="cash-chip">
-              <i class="pi pi-wallet" aria-hidden="true"></i>{{ cashLabel() }}
+            <span
+              class="ob-chip ob-chip-muted ob-shift-chip"
+              [class.ob-chip-success]="cashState() === 'open'"
+              [class.ob-chip-warn]="cashState() === 'none'"
+              data-testid="cash-chip"
+            >
+              <span class="ob-shift-dot" aria-hidden="true"></span>{{ cashLabel() }}
             </span>
           }
         }

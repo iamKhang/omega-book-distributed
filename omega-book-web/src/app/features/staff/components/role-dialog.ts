@@ -26,7 +26,7 @@ import { RolesStore } from '../data/roles.store';
       [visible]="!!store.dialog()"
       (visibleChange)="$event ? null : store.closeDialog()"
       [modal]="true"
-      [style]="{ width: 'min(30rem, 95vw)' }"
+      [style]="{ width: 'min(32rem, 95vw)' }"
       [draggable]="false"
     >
       <div class="flex flex-col gap-3" data-testid="role-dialog">
@@ -66,6 +66,7 @@ import { RolesStore } from '../data/roles.store';
           <div class="flex flex-col gap-1">
             <label for="role-copy" class="ob-label">Sao chép quyền từ</label>
             <p-select
+              appendTo="body"
               inputId="role-copy"
               ariaLabel="Sao chép quyền từ"
               [options]="copyOptions()"

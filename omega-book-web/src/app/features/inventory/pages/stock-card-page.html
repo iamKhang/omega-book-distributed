@@ -40,6 +40,7 @@
         <ng-container filters>
           @if (store.chooseStore) {
             <p-select
+              appendTo="body"
               inputId="card-store"
               ariaLabel="Cửa hàng"
               [options]="store.cardStores()"
@@ -50,6 +51,7 @@
             />
           }
           <p-select
+            appendTo="body"
             inputId="card-type"
             ariaLabel="Nghiệp vụ"
             [options]="types"
@@ -59,6 +61,7 @@
             (ngModelChange)="setFilters({ type: $event })"
           />
           <p-select
+            appendTo="body"
             inputId="card-bucket"
             ariaLabel="Kho"
             [options]="buckets"
@@ -113,9 +116,9 @@
               <td><p-tag [value]="movement(m.type)" [severity]="movementTone(m.type)" /></td>
               <td>{{ bucket(m.bucket) }}</td>
               <td [class]="'ob-num ' + signedClass(m.quantity)">{{ signed(m.quantity) }}</td>
-              <td class="ob-num ob-cell-strong">{{ number(m.balanceAfter) }}</td>
+              <td class="ob-num font-semibold">{{ number(m.balanceAfter) }}</td>
               <td class="ob-num">{{ money(m.unitCost) }}</td>
-              <td class="ob-cell-code">{{ m.referenceId }}</td>
+              <td class="ob-cell-main">{{ m.referenceId }}</td>
               <td>{{ m.employeeName }}</td>
               <td>{{ m.note }}</td>
             </tr>
@@ -149,6 +152,7 @@
             <div class="flex flex-col gap-1">
               <label class="ob-label" for="summary-store">Cửa hàng</label>
               <p-select
+                appendTo="body"
                 inputId="summary-store"
                 ariaLabel="Cửa hàng báo cáo"
                 [options]="store.reportStores()"
@@ -163,6 +167,7 @@
           <div class="flex flex-col gap-1">
             <label class="ob-label" for="summary-bucket">Kho</label>
             <p-select
+              appendTo="body"
               inputId="summary-bucket"
               ariaLabel="Kho báo cáo"
               [options]="reportBuckets"
@@ -222,7 +227,7 @@
             </ng-template>
             <ng-template #body let-r>
               <tr [attr.data-testid]="'summary-' + r.productId">
-                <td class="ob-cell-code">{{ r.productId }}</td>
+                <td class="ob-cell-main">{{ r.productId }}</td>
                 <td>{{ r.productName }}</td>
                 <td class="ob-num">{{ number(r.opening) }}</td>
                 <td [class]="'ob-num ' + signedClass(r.received)">
@@ -231,7 +236,7 @@
                 <td [class]="'ob-num ' + signedClass(-r.issued)">
                   {{ r.issued ? signed(-r.issued) : '' }}
                 </td>
-                <td class="ob-num ob-cell-strong">{{ number(r.closing) }}</td>
+                <td class="ob-num font-semibold">{{ number(r.closing) }}</td>
                 <td class="ob-num">{{ money(r.costPrice) }}</td>
                 <td class="ob-num">{{ money(r.closingValue) }}</td>
               </tr>

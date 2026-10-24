@@ -28,10 +28,10 @@ export interface ExportChoice {
       (visibleChange)="visible.set($event)"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: 'min(28rem, 95vw)' }"
+      [style]="{ width: 'min(32rem, 95vw)' }"
     >
       <div class="mb-4 flex items-start gap-3">
-        <span class="ob-tile-icon ob-tile-icon-success" aria-hidden="true">
+        <span class="ob-icon-box ob-icon-box-success" aria-hidden="true">
           <i class="pi pi-file-excel"></i>
         </span>
         <p class="ob-note">Xuất mọi sản phẩm thuộc loại, danh mục đã chọn ra file Excel.</p>

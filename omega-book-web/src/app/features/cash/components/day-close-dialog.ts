@@ -57,7 +57,7 @@ import { DayCloseStore } from '../data/day-close.store';
       [visible]="store.mode() !== null"
       (visibleChange)="$event ? null : store.closeDialog()"
       [modal]="true"
-      [style]="{ width: 'min(52rem, 96vw)' }"
+      [style]="{ width: 'min(56rem, 98vw)' }"
       [draggable]="false"
     >
       <div
@@ -75,6 +75,7 @@ import { DayCloseStore } from '../data/day-close.store';
           <div class="flex flex-col gap-1">
             <label for="day-close-store" class="ob-label">Cửa hàng</label>
             <p-select
+              appendTo="body"
               inputId="day-close-store"
               ariaLabel="Cửa hàng"
               [options]="store.choices()"

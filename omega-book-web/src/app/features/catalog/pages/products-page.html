@@ -41,6 +41,7 @@
 >
   <ng-container filters>
     <p-select
+      appendTo="body"
       inputId="filter-kind"
       ariaLabel="Loại"
       [options]="kinds"
@@ -51,6 +52,7 @@
     />
     <span [pTooltip]="list.filters().kind ? '' : 'Chọn loại sản phẩm trước'">
       <p-select
+        appendTo="body"
         inputId="filter-category"
         ariaLabel="Danh mục"
         [options]="categories()"
@@ -62,6 +64,7 @@
       />
     </span>
     <p-select
+      appendTo="body"
       inputId="filter-brand"
       ariaLabel="Thương hiệu"
       [options]="brandOptions()"
@@ -104,7 +107,7 @@
       >
         <td>
           <ob-product-image
-            class="ob-product-thumb"
+            class="ob-catalog-thumb"
             [productId]="p.productId"
             [hasImage]="p.hasImage"
             [fallbackIcon]="p.kind === 'STATIONERY' ? 'pi-pencil' : 'pi-book'"

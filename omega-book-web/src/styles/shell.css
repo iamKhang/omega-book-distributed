@@ -176,11 +176,6 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
-  .ob-nav-divider {
-    margin: 0.25rem 0.5rem;
-    border: 0;
-    border-top: 1px solid var(--ob-border);
-  }
   .ob-nav-item {
     position: relative;
     display: flex;
@@ -432,6 +427,31 @@
     flex: none;
     align-items: center;
     gap: 0.4rem;
+  }
+  /* Chip ca thu ngân: chấm trạng thái (xanh đang mở, vàng chưa có quầy, xám chưa mở ca) */
+  .ob-shift-chip {
+    gap: 0.5rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .ob-shift-dot {
+    position: relative;
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--ob-radius-full);
+    background: var(--ob-text-secondary);
+  }
+  .ob-chip-success .ob-shift-dot {
+    background: var(--ob-success);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ob-success) 22%, transparent);
+  }
+  .ob-chip-warn .ob-shift-dot {
+    background: var(--ob-warning);
+  }
+  .ob-chip > .ob-shift-caret {
+    margin-right: -0.15rem;
+    font-size: 0.65rem;
   }
   .ob-banner {
     display: flex;

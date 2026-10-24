@@ -84,6 +84,7 @@ export function filterParams(filter: {
           <div class="flex flex-col gap-1">
             <label class="ob-label" for="filter-kind">Loại sản phẩm</label>
             <p-select
+              appendTo="body"
               inputId="filter-kind"
               ariaLabel="Loại sản phẩm"
               [options]="kinds"
@@ -106,6 +107,7 @@ export function filterParams(filter: {
           <div class="flex flex-col gap-1">
             <label class="ob-label" for="filter-category">Danh mục sách</label>
             <p-select
+              appendTo="body"
               inputId="filter-category"
               ariaLabel="Danh mục sách"
               [options]="categories"
@@ -128,6 +130,7 @@ export function filterParams(filter: {
           <div class="flex flex-col gap-1">
             <label class="ob-label" for="filter-stationery">Loại văn phòng phẩm</label>
             <p-select
+              appendTo="body"
               inputId="filter-stationery"
               ariaLabel="Loại văn phòng phẩm"
               [options]="stationeryTypes"
@@ -140,6 +143,7 @@ export function filterParams(filter: {
           <div class="flex flex-col gap-1">
             <label class="ob-label" for="filter-brand">Thương hiệu</label>
             <p-select
+              appendTo="body"
               inputId="filter-brand"
               ariaLabel="Thương hiệu"
               [options]="brands()"

@@ -16,6 +16,7 @@ import { CanDirective } from '../../../core/access/can.directive';
 import { permissionName } from '../../../core/access/permission-catalog';
 import type { EmployeeDetailDto, EmployeeSummaryDto } from '../../../core/api/model';
 import { formatDate } from '../../../shared/pipes/format';
+import { Badge } from '../../../shared/ui/badge';
 import { DetailHeader } from '../../../shared/ui/detail-header';
 import { DocFilters } from '../../../shared/ui/doc-filters';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
@@ -43,6 +44,7 @@ export const SELF_ACCESS_HINT = 'Bạn không tự sửa quyền của mình đ�
   selector: 'ob-employees-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Badge,
     FormsModule,
     ButtonModule,
     CheckboxModule,

@@ -4,13 +4,17 @@
   icon="pi-replay"
 />
 
-<ob-return-stepper
+<ob-stepper
+  class="mb-5"
+  label="Các bước tạo đơn"
   [steps]="steps"
-  [step]="store.step()"
-  [reachable]="store.reachable()"
+  [current]="store.step() - 1"
+  [interactive]="true"
+  [reachable]="store.reachable() - 1"
   [finished]="!!store.created()"
   [locked]="store.submitting()"
-  (go)="go($event)"
+  testIdPrefix="return-step-"
+  (go)="go($event + 1)"
 />
 
 <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
@@ -66,7 +70,7 @@
             <section class="ob-wizard-section" aria-labelledby="find-bill-title">
               <div class="ob-wizard-head">
                 <span class="ob-wizard-eyebrow">Bước 1 / {{ lastStep }}</span>
-                <h2 id="find-bill-title" class="ob-wizard-title">Tìm hoá đơn</h2>
+                <h2 id="find-bill-title" class="ob-section-name">Tìm hoá đơn</h2>
                 <p class="ob-muted text-sm">Nhập hoặc quét mã trên hoá đơn khách mang tới</p>
               </div>
               <form class="ob-scan-form" (ngSubmit)="find()">
@@ -155,7 +159,7 @@
             <section class="ob-wizard-section" aria-labelledby="lines-title">
               <div class="ob-wizard-head">
                 <span class="ob-wizard-eyebrow">Bước 2 / {{ lastStep }}</span>
-                <h2 id="lines-title" class="ob-wizard-title">Hàng khách trả</h2>
+                <h2 id="lines-title" class="ob-section-name">Hàng khách trả</h2>
               </div>
               <p class="ob-callout text-sm">
                 <i class="pi pi-info-circle" aria-hidden="true"></i>
@@ -266,7 +270,7 @@
             <section class="ob-wizard-section" aria-labelledby="kind-title">
               <div class="ob-wizard-head">
                 <span class="ob-wizard-eyebrow">Bước 3 / {{ lastStep }}</span>
-                <h2 id="kind-title" class="ob-wizard-title">Hình thức</h2>
+                <h2 id="kind-title" class="ob-section-name">Hình thức</h2>
               </div>
               <div class="flex flex-col gap-2">
                 <span class="font-semibold" id="return-type-label">Khách muốn</span>
@@ -364,7 +368,7 @@
             <section class="ob-wizard-section" aria-labelledby="review-title">
               <div class="ob-wizard-head">
                 <span class="ob-wizard-eyebrow">Bước 4 / {{ lastStep }}</span>
-                <h2 id="review-title" class="ob-wizard-title">Kiểm tra lại</h2>
+                <h2 id="review-title" class="ob-section-name">Kiểm tra lại</h2>
               </div>
               <div class="ob-review-grid">
                 <div class="ob-review-table">

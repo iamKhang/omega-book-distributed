@@ -1,50 +1,10 @@
 /* Lớp dùng chung của các màn hình quỹ tiền mặt (chỉ token --ob-*). */
-.ob-cell-main {
-  font-weight: 600;
-  white-space: nowrap;
-}
-.ob-cell-sub {
-  margin-top: 0.1rem;
-  color: var(--ob-text-secondary);
-  font-size: var(--ob-text-xs);
-  white-space: nowrap;
-}
-.ob-person {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-width: 0;
-}
-.ob-person .ob-avatar {
-  width: 1.75rem;
-  height: 1.75rem;
-  font-size: var(--ob-text-2xs);
-}
 .ob-provider {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   font-weight: 600;
   white-space: nowrap;
-}
-.ob-provider-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: var(--ob-radius-sm);
-  background: var(--ob-accent-soft);
-  color: var(--ob-accent);
-  font-size: 0.75rem;
-}
-.ob-provider-momo .ob-provider-icon {
-  background: var(--ob-danger-soft);
-  color: var(--ob-danger);
-}
-.ob-money-strip {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 }
 .ob-cash-steps {
   display: flex;

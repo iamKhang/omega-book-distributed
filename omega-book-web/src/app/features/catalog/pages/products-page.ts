@@ -54,14 +54,14 @@ import { ProductsStore } from '../data/products.store';
   providers: [ProductsStore, ConfirmationService],
   templateUrl: './products-page.html',
   styles: `
-    .ob-product-thumb {
+    .ob-catalog-thumb {
       width: 2.75rem;
       height: 2.75rem;
       border: 1px solid var(--ob-border);
       border-radius: var(--ob-radius-md);
       background: var(--ob-surface-muted);
     }
-    .ob-product-thumb ::ng-deep .pi {
+    .ob-catalog-thumb ::ng-deep .pi {
       font-size: 1.1rem;
     }
   `,

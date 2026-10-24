@@ -56,28 +56,17 @@
   background: var(--ob-accent-soft);
 }
 .ob-role-icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
   width: 2rem;
   height: 2rem;
-  border-radius: var(--ob-radius-md);
-  background: var(--ob-surface-muted);
-  color: var(--ob-text-secondary);
   font-size: 0.85rem;
 }
-.ob-role-item-selected .ob-role-icon {
+.ob-role-icon:not(.ob-icon-box-warn) {
+  background: var(--ob-surface-muted);
+  color: var(--ob-text-secondary);
+}
+.ob-role-item-selected .ob-role-icon:not(.ob-icon-box-warn) {
   background: var(--ob-surface);
   color: var(--ob-accent);
-}
-.ob-role-icon-admin {
-  background: var(--ob-warning-soft);
-  color: var(--ob-warning);
-}
-.ob-role-icon-lg {
-  width: 2.75rem;
-  height: 2.75rem;
-  font-size: 1.1rem;
 }
 .ob-role-name {
   display: block;
@@ -103,9 +92,6 @@
   font-weight: 650;
   letter-spacing: -0.01em;
 }
-.ob-perm-group {
-  overflow: clip;
-}
 .ob-perm-group-head {
   position: sticky;
   top: 0;
@@ -116,20 +102,6 @@
   padding: 0.7rem 1rem;
   border-bottom: 1px solid var(--ob-border);
   background: color-mix(in srgb, var(--ob-surface-muted) 60%, var(--ob-surface));
-}
-.ob-perm-count {
-  padding: 0.05rem 0.5rem;
-  border-radius: var(--ob-radius-full);
-  background: var(--ob-surface);
-  color: var(--ob-text-secondary);
-  font-size: var(--ob-text-xs);
-  font-variant-numeric: tabular-nums;
-  box-shadow: inset 0 0 0 1px var(--ob-border);
-}
-.ob-perm-count-all {
-  background: var(--ob-success-soft);
-  color: var(--ob-success);
-  box-shadow: none;
 }
 .ob-perm-list {
   margin: 0;
@@ -164,34 +136,4 @@
   font-family: inherit;
   font-size: var(--ob-text-2xs);
   letter-spacing: 0.02em;
-}
-.ob-roles-bar {
-  position: sticky;
-  bottom: 0.75rem;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  padding: 0.65rem 0.75rem 0.65rem 1rem;
-  box-shadow: var(--ob-shadow-md);
-}
-.ob-roles-bar-status {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: var(--ob-text-sm);
-}
-.ob-roles-bar-status .pi {
-  color: var(--ob-success);
-  font-size: 0.8rem;
-}
-.ob-roles-bar-dirty {
-  border-color: var(--ob-warning);
-}
-.ob-roles-bar-dirty .ob-roles-bar-status .pi {
-  color: var(--ob-warning);
-  font-size: 0.55rem;
 }

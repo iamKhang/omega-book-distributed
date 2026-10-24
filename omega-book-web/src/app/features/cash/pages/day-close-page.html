@@ -58,7 +58,9 @@
         <td>{{ d.storeName }}</td>
         <td>
           <div class="ob-person">
-            <span class="ob-avatar" aria-hidden="true">{{ initials(d.createdByName) }}</span>
+            <span class="ob-avatar ob-avatar-sm" aria-hidden="true">{{
+              initials(d.createdByName)
+            }}</span>
             <span class="truncate">{{ d.createdByName }}</span>
           </div>
         </td>
@@ -87,7 +89,7 @@
   [visible]="detail.open()"
   (visibleChange)="$event ? null : detail.close()"
   [header]="'Phiếu kết toán ' + (detail.selectedId() ?? '')"
-  styleClass="w-full md:w-[44rem]"
+  styleClass="w-full md:w-[46rem]"
 >
   @if (detail.selected(); as d) {
     <div class="ob-detail-body" data-testid="day-detail">
@@ -110,7 +112,7 @@
           [severity]="differs(d.varianceTotal) || differs(d.atmDifference) ? 'warn' : 'success'"
         />
       </ob-detail-header>
-      <div class="ob-money-strip">
+      <div class="ob-figures">
         <ob-money-box label="Tiền mặt phải nộp" [value]="money(d.cashToDeposit)" />
         <ob-money-box
           label="Chênh lệch các ca"

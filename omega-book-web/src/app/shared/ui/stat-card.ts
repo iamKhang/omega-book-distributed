@@ -5,10 +5,22 @@ import { formatNumber } from '../pipes/format';
 export type StatTone = 'accent' | 'success' | 'warn' | 'danger' | 'info' | 'neutral';
 
 /**
+ * Thay đổi đã tính sẵn (thống kê): chữ của viên ("+12,5%"), hướng mũi tên, tốt lên / xấu đi (`null`:
+ * không tô màu) và dòng phụ ("Kỳ so sánh: ...").
+ */
+export interface StatTrend {
+  readonly text: string;
+  readonly direction: 'UP' | 'DOWN' | 'FLAT' | null;
+  readonly better: boolean | null;
+  readonly caption: string;
+}
+
+/**
  * Ô chỉ số (KPI) của trang chủ, thống kê, đầu danh sách: nhãn, biểu tượng trong ô màu, số lớn
  * (chữ số dạng bảng), viên thay đổi (+12,5% xanh / −3% đỏ; `lowerIsBetter` thì ngược lại) và dòng
  * phụ. Đang tải thì số là "…" trên nền nhấp nháy. Thêm `data-testid` trên thẻ `ob-stat-card`; số ở
- * phần tử `.ob-tile-value`.
+ * phần tử `.ob-tile-value` (`valueTestId` đặt `data-testid` lên chính ô số, dòng `detail` thêm
+ * `-detail`). Thay đổi tính sẵn ở máy chủ (thống kê) truyền bằng `trend` thay cho `delta`.
  */
 @Component({
   selector: 'ob-stat-card',
@@ -19,16 +31,39 @@ export type StatTone = 'accent' | 'success' | 'warn' | 'danger' | 'info' | 'neut
       <div class="ob-tile-head">
         <span class="ob-tile-label">{{ label() }}</span>
         @if (icon(); as name) {
-          <span [class]="'ob-tile-icon ob-tile-icon-' + tone()" aria-hidden="true">
+          <span [class]="'ob-icon-box ob-icon-box-' + tone()" aria-hidden="true">
             <i class="pi {{ name }}"></i>
           </span>
         }
       </div>
-      <span class="ob-tile-value" [class.ob-tile-loading]="loading()">{{
-        loading() ? '…' : value()
-      }}</span>
+      <span
+        class="ob-tile-value"
+        [class.ob-tile-loading]="loading()"
+        [attr.data-testid]="valueTestId()"
+        >{{ loading() ? '…' : value() }}</span
+      >
+      @if (detail()) {
+        <span
+          class="ob-tile-detail"
+          [attr.data-testid]="valueTestId() ? valueTestId() + '-detail' : null"
+          >{{ detail() }}</span
+        >
+      }
       <span class="ob-tile-delta">
-        @if (!loading() && delta() !== null) {
+        @if (trend(); as t) {
+          @if (t.text) {
+            <span
+              class="ob-delta"
+              [class.ob-delta-better]="t.better === true"
+              [class.ob-delta-worse]="t.better === false"
+              [attr.aria-label]="trendLabel()"
+            >
+              <i class="pi {{ arrow() }}" aria-hidden="true"></i>
+              {{ t.text }}
+            </span>
+          }
+          <span class="ob-muted">{{ t.caption }}</span>
+        } @else if (!loading() && delta() !== null) {
           <span
             class="ob-delta"
             [class.ob-delta-better]="better()"
@@ -58,6 +93,12 @@ export class StatCard {
   readonly deltaText = input<string | null>(null);
   readonly caption = input<string | null>(null);
   readonly lowerIsBetter = input(false);
+  /** Dòng phụ dưới số (vd. "Doanh thu gồm VAT ..."). */
+  readonly detail = input<string | null | undefined>(null);
+  /** `data-testid` của ô số (e2e đọc số). */
+  readonly valueTestId = input<string | null>(null);
+  /** Thay đổi tính sẵn; có thì không dùng `delta` / `lowerIsBetter`. */
+  readonly trend = input<StatTrend | null | undefined>(null);
 
   protected readonly better = computed(() => {
     const d = this.delta() ?? 0;
@@ -68,8 +109,24 @@ export class StatCard {
     return this.lowerIsBetter() ? d > 0 : d < 0;
   });
   protected readonly arrow = computed(() => {
+    const trend = this.trend();
+    if (trend) {
+      return trend.direction === 'UP'
+        ? 'pi-arrow-up'
+        : trend.direction === 'DOWN'
+          ? 'pi-arrow-down'
+          : 'pi-minus';
+    }
     const d = this.delta() ?? 0;
     return d > 0 ? 'pi-arrow-up' : d < 0 ? 'pi-arrow-down' : 'pi-minus';
+  });
+  protected readonly trendLabel = computed(() => {
+    const trend = this.trend();
+    if (!trend) {
+      return null;
+    }
+    const tone = trend.better === true ? ', tốt lên' : trend.better === false ? ', xấu đi' : '';
+    return `Thay đổi ${trend.text}${tone}`;
   });
   protected readonly shownDelta = computed(() => {
     const text = this.deltaText();

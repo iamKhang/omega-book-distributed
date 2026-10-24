@@ -52,6 +52,7 @@ type Tab = 'period' | 'store' | 'vat' | 'payment';
       <div extras class="flex flex-col gap-1">
         <label class="ob-label" for="report-grouping">Nhóm theo</label>
         <p-select
+          appendTo="body"
           inputId="report-grouping"
           ariaLabel="Nhóm theo"
           [options]="groupings"

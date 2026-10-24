@@ -20,6 +20,7 @@ import { ReportFilters } from '../data/report-query';
       <div class="flex flex-col gap-1">
         <label class="ob-label" for="report-store">Cửa hàng</label>
         <p-select
+          appendTo="body"
           inputId="report-store"
           ariaLabel="Cửa hàng"
           styleClass="min-w-56"
@@ -33,12 +34,12 @@ import { ReportFilters } from '../data/report-query';
       </div>
       <div class="flex flex-col gap-1">
         <span class="ob-label" id="report-period-label">Kỳ thống kê</span>
-        <div class="ob-period" role="group" aria-labelledby="report-period-label">
+        <div class="ob-segmented" role="group" aria-labelledby="report-period-label">
           @for (p of periods; track p.value) {
             <button
               type="button"
-              class="ob-period-button"
-              [class.ob-period-active]="filters().period() === p.value"
+              class="ob-segment"
+              [class.ob-segment-active]="filters().period() === p.value"
               [attr.aria-pressed]="filters().period() === p.value"
               (click)="setPeriod(p.value)"
             >
@@ -75,6 +76,7 @@ import { ReportFilters } from '../data/report-query';
         <div class="flex flex-col gap-1">
           <label class="ob-label" for="report-compare">So sánh</label>
           <p-select
+            appendTo="body"
             inputId="report-compare"
             ariaLabel="So sánh"
             [options]="compares"
@@ -101,34 +103,6 @@ import { ReportFilters } from '../data/report-query';
       flex-wrap: wrap;
       align-items: flex-end;
       gap: 0.5rem;
-    }
-    .ob-period {
-      gap: 2px;
-      padding: 3px;
-      border-color: var(--ob-border);
-      background: var(--ob-surface-muted);
-    }
-    .ob-period-button {
-      padding: 0.4rem 0.75rem;
-      border: 0;
-      border-radius: var(--ob-radius-sm);
-      background: transparent;
-      color: var(--ob-text-secondary);
-      font-size: var(--ob-text-sm);
-      font-weight: 500;
-      transition:
-        background-color var(--ob-duration-fast) ease,
-        color var(--ob-duration-fast) ease;
-    }
-    .ob-period-button:hover {
-      background: var(--ob-hover);
-      color: var(--ob-text-primary);
-    }
-    .ob-period-button.ob-period-active {
-      background: var(--ob-surface);
-      color: var(--ob-accent);
-      font-weight: 650;
-      box-shadow: var(--ob-shadow-sm);
     }
   `,
 })

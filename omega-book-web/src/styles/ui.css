@@ -14,20 +14,31 @@
   .ob-danger {
     color: var(--ob-danger);
   }
+  /* Giọng màu của chữ; cũng đặt --ob-tone để thành phần khác (vạch, viền) dùng cùng màu */
   .ob-tone-success {
+    --ob-tone: var(--ob-success);
     color: var(--ob-success);
   }
   .ob-tone-info {
+    --ob-tone: var(--ob-info);
     color: var(--ob-info);
   }
   .ob-tone-warn {
+    --ob-tone: var(--ob-warning);
     color: var(--ob-warning);
   }
   .ob-tone-danger {
+    --ob-tone: var(--ob-danger);
     color: var(--ob-danger);
   }
-  .ob-tone-neutral {
+  .ob-tone-neutral,
+  .ob-tone-secondary {
+    --ob-tone: var(--ob-text-secondary);
     color: var(--ob-text-secondary);
+  }
+  .ob-tone-accent {
+    --ob-tone: var(--ob-accent);
+    color: var(--ob-accent);
   }
   .ob-link {
     color: var(--ob-accent);
@@ -66,6 +77,19 @@
     line-height: 1.5;
     text-align: center;
     white-space: nowrap;
+  }
+  /* Phím tắt trên nút màu nhấn (Thanh toán F9): viền và chữ theo màu chữ của nút */
+  .ob-kbd-inverse {
+    border-color: color-mix(in srgb, var(--ob-accent-text) 45%, transparent);
+    background: transparent;
+    color: var(--ob-accent-text);
+  }
+  /* Mã máy đọc (mã voucher, khoá, mã quyền): phông đơn cách, giãn chữ nhẹ */
+  .ob-code {
+    font-family: var(--ob-font-mono);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    overflow-wrap: anywhere;
   }
   .ob-sr-only {
     position: absolute;
@@ -140,6 +164,65 @@
     display: none;
   }
 
+  /* ---------------------------------------------------------------- ô biểu tượng (ob-icon-box) */
+  /* Biểu tượng trong ô màu nhạt: ô chỉ số, đầu nhóm, thẻ quầy, vai trò, cửa hàng... Cỡ -sm / mặc định /
+     -lg / -xl, -round (tròn), giọng -success / -warn / -danger / -info / -neutral (mặc định màu nhấn). */
+  .ob-icon-box {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--ob-radius-md);
+    background: var(--ob-accent-soft);
+    color: var(--ob-accent);
+    font-size: 1rem;
+  }
+  .ob-icon-box .pi {
+    font-size: inherit;
+  }
+  .ob-icon-box-sm {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--ob-radius-sm);
+    font-size: 0.8rem;
+  }
+  .ob-icon-box-lg {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--ob-radius-lg);
+    font-size: 1.15rem;
+  }
+  .ob-icon-box-xl {
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: var(--ob-radius-lg);
+    font-size: 1.35rem;
+  }
+  .ob-icon-box-round {
+    border-radius: var(--ob-radius-full);
+  }
+  .ob-icon-box-success {
+    background: var(--ob-success-soft);
+    color: var(--ob-success);
+  }
+  .ob-icon-box-warn {
+    background: var(--ob-warning-soft);
+    color: var(--ob-warning);
+  }
+  .ob-icon-box-danger {
+    background: var(--ob-danger-soft);
+    color: var(--ob-danger);
+  }
+  .ob-icon-box-info {
+    background: var(--ob-info-soft);
+    color: var(--ob-info);
+  }
+  .ob-icon-box-neutral {
+    background: var(--ob-surface-muted);
+    color: var(--ob-text-secondary);
+  }
+
   /* ---------------------------------------------------------------- thẻ, khối (ob-section) */
   .ob-card {
     border: 1px solid var(--ob-border);
@@ -160,6 +243,22 @@
     border-color: var(--ob-border-strong);
     box-shadow: var(--ob-shadow-md);
     transform: translateY(-1px);
+  }
+  /* Chân thẻ (xem thêm, phân trang nhỏ) */
+  .ob-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+    border-top: 1px solid var(--ob-border);
+  }
+  /* Cột phụ của trình soạn (xem trước), có vạch ngăn bên trái từ 1024px */
+  @media (min-width: 64rem) {
+    .ob-side-divider {
+      padding-left: 1.5rem;
+      border-left: 1px solid var(--ob-border);
+    }
   }
   .ob-section {
     display: flex;
@@ -494,6 +593,16 @@
   a.ob-chip-success:hover {
     background: var(--ob-success-soft);
   }
+  .ob-chip-warn,
+  button.ob-chip-warn,
+  button.ob-chip-warn:hover {
+    border-color: color-mix(in srgb, var(--ob-warning) 35%, var(--ob-surface));
+    background: var(--ob-warning-soft);
+    color: var(--ob-warning);
+  }
+  .ob-chip-warn > .pi {
+    color: inherit;
+  }
   .ob-chip-danger,
   button.ob-chip-danger,
   a.ob-chip-danger {
@@ -553,37 +662,6 @@
     color: var(--ob-text-secondary);
     font-size: var(--ob-text-sm);
     font-weight: 500;
-  }
-  .ob-tile-icon {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: var(--ob-radius-md);
-    background: var(--ob-accent-soft);
-    color: var(--ob-accent);
-    font-size: 1rem;
-  }
-  .ob-tile-icon-success {
-    background: var(--ob-success-soft);
-    color: var(--ob-success);
-  }
-  .ob-tile-icon-warn {
-    background: var(--ob-warning-soft);
-    color: var(--ob-warning);
-  }
-  .ob-tile-icon-danger {
-    background: var(--ob-danger-soft);
-    color: var(--ob-danger);
-  }
-  .ob-tile-icon-info {
-    background: var(--ob-info-soft);
-    color: var(--ob-info);
-  }
-  .ob-tile-icon-neutral {
-    background: var(--ob-surface-muted);
-    color: var(--ob-text-secondary);
   }
   .ob-tile-value {
     color: var(--ob-text-primary);
@@ -662,8 +740,33 @@
     line-height: 1.3;
   }
   .ob-stat-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
     color: var(--ob-text-secondary);
     font-size: var(--ob-text-xs);
+  }
+  /* Dải số liền khối, các ô ngăn bằng đường kẻ (giá / tồn của sản phẩm, đợt voucher, cửa hàng) */
+  .ob-stat-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    overflow: hidden;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-lg);
+    background: color-mix(in srgb, var(--ob-surface-muted) 60%, var(--ob-surface));
+  }
+  .ob-stat-strip > * {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    padding: 0.75rem 0.9rem;
+  }
+  .ob-stat-strip > * + * {
+    border-left: 1px solid var(--ob-border);
+  }
+  .ob-stat-strip .ob-stat-value {
+    white-space: nowrap;
   }
 
   /* ---------------------------------------------------------------- biểu mẫu (ob-field) */
@@ -890,6 +993,26 @@
   .ob-callout-danger > .pi {
     color: var(--ob-danger);
   }
+  /* Thẻ nhắc lớn: tóm tắt cấu hình, xem trước (biểu tượng tròn, tiêu đề, dòng chấm) */
+  .ob-callout-card {
+    gap: 0.875rem;
+    padding: 1rem 1.125rem;
+    border-radius: var(--ob-radius-lg);
+  }
+  .ob-callout-stack {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .ob-callout-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin: 0.25rem 0 0;
+    padding-left: 1.1rem;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+    list-style: disc;
+  }
   .ob-money {
     display: flex;
     flex-direction: column;
@@ -908,6 +1031,16 @@
   }
   .ob-money-danger {
     --ob-money-color: var(--ob-danger);
+  }
+  .ob-money-info {
+    --ob-money-color: var(--ob-info);
+  }
+  /* Trung tính (nháp, đã đóng): khung xám, số màu chữ chính */
+  .ob-money-neutral {
+    --ob-money-color: var(--ob-text-secondary);
+  }
+  .ob-money-neutral .ob-money-value {
+    color: var(--ob-text-primary);
   }
   .ob-money-label {
     color: var(--ob-text-secondary);
@@ -984,6 +1117,11 @@
     border-radius: var(--ob-radius-full);
     background: var(--ob-surface-muted);
     box-shadow: inset 0 0 0 1px var(--ob-border);
+  }
+  /* Thanh tiến độ giãn theo cột (tối đa 12rem) */
+  .ob-progress-bar-wide {
+    width: 100%;
+    max-width: 12rem;
   }
   .ob-progress-fill {
     display: block;
@@ -1142,5 +1280,580 @@
   }
   .ob-event:last-child::after {
     display: none;
+  }
+
+  /* ---------------------------------------------------------------- ô hai dòng, người trong bảng */
+  /* Dòng chính (mã chứng từ, tên) và dòng phụ nhỏ bên dưới; ảnh chữ + tên */
+  .ob-cell-main {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ob-cell-sub {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  /* Số nổi bật trong ô (mức giảm của khuyến mãi / voucher) */
+  .ob-cell-value {
+    color: var(--ob-text-primary);
+    font-size: var(--ob-text-md);
+    font-weight: 700;
+  }
+  .ob-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .ob-avatar-sm {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: var(--ob-text-2xs);
+  }
+  .ob-route {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .ob-route .pi {
+    color: var(--ob-text-secondary);
+    font-size: 0.7rem;
+  }
+
+  /* ---------------------------------------------------------------- chứng từ trong ngăn kéo (ob-doc) */
+  /* Đầu chứng từ (số, trạng thái, người, ngày, dòng trạng thái), khối số tiền, khung bảng dòng hàng */
+  .ob-doc {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .ob-doc-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--ob-accent-border);
+    border-radius: var(--ob-radius-lg);
+    background: linear-gradient(180deg, var(--ob-accent-softer), var(--ob-surface) 75%);
+  }
+  .ob-doc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+    list-style: none;
+  }
+  .ob-doc-meta li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+  .ob-doc-meta .pi {
+    font-size: 0.8rem;
+  }
+  .ob-doc-meta strong {
+    color: var(--ob-text-primary);
+    font-weight: 550;
+  }
+  .ob-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.75rem;
+  }
+  .ob-doc-panel {
+    overflow: hidden;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-lg);
+    background: var(--ob-surface);
+  }
+  .ob-doc-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border-bottom: 1px solid var(--ob-border);
+    background: var(--ob-surface-muted);
+  }
+  .ob-doc-panel-head .ob-section-title {
+    flex: 1;
+    margin: 0;
+  }
+  .ob-count {
+    padding: 0 0.45rem;
+    border-radius: var(--ob-radius-full);
+    background: var(--ob-surface);
+    box-shadow: inset 0 0 0 1px var(--ob-border);
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-2xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .ob-count-success {
+    background: var(--ob-success-soft);
+    box-shadow: none;
+    color: var(--ob-success);
+  }
+  .ob-doc-panel-body {
+    padding: 0.875rem;
+  }
+  .ob-doc-scroll {
+    overflow-x: auto;
+  }
+  .ob-doc-panel .ob-mini-table th:first-child,
+  .ob-doc-panel .ob-mini-table td:first-child {
+    padding-left: 0.875rem;
+  }
+  .ob-doc-panel .ob-mini-table th:last-child,
+  .ob-doc-panel .ob-mini-table td:last-child {
+    padding-right: 0.875rem;
+  }
+  .ob-doc-panel .ob-mini-table tfoot td {
+    border-top: 1px solid var(--ob-border);
+    border-bottom: 0;
+    background: var(--ob-surface-muted);
+    font-weight: 650;
+  }
+  .ob-doc-panel-foot {
+    padding: 0.75rem 0.875rem;
+    border-top: 1px solid var(--ob-border);
+    background: color-mix(in srgb, var(--ob-surface-muted) 60%, var(--ob-surface));
+  }
+  .ob-copy-list {
+    margin: 0;
+    padding: 0.25rem 0;
+    list-style: none;
+  }
+  .ob-copy-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  }
+  .ob-copy-row + .ob-copy-row {
+    border-top: 1px solid var(--ob-border);
+  }
+  .ob-copy-value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------------------------------------------------------------- nút phân đoạn (ob-segmented) */
+  /* Nhóm nút chọn một: role="radiogroup" + nút role="radio" aria-checked, hoặc nút aria-pressed */
+  .ob-segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-md);
+    background: var(--ob-surface-muted);
+  }
+  .ob-segment {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0 0.85rem;
+    border: 0;
+    border-radius: calc(var(--ob-radius-md) - 2px);
+    background: transparent;
+    color: var(--ob-text-secondary);
+    font: inherit;
+    font-size: var(--ob-text-sm);
+    font-weight: 550;
+    cursor: pointer;
+    transition:
+      background-color var(--ob-duration-fast) ease,
+      color var(--ob-duration-fast) ease;
+  }
+  .ob-segment .pi {
+    font-size: 0.8rem;
+  }
+  .ob-segment:hover {
+    background: var(--ob-hover);
+    color: var(--ob-text-primary);
+  }
+  .ob-segment:focus-visible {
+    outline: 2px solid var(--ob-focus);
+    outline-offset: 0;
+  }
+  .ob-segment-active,
+  .ob-segment-active:hover {
+    background: var(--ob-surface);
+    box-shadow: var(--ob-shadow-sm);
+    color: var(--ob-accent);
+    font-weight: 650;
+  }
+
+  /* ---------------------------------------------------------------- thanh bước (ob-stepper) */
+  .ob-stepper {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-lg);
+    background: var(--ob-surface);
+    box-shadow: var(--ob-shadow-xs);
+    list-style: none;
+  }
+  .ob-stepper-flat {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .ob-stepper-item {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  /* Đường nối tới bước sau: xanh khi bước đã qua */
+  .ob-stepper-item:not(:last-child)::after {
+    content: '';
+    flex: 1;
+    min-width: 1rem;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--ob-border);
+  }
+  .ob-stepper-done:not(:last-child)::after {
+    background: var(--ob-success);
+  }
+  .ob-stepper-step {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    border: 0;
+    border-radius: var(--ob-radius-md);
+    background: transparent;
+    color: var(--ob-text-secondary);
+    font: inherit;
+    text-align: left;
+  }
+  button.ob-stepper-step {
+    cursor: pointer;
+    transition: background-color var(--ob-duration-fast) var(--ob-ease);
+  }
+  button.ob-stepper-step:hover:not(:disabled) {
+    background: var(--ob-hover);
+  }
+  button.ob-stepper-step:disabled {
+    cursor: default;
+  }
+  .ob-stepper-dot {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid var(--ob-border-strong);
+    border-radius: var(--ob-radius-full);
+    background: var(--ob-surface);
+    font-size: var(--ob-text-sm);
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+  }
+  .ob-stepper-dot .pi {
+    font-size: 0.75rem;
+  }
+  .ob-stepper-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+  }
+  .ob-stepper-name {
+    color: var(--ob-text-primary);
+    font-weight: 600;
+  }
+  .ob-stepper-hint {
+    overflow: hidden;
+    font-size: var(--ob-text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ob-stepper-active .ob-stepper-dot {
+    border-color: var(--ob-accent);
+    background: var(--ob-accent);
+    box-shadow: 0 0 0 4px var(--ob-accent-soft);
+    color: var(--ob-accent-text);
+  }
+  .ob-stepper-active .ob-stepper-name {
+    color: var(--ob-accent);
+  }
+  .ob-stepper-done .ob-stepper-dot {
+    border-color: var(--ob-success);
+    background: var(--ob-success-soft);
+    color: var(--ob-success);
+  }
+  @media (max-width: 64rem) {
+    .ob-stepper-hint {
+      display: none;
+    }
+  }
+
+  /* ---------------------------------------------------------------- thanh lưu (ob-save-bar) */
+  /* Dính đáy vùng nội dung: trạng thái (đã lưu / số thay đổi chưa lưu) và nút */
+  .ob-save-bar {
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem 0.65rem 1rem;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-lg);
+    background: var(--ob-surface);
+    box-shadow: var(--ob-shadow-md);
+    transition: border-color var(--ob-duration) var(--ob-ease);
+  }
+  .ob-save-bar-sticky {
+    position: sticky;
+    bottom: 0.75rem;
+  }
+  /* Trong khối (form công ty): không nổi, chỉ đường kẻ trên */
+  .ob-save-bar-inline {
+    margin-top: 0.5rem;
+    padding: 1rem 0 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .ob-save-bar-dirty {
+    border-color: var(--ob-warning);
+  }
+  .ob-save-bar-inline.ob-save-bar-dirty {
+    border-color: var(--ob-border);
+  }
+  .ob-save-bar-status {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+  }
+  .ob-save-bar-status .pi {
+    color: var(--ob-success);
+    font-size: 0.8rem;
+  }
+  .ob-save-bar-dirty .ob-save-bar-status {
+    color: var(--ob-text-primary);
+    font-weight: 550;
+  }
+  .ob-save-bar-dirty .ob-save-bar-status .pi {
+    color: var(--ob-warning);
+    font-size: 0.55rem;
+  }
+
+  /* ---------------------------------------------------------------- tờ tiền (đếm tiền, khách đưa) */
+  /* Lưới tờ tiền dùng chung cho bảng đếm tiền của ca (ô số tờ) và tiền khách đưa ở Bán hàng (bấm) */
+  .ob-banknotes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ob-space-2);
+  }
+  @media (max-width: 30rem) {
+    .ob-banknotes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .ob-banknote {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-md);
+    background: var(--ob-surface);
+    transition:
+      border-color var(--ob-duration-fast) ease,
+      box-shadow var(--ob-duration-fast) ease;
+  }
+  /* Vạch màu bên trái gợi tờ tiền */
+  .ob-banknote::before {
+    content: '';
+    flex: none;
+    width: 3px;
+    background: var(--ob-border-strong);
+  }
+  .ob-banknote-picked {
+    border-color: var(--ob-accent);
+    box-shadow: 0 0 0 1px var(--ob-accent);
+  }
+  .ob-banknote-picked::before {
+    background: var(--ob-accent);
+  }
+  .ob-banknote-value {
+    color: var(--ob-text-primary);
+    font-size: var(--ob-text-md);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .ob-banknote-line {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* Ô số tờ cao 48px (chạm được trên máy tính bảng) */
+  .ob-banknote-input.p-inputtext {
+    width: 100%;
+    height: 3rem;
+    font-size: var(--ob-text-lg);
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    text-align: center;
+  }
+  /* Tổng lớn màu nhấn (tổng đếm được, khách đưa) */
+  .ob-cash-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--ob-accent-border);
+    border-radius: var(--ob-radius-lg);
+    background: var(--ob-accent-softer);
+  }
+  .ob-cash-total-label {
+    color: var(--ob-text-secondary);
+    font-size: var(--ob-text-sm);
+    font-weight: 600;
+  }
+  .ob-cash-total-value {
+    color: var(--ob-accent);
+    font-size: var(--ob-text-2xl);
+    font-variant-numeric: tabular-nums;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  /* ---------------------------------------------------------------- bảng dòng hàng sửa được, chọn */
+  /* ob-line-editor, phiếu kiểm kho, nhận hàng, trả nhà cung cấp, chọn đơn đặt hàng; số lượng vào /
+     ra, dòng cảnh báo, quá hạn */
+  .ob-overdue {
+    color: var(--ob-danger);
+    font-weight: 600;
+  }
+  .ob-line-table-wrap {
+    max-height: 22rem;
+    overflow: auto;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-lg);
+  }
+  .ob-line-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--ob-text-sm);
+  }
+  .ob-line-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--ob-border);
+    background: var(--ob-surface-muted);
+    font-size: var(--ob-text-xs);
+    font-weight: 600;
+    text-align: left;
+    color: var(--ob-text-secondary);
+  }
+  .ob-line-table td {
+    padding: 0.3rem 0.5rem;
+    border-bottom: 1px solid var(--ob-border);
+    vertical-align: middle;
+  }
+  .ob-line-table tbody tr:focus-visible {
+    outline: 2px solid var(--ob-focus);
+    outline-offset: -2px;
+  }
+  .ob-line-selected {
+    background: var(--ob-accent-softer);
+  }
+  .ob-line-error {
+    background: var(--ob-danger-soft);
+  }
+  .ob-line-empty {
+    padding: 1.25rem 0.5rem;
+    text-align: center;
+  }
+  .ob-line-empty strong,
+  .ob-line-empty span {
+    display: block;
+  }
+  .ob-cell-input {
+    padding: 0.25rem 0.4rem;
+    text-align: right;
+  }
+  .ob-cell-edit {
+    background: var(--ob-accent-softer);
+  }
+  .ob-native-select {
+    padding: 0.25rem 0.4rem;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-sm);
+    background: var(--ob-surface);
+    color: var(--ob-text-primary);
+    font: inherit;
+  }
+  .ob-qty-in {
+    color: var(--ob-success);
+    font-weight: 600;
+  }
+  .ob-qty-out {
+    color: var(--ob-danger);
+    font-weight: 600;
+  }
+  .ob-row-alert > td {
+    background: var(--ob-danger-soft);
+  }
+  .ob-choice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-height: 24rem;
+    overflow: auto;
+  }
+  .ob-choice {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--ob-border);
+    border-radius: var(--ob-radius-md);
+    background: var(--ob-surface);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ob-choice:focus-visible {
+    outline: 2px solid var(--ob-focus);
+    outline-offset: 1px;
+  }
+  .ob-choice-selected {
+    border-color: var(--ob-accent);
+    background: var(--ob-accent-softer);
   }
 }

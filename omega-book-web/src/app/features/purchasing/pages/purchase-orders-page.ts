@@ -77,7 +77,6 @@ interface ReasonAction {
   ],
   providers: [PurchaseOrdersStore, ConfirmationService],
   templateUrl: './purchase-orders-page.html',
-  styleUrl: '../documents.css',
 })
 export class PurchaseOrdersPage {
   protected readonly store = inject(PurchaseOrdersStore);

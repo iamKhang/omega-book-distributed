@@ -44,7 +44,6 @@ import { initials } from '../../../shared/utils/text';
     SupplierReturnDialog,
   ],
   providers: [SupplierReturnsStore, ConfirmationService],
-  styleUrl: '../documents.css',
   template: `
     <ob-page-header
       title="Trả hàng nhà cung cấp"
@@ -99,7 +98,7 @@ import { initials } from '../../../shared/utils/text';
             [attr.data-testid]="'supplier-return-row-' + r.supplierReturnId"
           >
             <td>
-              <span class="ob-cell-code">{{ r.supplierReturnId }}</span>
+              <span class="ob-cell-main">{{ r.supplierReturnId }}</span>
               <span class="ob-cell-sub">{{ date(r.createdAt, 'datetime') }}</span>
             </td>
             <td>
@@ -107,15 +106,15 @@ import { initials } from '../../../shared/utils/text';
               <span class="ob-cell-sub">{{ r.storeName }}</span>
             </td>
             <td>
-              <span class="ob-cell-person">
-                <span class="ob-avatar ob-avatar-xs" aria-hidden="true">{{
+              <span class="ob-person">
+                <span class="ob-avatar ob-avatar-sm" aria-hidden="true">{{
                   initials(r.employeeName)
                 }}</span>
                 {{ r.employeeName }}
               </span>
             </td>
             <td class="max-w-80">{{ r.reason }}</td>
-            <td class="ob-num ob-cell-strong">{{ money(r.total) }}</td>
+            <td class="ob-num font-semibold">{{ money(r.total) }}</td>
           </tr>
         </ng-template>
       </p-table>
@@ -126,7 +125,7 @@ import { initials } from '../../../shared/utils/text';
       [visible]="detail.open()"
       (visibleChange)="$event ? null : detail.close()"
       [header]="'Phiếu trả hàng ' + (detail.selectedId() ?? '')"
-      styleClass="w-full md:w-[38rem]"
+      styleClass="w-full md:w-[36rem]"
     >
       @if (detail.selected(); as r) {
         <div class="ob-doc" data-testid="supplier-return-detail">
@@ -158,7 +157,7 @@ import { initials } from '../../../shared/utils/text';
           <section class="ob-doc-panel">
             <div class="ob-doc-panel-head">
               <h4 class="ob-section-title">Dòng hàng</h4>
-              <span class="ob-doc-count">{{ (r.lines ?? []).length }}</span>
+              <span class="ob-count">{{ (r.lines ?? []).length }}</span>
             </div>
             <div class="ob-doc-scroll px-2">
               <ob-stock-lines [lines]="r.lines ?? []" testId="supplier-return-lines" />

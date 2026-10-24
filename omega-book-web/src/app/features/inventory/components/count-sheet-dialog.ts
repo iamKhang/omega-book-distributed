@@ -117,7 +117,7 @@ import {
       [draggable]="false"
       [closeOnEscape]="false"
       [closable]="false"
-      [style]="{ width: 'min(76rem, 98vw)' }"
+      [style]="{ width: 'min(72rem, 98vw)' }"
     >
       @if (sheet(); as s) {
         <div
@@ -151,6 +151,7 @@ import {
           </div>
           <div class="flex flex-wrap items-start gap-3">
             <p-select
+              appendTo="body"
               inputId="count-filter"
               ariaLabel="Hiện"
               [options]="filters"

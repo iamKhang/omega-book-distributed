@@ -24,6 +24,7 @@ import { Badge } from '../../../shared/ui/badge';
 import { DateRangeFilter } from '../../../shared/ui/date-range-filter';
 import { ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
+import { SaveBar } from '../../../shared/ui/save-bar';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/states';
 import { ask } from '../../../shared/utils/ask';
 import { DateRange } from '../../../shared/utils/date-range';
@@ -37,6 +38,7 @@ import { AUDIT_ACTIONS, auditLabel, auditTone } from '../data/staff-rules';
   selector: 'ob-roles-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    SaveBar,
     FormsModule,
     ButtonModule,
     CheckboxModule,

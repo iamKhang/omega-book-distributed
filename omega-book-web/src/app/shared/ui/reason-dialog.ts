@@ -32,7 +32,7 @@ export interface ReasonQuestion {
       [visible]="!!question()"
       (visibleChange)="$event ? null : cancelled.emit()"
       [modal]="true"
-      [style]="{ width: 'min(30rem, 95vw)' }"
+      [style]="{ width: 'min(32rem, 95vw)' }"
       [draggable]="false"
     >
       @if (question(); as q) {

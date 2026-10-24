@@ -59,7 +59,7 @@ import { EventList } from '../../../shared/ui/event-list';
           <input
             pInputText
             id="lookup-code"
-            class="ob-lookup-input grow"
+            class="ob-code grow"
             autocomplete="off"
             placeholder="Nhập hoặc quét mã voucher"
             [ngModel]="text()"
@@ -75,7 +75,7 @@ import { EventList } from '../../../shared/ui/event-list';
           </p>
         }
         @if (found(); as f) {
-          <div class="ob-lookup-ticket" data-testid="lookup-result">
+          <div class="ob-callout ob-callout-card ob-callout-stack" data-testid="lookup-result">
             <div class="flex flex-wrap gap-2">
               <p-tag
                 data-testid="lookup-status"
@@ -87,7 +87,7 @@ import { EventList } from '../../../shared/ui/event-list';
                 [severity]="batchTone(f.batch?.status)"
               />
             </div>
-            <strong class="ob-lookup-code" data-testid="lookup-code-value">{{
+            <strong class="ob-code ob-lookup-code" data-testid="lookup-code-value">{{
               f.code?.code
             }}</strong>
             <span class="ob-muted text-sm">{{ headline() }}</span>
@@ -171,26 +171,10 @@ import { EventList } from '../../../shared/ui/event-list';
     </p-dialog>
   `,
   styles: `
-    .ob-lookup-input,
-    .ob-lookup-code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      letter-spacing: 0.04em;
-    }
-    .ob-lookup-ticket {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      padding: 1rem 1.25rem;
-      border: 1px solid var(--ob-accent-border);
-      border-left: 4px solid var(--ob-accent);
-      border-radius: var(--ob-radius-lg);
-      background: var(--ob-accent-softer);
-    }
     .ob-lookup-code {
       color: var(--ob-text-primary);
       font-size: var(--ob-text-2xl);
       font-weight: 700;
-      overflow-wrap: anywhere;
     }
   `,
 })
@@ -289,7 +273,7 @@ export class VoucherLookupDialog {
       (visibleChange)="$event ? null : closed.emit()"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: 'min(60rem, 98vw)' }"
+      [style]="{ width: 'min(56rem, 98vw)' }"
     >
       <div class="flex flex-col gap-3" data-testid="unlock-dialog">
         <p class="ob-callout text-sm">

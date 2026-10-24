@@ -49,6 +49,7 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
             <div class="ob-field">
               <label class="ob-label" for="return-supplier">Nhà cung cấp</label>
               <p-select
+                appendTo="body"
                 inputId="return-supplier"
                 ariaLabel="Nhà cung cấp"
                 [options]="options()"

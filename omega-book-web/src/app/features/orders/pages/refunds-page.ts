@@ -62,7 +62,6 @@ import { RefundsStore } from '../data/refunds.store';
   ],
   providers: [RefundsStore],
   templateUrl: './refunds-page.html',
-  styleUrl: '../documents.css',
 })
 export class RefundsPage {
   protected readonly store = inject(RefundsStore);

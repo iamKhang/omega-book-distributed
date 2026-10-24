@@ -24,6 +24,7 @@
 >
   <ng-container filters>
     <p-select
+      appendTo="body"
       inputId="filter-gender"
       ariaLabel="Giới tính"
       [options]="genders"
@@ -33,6 +34,7 @@
       (ngModelChange)="setFilter({ gender: $event })"
     />
     <p-select
+      appendTo="body"
       inputId="filter-rank"
       ariaLabel="Hạng"
       [options]="ranks"
@@ -42,6 +44,7 @@
       (ngModelChange)="setFilter({ rank: $event })"
     />
     <p-select
+      appendTo="body"
       inputId="filter-age"
       ariaLabel="Độ tuổi"
       [options]="ages"

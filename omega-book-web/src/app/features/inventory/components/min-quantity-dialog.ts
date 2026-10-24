@@ -26,7 +26,7 @@ import { minError } from '../data/stock-levels.store';
       (visibleChange)="$event ? null : cancelled.emit()"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: 'min(28rem, 95vw)' }"
+      [style]="{ width: 'min(32rem, 95vw)' }"
     >
       @if (level(); as l) {
         <form

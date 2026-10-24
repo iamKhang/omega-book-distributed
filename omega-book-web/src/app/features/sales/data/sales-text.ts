@@ -8,15 +8,17 @@ import type {
 } from '../../../core/api/model';
 import { Problem } from '../../../core/errors/problem';
 import { formatMoney, formatNumber } from '../../../shared/pipes/format';
+import type { Tone } from '../../../shared/utils/tone';
 
 /**
  * Chữ hiển thị của màn hình Bán hàng: chép `SalesText` của máy quầy JavaFX (cùng câu chữ như bản
  * Swing), tách khỏi giao diện để kiểm tra bằng unit test.
  */
-export type Tone = 'success' | 'info' | 'warn' | 'danger';
+/** Giọng của thông báo trên màn hình Bán hàng (tập con của `Tone` chung). */
+export type NoticeTone = Extract<Tone, 'success' | 'info' | 'warn' | 'danger'>;
 
 export interface Notice {
-  readonly tone: Tone;
+  readonly tone: NoticeTone;
   readonly text: string;
 }
 
@@ -71,7 +73,7 @@ export function stockBadge(product: ProductDto): string {
   return stock <= 0 ? 'Hết hàng' : `Còn ${stock}`;
 }
 
-export function stockTone(product: ProductDto): Tone | 'neutral' {
+export function stockTone(product: ProductDto): NoticeTone | 'neutral' {
   const stock = product.storeInventory;
   if (stock <= 0) {
     return 'danger';

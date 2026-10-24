@@ -46,28 +46,14 @@
 .ob-product-ghost .ob-product-thumb {
   border-radius: 0;
 }
+/* Nhãn tồn kho (ob-badge, giọng theo stockTone) nổi ở góc ảnh */
 .ob-stock-badge {
   position: absolute;
   top: 0.45rem;
   left: 0.45rem;
-  padding: 0.1rem 0.5rem;
-  border: 1px solid var(--ob-border);
-  border-radius: var(--ob-radius-full);
-  background: var(--ob-surface);
-  color: var(--ob-text-secondary);
+  padding: 0.05rem 0.5rem;
   font-size: var(--ob-text-2xs);
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-.ob-stock-warn {
-  border-color: color-mix(in srgb, var(--ob-warning) 35%, var(--ob-surface));
-  background: var(--ob-warning-soft);
-  color: var(--ob-warning);
-}
-.ob-stock-danger {
-  border-color: color-mix(in srgb, var(--ob-danger) 35%, var(--ob-surface));
-  background: var(--ob-danger-soft);
-  color: var(--ob-danger);
 }
 .ob-product-add {
   position: absolute;

@@ -78,7 +78,6 @@ import { ReturnsStore, approvable, pending } from '../data/returns.store';
   ],
   providers: [ReturnsStore, ConfirmationService],
   templateUrl: './returns-page.html',
-  styleUrl: '../documents.css',
 })
 export class ReturnsPage {
   protected readonly store = inject(ReturnsStore);

@@ -45,30 +45,30 @@ interface Field {
             <ob-badge label="Hết hàng ở cửa hàng" tone="warn" />
           }
         </div>
-        <h3 class="ob-product-name" data-testid="detail-name">{{ p.name }}</h3>
+        <h3 class="ob-catalog-name" data-testid="detail-name">{{ p.name }}</h3>
         @if (byline(); as text) {
           <p class="ob-muted text-sm">{{ text }}</p>
         }
-        <p class="ob-product-price" data-testid="detail-price">
+        <p class="ob-catalog-price" data-testid="detail-price">
           <span class="ob-tabular">{{ money(p.price) }}</span>
           <span class="ob-muted text-sm font-normal">VAT {{ plain(p.vat) }}%</span>
         </p>
       </div>
 
-      <div class="ob-product-stats">
-        <div class="ob-product-stat">
-          <span class="ob-product-stat-label">Giá vốn</span>
-          <span class="ob-product-stat-value">{{ money(p.costPrice) }}</span>
+      <div class="ob-stat-strip">
+        <div>
+          <span class="ob-stat-label">Giá vốn</span>
+          <span class="ob-stat-value">{{ money(p.costPrice) }}</span>
         </div>
-        <div class="ob-product-stat">
-          <span class="ob-product-stat-label">Tồn cửa hàng</span>
-          <span class="ob-product-stat-value" [class.ob-tone-warn]="p.storeInventory <= 0">{{
+        <div>
+          <span class="ob-stat-label">Tồn cửa hàng</span>
+          <span class="ob-stat-value" [class.ob-tone-warn]="p.storeInventory <= 0">{{
             number(p.storeInventory)
           }}</span>
         </div>
-        <div class="ob-product-stat">
-          <span class="ob-product-stat-label">Toàn chuỗi</span>
-          <span class="ob-product-stat-value">{{ number(p.inventory) }}</span>
+        <div>
+          <span class="ob-stat-label">Toàn chuỗi</span>
+          <span class="ob-stat-value">{{ number(p.inventory) }}</span>
         </div>
       </div>
 
@@ -147,47 +147,20 @@ interface Field {
     </div>
   `,
   styles: `
-    .ob-product-name {
+    .ob-catalog-name {
       color: var(--ob-text-primary);
       font-size: var(--ob-text-lg);
       font-weight: 650;
       letter-spacing: -0.01em;
       line-height: 1.35;
     }
-    .ob-product-price {
+    .ob-catalog-price {
       display: flex;
       align-items: baseline;
       gap: 0.5rem;
       color: var(--ob-text-primary);
       font-size: var(--ob-text-xl);
       font-weight: 700;
-    }
-    .ob-product-stats {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      overflow: hidden;
-      border: 1px solid var(--ob-border);
-      border-radius: var(--ob-radius-lg);
-      background: var(--ob-surface-muted);
-    }
-    .ob-product-stat {
-      display: flex;
-      flex-direction: column;
-      gap: 0.15rem;
-      padding: 0.75rem 0.9rem;
-    }
-    .ob-product-stat + .ob-product-stat {
-      border-left: 1px solid var(--ob-border);
-    }
-    .ob-product-stat-label {
-      color: var(--ob-text-secondary);
-      font-size: var(--ob-text-xs);
-    }
-    .ob-product-stat-value {
-      font-size: var(--ob-text-md);
-      font-weight: 650;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
     }
     .ob-store-stock {
       display: grid;

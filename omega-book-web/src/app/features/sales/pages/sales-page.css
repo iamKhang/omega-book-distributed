@@ -83,44 +83,6 @@
   align-items: center;
   gap: var(--ob-space-3);
 }
-.ob-segmented {
-  display: inline-flex;
-  gap: 0.2rem;
-  padding: 0.2rem;
-  border: 1px solid var(--ob-border);
-  border-radius: var(--ob-radius-md);
-  background: var(--ob-surface-muted);
-}
-.ob-segment {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.25rem;
-  padding: 0 0.85rem;
-  border: 0;
-  border-radius: calc(var(--ob-radius-md) - 2px);
-  background: transparent;
-  color: var(--ob-text-secondary);
-  font-size: var(--ob-text-sm);
-  font-weight: 550;
-  cursor: pointer;
-  transition:
-    background-color var(--ob-duration-fast) ease,
-    color var(--ob-duration-fast) ease;
-}
-.ob-segment .pi {
-  font-size: 0.8rem;
-}
-.ob-segment:hover {
-  background: var(--ob-hover);
-  color: var(--ob-text-primary);
-}
-.ob-segment-active,
-.ob-segment-active:hover {
-  background: var(--ob-surface);
-  color: var(--ob-accent);
-  box-shadow: var(--ob-shadow-sm);
-}
 .ob-sales-scan-hint {
   display: inline-flex;
   align-items: center;

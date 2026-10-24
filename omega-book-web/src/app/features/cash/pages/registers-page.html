@@ -6,6 +6,7 @@
   <div class="ob-register-store">
     <label for="register-store" class="ob-label">Cửa hàng</label>
     <p-select
+      appendTo="body"
       inputId="register-store"
       ariaLabel="Cửa hàng"
       [options]="store.choices()"
@@ -95,8 +96,9 @@
               >
                 <span class="ob-register-head">
                   <span
-                    class="ob-register-icon"
-                    [class.ob-register-icon-open]="!!r.openSessionId"
+                    class="ob-icon-box"
+                    [class.ob-icon-box-info]="!!r.openSessionId"
+                    [class.ob-icon-box-neutral]="!r.openSessionId"
                     aria-hidden="true"
                   >
                     <i class="pi pi-desktop"></i>
@@ -109,7 +111,9 @@
                 </span>
                 @if (r.openSessionId) {
                   <span class="ob-register-session">
-                    <span class="ob-avatar" aria-hidden="true">{{ initials(r.openedByName) }}</span>
+                    <span class="ob-avatar ob-avatar-sm" aria-hidden="true">{{
+                      initials(r.openedByName)
+                    }}</span>
                     <span class="min-w-0">
                       <span class="block truncate font-medium">{{ r.openedByName }}</span>
                       <span class="ob-register-meta"
@@ -209,7 +213,7 @@
   [visible]="!!store.editing()"
   (visibleChange)="$event ? null : store.closeEdit()"
   [modal]="true"
-  [style]="{ width: 'min(28rem, 95vw)' }"
+  [style]="{ width: 'min(32rem, 95vw)' }"
   [draggable]="false"
 >
   <div class="ob-form" data-testid="register-dialog">

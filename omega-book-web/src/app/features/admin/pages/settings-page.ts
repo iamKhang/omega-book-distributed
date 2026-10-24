@@ -21,6 +21,7 @@ import type { SystemSettingDto } from '../../../core/api/model';
 import { formatDate, formatNumber } from '../../../shared/pipes/format';
 import { Badge } from '../../../shared/ui/badge';
 import { PageHeader } from '../../../shared/ui/page-header';
+import { SaveBar } from '../../../shared/ui/save-bar';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/states';
 import { ask } from '../../../shared/utils/ask';
 import { SettingsStore } from '../data/settings.store';
@@ -41,6 +42,7 @@ import {
   selector: 'ob-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    SaveBar,
     ButtonModule,
     ConfirmDialogModule,
     InputGroupModule,

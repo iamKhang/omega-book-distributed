@@ -38,7 +38,7 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
       (visibleChange)="$event ? null : cancelled.emit()"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: 'min(52rem, 98vw)' }"
+      [style]="{ width: 'min(56rem, 98vw)' }"
     >
       @if (targets()) {
         <div class="flex flex-col gap-3" data-testid="transfer-dialog">
@@ -50,6 +50,7 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
             <div class="ob-field">
               <label class="ob-label" for="transfer-to">Đến cửa hàng</label>
               <p-select
+                appendTo="body"
                 inputId="transfer-to"
                 ariaLabel="Đến cửa hàng"
                 [options]="options()"

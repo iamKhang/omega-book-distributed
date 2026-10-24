@@ -5,25 +5,38 @@
   (visibleChange)="!$event && hide('open')"
   (onShow)="focus(openCounts)"
   [modal]="true"
-  [style]="{ width: 'min(34rem, 95vw)' }"
+  [draggable]="false"
+  [style]="{ width: 'min(36rem, 95vw)' }"
   data-testid="cash-open-dialog"
 >
-  <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); submitOpen()">
-    <div class="ob-muted text-sm">
-      <p>Quầy: {{ cash.device()?.registerName }} ({{ cash.device()?.storeName }})</p>
-      <p>Đếm toàn bộ tiền đang có trong két theo từng mệnh giá trước khi bán.</p>
+  <form class="ob-form" (submit)="$event.preventDefault(); submitOpen()">
+    <div class="ob-callout">
+      <i class="pi pi-desktop" aria-hidden="true"></i>
+      <div class="ob-cash-intro">
+        <p class="font-semibold">
+          Quầy: {{ cash.device()?.registerName }} ({{ cash.device()?.storeName }})
+        </p>
+        <p class="ob-muted">Đếm toàn bộ tiền đang có trong két theo từng mệnh giá trước khi bán.</p>
+      </div>
     </div>
     <ob-cash-count-editor #openCounts [(counts)]="counts" />
-    <label class="ob-label" for="cash-open-note">Ghi chú</label>
-    <input
-      pInputText
-      id="cash-open-note"
-      [value]="note()"
-      (input)="note.set($any($event.target).value)"
-    />
-    <div class="flex justify-end gap-2">
+    <ob-field label="Ghi chú" inputId="cash-open-note" [reserveError]="false">
+      <input
+        pInputText
+        id="cash-open-note"
+        [value]="note()"
+        (input)="note.set($any($event.target).value)"
+      />
+    </ob-field>
+    <div class="ob-form-actions">
       <p-button label="Đóng" severity="secondary" [text]="true" (onClick)="hide('open')" />
-      <p-button type="submit" label="Mở ca" [loading]="saving()" data-testid="cash-open-submit" />
+      <p-button
+        type="submit"
+        label="Mở ca"
+        icon="pi pi-lock-open"
+        [loading]="saving()"
+        data-testid="cash-open-submit"
+      />
     </div>
   </form>
 </p-dialog>
@@ -34,20 +47,25 @@
   [visible]="visible('actions')"
   (visibleChange)="!$event && hide('actions')"
   [modal]="true"
-  [style]="{ width: 'min(28rem, 95vw)' }"
+  [draggable]="false"
+  [style]="{ width: 'min(32rem, 95vw)' }"
 >
   @if (cash.session(); as session) {
-    <p class="ob-muted mb-3 text-sm">{{ describeSession(session) }}</p>
+    <div class="ob-callout ob-callout-success mb-4">
+      <i class="pi pi-wallet" aria-hidden="true"></i>
+      <p class="text-sm">{{ describeSession(session) }}</p>
+    </div>
   }
-  <div class="flex flex-wrap justify-end gap-2">
-    <p-button label="Nộp tiền giữa ca" icon="pi pi-wallet" (onClick)="cash.showDrop()" />
+  <div class="ob-form-actions">
     <p-button
       label="Kết ca"
       icon="pi pi-lock"
       severity="secondary"
+      [outlined]="true"
       [disabled]="!cash.canClose()"
       (onClick)="cash.showClose()"
     />
+    <p-button label="Nộp tiền giữa ca" icon="pi pi-wallet" (onClick)="cash.showDrop()" />
   </div>
 </p-dialog>
 
@@ -58,33 +76,41 @@
   (visibleChange)="!$event && hide('drop')"
   (onShow)="focus(dropCounts)"
   [modal]="true"
-  [style]="{ width: 'min(34rem, 95vw)' }"
+  [draggable]="false"
+  [style]="{ width: 'min(36rem, 95vw)' }"
   data-testid="cash-drop-dialog"
 >
-  <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); submitDrop()">
-    <div class="ob-muted text-sm">
-      @if (cash.session(); as session) {
-        <p>{{ describeSession(session) }}</p>
-      }
-      <p>
-        Nhập số tờ từng mệnh giá rút khỏi két để nộp. Quản lý nhận tiền xác nhận bằng mật khẩu của
-        mình.
-      </p>
+  <form class="ob-form" (submit)="$event.preventDefault(); submitDrop()">
+    <div class="ob-callout">
+      <i class="pi pi-wallet" aria-hidden="true"></i>
+      <div class="ob-cash-intro">
+        @if (cash.session(); as session) {
+          <p class="font-semibold">{{ describeSession(session) }}</p>
+        }
+        <p class="ob-muted">
+          Nhập số tờ từng mệnh giá rút khỏi két để nộp. Quản lý nhận tiền xác nhận bằng mật khẩu của
+          mình.
+        </p>
+      </div>
     </div>
     <ob-cash-count-editor #dropCounts [(counts)]="counts" />
     @if (formError(); as error) {
       <p-message severity="warn">{{ error }}</p-message>
     }
-    <label class="ob-label" for="cash-drop-note">Ghi chú</label>
-    <input
-      pInputText
-      id="cash-drop-note"
-      [value]="note()"
-      (input)="note.set($any($event.target).value)"
-    />
-    <div class="grid grid-cols-2 gap-3">
-      <div class="flex flex-col gap-1">
-        <label class="ob-label" for="drop-approver-id">Mã quản lý nhận tiền</label>
+    <div class="ob-form-grid">
+      <ob-field label="Ghi chú" inputId="cash-drop-note" [wide]="true" [reserveError]="false">
+        <input
+          pInputText
+          id="cash-drop-note"
+          [value]="note()"
+          (input)="note.set($any($event.target).value)"
+        />
+      </ob-field>
+      <ob-field
+        label="Mã quản lý nhận tiền"
+        inputId="drop-approver-id"
+        [error]="approverErrors().employeeId"
+      >
         <input
           pInputText
           id="drop-approver-id"
@@ -92,10 +118,12 @@
           [value]="approverId()"
           (input)="approverId.set($any($event.target).value)"
         />
-        <small class="ob-field-error">{{ approverErrors().employeeId }}</small>
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="ob-label" for="drop-approver-password">Mật khẩu</label>
+      </ob-field>
+      <ob-field
+        label="Mật khẩu"
+        inputId="drop-approver-password"
+        [error]="approverErrors().password"
+      >
         <input
           pInputText
           type="password"
@@ -104,12 +132,11 @@
           [value]="approverPassword()"
           (input)="approverPassword.set($any($event.target).value)"
         />
-        <small class="ob-field-error">{{ approverErrors().password }}</small>
-      </div>
+      </ob-field>
     </div>
-    <div class="flex justify-end gap-2">
+    <div class="ob-form-actions">
       <p-button label="Đóng" severity="secondary" [text]="true" (onClick)="hide('drop')" />
-      <p-button type="submit" label="Nộp tiền" [loading]="saving()" />
+      <p-button type="submit" label="Nộp tiền" icon="pi pi-send" [loading]="saving()" />
     </div>
   </form>
 </p-dialog>
@@ -121,50 +148,60 @@
   (visibleChange)="!$event && hide('close')"
   (onShow)="focus(closeCounts)"
   [modal]="true"
+  [draggable]="false"
   [style]="{ width: 'min(36rem, 95vw)' }"
   data-testid="cash-close-dialog"
 >
   <form
-    class="flex flex-col gap-3"
+    class="ob-form"
     (submit)="$event.preventDefault(); confirming() ? submitClose() : checkClose()"
   >
-    <div class="ob-muted text-sm">
-      @if (cash.closing(); as session) {
-        <p>{{ describeSession(session) }}</p>
-      }
-      @if (onBehalf()) {
-        <p>Bạn đang kết ca hộ người mở ca.</p>
-      }
-      <p>
-        Đếm toàn bộ tiền trong két. Tiền phải có và chênh lệch chỉ hiện sau khi kết ca; số đếm không
-        sửa lại được.
-      </p>
-      <p>Người đồng kiểm là nhân viên khác cùng cửa hàng, xác nhận bằng mật khẩu của mình.</p>
+    @if (onBehalf()) {
+      <div class="ob-callout ob-callout-warn">
+        <i class="pi pi-user-edit" aria-hidden="true"></i>
+        <p class="font-semibold">Bạn đang kết ca hộ người mở ca.</p>
+      </div>
+    }
+    <div class="ob-callout">
+      <i class="pi pi-lock" aria-hidden="true"></i>
+      <div class="ob-cash-intro">
+        @if (cash.closing(); as session) {
+          <p class="font-semibold">{{ describeSession(session) }}</p>
+        }
+        <p class="ob-muted">
+          Đếm toàn bộ tiền trong két. Tiền phải có và chênh lệch chỉ hiện sau khi kết ca; số đếm
+          không sửa lại được.
+        </p>
+        <p class="ob-muted">
+          Người đồng kiểm là nhân viên khác cùng cửa hàng, xác nhận bằng mật khẩu của mình.
+        </p>
+      </div>
     </div>
     <ob-cash-count-editor #closeCounts [(counts)]="counts" />
-    <div class="grid grid-cols-2 gap-3">
-      <div class="flex flex-col gap-1">
-        <label class="ob-label" for="cash-kept">Tiền để lại cho ca sau</label>
+    <div class="ob-form-grid">
+      <ob-field label="Tiền để lại cho ca sau" inputId="cash-kept" [error]="keptError()">
         <input
           pInputText
           id="cash-kept"
+          class="ob-tabular"
           inputmode="numeric"
           [value]="kept()"
           (input)="kept.set($any($event.target).value)"
         />
-        <small class="ob-field-error">{{ keptError() }}</small>
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="ob-label" for="cash-close-note">Ghi chú</label>
+      </ob-field>
+      <ob-field label="Ghi chú" inputId="cash-close-note">
         <input
           pInputText
           id="cash-close-note"
           [value]="note()"
           (input)="note.set($any($event.target).value)"
         />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="ob-label" for="close-witness-id">Mã người đồng kiểm</label>
+      </ob-field>
+      <ob-field
+        label="Mã người đồng kiểm"
+        inputId="close-witness-id"
+        [error]="approverErrors().employeeId"
+      >
         <input
           pInputText
           id="close-witness-id"
@@ -172,10 +209,12 @@
           [value]="approverId()"
           (input)="approverId.set($any($event.target).value)"
         />
-        <small class="ob-field-error">{{ approverErrors().employeeId }}</small>
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="ob-label" for="close-witness-password">Mật khẩu</label>
+      </ob-field>
+      <ob-field
+        label="Mật khẩu"
+        inputId="close-witness-password"
+        [error]="approverErrors().password"
+      >
         <input
           pInputText
           type="password"
@@ -184,18 +223,17 @@
           [value]="approverPassword()"
           (input)="approverPassword.set($any($event.target).value)"
         />
-        <small class="ob-field-error">{{ approverErrors().password }}</small>
-      </div>
+      </ob-field>
     </div>
     @if (handOver(); as value) {
-      <p class="ob-muted text-sm" data-testid="cash-handover">Tiền nộp: {{ money(value) }}</p>
+      <p class="ob-cash-handover" data-testid="cash-handover">Tiền nộp: {{ money(value) }}</p>
     }
     @if (confirming()) {
       <p-message severity="warn" data-testid="cash-close-confirm">
         Kết ca với số tiền đếm được {{ money(total()) }}? Sau khi kết ca không sửa lại được.
       </p-message>
     }
-    <div class="flex justify-end gap-2">
+    <div class="ob-form-actions">
       @if (confirming()) {
         <p-button
           label="Quay lại"
@@ -208,6 +246,7 @@
       }
       <p-button
         type="submit"
+        icon="pi pi-lock"
         [label]="confirming() ? 'Xác nhận kết ca' : 'Kết ca'"
         [loading]="saving()"
         data-testid="cash-close-submit"
@@ -222,29 +261,41 @@
   [visible]="visible('result')"
   (visibleChange)="!$event && hide('result')"
   [modal]="true"
-  [style]="{ width: 'min(30rem, 95vw)' }"
+  [draggable]="false"
+  [style]="{ width: 'min(32rem, 95vw)' }"
   data-testid="cash-result-dialog"
 >
-  <ul class="mb-3 flex flex-col gap-1" [class.ob-danger]="closedVariance()">
-    @for (line of closedLines(); track line) {
-      <li>{{ line }}</li>
+  <div class="ob-form">
+    <div class="ob-cash-result" [class.ob-cash-result-variance]="closedVariance()">
+      <span
+        class="ob-icon-box ob-icon-box-lg ob-icon-box-round"
+        [class.ob-icon-box-success]="!closedVariance()"
+        [class.ob-icon-box-danger]="closedVariance()"
+        aria-hidden="true"
+        ><i class="pi {{ closedVariance() ? 'pi-exclamation-triangle' : 'pi-check' }}"></i
+      ></span>
+      <ul class="ob-cash-lines" [class.ob-danger]="closedVariance()">
+        @for (line of closedLines(); track line) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+    </div>
+    @if (closed()?.explanation; as text) {
+      <p class="ob-note">Lí do chênh lệch: {{ text }}</p>
     }
-  </ul>
-  @if (closed()?.explanation; as text) {
-    <p class="ob-muted mb-3 text-sm">Lí do chênh lệch: {{ text }}</p>
-  }
-  <p class="ob-muted mb-3 text-sm">In phiếu kết ca để thu ngân và người đồng kiểm kí?</p>
-  <div class="flex flex-wrap justify-end gap-2">
-    @if (closedVariance() && !closed()?.explanation) {
-      <p-button
-        label="Giải trình chênh lệch"
-        severity="warn"
-        [outlined]="true"
-        (onClick)="cash.showExplain()"
-      />
-    }
-    <p-button label="Đóng" severity="secondary" [text]="true" (onClick)="hide('result')" />
-    <p-button label="In phiếu" icon="pi pi-print" (onClick)="print()" data-testid="cash-print" />
+    <p class="ob-note">In phiếu kết ca để thu ngân và người đồng kiểm kí?</p>
+    <div class="ob-form-actions">
+      @if (closedVariance() && !closed()?.explanation) {
+        <p-button
+          label="Giải trình chênh lệch"
+          severity="warn"
+          [outlined]="true"
+          (onClick)="cash.showExplain()"
+        />
+      }
+      <p-button label="Đóng" severity="secondary" [text]="true" (onClick)="hide('result')" />
+      <p-button label="In phiếu" icon="pi pi-print" (onClick)="print()" data-testid="cash-print" />
+    </div>
   </div>
 </p-dialog>
 
@@ -254,27 +305,31 @@
   [visible]="visible('explain')"
   (visibleChange)="!$event && cash.showResult()"
   [modal]="true"
-  [style]="{ width: 'min(30rem, 95vw)' }"
+  [draggable]="false"
+  [style]="{ width: 'min(32rem, 95vw)' }"
 >
-  <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); submitExplain()">
+  <form class="ob-form" (submit)="$event.preventDefault(); submitExplain()">
     @if (closed(); as session) {
-      <div class="ob-muted text-sm">
-        <p>Ca {{ session.sessionId }} · {{ session.registerName }}</p>
-        <p>Chênh lệch: {{ varianceText(session.variance) }}</p>
+      <div class="ob-callout ob-callout-warn">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div class="ob-cash-intro">
+          <p class="font-semibold">Ca {{ session.sessionId }} · {{ session.registerName }}</p>
+          <p>Chênh lệch: {{ varianceText(session.variance) }}</p>
+        </div>
       </div>
     }
-    <label class="ob-label" for="cash-explanation">Lí do chênh lệch</label>
-    <textarea
-      pTextarea
-      id="cash-explanation"
-      rows="4"
-      [value]="explanation()"
-      (input)="explanation.set($any($event.target).value)"
-    ></textarea>
-    <small class="ob-field-error">{{ explanationError() }}</small>
-    <div class="flex justify-end gap-2">
+    <ob-field label="Lí do chênh lệch" inputId="cash-explanation" [error]="explanationError()">
+      <textarea
+        pTextarea
+        id="cash-explanation"
+        rows="4"
+        [value]="explanation()"
+        (input)="explanation.set($any($event.target).value)"
+      ></textarea>
+    </ob-field>
+    <div class="ob-form-actions">
       <p-button label="Bỏ qua" severity="secondary" [text]="true" (onClick)="cash.showResult()" />
-      <p-button type="submit" label="Lưu" [loading]="saving()" />
+      <p-button type="submit" label="Lưu" icon="pi pi-check" [loading]="saving()" />
     </div>
   </form>
 </p-dialog>

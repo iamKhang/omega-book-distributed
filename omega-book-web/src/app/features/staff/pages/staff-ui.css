@@ -8,31 +8,6 @@
 .ob-staff-store .pi {
   font-size: 0.75rem;
 }
-.ob-role-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-}
-.ob-role-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.1rem 0.55rem;
-  border: 1px solid var(--ob-accent-border);
-  border-radius: var(--ob-radius-full);
-  background: var(--ob-accent-softer);
-  color: var(--ob-accent);
-  font-size: var(--ob-text-xs);
-  font-weight: 550;
-  white-space: nowrap;
-}
-.ob-role-chip-lg {
-  padding: 0.25rem 0.75rem;
-  font-size: var(--ob-text-sm);
-}
-.ob-role-chip .pi {
-  font-size: 0.7rem;
-}
 .ob-staff-contact {
   display: grid;
   gap: 0.5rem;
@@ -76,30 +51,4 @@
 }
 .ob-staff-lines > li + li {
   border-top: 1px solid var(--ob-border);
-}
-.ob-staff-audit {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0 0 0 1rem;
-  border-left: 2px solid var(--ob-border);
-  list-style: none;
-  gap: 1rem;
-}
-.ob-staff-audit > li {
-  position: relative;
-}
-.ob-staff-audit > li::before {
-  content: '';
-  position: absolute;
-  top: 0.45rem;
-  left: calc(-1rem - 6px);
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--ob-surface);
-  border-radius: var(--ob-radius-full);
-  background: var(--ob-accent);
-}
-.ob-staff-audit > li:has(ob-empty-state)::before {
-  display: none;
 }

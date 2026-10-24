@@ -53,25 +53,25 @@
         <p class="ob-pay-hint">
           Chọn số tờ khách đưa (bấm vào tờ tiền hoặc Alt+số để thêm, − để bớt)
         </p>
-        <div class="ob-notes">
+        <div class="ob-banknotes">
           @for (value of denominations; track value; let i = $index) {
-            <div class="ob-note" [class.ob-note-picked]="noteCount(i) > 0">
+            <div class="ob-banknote" [class.ob-banknote-picked]="noteCount(i) > 0">
               <button
                 type="button"
-                class="ob-note-add"
+                class="ob-banknote-add"
                 [attr.aria-label]="'Thêm một tờ ' + money(value)"
                 [attr.data-testid]="'note-' + value"
                 (click)="checkout.addNote(i, 1)"
               >
-                <span class="ob-note-value">{{ number(value) }}</span>
+                <span class="ob-banknote-value">{{ number(value) }}</span>
                 <kbd class="ob-kbd">{{ shortcut(i) }}</kbd>
                 @if (noteCount(i) > 0) {
-                  <span class="ob-note-count">× {{ noteCount(i) }}</span>
+                  <span class="ob-banknote-count">× {{ noteCount(i) }}</span>
                 }
               </button>
               <button
                 type="button"
-                class="ob-note-minus"
+                class="ob-banknote-minus"
                 [attr.aria-label]="'Bớt một tờ ' + money(value)"
                 [disabled]="noteCount(i) === 0"
                 (click)="checkout.addNote(i, -1)"
@@ -221,7 +221,7 @@
   (visibleChange)="!$event && checkout.closeManual()"
   [modal]="true"
   [draggable]="false"
-  [style]="{ width: 'min(34rem, 95vw)' }"
+  [style]="{ width: 'min(36rem, 95vw)' }"
   data-testid="manual-confirm-dialog"
 >
   <form class="ob-form" (submit)="$event.preventDefault(); submitManual()">

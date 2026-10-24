@@ -107,14 +107,14 @@
   align-items: center;
   gap: 0.15rem;
 }
-.ob-stepper {
+.ob-qty-stepper {
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--ob-border);
   border-radius: var(--ob-radius-md);
   background: var(--ob-surface);
 }
-.ob-stepper ::ng-deep .p-button,
+.ob-qty-stepper ::ng-deep .p-button,
 .ob-cart-controls ::ng-deep .p-button {
   width: 2.5rem;
   height: 2.5rem;

@@ -5,30 +5,17 @@
   [closable]="false"
   [closeOnEscape]="false"
   [draggable]="false"
-  [style]="{ width: 'min(72rem, 97vw)' }"
+  [style]="{ width: 'min(72rem, 98vw)' }"
   [contentStyle]="{ 'max-height': '78vh', overflow: 'auto' }"
   (keydown.escape)="requestClose()"
 >
-  <ol class="ob-wizard-steps" aria-label="Các bước nhập">
-    @for (step of steps; track step.id; let i = $index) {
-      <li
-        class="ob-wizard-step"
-        [class.ob-wizard-step-active]="i === stepIndex()"
-        [class.ob-wizard-step-done]="i < stepIndex()"
-        [attr.aria-current]="i === stepIndex() ? 'step' : null"
-      >
-        <span class="ob-wizard-step-index" aria-hidden="true">
-          @if (i < stepIndex()) {
-            <i class="pi pi-check"></i>
-          } @else {
-            {{ i + 1 }}
-          }
-        </span>
-        <span class="ob-sr-only">{{ i + 1 }}.</span>
-        <span>{{ step.label }}</span>
-      </li>
-    }
-  </ol>
+  <ob-stepper
+    class="mb-5"
+    label="Các bước nhập"
+    [steps]="steps"
+    [current]="stepIndex()"
+    [flat]="true"
+  />
 
   <input
     #file
@@ -50,10 +37,10 @@
       <div class="flex flex-col gap-4">
         <section class="ob-card ob-card-pad flex flex-col gap-3">
           <div class="flex items-center gap-3">
-            <span class="ob-tile-icon ob-tile-icon-success" aria-hidden="true">
+            <span class="ob-icon-box ob-icon-box-success" aria-hidden="true">
               <i class="pi pi-file-excel"></i>
             </span>
-            <h3 class="ob-wizard-title">Bước 1 · Lấy file mẫu</h3>
+            <h3 class="ob-form-section-title">Bước 1 · Lấy file mẫu</h3>
           </div>
           <p class="ob-note">
             Mẫu có hai sheet Sach và VanPhongPham, danh sách chọn theo danh mục hiện tại. Dán ảnh
@@ -92,7 +79,7 @@
         </section>
       </div>
       <section class="flex flex-col gap-3">
-        <h3 class="ob-wizard-title">Bước 2 · Tải file lên để kiểm tra</h3>
+        <h3 class="ob-form-section-title">Bước 2 · Tải file lên để kiểm tra</h3>
         <div
           class="ob-dropzone"
           [class.ob-dropzone-over]="dragging()"
@@ -129,7 +116,7 @@
   } @else if (store.current(); as result) {
     <div class="ob-card ob-card-pad mb-4 flex flex-col gap-3">
       <div class="flex flex-wrap items-center gap-3">
-        <span class="ob-tile-icon ob-tile-icon-success" aria-hidden="true">
+        <span class="ob-icon-box ob-icon-box-success" aria-hidden="true">
           <i class="pi pi-file-excel"></i>
         </span>
         <div class="flex min-w-0 grow flex-col">
@@ -167,7 +154,7 @@
       @for (filter of filters; track filter.value) {
         <button
           type="button"
-          class="ob-counter ob-counter-{{ filter.tone }}"
+          class="ob-counter ob-tone-{{ filter.tone }}"
           [class.ob-counter-active]="store.filter() === filter.value"
           [attr.aria-pressed]="store.filter() === filter.value"
           [attr.data-testid]="'import-filter-' + filter.value"

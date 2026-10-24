@@ -48,7 +48,7 @@
         [attr.data-testid]="'order-row-' + o.purchaseOrderId"
       >
         <td>
-          <span class="ob-cell-code">{{ o.purchaseOrderId }}</span>
+          <span class="ob-cell-main">{{ o.purchaseOrderId }}</span>
           <span class="ob-cell-sub">{{ date(o.createdAt, 'datetime') }}</span>
         </td>
         <td>
@@ -58,7 +58,7 @@
           </span>
         </td>
         <td><p-tag [value]="statusLabel(o.status)" [severity]="statusTone(o.status)" /></td>
-        <td class="ob-num ob-cell-strong">{{ money(o.total) }}</td>
+        <td class="ob-num font-semibold">{{ money(o.total) }}</td>
         <td class="ob-num">
           @if (o.receivedValue > 0) {
             {{ money(o.receivedValue) }}
@@ -105,7 +105,7 @@
         </ul>
         <ob-status-timeline [steps]="steps(order)" />
       </div>
-      <div class="ob-doc-figures">
+      <div class="ob-figures">
         <ob-money-box label="Tổng tiền" [value]="money(order.total)" testId="order-total" />
         <ob-money-box
           label="Giá trị đã nhận"
@@ -125,7 +125,7 @@
       <section class="ob-doc-panel">
         <div class="ob-doc-panel-head">
           <h4 class="ob-section-title">Dòng hàng</h4>
-          <span class="ob-doc-count">{{ (order.lines ?? []).length }}</span>
+          <span class="ob-count">{{ (order.lines ?? []).length }}</span>
         </div>
         <div class="ob-doc-scroll">
           <table class="ob-mini-table" data-testid="order-lines">
@@ -186,7 +186,7 @@
         <section class="ob-doc-panel">
           <div class="ob-doc-panel-head">
             <h4 class="ob-section-title">Phiếu nhập kho</h4>
-            <span class="ob-doc-count">{{ (order.receipts ?? []).length }}</span>
+            <span class="ob-count">{{ (order.receipts ?? []).length }}</span>
           </div>
           <div class="ob-doc-scroll">
             <table class="ob-mini-table" data-testid="order-receipts">
@@ -203,7 +203,7 @@
               <tbody>
                 @for (receipt of order.receipts ?? []; track receipt.receiptId) {
                   <tr>
-                    <td class="ob-cell-code">{{ receipt.receiptId }}</td>
+                    <td class="ob-cell-main">{{ receipt.receiptId }}</td>
                     <td class="whitespace-nowrap">{{ date(receipt.receivedAt, 'datetime') }}</td>
                     <td>{{ receipt.employeeName }}</td>
                     <td>{{ receipt.supplierDocument }}</td>

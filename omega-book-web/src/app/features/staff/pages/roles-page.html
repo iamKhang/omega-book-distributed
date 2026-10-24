@@ -59,8 +59,8 @@
                 (click)="store.select(role.roleId!)"
               >
                 <span
-                  class="ob-role-icon"
-                  [class.ob-role-icon-admin]="role.admin"
+                  class="ob-icon-box ob-role-icon"
+                  [class.ob-icon-box-warn]="role.admin"
                   aria-hidden="true"
                   ><i class="pi {{ role.admin ? 'pi-shield' : 'pi-key' }}"></i
                 ></span>
@@ -85,8 +85,8 @@
         @if (store.selected(); as role) {
           <div class="ob-card ob-role-head">
             <span
-              class="ob-role-icon ob-role-icon-lg"
-              [class.ob-role-icon-admin]="role.admin"
+              class="ob-icon-box ob-icon-box-lg"
+              [class.ob-icon-box-warn]="role.admin"
               aria-hidden="true"
               ><i class="pi {{ role.admin ? 'pi-shield' : 'pi-key' }}"></i
             ></span>
@@ -145,7 +145,7 @@
             </p>
           }
           @for (group of store.groups(); track group.group) {
-            <section class="ob-card ob-perm-group" [attr.data-testid]="'group-' + group.group">
+            <section class="ob-card overflow-clip" [attr.data-testid]="'group-' + group.group">
               <div class="ob-perm-group-head">
                 <p-checkbox
                   [inputId]="'group-check-' + group.group"
@@ -159,8 +159,8 @@
                   group.label
                 }}</label>
                 <span
-                  class="ob-perm-count"
-                  [class.ob-perm-count-all]="groupState(role, group.permissions) === 'ALL'"
+                  class="ob-count"
+                  [class.ob-count-success]="groupState(role, group.permissions) === 'ALL'"
                   >{{ groupCount(role, group.permissions) }}</span
                 >
               </div>
@@ -215,14 +215,12 @@
       </section>
     </div>
 
-    <footer class="ob-card ob-roles-bar" [class.ob-roles-bar-dirty]="store.dirtyCount() > 0">
-      <span class="ob-roles-bar-status">
-        <i
-          class="pi {{ store.dirtyCount() > 0 ? 'pi-circle-fill' : 'pi-check-circle' }}"
-          aria-hidden="true"
-        ></i>
-        <span data-testid="roles-status">{{ status() }}</span>
-      </span>
+    <ob-save-bar
+      class="mt-4"
+      [dirty]="store.dirtyCount() > 0"
+      [status]="status()"
+      statusTestId="roles-status"
+    >
       <p-button
         icon="pi pi-refresh"
         severity="secondary"
@@ -251,7 +249,7 @@
           (onClick)="store.saveAll()"
         />
       }
-    </footer>
+    </ob-save-bar>
   }
 } @else {
   <div>
@@ -264,6 +262,7 @@
     >
       <ng-container filters>
         <p-select
+          appendTo="body"
           inputId="filter-audit-action"
           ariaLabel="Hành động"
           [options]="actionOptions"

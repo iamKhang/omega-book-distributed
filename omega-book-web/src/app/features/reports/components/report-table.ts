@@ -68,33 +68,78 @@ import { ReportColumn, SortState, display, numeric, visibleColumns } from '../da
   `,
   styles: `
     .ob-report-scroll {
+      overflow: auto;
+      border: 1px solid var(--ob-border);
       border-radius: var(--ob-radius-lg);
       background: var(--ob-surface);
       box-shadow: var(--ob-shadow-xs);
     }
     .ob-report-table {
+      width: 100%;
+      border-collapse: collapse;
       font-size: var(--ob-text-sm);
+      font-variant-numeric: tabular-nums;
+    }
+    .ob-report-table th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 0;
+      border-bottom: 1px solid var(--ob-border);
+      background: var(--ob-surface-muted);
+      text-align: left;
+      vertical-align: bottom;
     }
     .ob-report-table td {
       padding: 0.6rem 0.75rem;
-    }
-    .ob-sort {
-      padding: 0.6rem 0.75rem;
-      font-size: var(--ob-text-xs);
+      border-bottom: 1px solid var(--ob-border);
     }
     .ob-report-table tbody tr:last-child td {
       border-bottom: 0;
     }
-    .ob-report-total td {
-      border-top: 2px solid var(--ob-border);
-      border-bottom: 0;
+    .ob-report-table th.ob-num .ob-sort {
+      justify-content: flex-end;
     }
-    tr.ob-list-row {
+    .ob-report-table tbody tr:hover {
+      background: var(--ob-hover);
+    }
+    .ob-sort {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.6rem 0.75rem;
+      border: 0;
+      background: transparent;
+      color: var(--ob-text-secondary);
+      font: inherit;
+      font-size: var(--ob-text-xs);
+      font-weight: 600;
+      text-align: inherit;
       cursor: pointer;
     }
-    tr.ob-list-row:focus-visible {
+    .ob-sort:focus-visible {
       outline: 2px solid var(--ob-focus);
       outline-offset: -2px;
+    }
+    .ob-sort .pi {
+      font-size: 0.65rem;
+    }
+    .ob-sort-idle {
+      opacity: 0.35;
+    }
+    .ob-report-total td {
+      position: sticky;
+      bottom: 0;
+      border-top: 2px solid var(--ob-border);
+      border-bottom: 0;
+      background: var(--ob-surface-muted);
+      font-weight: 700;
+    }
+    .ob-report-table .ob-report-placeholder {
+      padding: 1.5rem 0.6rem;
+      color: var(--ob-text-secondary);
+      text-align: center;
     }
   `,
 })

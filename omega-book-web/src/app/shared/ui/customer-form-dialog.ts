@@ -36,7 +36,7 @@ import {
       (visibleChange)="visible.set($event)"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: 'min(34rem, 95vw)' }"
+      [style]="{ width: 'min(36rem, 95vw)' }"
     >
       <form
         class="ob-form"

@@ -63,7 +63,7 @@ const FIELDS: readonly EmployeeField[] = [
       [visible]="!!store.editing()"
       (visibleChange)="$event ? null : store.closeEdit()"
       [modal]="true"
-      [style]="{ width: 'min(40rem, 96vw)' }"
+      [style]="{ width: 'min(42rem, 95vw)' }"
       [draggable]="false"
     >
       <form class="grid gap-3 md:grid-cols-2" data-testid="employee-form" (ngSubmit)="submit()">
@@ -187,6 +187,7 @@ const FIELDS: readonly EmployeeField[] = [
         <div class="flex flex-col gap-1">
           <label for="employee-store" class="ob-label">Cửa hàng gốc</label>
           <p-select
+            appendTo="body"
             inputId="employee-store"
             ariaLabel="Cửa hàng gốc"
             name="storeId"

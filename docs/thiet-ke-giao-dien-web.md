@@ -4,6 +4,8 @@ Bản web **không** chép giao diện máy quầy JavaFX. Mục tiêu: một �
 
 Giữ nguyên khi làm lại một màn hình: hành vi, câu chữ của nhãn / nút / thông báo, route, quyền, phím tắt, `id` và `data-testid` mà e2e dùng (Playwright chọn theo vai trò và chữ). Chỉ đổi bố cục và lớp CSS.
 
+**Một nguồn duy nhất.** Tài liệu này là nguồn chuẩn cho mọi mẫu giao diện. Mẫu nào đã có ở mục 5, 6 thì màn hình **dùng lại**, không chép CSS sang thư mục `features/` (xem mục 14 và test `src/styles/design-system.spec.ts`).
+
 ## 1. Tệp và thứ tự nạp
 
 | Tệp | Nội dung |
@@ -13,13 +15,15 @@ Giữ nguyên khi làm lại một màn hình: hành vi, câu chữ của nhãn 
 | `src/styles/theme.css` | **Mọi token** (`--ob-*`): màu sáng / tối, màu phái sinh, bóng, bo góc, khoảng cách, cỡ chữ, chuyển động, kích thước khung |
 | `src/styles/base.css` | Chữ nền, màu chọn, vòng focus, thanh cuộn, tắt chuyển động |
 | `src/styles/shell.css` | Khung: thanh bên, thanh trên, vùng nội dung, ngăn kéo menu màn hình hẹp, in |
-| `src/styles/ui.css` | Lớp của thành phần dùng chung (`shared/ui`) và mẫu trang |
+| `src/styles/ui.css` | Lớp của thành phần dùng chung (`shared/ui`) và mẫu trang (thẻ, ô biểu tượng, ô hai dòng, chứng từ, nút phân đoạn, thanh bước, thanh lưu, tờ tiền, bảng dòng hàng...) |
 | `src/styles/primeng.css` | Tinh chỉnh PrimeNG không làm được bằng token (bảng, p-tag, ngăn kéo, hộp thoại, toast) |
-| `src/styles/app.css` | Lớp riêng từng nhóm màn hình (đơn hàng, kho, voucher, thống kê, quản trị, Giao diện, đăng nhập, tìm nhanh) |
+| `src/styles/app.css` | Lớp riêng của một nhóm màn hình mà nhiều component của nhóm cùng dùng (đổi trả, thanh mã voucher, công ty, phát hành, Giao diện, đăng nhập, tìm nhanh) |
 | `src/app/core/layout/theme-preset.ts` | Preset PrimeNG (`definePreset` trên Aura): thang primary, thang trung tính, token thành phần |
 | `src/app/core/layout/theme-colors.ts` | Màu mặc định của trang Giao diện (`DEFAULT_COLORS`, phải trùng `theme.css`), mẫu màu, kiểm tương phản |
 
-Lớp riêng của một màn hình: ưu tiên Tailwind trong template; khi cần CSS thật thì `styles:` của component (ngân sách 4 kB/component) hoặc thêm vào `app.css` dưới mục của nhóm đó. Không thêm `style="..."` (CSP); màu dữ liệu (ô màu mẫu, cột biểu đồ) dùng ràng buộc `[style.background-color]`.
+Lớp riêng của một màn hình: trước hết dùng thành phần / lớp ở mục 5, 6; phần còn lại ưu tiên Tailwind trong template; khi cần CSS thật thì `styles:` / `styleUrl` của component (ngân sách 4 kB/component) hoặc `app.css` dưới mục của nhóm đó. Không thêm `style="..."` (CSP); màu dữ liệu (ô màu mẫu, cột biểu đồ) dùng ràng buộc `[style.background-color]`.
+
+Lưu ý thứ tự lớp: CSS của component **không** nằm trong `@layer` nên thắng mọi lớp dùng chung (`@layer components`). Vì vậy CSS của màn hình không được đặt lại `background` / `color` / `border` của một lớp `ob-*` dùng chung trên cùng phần tử (giọng `-warn`, `-success`... sẽ mất); chỉ chỉnh kích thước, vị trí, hoặc dùng `:not(.ob-icon-box-warn)`.
 
 ## 2. Token
 
@@ -104,36 +108,53 @@ Quy tắc:
 
 ## 5. Thành phần dùng chung (`shared/ui`)
 
-| Selector | API | Ghi chú |
+| Selector | API | Dùng khi |
 |---|---|---|
-| `ob-page-header` | `title` (bắt buộc), `subtitle`, `eyebrow`, `icon` (`pi-...`); chiếu vào: mặc định = nút, `[badges]`, `[tabs]` | h1 cỡ `--ob-text-xl` |
-| `ob-section` | `title`, `subtitle`, `level` (2/3), `flush`, `testId`; chiếu vào: mặc định = thân, `[actions]`, `[footer]` | thẻ khối có đầu, thân, chân nền nhạt; `flush` để bảng chạm mép |
-| `ob-list-view` | `list` (PagedList), `searchHint`, `searchable`, `emptyTitle`, `emptyDetail`, `emptyIcon`, `density` (`comfortable` / `compact`), `skeletonColumns`; chiếu vào: mặc định = bảng, `[filters]`, `[toolbar-end]`, `[empty]` | thanh công cụ, dòng giả khi tải lần đầu, trống / lỗi / không có kết quả, bảng chạm mép, tiêu đề dính, chân phân trang; Ctrl+F, Alt+Shift+R; `#list-search`, `list-page`, `list-clear-filters` giữ nguyên |
-| `tr[obListRow]` | `(rowOpen)` | dòng mở bằng Enter / bấm, ↑/↓ chuyển dòng |
-| `ob-stat-card` | `label`, `value`, `icon`, `tone` (`accent`/`success`/`warn`/`danger`/`info`/`neutral`), `loading`, `delta` (%), `deltaText`, `caption`, `lowerIsBetter`; `data-testid` đặt trên thẻ | ô KPI: số `.ob-tile-value`, đang tải "…" nhấp nháy; xếp trong `.ob-stat-grid` |
-| `ob-badge` | `label`, `tone` (`Tone` hoặc `neutral`/`accent`), `dot`, `icon` | viên trạng thái mềm có chấm; `badgeClass(tone)` cho lớp CSS |
-| `ob-field` | `label`, `inputId`, `help`, `error`, `required`, `wide`, `reserveError` | nhãn trên, ô nhập chiếu vào, gợi ý `<inputId>-help`, lỗi ngay dưới `<inputId>-error`; đặt trong `.ob-form-grid` |
-| `ob-detail-header` | `title`, `subtitle`, `avatar` (chữ viết tắt), `icon`, `muted`, `titleTestId`; chiếu vào: `[badges]`, mặc định = nút nhỏ | đầu chi tiết trong ngăn kéo |
-| `ob-empty-state` / `ob-error-state` / `ob-loading-state` | `title`, `detail`/`message`, `icon`, `compact`; lỗi có `(retry)` | biểu tượng trong vòng tròn, nút chiếu vào |
+| `ob-page-header` | `title` (bắt buộc), `subtitle`, `eyebrow`, `icon` (`pi-...`); chiếu vào: mặc định = nút, `[badges]`, `[tabs]` | đầu mọi trang (một `h1`); trừ Bán hàng (h1 ẩn), Trang chủ, Đăng nhập |
+| `ob-section` | `title`, `subtitle`, `level` (2/3), `flush`, `testId`; chiếu vào: mặc định = thân, `[actions]`, `[footer]` | khối có đầu, thân, chân nền nhạt; `flush` để bảng chạm mép |
+| `ob-list-view` | `list` (PagedList), `searchHint`, `searchable`, `emptyTitle`, `emptyDetail`, `emptyIcon`, `density` (`comfortable` / `compact`), `skeletonColumns`; chiếu vào: mặc định = bảng, `[filters]`, `[toolbar-end]`, `[empty]` | mọi danh sách phân trang: thanh công cụ, dòng giả, trống / lỗi / không có kết quả, chân phân trang; Ctrl+F, Alt+Shift+R; `#list-search`, `list-page`, `list-clear-filters` giữ nguyên |
+| `tr[obListRow]` | `(rowOpen)` | dòng mở chi tiết bằng Enter / bấm, ↑/↓ chuyển dòng |
+| `ob-stat-card` | `label`, `value`, `icon`, `tone` (`StatTone`: `accent`/`success`/`warn`/`danger`/`info`/`neutral`), `loading`, `delta` (%), `deltaText`, `lowerIsBetter`, `caption`, `detail` (dòng phụ), `valueTestId` (đặt `data-testid` lên ô số; dòng phụ thêm `-detail`), `trend` (`StatTrend` `{ text, direction: 'UP'\|'DOWN'\|'FLAT'\|null, better: boolean\|null, caption }`: thay đổi tính sẵn, cờ tốt lên / xấu đi do máy chủ) | **ô chỉ số duy nhất** (trang chủ, đầu danh sách, thống kê). Xếp trong `.ob-stat-grid`. `ob-report-tile` của Thống kê chỉ chuyển `Tile` sang `ob-stat-card` (không có giao diện riêng) |
+| `ob-badge` | `label`, `tone` (`BadgeTone` = `Tone` + `neutral` / `accent`), `dot`, `icon`; chiếu vào: chữ thêm (vd. `ob-sr-only`) | viên trạng thái / nhãn mềm (vai trò của nhân viên, trạng thái quầy...). `badgeClass(tone)` cho lớp CSS khi tự dựng (`<span class="ob-badge {{ badgeClass(t) }}">`, vd. nhãn tồn kho trên ảnh sản phẩm) |
+| `ob-field` | `label`, `inputId`, `help`, `error`, `required`, `wide`, `reserveError` | mọi ô của biểu mẫu (cả hộp thoại ca): nhãn trên, gợi ý `<inputId>-help`, lỗi `<inputId>-error`; đặt trong `.ob-form-grid` |
+| `ob-detail-header` | `title`, `subtitle`, `avatar`, `icon`, `muted`, `titleTestId`; chiếu vào: `[badges]`, mặc định = nút nhỏ | đầu chi tiết trong ngăn kéo |
+| `ob-stepper` | `steps` (`StepperStep[]`: `{ label, hint? }`), `current` (chỉ số từ 0), `label` (nhãn danh sách), `interactive`, `reachable` (chỉ số xa nhất bấm được), `finished`, `locked`, `flat` (không khung, trong hộp thoại), `testIdPrefix` (nút có `data-testid` = tiền tố + số bước từ 1); `(go)` phát chỉ số | **thanh bước duy nhất**: `ol` có thứ tự, số trong vòng tròn / dấu tích, đường nối xanh khi đã qua, bước hiện tại `aria-current="step"`, trình đọc đọc "Bước 2: Tên". Tạo đơn đổi trả (`interactive`, `return-step-N`), Nhập sản phẩm từ Excel (`flat`) |
+| `ob-save-bar` | `status` (bắt buộc), `dirty`, `statusTestId`, `inline`, `live` (`aria-live="polite"`); chiếu vào: nút (phụ trước, "Lưu ..." cuối) | **thanh lưu duy nhất** của trang sửa nhiều mục: dấu tích "đã lưu" hoặc chấm vàng + viền vàng khi `dirty`; mặc định dính đáy (Cài đặt, Vai trò và quyền), `inline` cho chân khối (Thông tin công ty) |
+| `ob-empty-state` / `ob-error-state` / `ob-loading-state` | `title`, `detail`/`message`, `icon`, `compact`; lỗi có `(retry)` | trống / lỗi / đang tải ngoài danh sách |
 | `ob-skeleton-rows` | `rows`, `columns`, `text` | dòng giả của bảng khi đang tải; `span.ob-skeleton` cho chỗ khác |
-| `ob-money-box`, `ob-breakdown` | như cũ (`headline` hoặc `label`/`value`/`caption`, `tone`) | số tiền lớn có nền màu nhạt theo giọng |
-| `ob-status-timeline` | `steps` | các bước có đường nối, bước hiện tại có vòng sáng |
-| `ob-event-list` | `events`, `empty`, `testId` | dòng thời gian dọc có chấm và đường nối |
+| `ob-money-box` | `headline` (`Headline`) hoặc `label` / `value` / `caption`, `tone` (`Tone`), `testId` | số tiền lớn của chi tiết. Giọng: `success` / `warn` / `danger` / `info`; `secondary` (nháp, đã đóng) là khung xám trung tính; không có = màu nhấn. `moneyToneClass(tone)` khi tự dựng `.ob-money` |
+| `ob-breakdown` | `rows` (`[nhãn, số][]`) | bảng hai cột nhãn – số tiền canh phải |
+| `ob-status-timeline` | `steps` | dòng trạng thái của chứng từ (ngang) |
+| `ob-event-list` | `events` (`EventItem[]`), `empty`, `testId` | nhật ký thao tác (dọc, chấm + đường nối). Tự dựng khi cần trống bằng `ob-empty-state`: `ol.ob-events > li.ob-event` (nhật ký phân quyền của nhân viên) |
 | `ob-date-range-filter`, `ob-doc-filters` | như cũ | chip lọc; đang lọc thì `ob-chip-active` |
-| `ob-reason-dialog`, `ob-note-dialog`, `ob-customer-form-dialog`, `ob-line-editor`, `ob-progress-cell`, `ob-stock-lines`, `ob-product-image`, `ob-qr-code` | như cũ | đã theo token mới |
+| `ob-reason-dialog`, `ob-note-dialog`, `ob-customer-form-dialog`, `ob-line-editor`, `ob-progress-cell`, `ob-stock-lines`, `ob-product-image`, `ob-qr-code` | như cũ | đã theo token |
+| `ob-cash-count-editor` (`core/cash`) | `[(counts)]` (số tờ theo `DENOMINATIONS`), `total`, `focusFirst()` | bảng đếm tiền của mở ca / nộp tiền / kết ca: lưới tờ tiền `.ob-banknote`, ô số tờ cao 48px (`aria-label="Số tờ 100.000 ₫"`), tổng lớn `.ob-cash-total` (`cash-count-total`) |
 
-Tiện ích: `initials(name)` (`shared/utils/text.ts`) cho ảnh chữ; `Tone` (`shared/utils/tone.ts`).
+Tiện ích: `initials(name)` (`shared/utils/text.ts`) cho ảnh chữ; `Tone`, `Headline` (`shared/utils/tone.ts`).
 
-## 6. Lớp CSS mẫu
+## 6. Lớp CSS mẫu (`src/styles/ui.css`)
 
-- Thẻ: `ob-card` (+ `ob-card-pad` lề 20px, `ob-card-hover` nổi khi rê chuột, dùng cho thẻ bấm được).
-- Chữ: `ob-muted`, `ob-accent`, `ob-danger`, `ob-tone-{success,info,warn,danger,neutral}`, `ob-link`, `ob-note`, `ob-num`, `ob-tabular`, `ob-kbd`, `ob-sr-only`.
-- Biểu mẫu: `ob-form` (cột, cách 16px), `ob-form-grid` (2 cột từ 640px), `ob-span-full`, `ob-form-section` / `ob-form-section-title` / `ob-form-section-desc`, `ob-field`, `ob-label`, `ob-required`, `ob-help`, `ob-field-error`, `ob-form-actions` (nút canh phải).
-- Chi tiết: `ob-detail-body` (các nhóm cách 24px), `ob-section-title`, `ob-detail-grid` (`dt`/`dd` hai cột, `ob-wide`), `ob-stat-row` + `ob-stat` / `ob-stat-value` / `ob-stat-label` (số nhỏ), `ob-avatar`, `ob-avatar-lg`, `ob-avatar-off`.
-- Nhắc: `ob-callout` (+ `-warn`, `-success`, `-danger`; biểu tượng `.pi` đầu dòng tự lấy màu).
-- Chip: `ob-chip`, `ob-chip-muted`, `ob-chip-success`, `ob-chip-danger`, `ob-chip-active`, `ob-chip-close`.
-- Ô chỉ số: `ob-stat-grid` / `ob-report-tiles`, `ob-tile`, `ob-tile-head`, `ob-tile-label`, `ob-tile-icon(-success|-warn|-danger|-info|-neutral)`, `ob-tile-value`, `ob-tile-delta`, `ob-delta`, `ob-delta-better`, `ob-delta-worse`.
-- Bảng nhỏ chỉ đọc: `ob-mini-table`, `ob-mini-sub`; bảng dòng hàng sửa được: `ob-line-table-wrap`, `ob-line-table`.
+| Nhóm | Lớp | Dùng khi |
+|---|---|---|
+| Chữ, màu | `ob-muted`, `ob-accent`, `ob-danger`, `ob-link`, `ob-note`, `ob-num`, `ob-tabular`, `ob-sr-only` | chữ phụ, liên kết, số canh phải |
+| Giọng chữ | `ob-tone-{success,info,warn,danger,neutral,secondary,accent}` | tô chữ theo `Tone`; lớp cũng đặt biến `--ob-tone` để vạch / viền của thành phần dùng cùng màu (bộ đếm lọc của trình nhập Excel: `border-left: 3px solid var(--ob-tone)`) |
+| Phím | `ob-kbd` (+ `ob-kbd-inverse` trên nút màu nhấn) | gợi ý phím trên nút / ô tìm: "Thanh toán **F9**", "Ctrl K", "Alt+1"; luôn `aria-hidden="true"` khi chữ phím đã có trong tooltip / nhãn |
+| Mã | `ob-code` | mã máy đọc: mã voucher, ô tra mã, mã mẫu (phông `--ob-font-mono`) |
+| Thẻ | `ob-card` (+ `ob-card-pad`, `ob-card-hover`), `ob-card-foot` | khối, thẻ bấm được, chân thẻ (xem thêm / tải thêm). Thẻ chứa bảng cần bo mép thì Tailwind `overflow-clip` |
+| Ô biểu tượng | `ob-icon-box` + cỡ `-sm` (28px) / mặc định (36px) / `-lg` (44px) / `-xl` (52px), `-round`, giọng `-success` / `-warn` / `-danger` / `-info` / `-neutral` | **mọi** biểu tượng trong ô màu: ô chỉ số, đầu nhóm cài đặt, cửa hàng, quầy, máy, vai trò, khuyến mãi, đợt voucher, phát hành, cổng thanh toán. Đặt trên `span` bọc `<i class="pi">` |
+| Ô trong bảng | `ob-cell-main` (dòng chính đậm), `ob-cell-sub` (dòng phụ nhỏ), `ob-cell-value` (số nổi bật: mức giảm), `ob-person` + `ob-avatar ob-avatar-sm` (ảnh chữ + tên), `ob-route` (A → B) | ô hai dòng của mọi bảng chứng từ, ca, thanh toán |
+| Chứng từ (ngăn kéo) | `ob-doc`, `ob-doc-hero`, `ob-doc-meta`, `ob-figures` (dải khối số tiền), `ob-doc-panel` / `-head` / `-body` / `-foot`, `ob-doc-scroll`, `ob-count` (+ `ob-count-success`), `ob-copy-list` / `ob-copy-row` / `ob-copy-value` | chi tiết đơn hàng, đổi trả, hoàn tiền, nhập / chuyển / kiểm / huỷ kho, đặt hàng, nhận hàng, công nợ, kết toán quỹ |
+| Biểu mẫu | `ob-form`, `ob-form-grid`, `ob-span-full`, `ob-form-section` / `-title` / `-desc`, `ob-field`, `ob-label`, `ob-required`, `ob-help`, `ob-field-error`, `ob-form-actions` | mọi form trong trang và hộp thoại |
+| Chi tiết | `ob-detail-body`, `ob-section-title`, `ob-section-name` (tên khối cỡ 16px), `ob-detail-grid` (`ob-wide`), `ob-avatar`, `ob-avatar-sm`, `ob-avatar-lg`, `ob-avatar-off`, `ob-side-divider` (cột xem trước của trình soạn) | |
+| Số nhỏ | `ob-stat-row` + `ob-stat` / `ob-stat-value` / `ob-stat-label`; `ob-stat-strip` (dải liền khối, ô ngăn bằng đường kẻ; con trực tiếp là ô) | giá vốn / tồn của sản phẩm, số mã của đợt voucher, quầy / ca / nhân viên của cửa hàng |
+| Nhắc | `ob-callout` (+ `-warn`, `-success`, `-danger`), `ob-callout-card` (thẻ lớn: tóm tắt, xem trước), `ob-callout-stack` (xếp dọc), `ob-callout-lines` (dòng chấm) | lưu ý; tóm tắt chương trình / đợt voucher (`ob-icon-box ob-icon-box-round` đầu thẻ), xem trước khuyến mãi, kết quả tra mã voucher, đầu hộp thoại ca |
+| Chip | `ob-chip`, `ob-chip-muted`, `ob-chip-success`, `ob-chip-warn`, `ob-chip-danger`, `ob-chip-active`, `ob-chip-close` | lọc, ngữ cảnh, chip ca (`ob-shift-chip` + `ob-shift-dot` ở `shell.css`: xanh đang mở, vàng chưa có quầy, xám chưa mở ca) |
+| Nút phân đoạn | `ob-segmented` > `button.ob-segment` (+ `ob-segment-active`) | chọn một trong vài giá trị: loại sản phẩm ở Bán hàng (`role="radiogroup"` + `role="radio"` `aria-checked`), kỳ thống kê (`role="group"` + `aria-pressed`) |
+| Ô chỉ số | `ob-stat-grid` / `ob-report-tiles`, `ob-tile`, `ob-tile-head`, `ob-tile-label`, `ob-tile-value`, `ob-tile-detail`, `ob-tile-delta`, `ob-delta`, `ob-delta-better`, `ob-delta-worse` | do `ob-stat-card` dựng; không tự dựng |
+| Tiền | `ob-money` (+ `-success`, `-warn`, `-danger`, `-info`, `-neutral`), `ob-money-label` / `-value` / `-caption`, `ob-breakdown`; tờ tiền `ob-banknotes` > `ob-banknote` (+ `ob-banknote-picked`), `ob-banknote-value`, `ob-banknote-line`, `ob-banknote-input` (48px), `ob-cash-total` / `-label` / `-value` | khối số tiền; lưới tờ tiền **chung** cho đếm tiền của ca và tiền khách đưa ở Bán hàng |
+| Tiến độ | `ob-progress`, `ob-progress-bar` (56px) + `ob-progress-bar-wide` (giãn, tối đa 12rem), `ob-progress-fill` | đã nhận / đặt, thời gian đã qua của khuyến mãi |
+| Thanh bước, thanh lưu | `ob-stepper*`, `ob-save-bar*` | do `ob-stepper`, `ob-save-bar` dựng |
+| Bảng nhỏ | `ob-mini-table`, `ob-mini-sub`; sửa được: `ob-line-table-wrap`, `ob-line-table`, `ob-line-selected`, `ob-line-error`, `ob-line-empty`, `ob-cell-input`, `ob-cell-edit`, `ob-native-select`; `ob-qty-in` / `ob-qty-out`, `ob-row-alert`, `ob-overdue`; chọn một: `ob-choice-list` / `ob-choice` / `ob-choice-selected` | dòng hàng của phiếu kho, nhận hàng, trả NCC, bảng giảm giá |
 
 ## 7. Bảng (p-table)
 
@@ -156,10 +177,26 @@ Tiện ích: `initials(name)` (`shared/utils/text.ts`) cho ảnh chữ; `Tone` (
 
 `p-tag` có `severity` success / info / warn / danger tự có chấm tròn phía trước (trừ khi có `icon`). Đừng dùng `contrast` trừ trường hợp đặc biệt.
 
+**Một kiểu `Tone` cho mọi nơi.** Mỗi trạng thái nghiệp vụ có đúng một hàm `xxxTone(status): Tone` (trả `Tone` của `shared/utils/tone.ts`, hoặc tập con bằng `Extract<Tone, ...>`), đặt cạnh hàm nhãn của nó và dùng cho cả `p-tag [severity]`, `ob-badge [tone]`, `ob-money-box [tone]`:
+
+| Hàm | Ở đâu |
+|---|---|
+| `orderTone`, `transferTone`, `stocktakeTone`, `movementTone`, `transactionTone` | `shared/utils/stock-text.ts` |
+| `statusTone`, `typeTone` (đổi trả) | `shared/utils/return-labels.ts` |
+| `methodTone`, `refundTone` | `features/orders/data/order-text.ts` |
+| `varianceTone`, `handlingTone`, `previewTone`, `attemptStatusTone` | `features/cash/data/cash-rules.ts` |
+| `promotionTone`, `promotionActionTone`, `batchTone`, `codeTone`, `voucherActionTone` | `features/promotions/data/promo-labels.ts` |
+| `storeStatusTone`, `statusTone` (phát hành) | `features/admin/data/store-rules.ts`, `release-rules.ts` |
+| `auditTone` | `features/staff/data/staff-rules.ts` |
+| `rankTone`, `stockTone` (`NoticeTone \| 'neutral'`) | `features/sales/data/` |
+| `statusTone`, `importStatusTone` (nhập Excel), `levelTone`, `balanceTone` | `features/catalog`, `inventory`, `purchasing` `data/` |
+
+Chuyển `Tone` sang lớp: `badgeClass(tone)` (`ob-badge-*`, `secondary` → `neutral`), `moneyToneClass(tone)` (`ob-money-*`), `ob-tone-{tone}` (chữ), `ob-icon-box-{tone}` (ô biểu tượng; `secondary` → `-neutral`). Không viết bảng ánh xạ màu riêng trong màn hình.
+
 ## 9. Ngăn kéo chi tiết, hộp thoại, xác nhận, thông báo
 
-- **Ngăn kéo** (`p-drawer position="right"`, `styleClass="w-full md:w-[28rem]"`, rộng hơn `md:w-[36rem]` khi có bảng): đầu có đường kẻ; thân `ob-detail-header` rồi `div.ob-detail-body` gồm các `section` (`h4.ob-section-title` + nội dung); nút chính ở `<ng-template #footer>` (chân dính đáy, nền nhạt, canh phải).
-- **Hộp thoại** (`p-dialog [modal]="true" [draggable]="false"`, rộng `min(32rem, 95vw)`): thân là `form.ob-form` với `ob-form-grid` + `ob-field`; nút ở `<ng-template #footer>` hoặc `div.ob-form-actions` cuối form. Nút Huỷ/Đóng `[text]="true" severity="secondary"` đứng trước nút chính.
+- **Ngăn kéo** (`p-drawer position="right"`): bốn cỡ, chọn theo nội dung: `styleClass="w-full md:w-[28rem]"` (chi tiết ngắn: khách hàng, nhân viên, máy), `md:w-[36rem]` (chi tiết có bảng nhỏ), `md:w-[46rem]` (chứng từ có bảng dòng hàng), `md:w-[60rem]` (bảng rộng nhiều cột). Đầu có đường kẻ; thân `ob-detail-header` rồi `div.ob-detail-body` gồm các `section` (`h4.ob-section-title` + nội dung); nút chính ở `<ng-template #footer>` (chân dính đáy, nền nhạt, canh phải).
+- **Hộp thoại** (`p-dialog [modal]="true" [draggable]="false"`): năm cỡ `[style]="{ width: 'min(32rem, 95vw)' }"` (xác nhận, một vài ô), `min(36rem, 95vw)` (biểu mẫu, đếm tiền), `min(42rem, 95vw)`, `min(56rem, 98vw)` (có bảng), `min(72rem, 98vw)` (trình nhiều bước, bảng lớn). Thân là `form.ob-form` với `ob-form-grid` + `ob-field`, hộp nhắc `ob-callout` ở đầu khi cần giải thích; nút ở `<ng-template #footer>` hoặc `div.ob-form-actions` cuối form. Nút Huỷ/Đóng `[text]="true" severity="secondary"` đứng trước nút chính.
 - **Xác nhận** (`ask()` → `p-confirmdialog`): câu hỏi nhiều dòng giữ `\n` (pre-line), biểu tượng cảnh báo màu `--ob-warning`.
 - **Thông báo nổi** (`Notifier`, `p-toast key="app"` góc trên phải): đã theo token (bo 10px, vạch trái theo loại). Thông báo ngắn: tiêu đề là kết quả, chi tiết là lí do.
 
@@ -190,3 +227,13 @@ Tiện ích: `initials(name)` (`shared/utils/text.ts`) cho ảnh chữ; `Tone` (
 ## 13. Biểu tượng
 
 Dùng **PrimeIcons** (`pi pi-*`, đã có, không tăng gói đầu). Cùng một khái niệm dùng cùng biểu tượng với menu (`FEATURES[].icon`): Bán hàng `pi-shopping-cart`, Hoá đơn `pi-receipt`, Sản phẩm `pi-book`, Kho `pi-box`, Quỹ `pi-wallet`, Thống kê `pi-chart-bar`, Nhân sự `pi-users`, Quản trị `pi-cog`. Biểu tượng trang trí luôn `aria-hidden="true"`.
+
+## 14. Không chép mẫu dùng chung
+
+- Mẫu xuất hiện ở hai màn hình trở lên phải nằm ở `shared/ui` (thành phần) hoặc `src/styles/ui.css` (lớp) và được ghi vào mục 5, 6 của tài liệu này. **Không** có bản sao trong `features/*` (đã bỏ ba bản `documents.css`, `return-stepper`, thanh bước của trình nhập Excel, ba thanh lưu, ô biểu tượng, ô hai dòng, `ob-code`, thẻ tóm tắt, thanh tiến độ riêng, nút phân đoạn riêng, viên vai trò, `ob-report-tile` có giao diện riêng).
+- CSS của màn hình chỉ được định nghĩa lớp riêng của nó. Chỉnh một lớp dùng chung theo ngữ cảnh (`.ob-draft-tab .ob-chip-close`) được, nhưng không đặt lại lớp đó ở đầu bộ chọn (`.ob-chip-close { ... }`).
+- Test `src/styles/design-system.spec.ts` (chạy trong `npm test`) kiểm: không còn tệp `documents.css` trong `features/`; không bộ chọn nào của `features/**` (tệp `.css` và `styles:` của component) bắt đầu bằng một lớp có trong `src/styles/*.css`; không lớp nào được hai nhóm màn hình cùng định nghĩa. Khi test báo lỗi: đưa mẫu vào `ui.css` (và mục 6) rồi xoá bản trong màn hình, hoặc đổi tên lớp riêng.
+
+## 15. Lớp phủ (dropdown) bị cắt
+
+Ô chọn `p-select` đặt trong thẻ có `overflow: hidden / clip` (`ob-list`, `ob-doc-panel`, thẻ `overflow-clip`, ngăn kéo) sẽ bị cắt mất danh sách nếu lớp phủ nằm tại chỗ (`appendTo` mặc định của PrimeNG là `self`). Quy tắc: **mọi `p-select` có `appendTo="body"`** (đã thêm cho tất cả). Không đặt `overlayAppendTo: 'body'` trong `providePrimeNG`: cấu hình đó áp cho cả `p-dialog`, `p-drawer`, `p-confirmdialog`, `p-menu`, sẽ dời hộp thoại ra khỏi phần tử có `data-testid` (e2e `getByTestId('note-dialog')`...) và làm mất CSS `:host ...` của component. Lớp phủ ở `body` vẫn giữ con trỏ trong ô chọn (bàn phím ↑/↓/Enter/Esc như cũ) và có `z-index` trên hộp thoại. Ô chọn mới cũng phải có `appendTo="body"`; menu bật lên (`p-menu [popup]`) đã dùng `appendTo="body"`.

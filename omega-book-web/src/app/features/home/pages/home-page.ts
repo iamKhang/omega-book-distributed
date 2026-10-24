@@ -130,9 +130,9 @@ export function greeting(hour: number): string {
         <ob-section title="Máy này" testId="home-device">
           <div class="flex items-center gap-3">
             <span
-              class="ob-tile-icon"
-              [class.ob-tile-icon-success]="registered()"
-              [class.ob-tile-icon-neutral]="!registered()"
+              class="ob-icon-box"
+              [class.ob-icon-box-success]="registered()"
+              [class.ob-icon-box-neutral]="!registered()"
               aria-hidden="true"
             >
               <i class="pi pi-desktop"></i>

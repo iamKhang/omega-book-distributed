@@ -46,7 +46,7 @@
         [attr.data-testid]="'stocktake-row-' + s.stocktakeId"
       >
         <td>
-          <span class="ob-cell-code">{{ s.stocktakeId }}</span>
+          <span class="ob-cell-main">{{ s.stocktakeId }}</span>
           <span class="ob-cell-sub">{{ date(s.createdAt, 'datetime') }}</span>
         </td>
         <td>
@@ -139,7 +139,7 @@
       <section class="ob-doc-panel">
         <div class="ob-doc-panel-head">
           <h4 class="ob-section-title">Bảng đếm</h4>
-          <span class="ob-doc-count">{{ (s.lines ?? []).length }}</span>
+          <span class="ob-count">{{ (s.lines ?? []).length }}</span>
         </div>
         <div class="ob-doc-scroll">
           <table class="ob-mini-table" data-testid="stocktake-lines">

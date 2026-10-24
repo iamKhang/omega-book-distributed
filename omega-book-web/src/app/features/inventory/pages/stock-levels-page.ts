@@ -75,7 +75,6 @@ import { StatCard } from '../../../shared/ui/stat-card';
       background: var(--ob-warning);
     }
   `,
-  styleUrl: '../documents.css',
   template: `
     <ob-page-header
       title="Tồn kho"
@@ -132,6 +131,7 @@ import { StatCard } from '../../../shared/ui/stat-card';
       <ng-container filters>
         @if (store.chooseStore) {
           <p-select
+            appendTo="body"
             inputId="filter-store"
             ariaLabel="Cửa hàng"
             [options]="store.storeOptions()"
@@ -142,6 +142,7 @@ import { StatCard } from '../../../shared/ui/stat-card';
           />
         }
         <p-select
+          appendTo="body"
           inputId="filter-kind"
           ariaLabel="Loại"
           [options]="kinds"
@@ -151,6 +152,7 @@ import { StatCard } from '../../../shared/ui/stat-card';
           (ngModelChange)="setFilters({ kind: $event })"
         />
         <p-select
+          appendTo="body"
           inputId="filter-low"
           ariaLabel="Tồn"
           [options]="lows"
@@ -190,7 +192,7 @@ import { StatCard } from '../../../shared/ui/stat-card';
             <td>{{ kind(l.kind) }}</td>
             <td class="ob-num">{{ money(l.price) }}</td>
             <td class="ob-num">{{ money(l.costPrice) }}</td>
-            <td class="ob-num ob-cell-strong" data-testid="stock-on-hand">
+            <td class="ob-num font-semibold" data-testid="stock-on-hand">
               {{ number(l.onHand) }}
             </td>
             <td class="ob-num" [class.ob-tone-danger]="l.damaged > 0">
@@ -212,7 +214,7 @@ import { StatCard } from '../../../shared/ui/stat-card';
       [visible]="store.detailOpen()"
       (visibleChange)="$event ? null : store.close()"
       [header]="'Tồn kho ' + (store.selected()?.productId ?? '')"
-      styleClass="w-full md:w-[40rem]"
+      styleClass="w-full md:w-[46rem]"
     >
       @if (store.selected(); as l) {
         <div class="ob-doc" data-testid="stock-detail">
@@ -268,7 +270,7 @@ import { StatCard } from '../../../shared/ui/stat-card';
               </div>
             }
           </div>
-          <div class="ob-doc-figures">
+          <div class="ob-figures">
             <ob-money-box label="Giá trị tồn (giá vốn)" [value]="money(l.costPrice * l.onHand)" />
             <ob-money-box label="Giá bán" [value]="money(l.price)" tone="secondary" />
             <ob-money-box label="Giá vốn" [value]="money(l.costPrice)" tone="secondary" />
@@ -309,7 +311,7 @@ import { StatCard } from '../../../shared/ui/stat-card';
                           {{ signed(m.quantity) }}
                         </td>
                         <td class="ob-num">{{ number(m.balanceAfter) }}</td>
-                        <td class="ob-cell-code">{{ m.referenceId }}</td>
+                        <td class="ob-cell-main">{{ m.referenceId }}</td>
                       </tr>
                     } @empty {
                       <tr>

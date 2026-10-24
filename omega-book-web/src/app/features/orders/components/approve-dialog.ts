@@ -41,7 +41,7 @@ import { MoneyBox } from '../../../shared/ui/money-box';
       [visible]="!!order()"
       (visibleChange)="$event ? null : cancelled.emit()"
       [modal]="true"
-      [style]="{ width: 'min(34rem, 95vw)' }"
+      [style]="{ width: 'min(36rem, 95vw)' }"
       [draggable]="false"
     >
       @if (order(); as order) {

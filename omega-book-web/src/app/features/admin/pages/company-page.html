@@ -51,14 +51,14 @@
             }
           </div>
         }
-        <div class="ob-wide ob-company-actions" [class.ob-company-actions-dirty]="store.dirty()">
-          <span class="ob-company-status">
-            <i
-              class="pi {{ store.dirty() ? 'pi-circle-fill' : 'pi-check-circle' }}"
-              aria-hidden="true"
-            ></i>
-            <span data-testid="company-status" aria-live="polite">{{ store.status() }}</span>
-          </span>
+        <ob-save-bar
+          class="ob-wide"
+          [inline]="true"
+          [live]="true"
+          [dirty]="store.dirty()"
+          [status]="store.status()"
+          statusTestId="company-status"
+        >
           @if (store.canEdit()) {
             <p-button
               label="Bỏ thay đổi"
@@ -78,7 +78,7 @@
               [loading]="store.saving()"
             />
           }
-        </div>
+        </ob-save-bar>
       </form>
     </ob-section>
 

@@ -65,7 +65,7 @@ import { DetailHeader } from '../../../shared/ui/detail-header';
   ],
   providers: [StocktakesStore, ConfirmationService],
   templateUrl: './stocktakes-page.html',
-  styleUrls: ['../documents.css', './stocktakes-page.css'],
+  styleUrl: './stocktakes-page.css',
 })
 export class StocktakesPage {
   protected readonly store = inject(StocktakesStore);

@@ -38,6 +38,7 @@ import {
   statusTone,
   summary,
 } from '../data/import-preview';
+import { Stepper } from '../../../shared/ui/stepper';
 import { ImportStore, provideImportAsk } from '../data/import.store';
 
 /** Một ảnh của dòng đang chọn (ảnh tạm trên máy chủ, cần token nên tải thành blob). */
@@ -106,68 +107,10 @@ export class ImportImage {
 @Component({
   selector: 'ob-import-wizard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, DialogModule, TableModule, TagModule, ImportImage],
+  imports: [ButtonModule, DialogModule, TableModule, TagModule, ImportImage, Stepper],
   providers: [ImportStore, provideImportAsk()],
   templateUrl: './import-wizard.html',
   styles: `
-    .ob-wizard-steps {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.5rem 0;
-      margin: 0 0 1.25rem;
-      padding: 0;
-      list-style: none;
-      font-size: var(--ob-text-sm);
-    }
-    .ob-wizard-step {
-      display: flex;
-      flex: 1 1 12rem;
-      align-items: center;
-      gap: 0.6rem;
-      color: var(--ob-text-secondary);
-    }
-    .ob-wizard-step:not(:last-child)::after {
-      content: '';
-      flex: 1;
-      height: 2px;
-      margin: 0 0.75rem;
-      border-radius: var(--ob-radius-full);
-      background: var(--ob-border);
-    }
-    .ob-wizard-step-done:not(:last-child)::after {
-      background: var(--ob-accent);
-    }
-    .ob-wizard-step-index {
-      display: inline-grid;
-      flex: none;
-      place-items: center;
-      width: 1.75rem;
-      height: 1.75rem;
-      border: 1px solid var(--ob-border-strong);
-      border-radius: var(--ob-radius-full);
-      background: var(--ob-surface);
-      font-size: var(--ob-text-xs);
-      font-weight: 650;
-    }
-    .ob-wizard-step-active {
-      color: var(--ob-text-primary);
-      font-weight: 600;
-    }
-    .ob-wizard-step-active .ob-wizard-step-index {
-      border-color: var(--ob-accent);
-      box-shadow: 0 0 0 4px var(--ob-accent-soft);
-      color: var(--ob-accent);
-    }
-    .ob-wizard-step-done .ob-wizard-step-index {
-      border-color: var(--ob-accent);
-      background: var(--ob-accent);
-      color: var(--ob-accent-text);
-    }
-    .ob-wizard-title {
-      font-size: var(--ob-text-base);
-      font-weight: 650;
-    }
     .ob-wizard-rules {
       display: flex;
       flex-direction: column;
@@ -236,7 +179,7 @@ export class ImportImage {
       gap: 0.1rem;
       padding: 0.6rem 0.85rem;
       border: 1px solid var(--ob-border);
-      border-left: 3px solid var(--ob-counter-tone, var(--ob-accent));
+      border-left: 3px solid var(--ob-tone, var(--ob-accent));
       border-radius: var(--ob-radius-md);
       background: var(--ob-surface);
       color: var(--ob-text-primary);
@@ -246,19 +189,7 @@ export class ImportImage {
     }
     .ob-counter:hover {
       border-color: var(--ob-border-strong);
-      border-left-color: var(--ob-counter-tone, var(--ob-accent));
-    }
-    .ob-counter-success {
-      --ob-counter-tone: var(--ob-success);
-    }
-    .ob-counter-danger {
-      --ob-counter-tone: var(--ob-danger);
-    }
-    .ob-counter-warn {
-      --ob-counter-tone: var(--ob-warning);
-    }
-    .ob-counter-secondary {
-      --ob-counter-tone: var(--ob-text-secondary);
+      border-left-color: var(--ob-tone, var(--ob-accent));
     }
     .ob-counter-active {
       border-color: var(--ob-accent);

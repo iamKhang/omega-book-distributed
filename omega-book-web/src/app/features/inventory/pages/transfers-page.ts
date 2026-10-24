@@ -58,7 +58,7 @@ import { initials } from '../../../shared/utils/text';
   ],
   providers: [TransfersStore],
   templateUrl: './transfers-page.html',
-  styleUrls: ['../documents.css', './transfers-page.css'],
+  styleUrl: './transfers-page.css',
 })
 export class TransfersPage {
   protected readonly store = inject(TransfersStore);

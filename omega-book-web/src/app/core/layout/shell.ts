@@ -91,6 +91,14 @@ export class Shell {
     }
     return current.openSessionId ? `Ca ${current.openSessionId}` : 'Chưa mở ca';
   });
+  /** Màu chip ca: xanh đang mở ca, vàng máy chưa có quầy, xám chưa mở ca (như thanh ca). */
+  protected readonly cashState = computed(() => {
+    const current = this.devices.current();
+    if (current?.status !== 'ACTIVE') {
+      return 'none';
+    }
+    return current.openSessionId ? 'open' : 'closed';
+  });
 
   private readonly url = toSignal(
     this.router.events.pipe(

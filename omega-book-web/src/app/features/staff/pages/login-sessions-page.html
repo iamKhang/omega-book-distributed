@@ -51,7 +51,9 @@
         <td>{{ s.storeName }}</td>
         <td>
           <div class="ob-session-device">
-            <i class="pi {{ deviceIcon(s) }}" aria-hidden="true"></i>
+            <span class="ob-icon-box ob-icon-box-sm ob-icon-box-neutral" aria-hidden="true"
+              ><i class="pi {{ deviceIcon(s) }}"></i
+            ></span>
             <div class="min-w-0">
               <div>{{ clientText(s) }}</div>
               <div class="ob-muted text-xs">{{ s.clientAddress }}</div>
@@ -74,7 +76,7 @@
   [visible]="!!selected()"
   (visibleChange)="$event ? null : selected.set(null)"
   [header]="'Phiên ' + (selected()?.sessionId ?? '')"
-  styleClass="w-full md:w-[34rem]"
+  styleClass="w-full md:w-[36rem]"
 >
   @if (selected(); as s) {
     <div class="ob-detail-body" data-testid="session-detail">
@@ -95,7 +97,7 @@
       <section>
         <h4 class="ob-section-title">Thiết bị</h4>
         <div class="ob-session-device ob-session-device-lg">
-          <i class="pi {{ deviceIcon(s) }}" aria-hidden="true"></i>
+          <span class="ob-icon-box" aria-hidden="true"><i class="pi {{ deviceIcon(s) }}"></i></span>
           <div class="min-w-0">
             <div class="font-medium">{{ clientText(s) || '—' }}</div>
             <div class="ob-muted text-sm">{{ s.clientAddress }}</div>

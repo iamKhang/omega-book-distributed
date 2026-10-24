@@ -62,7 +62,7 @@
   [visible]="detailOpen()"
   (visibleChange)="detailOpen.set($event)"
   [header]="'Nhà cung cấp ' + (selected()?.supplierId ?? '')"
-  styleClass="w-full md:w-[30rem]"
+  styleClass="w-full md:w-[28rem]"
 >
   @if (selected(); as supplier) {
     <div class="ob-detail-body">
@@ -144,7 +144,7 @@
   (visibleChange)="formOpen.set($event)"
   [modal]="true"
   [draggable]="false"
-  [style]="{ width: 'min(38rem, 95vw)' }"
+  [style]="{ width: 'min(36rem, 95vw)' }"
 >
   <form
     class="ob-form"

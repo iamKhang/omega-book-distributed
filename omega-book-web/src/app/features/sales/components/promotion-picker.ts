@@ -16,18 +16,6 @@ import { describePromotion } from '../data/sales-text';
   selector: 'ob-promotion-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ButtonModule, DialogModule, EmptyState],
-  styles: `
-    .ob-promo-icon {
-      display: inline-grid;
-      flex: none;
-      place-items: center;
-      width: 2.25rem;
-      height: 2.25rem;
-      border-radius: var(--ob-radius-md);
-      background: var(--ob-success-soft);
-      color: var(--ob-success);
-    }
-  `,
   template: `
     <p-dialog
       header="Khuyến mãi hoá đơn"
@@ -57,7 +45,7 @@ import { describePromotion } from '../data/sales-text';
               (dblclick)="choose.emit(option.promotion?.promotionId ?? null)"
               (keydown.enter)="choose.emit(option.promotion?.promotionId ?? null)"
             >
-              <span class="ob-promo-icon" aria-hidden="true"><i class="pi pi-percentage"></i></span>
+              <span class="ob-icon-box" aria-hidden="true"><i class="pi pi-percentage"></i></span>
               <span class="min-w-0 grow">
                 <span class="block font-semibold">{{ option.promotion?.name }}</span>
                 <span class="ob-muted block text-xs">

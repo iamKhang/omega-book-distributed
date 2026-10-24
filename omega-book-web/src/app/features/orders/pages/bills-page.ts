@@ -83,7 +83,6 @@ import {
     Breakdown,
   ],
   templateUrl: './bills-page.html',
-  styleUrl: '../documents.css',
 })
 export class BillsPage {
   private readonly api = inject(BillControllerService);

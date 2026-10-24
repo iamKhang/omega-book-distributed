@@ -111,6 +111,7 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
             <div class="flex flex-col gap-1">
               <label class="ob-label" for="product-kind">Loại</label>
               <p-select
+                appendTo="body"
                 inputId="product-kind"
                 ariaLabel="Loại"
                 [options]="kinds"
@@ -123,6 +124,7 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
             <div class="flex flex-col gap-1">
               <label class="ob-label" for="product-the-loai-sach">Thể loại sách</label>
               <p-select
+                appendTo="body"
                 inputId="product-the-loai-sach"
                 ariaLabel="Thể loại sách"
                 [options]="categories"
@@ -136,6 +138,7 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
             <div class="flex flex-col gap-1">
               <label class="ob-label" for="product-loai-vpp">Loại VPP</label>
               <p-select
+                appendTo="body"
                 inputId="product-loai-vpp"
                 ariaLabel="Loại VPP"
                 [options]="stationeryTypes"
@@ -149,6 +152,7 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
             <div class="flex flex-col gap-1">
               <label class="ob-label" for="product-nha-xuat-ban">Nhà xuất bản</label>
               <p-select
+                appendTo="body"
                 inputId="product-nha-xuat-ban"
                 ariaLabel="Nhà xuất bản"
                 [options]="publishers()"
@@ -163,6 +167,7 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
             <div class="flex flex-col gap-1">
               <label class="ob-label" for="product-thuong-hieu">Thương hiệu</label>
               <p-select
+                appendTo="body"
                 inputId="product-thuong-hieu"
                 ariaLabel="Thương hiệu"
                 [options]="brands()"
@@ -214,6 +219,7 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
             <div class="flex flex-col gap-1">
               <label class="ob-label" for="product-nhom-theo">Nhóm theo</label>
               <p-select
+                appendTo="body"
                 inputId="product-nhom-theo"
                 ariaLabel="Nhóm theo"
                 [options]="groupings"
@@ -226,6 +232,7 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
             <div class="flex flex-col gap-1">
               <label class="ob-label" for="product-sap-xep-theo">Sắp xếp theo</label>
               <p-select
+                appendTo="body"
                 inputId="product-sap-xep-theo"
                 ariaLabel="Sắp xếp theo"
                 [options]="store.measureChoices()"
@@ -266,6 +273,7 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
             <div class="flex flex-col gap-1">
               <label class="ob-label" for="product-khong-ban-trong">Không bán trong</label>
               <p-select
+                appendTo="body"
                 inputId="product-khong-ban-trong"
                 ariaLabel="Không bán trong"
                 [options]="dayChoices"

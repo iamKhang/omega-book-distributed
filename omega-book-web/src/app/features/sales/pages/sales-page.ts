@@ -36,7 +36,7 @@ import { PromotionPicker } from '../components/promotion-picker';
 import { VoucherBox } from '../components/voucher-box';
 import { CheckoutStore } from '../data/checkout.store';
 import { SalesStore } from '../data/sales.store';
-import { Tone, methodName, notices } from '../data/sales-text';
+import { NoticeTone, methodName, notices } from '../data/sales-text';
 
 /**
  * Màn hình Bán hàng (POS) của bản web, thay Sales của máy quầy JavaFX: tìm/quét sản phẩm, giỏ
@@ -233,7 +233,7 @@ export class SalesPage {
     this.knownProducts.set(next);
   }
 
-  protected noticeIcon(tone: Tone): string {
+  protected noticeIcon(tone: NoticeTone): string {
     switch (tone) {
       case 'success':
         return 'pi-check-circle';

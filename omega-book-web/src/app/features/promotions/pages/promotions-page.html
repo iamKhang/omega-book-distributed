@@ -32,6 +32,7 @@
 >
   <ng-container filters>
     <p-select
+      appendTo="body"
       inputId="filter-kind"
       ariaLabel="Loại"
       [options]="kindOptions"
@@ -41,6 +42,7 @@
       (ngModelChange)="setFilters({ kind: $event })"
     />
     <p-select
+      appendTo="body"
       inputId="filter-status"
       ariaLabel="Trạng thái"
       [options]="statusOptions"
@@ -50,6 +52,7 @@
       (ngModelChange)="setFilters({ status: $event })"
     />
     <p-select
+      appendTo="body"
       inputId="filter-store"
       ariaLabel="Áp dụng tại"
       [options]="storeOptions()"
@@ -82,8 +85,8 @@
         <td class="min-w-64">
           <span class="flex items-center gap-3">
             <span
-              class="ob-promo-icon"
-              [class.ob-promo-icon-order]="p?.kind === 'ORDER'"
+              class="ob-icon-box"
+              [class.ob-icon-box-success]="p?.kind === 'ORDER'"
               aria-hidden="true"
             >
               <i class="pi" [class]="kindIcon(p?.kind)"></i>
@@ -97,9 +100,7 @@
           </span>
         </td>
         <td class="ob-num">
-          <span class="ob-promo-discount">{{
-            discountText(p?.discountType, p?.discount ?? 0)
-          }}</span>
+          <span class="ob-cell-value">{{ discountText(p?.discountType, p?.discount ?? 0) }}</span>
         </td>
         <td class="ob-muted">{{ conditions(item) }}</td>
         <td>
@@ -108,7 +109,7 @@
               period(p?.startedDate, p?.endedDate)
             }}</span>
             @if (item.status === 'RUNNING' && progressOf(p?.startedDate, p?.endedDate); as done) {
-              <span class="ob-progress-bar ob-promo-bar" aria-hidden="true">
+              <span class="ob-progress-bar ob-progress-bar-wide" aria-hidden="true">
                 <span class="ob-progress-fill" [style.width.%]="done"></span>
               </span>
             }
@@ -156,15 +157,15 @@
       </ob-detail-header>
 
       @if (summary(d); as s) {
-        <div class="ob-promo-summary">
-          <span class="ob-promo-summary-icon" aria-hidden="true"
+        <div class="ob-callout ob-callout-card">
+          <span class="ob-icon-box ob-icon-box-round" aria-hidden="true"
             ><i class="pi pi-sparkles"></i
           ></span>
           <div class="flex min-w-0 flex-col gap-1">
             <span class="ob-section-title mb-0">Chương trình này</span>
             <strong class="text-base" data-testid="promo-summary">{{ s.headline }}</strong>
             @if (s.lines.length > 0) {
-              <ul class="ob-promo-summary-lines">
+              <ul class="ob-callout-lines">
                 @for (line of s.lines; track $index) {
                   <li>{{ line }}</li>
                 }
@@ -210,7 +211,7 @@
       ) {
         <div class="flex items-center gap-3 text-sm">
           <span
-            class="ob-progress-bar ob-promo-bar grow"
+            class="ob-progress-bar ob-progress-bar-wide grow"
             role="progressbar"
             aria-label="Thời gian đã qua"
             aria-valuemin="0"

@@ -53,6 +53,7 @@
 >
   <ng-container filters>
     <p-select
+      appendTo="body"
       inputId="filter-refund-status"
       ariaLabel="Trạng thái"
       [options]="statuses"
@@ -85,7 +86,7 @@
         [attr.data-testid]="'refund-row-' + r.returnOrderId"
       >
         <td>
-          <span class="ob-cell-code">{{ r.returnOrderId }}</span>
+          <span class="ob-cell-main">{{ r.returnOrderId }}</span>
           <span class="ob-cell-sub">{{ r.orderId }}</span>
         </td>
         <td>
@@ -94,7 +95,7 @@
             <span class="ob-cell-sub">{{ r.customerPhone }}</span>
           }
         </td>
-        <td class="ob-num ob-cell-strong">{{ money(r.amount) }}</td>
+        <td class="ob-num font-semibold">{{ money(r.amount) }}</td>
         <td>{{ channel(r) }}</td>
         <td>
           @if (r.bankAccount; as bank) {
@@ -126,7 +127,7 @@
   [visible]="store.detailOpen()"
   (visibleChange)="$event ? null : store.close()"
   [header]="'Hoàn tiền đơn ' + (store.selected()?.returnOrderId ?? '')"
-  styleClass="w-full md:w-[30rem]"
+  styleClass="w-full md:w-[28rem]"
 >
   @if (store.selected(); as refund) {
     <div class="ob-doc" data-testid="refund-detail">
@@ -317,7 +318,7 @@
   (onShow)="focusReference()"
   [modal]="true"
   [draggable]="false"
-  [style]="{ width: 'min(30rem, 95vw)' }"
+  [style]="{ width: 'min(32rem, 95vw)' }"
 >
   @if (store.completing(); as refund) {
     <form class="ob-form" (ngSubmit)="complete()" data-testid="refund-complete-form">

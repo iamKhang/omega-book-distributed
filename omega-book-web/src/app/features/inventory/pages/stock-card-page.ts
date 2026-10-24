@@ -49,7 +49,7 @@ import { Section } from '../../../shared/ui/section';
   ],
   providers: [StockCardStore],
   templateUrl: './stock-card-page.html',
-  styleUrls: ['../documents.css', './stock-card-page.css'],
+  styleUrl: './stock-card-page.css',
 })
 export class StockCardPage {
   protected readonly store = inject(StockCardStore);

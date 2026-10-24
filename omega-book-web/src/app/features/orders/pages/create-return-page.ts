@@ -21,8 +21,8 @@ import type { ReturnType as ReturnKind } from '../../../core/api/model';
 import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/format';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { EmptyState, LoadingState } from '../../../shared/ui/states';
+import { Stepper, StepperStep } from '../../../shared/ui/stepper';
 import { Breakdown, MoneyBox } from '../../../shared/ui/money-box';
-import { ReturnStepper, WizardStep } from '../components/return-stepper';
 import { CreateReturnStore, ReturnField, STEP_NAMES, STEPS } from '../data/create-return.store';
 import { REASON_MAX } from '../data/return-draft';
 import { createdMessage, customerText, headline, orderHeadline } from '../data/order-text';
@@ -55,7 +55,7 @@ const STEP_HINTS = [
     LoadingState,
     MoneyBox,
     Breakdown,
-    ReturnStepper,
+    Stepper,
   ],
   providers: [CreateReturnStore],
   templateUrl: './create-return-page.html',
@@ -66,9 +66,8 @@ export class CreateReturnPage {
   private readonly access = inject(AccessService);
   private readonly router = inject(Router);
 
-  protected readonly steps: WizardStep[] = STEP_NAMES.map((name, i) => ({
-    index: i + 1,
-    name,
+  protected readonly steps: StepperStep[] = STEP_NAMES.map((label, i) => ({
+    label,
     hint: STEP_HINTS[i],
   }));
   protected readonly lastStep = STEPS;

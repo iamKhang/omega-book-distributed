@@ -13,6 +13,7 @@
 >
   <ng-container filters>
     <p-select
+      appendTo="body"
       inputId="filter-provider"
       ariaLabel="Cổng"
       [options]="providerOptions"
@@ -29,6 +30,7 @@
       (changed)="setFilters($event)"
     />
     <p-select
+      appendTo="body"
       inputId="filter-issues"
       ariaLabel="Vấn đề"
       [options]="issueOptions"
@@ -65,8 +67,11 @@
           <div class="ob-cell-sub">{{ date(t.createdAt, 'datetime') }}</div>
         </td>
         <td>
-          <span class="ob-provider" [class.ob-provider-momo]="t.provider === 'MOMO'">
-            <span class="ob-provider-icon" aria-hidden="true"
+          <span class="ob-provider">
+            <span
+              class="ob-icon-box ob-icon-box-sm"
+              [class.ob-icon-box-danger]="t.provider === 'MOMO'"
+              aria-hidden="true"
               ><i class="pi {{ t.provider === 'MOMO' ? 'pi-wallet' : 'pi-building-columns' }}"></i
             ></span>
             {{ providerLabel(t.provider) }}{{ t.sandbox ? ' (thử)' : '' }}
@@ -98,7 +103,7 @@
   [visible]="detail.open()"
   (visibleChange)="$event ? null : detail.close()"
   [header]="'Giao dịch ' + (detail.selectedId() ?? '')"
-  styleClass="w-full md:w-[44rem]"
+  styleClass="w-full md:w-[46rem]"
 >
   @if (detail.selected()?.transaction; as t) {
     <div class="ob-detail-body" data-testid="payment-detail">
@@ -121,7 +126,7 @@
           [severity]="statusTone(t.status)"
         />
       </ob-detail-header>
-      <div class="ob-money-strip">
+      <div class="ob-figures">
         <ob-money-box label="Số tiền của đơn" [value]="money(t.amount)" tone="secondary" />
         <ob-money-box
           label="Cổng đã nhận"

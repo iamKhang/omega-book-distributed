@@ -17,12 +17,13 @@ interface Row {
   imports: [DialogModule],
   template: `
     <p-dialog
+      [draggable]="false"
       header="Phím tắt"
       [visible]="hotkeys.sheetVisible()"
       (visibleChange)="$event ? hotkeys.openSheet() : hotkeys.closeSheet()"
       [modal]="true"
       [dismissableMask]="true"
-      [style]="{ width: 'min(56rem, 95vw)' }"
+      [style]="{ width: 'min(56rem, 98vw)' }"
     >
       <div class="grid gap-6 md:grid-cols-2" data-testid="shortcut-sheet">
         @for (group of groups(); track group.title) {

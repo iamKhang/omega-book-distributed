@@ -21,6 +21,7 @@
 >
   <ng-container filters>
     <p-select
+      appendTo="body"
       ariaLabel="Trạng thái"
       [options]="statuses"
       optionLabel="label"
@@ -49,7 +50,7 @@
       >
         <td>
           <div class="flex items-center gap-3">
-            <span class="ob-store-mark" [class.ob-store-mark-off]="!s.active" aria-hidden="true"
+            <span class="ob-icon-box" [class.ob-icon-box-neutral]="!s.active" aria-hidden="true"
               ><i class="pi pi-shop"></i
             ></span>
             <div class="min-w-0">
@@ -84,7 +85,7 @@
   [visible]="detail.open()"
   (visibleChange)="$event ? null : detail.close()"
   [header]="'Cửa hàng ' + (detail.selectedId() ?? '')"
-  styleClass="w-full md:w-[34rem]"
+  styleClass="w-full md:w-[36rem]"
 >
   @if (detail.selected(); as d) {
     <div class="ob-detail-body" data-testid="store-detail">
@@ -108,35 +109,39 @@
           <span>{{ inactiveText(date(d.store.deactivatedAt, 'datetime')) }}</span>
         </p>
       }
-      <div class="ob-store-figures">
-        <div class="ob-store-figure">
-          <span class="ob-store-figure-icon" aria-hidden="true"><i class="pi pi-desktop"></i></span>
-          <span class="ob-store-figure-value" data-testid="store-registers">{{
+      <div class="ob-stat-strip">
+        <div>
+          <span class="ob-icon-box ob-icon-box-sm mb-1" aria-hidden="true"
+            ><i class="pi pi-desktop"></i
+          ></span>
+          <span class="ob-stat-value" data-testid="store-registers">{{
             registersText(d.store)
           }}</span>
-          <span class="ob-store-figure-label">quầy đang dùng</span>
+          <span class="ob-stat-label">quầy đang dùng</span>
         </div>
-        <div class="ob-store-figure">
+        <div>
           <span
-            class="ob-store-figure-icon"
-            [class.ob-store-figure-warn]="d.store.openSessions > 0"
+            class="ob-icon-box ob-icon-box-sm mb-1"
+            [class.ob-icon-box-warn]="d.store.openSessions > 0"
             aria-hidden="true"
             ><i class="pi pi-wallet"></i
           ></span>
           <span
-            class="ob-store-figure-value"
+            class="ob-stat-value"
             [class.ob-tone-warn]="d.store.openSessions > 0"
             data-testid="store-open-sessions"
             >{{ number(d.store.openSessions) }}</span
           >
-          <span class="ob-store-figure-label">ca đang mở</span>
+          <span class="ob-stat-label">ca đang mở</span>
         </div>
-        <div class="ob-store-figure">
-          <span class="ob-store-figure-icon" aria-hidden="true"><i class="pi pi-users"></i></span>
-          <span class="ob-store-figure-value" data-testid="store-employees">{{
+        <div>
+          <span class="ob-icon-box ob-icon-box-sm mb-1" aria-hidden="true"
+            ><i class="pi pi-users"></i
+          ></span>
+          <span class="ob-stat-value" data-testid="store-employees">{{
             number(d.store.activeEmployees)
           }}</span>
-          <span class="ob-store-figure-label">nhân viên</span>
+          <span class="ob-stat-label">nhân viên</span>
         </div>
       </div>
       <section>

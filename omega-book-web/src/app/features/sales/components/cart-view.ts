@@ -103,7 +103,7 @@ export interface QuantityChange {
                 }
               </div>
               <div class="ob-cart-controls">
-                <div class="ob-stepper">
+                <div class="ob-qty-stepper">
                   <p-button
                     icon="pi pi-minus"
                     [text]="true"

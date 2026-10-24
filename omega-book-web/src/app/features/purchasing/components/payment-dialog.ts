@@ -55,7 +55,7 @@ type Field = 'amount' | 'method' | 'reference' | 'note';
       (visibleChange)="$event ? null : cancelled.emit()"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: 'min(40rem, 95vw)' }"
+      [style]="{ width: 'min(42rem, 95vw)' }"
     >
       @if (balance(); as b) {
         <div class="flex flex-col gap-3" data-testid="payment-dialog">
@@ -109,6 +109,7 @@ type Field = 'amount' | 'method' | 'reference' | 'note';
             <div class="ob-field">
               <label class="ob-label" for="payment-method">Hình thức</label>
               <p-select
+                appendTo="body"
                 inputId="payment-method"
                 ariaLabel="Hình thức"
                 [options]="methods"

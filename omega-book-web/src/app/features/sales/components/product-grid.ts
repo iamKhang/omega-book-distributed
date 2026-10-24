@@ -22,6 +22,7 @@ import { formatMoney } from '../../../shared/pipes/format';
 import { ProductImage } from '../../../shared/ui/product-image';
 import { EmptyState, ErrorState } from '../../../shared/ui/states';
 import { productQuery } from '../data/sales.store';
+import { badgeClass } from '../../../shared/ui/badge';
 import { stockBadge, stockTone } from '../data/sales-text';
 
 const PAGE_SIZE = 24;
@@ -56,7 +57,9 @@ export const SEARCH_DELAY_MS = 250;
               [hasImage]="product.hasImage"
               [fallbackIcon]="product.kind === 'STATIONERY' ? 'pi-pencil' : 'pi-book'"
             />
-            <span class="ob-stock-badge ob-stock-{{ tone(product) }}">{{ badge(product) }}</span>
+            <span class="ob-badge ob-stock-badge {{ badgeTone(tone(product)) }}">{{
+              badge(product)
+            }}</span>
             <span class="ob-product-add" aria-hidden="true"><i class="pi pi-plus"></i></span>
           </span>
           <span class="ob-product-body">
@@ -120,6 +123,7 @@ export class ProductGrid {
   protected readonly money = formatMoney;
   protected readonly badge = stockBadge;
   protected readonly tone = stockTone;
+  protected readonly badgeTone = badgeClass;
   /** Ô giả khi đang tải (lần đầu: đủ một màn; xem thêm: một hàng). */
   protected readonly placeholders = computed(() =>
     this.products().length === 0 ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 1, 2, 3],

@@ -12,45 +12,57 @@ import { formatMoney } from '../../shared/pipes/format';
 import { DENOMINATIONS, notesTotal } from '../../shared/utils/cash-notes';
 
 /**
- * Bảng đếm tiền theo mệnh giá (mở ca, nộp tiền, kết ca) như `CashCountEditor` của máy quầy: mỗi
- * mệnh giá một ô số tờ, thành tiền từng dòng và tổng cộng tính ngay.
+ * Bảng đếm tiền theo mệnh giá (mở ca, nộp tiền, kết ca) như `CashCountEditor` của máy quầy: lưới tờ
+ * tiền dùng chung với tiền khách đưa ở Bán hàng (`.ob-banknote`), mỗi tờ một ô số tờ cao 48px,
+ * thành tiền từng tờ và tổng cộng lớn màu nhấn tính ngay.
  */
 @Component({
   selector: 'ob-cash-count-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [InputTextModule],
   template: `
-    <table class="w-full text-sm" data-testid="cash-count-editor">
-      <thead>
-        <tr class="ob-muted text-left">
-          <th class="py-1 font-medium">Mệnh giá</th>
-          <th class="py-1 font-medium">Số tờ</th>
-          <th class="py-1 text-right font-medium">Thành tiền</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (value of denominations; track value; let i = $index) {
-          <tr>
-            <td class="py-0.5">{{ money(value) }}</td>
-            <td class="py-0.5">
-              <input
-                pInputText
-                type="text"
-                inputmode="numeric"
-                class="w-24"
-                [attr.aria-label]="'Số tờ ' + money(value)"
-                [value]="counts()[i] || ''"
-                (input)="set(i, $any($event.target).value)"
-              />
-            </td>
-            <td class="py-0.5 text-right tabular-nums">{{ money(value * (counts()[i] || 0)) }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-    <p class="mt-2 text-right font-semibold" data-testid="cash-count-total">
-      Tổng cộng: {{ money(total()) }}
+    <div
+      class="ob-banknotes"
+      role="group"
+      aria-label="Đếm tiền theo mệnh giá"
+      data-testid="cash-count-editor"
+    >
+      @for (value of denominations; track value; let i = $index) {
+        <div class="ob-banknote" [class.ob-banknote-picked]="(counts()[i] || 0) > 0">
+          <label class="ob-cash-note">
+            <span class="ob-banknote-value">{{ money(value) }}</span>
+            <input
+              pInputText
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              class="ob-banknote-input"
+              placeholder="0"
+              [attr.aria-label]="'Số tờ ' + money(value)"
+              [value]="counts()[i] || ''"
+              (input)="set(i, $any($event.target).value)"
+              (focus)="$any($event.target).select()"
+            />
+            <span class="ob-banknote-line">= {{ money(value * (counts()[i] || 0)) }}</span>
+          </label>
+        </div>
+      }
+    </div>
+    <p class="ob-cash-total mt-3" data-testid="cash-count-total" aria-live="polite">
+      <span class="ob-cash-total-label">Tổng cộng</span>
+      <span class="ob-cash-total-value">{{ money(total()) }}</span>
     </p>
+  `,
+  styles: `
+    .ob-cash-note {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 0.35rem;
+      min-width: 0;
+      padding: 0.5rem 0.6rem 0.55rem;
+      cursor: text;
+    }
   `,
 })
 export class CashCountEditor {

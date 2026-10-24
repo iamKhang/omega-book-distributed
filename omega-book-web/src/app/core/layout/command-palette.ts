@@ -41,7 +41,7 @@ const COMMANDS: readonly PaletteItem[] = [
       [draggable]="false"
       position="top"
       styleClass="ob-palette mt-[12vh]"
-      [style]="{ width: 'min(38rem, 95vw)' }"
+      [style]="{ width: 'min(36rem, 95vw)' }"
       (onShow)="reset(search)"
     >
       <div class="ob-palette-search">

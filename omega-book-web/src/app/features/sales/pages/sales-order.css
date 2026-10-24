@@ -155,12 +155,3 @@
   align-items: center;
   gap: 0.55rem;
 }
-.ob-sales-pay-key {
-  padding: 0.05rem 0.45rem;
-  border: 1px solid color-mix(in srgb, var(--ob-accent-text) 45%, transparent);
-  border-radius: var(--ob-radius-sm);
-  color: var(--ob-accent-text);
-  font-family: inherit;
-  font-size: var(--ob-text-xs);
-  font-weight: 600;
-}

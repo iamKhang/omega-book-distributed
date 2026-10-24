@@ -86,59 +86,6 @@ import { NO_RIGHT, PromotionFilters, PromotionsStore } from '../data/promotions.
   ],
   providers: [PromotionsStore, ConfirmationService],
   templateUrl: './promotions-page.html',
-  styles: `
-    .ob-promo-icon {
-      display: inline-grid;
-      flex: none;
-      place-items: center;
-      width: 2.25rem;
-      height: 2.25rem;
-      border-radius: var(--ob-radius-md);
-      background: var(--ob-accent-soft);
-      color: var(--ob-accent);
-    }
-    .ob-promo-icon-order {
-      background: var(--ob-success-soft);
-      color: var(--ob-success);
-    }
-    .ob-promo-discount {
-      color: var(--ob-text-primary);
-      font-size: var(--ob-text-md);
-      font-weight: 700;
-    }
-    .ob-promo-bar {
-      width: 100%;
-      max-width: 12rem;
-    }
-    .ob-promo-summary {
-      display: flex;
-      gap: 0.875rem;
-      padding: 1rem 1.125rem;
-      border: 1px solid var(--ob-accent-border);
-      border-radius: var(--ob-radius-lg);
-      background: var(--ob-accent-softer);
-    }
-    .ob-promo-summary-icon {
-      display: inline-grid;
-      flex: none;
-      place-items: center;
-      width: 2.25rem;
-      height: 2.25rem;
-      border-radius: var(--ob-radius-full);
-      background: var(--ob-accent-soft);
-      color: var(--ob-accent);
-    }
-    .ob-promo-summary-lines {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-      margin: 0.25rem 0 0;
-      padding-left: 1.1rem;
-      color: var(--ob-text-secondary);
-      font-size: var(--ob-text-sm);
-      list-style: disc;
-    }
-  `,
 })
 export class PromotionsPage {
   protected readonly store = inject(PromotionsStore);

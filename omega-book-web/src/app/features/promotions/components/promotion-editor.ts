@@ -155,6 +155,7 @@ const FIELDS = [
                 <div class="flex flex-col gap-1">
                   <label class="ob-label" for="promo-type">Cách giảm</label>
                   <p-select
+                    appendTo="body"
                     inputId="promo-type"
                     ariaLabel="Cách giảm"
                     [options]="types()"
@@ -235,6 +236,7 @@ const FIELDS = [
                   <div class="flex flex-col gap-1">
                     <label class="ob-label" for="promo-audience">Đối tượng</label>
                     <p-select
+                      appendTo="body"
                       inputId="promo-audience"
                       ariaLabel="Đối tượng"
                       [options]="audiences"
@@ -248,6 +250,7 @@ const FIELDS = [
                   <div class="flex flex-col gap-1">
                     <label class="ob-label" for="promo-rank">Hạng thành viên tối thiểu</label>
                     <p-select
+                      appendTo="body"
                       inputId="promo-rank"
                       ariaLabel="Hạng thành viên tối thiểu"
                       [options]="ranks"
@@ -319,8 +322,8 @@ const FIELDS = [
             </section>
           </div>
 
-          <div class="ob-editor-side flex min-w-0 flex-col gap-4">
-            <div class="ob-editor-preview" data-testid="promo-preview">
+          <div class="ob-side-divider flex min-w-0 flex-col gap-4">
+            <div class="ob-callout ob-callout-card ob-callout-stack" data-testid="promo-preview">
               <span class="ob-section-title mb-0">
                 <i class="pi pi-eye mr-1" aria-hidden="true"></i>Xem trước
               </span>
@@ -473,23 +476,6 @@ const FIELDS = [
       (found)="addFound($event)"
       (cancelled)="filterOpen.set(false)"
     />
-  `,
-  styles: `
-    .ob-editor-preview {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      padding: 1rem 1.125rem;
-      border: 1px solid var(--ob-accent-border);
-      border-radius: var(--ob-radius-lg);
-      background: var(--ob-accent-softer);
-    }
-    @media (min-width: 1024px) {
-      .ob-editor-side {
-        padding-left: 1.5rem;
-        border-left: 1px solid var(--ob-border);
-      }
-    }
   `,
 })
 export class PromotionEditor {

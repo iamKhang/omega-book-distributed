@@ -68,7 +68,6 @@ import { StoreDetail, StoresAdminStore } from '../data/stores-admin.store';
   ],
   providers: [StoresAdminStore, ConfirmationService],
   templateUrl: './stores-page.html',
-  styleUrl: './stores-page.css',
 })
 export class StoresPage {
   protected readonly store = inject(StoresAdminStore);

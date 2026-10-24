@@ -33,4 +33,23 @@ describe('StatCard (ô chỉ số)', () => {
     expect(loading.querySelector('.ob-delta')).toBeNull();
     expect(loading.querySelector('article')?.getAttribute('aria-busy')).toBe('true');
   });
+
+  it('thay đổi tính sẵn (trend): màu theo cờ tốt lên / xấu đi, dòng phụ và ô số có data-testid', async () => {
+    const root = await render({
+      label: 'Hàng trả',
+      value: '12',
+      detail: '3 hoá đơn',
+      valueTestId: 'tile-returns',
+      trend: { text: '+20%', direction: 'UP', better: false, caption: 'Kỳ so sánh: 10' },
+    });
+    expect(root.querySelector('[data-testid="tile-returns"]')?.textContent?.trim()).toBe('12');
+    expect(root.querySelector('[data-testid="tile-returns-detail"]')?.textContent?.trim()).toBe(
+      '3 hoá đơn',
+    );
+    const delta = root.querySelector('.ob-delta')!;
+    expect(delta.classList).toContain('ob-delta-worse');
+    expect(delta.getAttribute('aria-label')).toBe('Thay đổi +20%, xấu đi');
+    expect(root.querySelector('.pi-arrow-up')).not.toBeNull();
+    expect(root.textContent).toContain('Kỳ so sánh: 10');
+  });
 });

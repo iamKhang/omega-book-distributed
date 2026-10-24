@@ -44,7 +44,6 @@ import { initials } from '../../../shared/utils/text';
     WriteOffDialog,
   ],
   providers: [WriteOffsStore, ConfirmationService],
-  styleUrl: '../documents.css',
   template: `
     <ob-page-header
       title="Xuất huỷ"
@@ -92,20 +91,20 @@ import { initials } from '../../../shared/utils/text';
             [attr.data-testid]="'write-off-row-' + w.writeOffId"
           >
             <td>
-              <span class="ob-cell-code">{{ w.writeOffId }}</span>
+              <span class="ob-cell-main">{{ w.writeOffId }}</span>
               <span class="ob-cell-sub">{{ date(w.createdAt, 'datetime') }}</span>
             </td>
             <td>{{ w.storeName }}</td>
             <td>
-              <span class="ob-cell-person">
-                <span class="ob-avatar ob-avatar-xs" aria-hidden="true">{{
+              <span class="ob-person">
+                <span class="ob-avatar ob-avatar-sm" aria-hidden="true">{{
                   initials(w.employeeName)
                 }}</span>
                 {{ w.employeeName }}
               </span>
             </td>
             <td class="max-w-80">{{ w.reason }}</td>
-            <td class="ob-num ob-cell-strong ob-tone-danger">{{ money(w.total) }}</td>
+            <td class="ob-num font-semibold ob-tone-danger">{{ money(w.total) }}</td>
           </tr>
         </ng-template>
       </p-table>
@@ -116,7 +115,7 @@ import { initials } from '../../../shared/utils/text';
       [visible]="detail.open()"
       (visibleChange)="$event ? null : detail.close()"
       [header]="'Phiếu xuất huỷ ' + (detail.selectedId() ?? '')"
-      styleClass="w-full md:w-[38rem]"
+      styleClass="w-full md:w-[36rem]"
     >
       @if (detail.selected(); as w) {
         <div class="ob-doc" data-testid="write-off-detail">
@@ -144,7 +143,7 @@ import { initials } from '../../../shared/utils/text';
           <section class="ob-doc-panel">
             <div class="ob-doc-panel-head">
               <h4 class="ob-section-title">Dòng hàng</h4>
-              <span class="ob-doc-count">{{ (w.lines ?? []).length }}</span>
+              <span class="ob-count">{{ (w.lines ?? []).length }}</span>
             </div>
             <div class="ob-doc-scroll px-2">
               <ob-stock-lines [lines]="w.lines ?? []" testId="write-off-lines" />

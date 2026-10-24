@@ -51,7 +51,7 @@ import type { OrderEditorData } from '../data/purchase-orders.store';
       (visibleChange)="$event ? null : cancelled.emit()"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: 'min(64rem, 98vw)' }"
+      [style]="{ width: 'min(72rem, 98vw)' }"
     >
       @if (data(); as d) {
         <div class="flex flex-col gap-3" data-testid="order-editor">
@@ -59,6 +59,7 @@ import type { OrderEditorData } from '../data/purchase-orders.store';
             <div class="ob-field">
               <label class="ob-label" for="order-supplier">Nhà cung cấp</label>
               <p-select
+                appendTo="body"
                 inputId="order-supplier"
                 ariaLabel="Nhà cung cấp"
                 [options]="supplierOptions()"

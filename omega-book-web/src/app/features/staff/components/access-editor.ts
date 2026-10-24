@@ -64,7 +64,7 @@ const CHAIN = '';
       (visibleChange)="$event ? null : requestClose()"
       [modal]="true"
       [closeOnEscape]="false"
-      [style]="{ width: 'min(68rem, 98vw)' }"
+      [style]="{ width: 'min(72rem, 98vw)' }"
       [draggable]="false"
     >
       @if (draft(); as d) {
@@ -114,6 +114,7 @@ const CHAIN = '';
                 @if (editable()) {
                   <div class="ob-acc-add">
                     <p-select
+                      appendTo="body"
                       inputId="add-role"
                       ariaLabel="Vai trò"
                       placeholder="Chọn vai trò"
@@ -124,6 +125,7 @@ const CHAIN = '';
                       (ngModelChange)="pickRole($event)"
                     />
                     <p-select
+                      appendTo="body"
                       inputId="add-role-scope"
                       ariaLabel="Phạm vi vai trò"
                       [options]="roleScopes()"
@@ -185,6 +187,7 @@ const CHAIN = '';
                 @if (editable()) {
                   <div class="ob-acc-add">
                     <p-select
+                      appendTo="body"
                       inputId="add-permission"
                       ariaLabel="Quyền"
                       placeholder="Chọn quyền"
@@ -196,6 +199,7 @@ const CHAIN = '';
                       (ngModelChange)="pickPermission($event)"
                     />
                     <p-select
+                      appendTo="body"
                       inputId="add-permission-scope"
                       ariaLabel="Phạm vi quyền"
                       [options]="permissionScopes()"

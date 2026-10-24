@@ -47,7 +47,7 @@
         [attr.data-testid]="'transfer-row-' + t.transferId"
       >
         <td>
-          <span class="ob-cell-code">{{ t.transferId }}</span>
+          <span class="ob-cell-main">{{ t.transferId }}</span>
           <span class="ob-cell-sub">{{ date(t.createdAt, 'datetime') }}</span>
         </td>
         <td>
@@ -58,13 +58,13 @@
           </span>
         </td>
         <td><p-tag [value]="statusLabel(t.status)" [severity]="statusTone(t.status)" /></td>
-        <td class="ob-num ob-cell-strong">{{ number(t.totalQuantity) }}</td>
+        <td class="ob-num font-semibold">{{ number(t.totalQuantity) }}</td>
         <td class="ob-num" [class.ob-tone-danger]="t.shortage > 0">
           {{ blankZero(t.shortage) }}
         </td>
         <td>
-          <span class="ob-cell-person">
-            <span class="ob-avatar ob-avatar-xs" aria-hidden="true">{{
+          <span class="ob-person">
+            <span class="ob-avatar ob-avatar-sm" aria-hidden="true">{{
               initials(t.createdByName)
             }}</span>
             {{ t.createdByName }}
@@ -80,7 +80,7 @@
   [visible]="detail.open()"
   (visibleChange)="$event ? null : detail.close()"
   [header]="'Phiếu chuyển ' + (detail.selectedId() ?? '')"
-  styleClass="w-full md:w-[40rem]"
+  styleClass="w-full md:w-[46rem]"
 >
   @if (detail.selected(); as t) {
     <div class="ob-doc" data-testid="transfer-detail">
@@ -115,7 +115,7 @@
         </div>
         <ob-status-timeline [steps]="steps(t)" />
       </div>
-      <div class="ob-doc-figures">
+      <div class="ob-figures">
         <ob-money-box label="Số lượng chuyển" [value]="number(t.totalQuantity) + ' cái'" />
         <ob-money-box
           label="Nhận thiếu"
@@ -134,7 +134,7 @@
       <section class="ob-doc-panel">
         <div class="ob-doc-panel-head">
           <h4 class="ob-section-title">Dòng hàng</h4>
-          <span class="ob-doc-count">{{ (t.lines ?? []).length }}</span>
+          <span class="ob-count">{{ (t.lines ?? []).length }}</span>
         </div>
         <div class="ob-doc-scroll">
           <table class="ob-mini-table" data-testid="transfer-lines">

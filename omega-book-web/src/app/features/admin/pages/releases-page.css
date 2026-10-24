@@ -15,10 +15,6 @@
   flex: none;
   color: var(--ob-accent);
 }
-.ob-release-list,
-.ob-release-history {
-  overflow: clip;
-}
 .ob-release-detail {
   padding: 1.25rem;
 }
@@ -32,17 +28,6 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-}
-.ob-release-icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--ob-radius-md);
-  background: var(--ob-accent-soft);
-  color: var(--ob-accent);
-  font-size: 1.05rem;
 }
 .ob-release-title {
   font-size: var(--ob-text-lg);
@@ -66,11 +51,4 @@
 }
 .ob-signature-ok {
   color: var(--ob-success);
-}
-.ob-release-history-foot {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem 0.5rem 1.25rem;
-  border-top: 1px solid var(--ob-border);
 }

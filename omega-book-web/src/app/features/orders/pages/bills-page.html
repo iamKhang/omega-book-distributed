@@ -42,6 +42,7 @@
       (rangeChange)="setDates($event)"
     />
     <p-select
+      appendTo="body"
       inputId="filter-price"
       ariaLabel="Tổng tiền"
       [options]="prices"
@@ -71,7 +72,7 @@
         [attr.data-testid]="'bill-row-' + b.orderId"
       >
         <td>
-          <span class="ob-cell-code">{{ b.orderId }}</span>
+          <span class="ob-cell-main">{{ b.orderId }}</span>
           <span class="ob-cell-sub">{{ date(b.orderAt, 'datetime') }}</span>
         </td>
         <td>
@@ -81,8 +82,8 @@
           }
         </td>
         <td>
-          <span class="ob-cell-person">
-            <span class="ob-avatar ob-avatar-xs" aria-hidden="true">{{
+          <span class="ob-person">
+            <span class="ob-avatar ob-avatar-sm" aria-hidden="true">{{
               initials(b.employeeName)
             }}</span>
             {{ b.employeeName }}
@@ -93,7 +94,7 @@
             <p-tag [value]="methodName(b.paymentMethod)" [severity]="methodTone(b.paymentMethod)" />
           }
         </td>
-        <td class="ob-num ob-cell-strong">{{ money(b.totalDue) }}</td>
+        <td class="ob-num font-semibold">{{ money(b.totalDue) }}</td>
         <td>
           @if (b.returnCount > 0) {
             <p-tag [value]="b.returnCount + ' đơn'" severity="warn" />
@@ -109,7 +110,7 @@
   [visible]="detailOpen()"
   (visibleChange)="detailOpen.set($event)"
   [header]="'Hoá đơn ' + (selected()?.orderId ?? '')"
-  styleClass="w-full md:w-[34rem]"
+  styleClass="w-full md:w-[36rem]"
 >
   @if (bill(); as bill) {
     <div class="ob-doc" data-testid="bill-detail">
@@ -155,7 +156,7 @@
       <section class="ob-doc-panel">
         <div class="ob-doc-panel-head">
           <h4 class="ob-section-title">Sản phẩm</h4>
-          <span class="ob-doc-count">{{ bill.lines?.length ?? 0 }}</span>
+          <span class="ob-count">{{ bill.lines?.length ?? 0 }}</span>
         </div>
         <div class="ob-doc-scroll">
           <table class="ob-mini-table" data-testid="bill-lines">

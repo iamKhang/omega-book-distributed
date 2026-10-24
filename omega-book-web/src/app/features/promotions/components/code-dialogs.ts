@@ -57,7 +57,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
       (visibleChange)="$event ? null : cancelled.emit()"
       [modal]="true"
       [draggable]="false"
-      [style]="{ width: 'min(30rem, 95vw)' }"
+      [style]="{ width: 'min(32rem, 95vw)' }"
     >
       @if (batch(); as b) {
         <form
