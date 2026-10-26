@@ -535,7 +535,7 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 - Màu chung cho cả bản triển khai từ trang Giao diện (lưu ở máy chủ) nếu cần; hiện chỉ theo trình duyệt.
 - PrimeNG: `p-confirmdialog` báo lỗi console khi `Esc` lúc đang đóng; `p-drawer` / `p-dialog` không đóng bằng `Esc` khi có thông báo nổi ở trên (W6, W7) — xem lại khi nâng PrimeNG.
 - Giấy phép iText 5 (AGPL) cho PDF ở máy chủ: đổi sang OpenPDF nếu phân phối máy chủ cho bên khác (mục 11).
-- CI: repo chưa có file CI; các lệnh đã sẵn (mục 11).
+- ~~CI: repo chưa có file CI; các lệnh đã sẵn (mục 11).~~ Đã làm (25/12/2026): `.github/workflows/ci.yml` (Java `mvn -B verify`, web lint / test / build / `api:check`, e2e Playwright), xem `docs/phat-trien.md` mục CI.
 - Ngân sách gói đầu: ~930 kB (ngưỡng cảnh báo 950 kB); thêm thư viện vào gói đầu thì nạp lười.
 
 ## 20. W9a: Đăng nhập web bằng cookie HttpOnly

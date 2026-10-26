@@ -39,6 +39,11 @@ http {
   access_log off;
   client_body_temp_path ${join(prefix, 'tmp-body')};
   proxy_temp_path ${join(prefix, 'tmp-proxy')};
+  # Bản nginx của Debian / Ubuntu đặt sẵn các thư mục tạm này ở /var/lib/nginx: không chạy bằng root
+  # (như máy chạy CI) thì nginx không tạo được và không khởi động.
+  fastcgi_temp_path ${join(prefix, 'tmp-fastcgi')};
+  uwsgi_temp_path ${join(prefix, 'tmp-uwsgi')};
+  scgi_temp_path ${join(prefix, 'tmp-scgi')};
   upstream omega_api { server 127.0.0.1:${api}; keepalive 4; }
   server {
     listen 127.0.0.1:${port};
@@ -49,9 +54,14 @@ http {
 `,
 );
 console.log(`[e2e-nginx] http://localhost:${port} -> ${dist}, /api -> 127.0.0.1:${api}`);
-const nginx = spawn('nginx', ['-p', prefix, '-c', join(prefix, 'nginx.conf')], {
-  stdio: 'inherit',
-});
+// -e: ghi lỗi lúc khởi động vào thư mục tạm, không vào /var/log/nginx (không ghi được khi không phải root).
+const nginx = spawn(
+  'nginx',
+  ['-p', prefix, '-e', join(prefix, 'logs', 'error.log'), '-c', join(prefix, 'nginx.conf')],
+  {
+    stdio: 'inherit',
+  },
+);
 const stop = () => nginx.kill('SIGTERM');
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);

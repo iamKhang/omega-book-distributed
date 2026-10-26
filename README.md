@@ -1,5 +1,7 @@
 # Omega Book
 
+[![CI](https://github.com/iamKhang/omega-book-distributed/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/iamKhang/omega-book-distributed/actions/workflows/ci.yml)
+
 **Omega Book** là phần mềm quản lý bán hàng cho **chuỗi nhà sách**: bán tại quầy (POS), danh mục sách và văn phòng phẩm, kho theo từng cửa hàng, nhập hàng và công nợ nhà cung cấp, khuyến mãi, voucher, ca thu ngân, quỹ tiền mặt, phân quyền nhân viên và thống kê.
 
 Hệ thống gồm một **server** đặt ở văn phòng hoặc máy chủ của chuỗi, và **ứng dụng máy quầy** chạy trên máy tính của từng cửa hàng. Mọi máy quầy dùng chung một CSDL, nên tồn kho, giá, khuyến mãi và báo cáo luôn khớp giữa các cửa hàng.
@@ -9,6 +11,7 @@ Hệ thống gồm một **server** đặt ở văn phòng hoặc máy chủ c�
 - [Cài đặt](#cài-đặt): server, CSDL, dữ liệu ban đầu, ứng dụng máy quầy
 - [Cấu hình POS](#cấu-hình-pos): quầy thu ngân, quỹ tiền mặt, nhân viên, máy quét, in hoá đơn, giao diện
 - [Vận hành](#vận-hành): sao lưu, nâng cấp
+- [CI](#ci)
 - [Tài liệu](#tài-liệu)
 
 ## Tính năng
@@ -544,6 +547,16 @@ powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1 -PublicKe
 Thêm `--server-url http://192.168.1.10:8080` (`-ServerUrl` trên Windows) để bộ cài khỏi hỏi địa chỉ server. Kết quả nằm trong `omega-book-launcher/target/installer/`. macOS chưa ký mã thì lần mở đầu phải bấm chuột phải › Mở (Gatekeeper).
 
 **Chuyển từ hệ thống cũ** (RMI, SQL Server): [docs/nang-cap-tu-he-thong-cu.md](docs/nang-cap-tu-he-thong-cu.md). Tài liệu này cũng ghi các thay đổi hành vi và lỗi đã sửa so với bản cũ.
+
+## CI
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) chạy mỗi lần đẩy lên `main` và mỗi pull request (chạy tay được: *Run workflow*), ba việc song song trên `ubuntu-latest`, không cần secret:
+
+- **Java**: `mvn -B verify` (Java 21) với mọi module, kể cả test tích hợp của server (Testcontainers, Docker có sẵn trên máy của GitHub) và test giao diện JavaFX không màn hình; kiểm `omega-book-web/openapi/openapi.json` khớp với server.
+- **Web**: trong `omega-book-web/`, `npm ci`, `npm run lint`, `npm test`, `npm run build`, `npm run api:check` (Node 22).
+- **E2E**: `npm run e2e` (Playwright, Chromium) với máy chủ thật `E2eServer` và nginx, cổng thanh toán giả.
+
+Lỗi thì tải báo cáo test (surefire, báo cáo Playwright, chỉ chữ) ở trang của lần chạy. Chạy lại ở máy: [docs/phat-trien.md](docs/phat-trien.md#ci).
 
 ## Tài liệu
 

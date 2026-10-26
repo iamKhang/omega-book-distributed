@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -7,21 +8,27 @@ import { defineConfig, devices } from '@playwright/test';
  *
  * Biến môi trường:
  * - E2E_WEB=serve: dùng `ng serve` (proxy.conf.json) thay cho nginx (máy không có nginx);
- * - E2E_CHROMIUM: đường dẫn Chromium (mặc định /opt/pw-browsers/chromium nếu có);
+ * - E2E_CHROMIUM: đường dẫn Chromium (mặc định /opt/pw-browsers/chromium nếu có; đặt trống hoặc
+ *   không có thư mục đó thì dùng trình duyệt của `npx playwright install chromium`, như trên CI);
+ * - CI: có thì thêm báo cáo HTML (playwright-report/, không ảnh / video / trace) và cấm `test.only`;
  * - OMEGA_E2E_PORT, E2E_WEB_PORT: cổng máy chủ (8080), trang web (4300).
  */
 const apiPort = process.env['OMEGA_E2E_PORT'] ?? '8080';
 const webPort = process.env['E2E_WEB_PORT'] ?? '4300';
 const useServe = process.env['E2E_WEB'] === 'serve';
-const chromium = process.env['E2E_CHROMIUM'] ?? '/opt/pw-browsers/chromium';
+const localChromium = '/opt/pw-browsers/chromium';
+const chromium =
+  process.env['E2E_CHROMIUM'] ?? (existsSync(localChromium) ? localChromium : undefined);
+const ci = !!process.env['CI'];
 
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  forbidOnly: ci,
   timeout: 60_000,
-  reporter: [['list']],
+  reporter: ci ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: `http://localhost:${webPort}`,
     trace: 'off',
@@ -35,7 +42,7 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        launchOptions: { executablePath: chromium },
+        launchOptions: chromium ? { executablePath: chromium } : {},
       },
     },
   ],
