@@ -615,3 +615,27 @@ Bỏ hẳn iText 5 (giấy phép AGPL; mục 11 và "Còn cho W9" của mục 19
 ### Kiểm bằng tay
 
 In mỗi loại một lần (máy quầy JavaFX và web): hoá đơn tiền mặt có hàng khuyến mãi và voucher, phiếu đổi hàng có hoàn chuyển khoản, phiếu kết ca, phiếu kết toán ngày, trang tem mã vạch (quét thử một tem), phiếu voucher (quét thử một mã vào ô voucher); trên máy quầy JavaFX quét thử mã QR PayOS / MoMo bằng ứng dụng ngân hàng.
+
+## 22. Lịch sử mua hàng của khách (chỉ web)
+
+Chức năng mới đầu tiên chỉ có ở bản web (theo quyết định ở mục 10: JavaFX, Swing không thêm chức năng). Cách dùng ở `docs/huong-dan-su-dung.md` (mục Hàng hoá và khách hàng của bản web), API ở `docs/api.md` (mục Đơn bán, Đổi trả, Hoàn tiền).
+
+### Máy chủ
+
+- Gói mới `com.omegabook.server.customerhistory` (`CustomerHistoryController`, `CustomerHistoryService`), DTO ở `com.omegabook.common.dto.customerhistory` (`CustomerPurchaseSummaryDto`, `CustomerTopProductDto`, `CustomerBillDto`); đơn đổi trả dùng lại `ReturnOrderSummaryDto`. `ApiPaths`: `CUSTOMER_HISTORY_SUMMARY`, `CUSTOMER_BILLS`, `CUSTOMER_RETURNS` (hậu tố sau `/api/customers/{id}`).
+- Ba API chỉ đọc: `GET /api/customers/{id}/history-summary` (tóm tắt, sản phẩm hay mua) và `/bills` cần `BILL_VIEW`; `/returns` cần `RETURN_VIEW` — cùng quyền, cùng phạm vi (mọi cửa hàng) với `/api/bills`, `/api/returns`. Cần API riêng vì `/api/bills?customer=` so mã khách **bắt đầu bằng** (KH1 khớp cả KH10…), không có cửa hàng / số sản phẩm của hoá đơn, và không có phép cộng nào cho tóm tắt; mọi phép cộng làm trong CSDL (JPQL), một trang hoá đơn thêm hai câu truy vấn (số lượng theo hoá đơn, số đơn đổi trả).
+- Số điện thoại: các API này không trả số điện thoại (trang lấy từ `/api/customers/{id}` như màn hình Khách hàng); chỉ báo cáo Thống kê che giữa số.
+- Test: `CustomerHistoryIntegrationTest` (chỉ hoá đơn đã thanh toán của đúng khách, không tính đơn tạm, khách vãng lai, khách khác; sản phẩm hay mua và thứ tự; hoá đơn mới nhất trước với số sản phẩm, cửa hàng, số đơn đổi trả; phân trang; lọc ngày; đơn đổi trả đang chờ / đã xác nhận, tiền hoàn; 400 / 404 / 401 / 403 theo quyền lẻ trừ `BILL_VIEW`, `RETURN_VIEW`).
+
+### Web
+
+- Route `/sales/customers/:id` (`features/sales/pages/customer-history-page.*`, thêm vào `sales.routes.ts` sau các route của `FEATURES`, `canMatch` theo `anyOf: BILL_VIEW, RETURN_VIEW`; vị trí trang vẫn là Bán hàng › Khách hàng). Store `CustomerHistoryStore` (`data/customer-history.store.ts`, ngrx signals, cấp ở trang); câu chữ, ô số thuần ở `data/customer-history.ts`.
+- Ngăn kéo khách hàng (`/sales/customers`): khối **Mua hàng** (tổng chi tiêu, số hoá đơn, lần mua gần nhất; cần `BILL_VIEW`, không có ở khách vãng lai) và nút **Xem lịch sử mua hàng**.
+- Chi tiết hoá đơn dùng chung: thân ngăn kéo của Quản lí đơn bán chuyển thành `shared/ui/bill-detail.ts` (`ob-bill-detail`), câu chữ hoá đơn (`methodTone`, `billTotals`, `promotionText`, `billPdfUrl`...) chuyển sang `shared/utils/bill-text.ts` (`order-text.ts` xuất lại để code cũ không đổi); hai tính năng không import nhau. Hoá đơn đang mở ghi ở `?bill=`. Đơn đổi trả mở sang `/sales/returns?q=<mã đơn>`: Quản lí đơn đổi trả nhận `q` (tìm đúng mã, có đúng một kết quả thì mở chi tiết).
+- Giao diện theo `docs/thiet-ke-giao-dien-web.md`: `ob-page-header`, `ob-stat-card` trong `.ob-stat-grid`, `ob-date-range-filter`, `ob-list-view` không ô tìm (khoảng ngày là của cả trang nên hai bảng không có bộ lọc riêng, "Xoá bộ lọc" không lệch với chip ngày), `ob-section`, thanh `ob-progress-bar` cho sản phẩm hay mua; không thêm CSS riêng.
+- Test: `customer-history.spec.ts`, `customer-history.store.spec.ts` (Vitest); e2e `e2e/customers.spec.ts`: thêm khách, bán hai đơn ở quầy cho khách, một đơn trả hàng lập bằng API như máy quầy; ngăn kéo và trang lịch sử đúng tổng tiền, trung bình, số hoá đơn, sản phẩm hay mua, trạng thái đổi trả; lọc *Tháng trước* rồi *Hôm nay*; mở hoá đơn (`?bill=`), in lại PDF (máy chủ tạo thật) từ ngăn kéo và từ dòng; tải lại trang có `?bill=`; mở đơn đổi trả ở Quản lí đơn đổi trả; từ chối đơn rồi ô Đổi trả về 0; kế toán bị trừ `BILL_VIEW` (quyền lẻ, trả lại sau test) chỉ thấy thẻ Đổi trả.
+
+### Còn lại
+
+- Xuất Excel lịch sử mua hàng của một khách (khi cửa hàng cần).
+- Trên Quản lí đơn bán, liên kết từ tên khách sang trang lịch sử.

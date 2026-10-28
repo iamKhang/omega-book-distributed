@@ -111,6 +111,16 @@ Các màn hình **Sản phẩm**, **Nhà cung cấp**, **Thương hiệu** (nhó
 
 **Khách hàng** (`/sales/customers`): lọc giới tính, hạng, độ tuổi; chi tiết có điểm, hạng và số điểm còn thiếu để lên hạng. Khách vãng lai (khách hàng mặc định) không sửa được. **Xuất Excel** xuất đúng danh sách đang lọc (mọi trang) ra `DanhSachKhachHang.xlsx`. Hộp thoại thêm khách giống hộp thoại **Thêm khách** ở quầy bán hàng.
 
+**Lịch sử mua hàng** (chỉ có ở bản web, `/sales/customers/<mã khách>`, cần quyền xem hoá đơn hoặc xem đơn đổi trả): ngăn chi tiết khách hàng có khối **Mua hàng** (tổng chi tiêu, số hoá đơn, lần mua gần nhất) và nút **Xem lịch sử mua hàng**. Trang lịch sử gồm:
+
+- Chip **Ngày mua** (chọn nhanh *Hôm nay*, *7 ngày qua*, *Tháng này*, *Tháng trước* hoặc hai ô ngày; **Bỏ lọc** về *Từ trước tới nay*): áp cho cả ô số, bảng hoá đơn, bảng đổi trả và sản phẩm hay mua.
+- Ô số: **Tổng chi tiêu** (dòng dưới ghi số sản phẩm đã mua, hoặc *Thực chi … sau hoàn tiền* khi có tiền hoàn), **Số hoá đơn** (ngày mua đầu tiên), **Giá trị trung bình** mỗi hoá đơn, **Lần mua gần nhất** (*Hôm nay*, *Hôm qua*, *5 ngày trước*…), **Đổi trả** (số đơn đang chờ và đã xác nhận, tiền đã hoàn, số đơn đang chờ).
+- Thẻ **Hoá đơn**: mới nhất trước, mỗi dòng có mã, ngày giờ, cửa hàng, nhân viên, số sản phẩm / mặt hàng, hình thức thanh toán, số tiền khách trả, trạng thái (*Hoàn tất* hoặc *Có n đơn đổi trả*). Bấm dòng (hoặc `Enter`) mở ngăn chi tiết hoá đơn như ở Quản lí đơn bán, có **In lại hoá đơn** và **Tạo đổi trả**; mã hoá đơn đang mở ghi trên đường dẫn (`?bill=HD…`) nên gửi lại hoặc tải lại trang vẫn mở đúng hoá đơn. Nút máy in ở cuối dòng in lại ngay, không mở ngăn chi tiết.
+- Thẻ **Đổi trả**: đơn đổi trả lập từ hoá đơn của khách (mọi trạng thái), loại, trạng thái, tiền hoàn hoặc khách trả thêm; bấm dòng mở đơn đó ở **Quản lí đơn đổi trả**.
+- Cột bên phải: **Thành viên** (điểm, hạng, tiến độ lên hạng) và **Sản phẩm hay mua** (5 sản phẩm mua nhiều nhất trong khoảng ngày, số lượng, thành tiền, số hoá đơn, lần mua gần nhất).
+
+Không có quyền xem hoá đơn thì không có ô số, thẻ Hoá đơn và Sản phẩm hay mua (chỉ thẻ Đổi trả); không có cả hai quyền thì không mở được trang. Bản JavaFX / Swing không có màn hình này.
+
 Bản web không có xoá sản phẩm, thương hiệu, nhà cung cấp, khách hàng (bản JavaFX cũng không).
 
 ## Bản web: Đơn hàng, đổi trả, hoàn tiền (W3)

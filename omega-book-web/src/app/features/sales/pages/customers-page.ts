@@ -7,6 +7,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { ProgressBarModule } from 'primeng/progressbar';
@@ -16,13 +17,19 @@ import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { firstValueFrom } from 'rxjs';
 
+import { AccessService } from '../../../core/access/access.service';
 import { CanDirective } from '../../../core/access/can.directive';
 import { CustomerControllerService } from '../../../core/api/endpoints/customer-controller/customer-controller.service';
-import type { CustomerDto, PageResponseCustomerDto } from '../../../core/api/model';
+import { CustomerHistoryControllerService } from '../../../core/api/endpoints/customer-history-controller/customer-history-controller.service';
+import type {
+  CustomerDto,
+  CustomerPurchaseSummaryDto,
+  PageResponseCustomerDto,
+} from '../../../core/api/model';
 import { silentErrors } from '../../../core/errors/http-context';
 import { Notifier } from '../../../core/errors/notifier';
 import { describe, toProblem } from '../../../core/errors/problem';
-import { formatDate, formatNumber } from '../../../shared/pipes/format';
+import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/format';
 import { CustomerFormDialog } from '../../../shared/ui/customer-form-dialog';
 import { DetailHeader } from '../../../shared/ui/detail-header';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
@@ -44,6 +51,7 @@ import {
   rankTone,
   toNextRank,
 } from '../data/customer-text';
+import { sinceText } from '../data/customer-history';
 
 /**
  * Màn hình Khách hàng (CustomersView của máy quầy): tìm theo mã, số điện thoại, tên; lọc giới
@@ -55,6 +63,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    RouterLink,
     ButtonModule,
     DrawerModule,
     ProgressBarModule,
@@ -84,6 +93,8 @@ import {
 })
 export class CustomersPage {
   private readonly api = inject(CustomerControllerService);
+  private readonly history = inject(CustomerHistoryControllerService);
+  private readonly access = inject(AccessService);
   private readonly notifier = inject(Notifier);
   private readonly exporter = inject(TableExporter);
   private readonly dialog = viewChild.required(CustomerFormDialog);
@@ -107,6 +118,9 @@ export class CustomersPage {
   protected readonly selected = signal<CustomerDto | null>(null);
   protected readonly detailOpen = signal(false);
   protected readonly exporting = signal(false);
+  /** Tóm tắt mua hàng của khách đang xem (cần BILL_VIEW; khách vãng lai không có). */
+  protected readonly purchases = signal<CustomerPurchaseSummaryDto | null>(null);
+  protected readonly canBills = computed(() => this.access.can('BILL_VIEW'));
   protected readonly progress = computed(() => {
     const customer = this.selected();
     const value = customer ? rankProgress(customer) : null;
@@ -114,6 +128,8 @@ export class CustomersPage {
   });
 
   protected readonly number = formatNumber;
+  protected readonly money = formatMoney;
+  protected readonly since = (value: string | undefined) => sinceText(value);
   protected readonly date = formatDate;
   protected readonly rankLabel = rankLabel;
   protected readonly rankTone = rankTone;
@@ -138,6 +154,10 @@ export class CustomersPage {
     const request = ++this.loadRequest;
     this.selected.set(customer);
     this.detailOpen.set(true);
+    this.purchases.set(null);
+    if (this.canBills() && !customer.defaultCustomer) {
+      void this.loadPurchases(customer.customerId!, request);
+    }
     try {
       const fresh = await firstValueFrom(
         this.api.customerCustomer(customer.customerId!, { context: silentErrors() }),
@@ -147,6 +167,19 @@ export class CustomersPage {
       }
     } catch {
       // Giữ dòng đang có
+    }
+  }
+
+  private async loadPurchases(customerId: string, request: number): Promise<void> {
+    try {
+      const summary = await firstValueFrom(
+        this.history.customerHistoryHistorySummary(customerId, {}, { context: silentErrors() }),
+      );
+      if (request === this.loadRequest) {
+        this.purchases.set(summary);
+      }
+    } catch {
+      // Không có số liệu: vẫn mở được Lịch sử mua hàng
     }
   }
 

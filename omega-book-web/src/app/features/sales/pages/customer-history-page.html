@@ -1,0 +1,375 @@
+<ob-page-header
+  title="Lịch sử mua hàng"
+  eyebrow="Khách hàng"
+  [subtitle]="subtitle()"
+  icon="pi-history"
+>
+  @if (store.customer(); as customer) {
+    <p-tag
+      badges
+      [value]="'Hạng ' + rankLabel(customer.rank)"
+      [severity]="rankTone(customer.rank)"
+    />
+  }
+  <p-button
+    label="Danh sách khách hàng"
+    icon="pi pi-arrow-left"
+    severity="secondary"
+    [outlined]="true"
+    routerLink="/sales/customers"
+  />
+</ob-page-header>
+
+@if (store.customerError(); as error) {
+  <ob-error-state title="Không tải được khách hàng" [message]="error" (retry)="store.load(id())" />
+} @else {
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <ob-date-range-filter
+      name="Ngày mua"
+      [from]="store.range().from"
+      [to]="store.range().to"
+      (rangeChange)="store.setRange($event)"
+    />
+    <span class="ob-muted text-sm" data-testid="history-range">{{ caption() }}</span>
+  </div>
+
+  @if (store.canBills()) {
+    @if (store.summaryError(); as error) {
+      <div class="mb-6">
+        <ob-error-state
+          [compact]="true"
+          title="Không tải được số liệu mua hàng"
+          [message]="error"
+          (retry)="store.reloadSummary()"
+        />
+      </div>
+    } @else {
+      <div class="ob-stat-grid mb-6" data-testid="history-stats">
+        @for (tile of tiles(); track tile.key) {
+          <ob-stat-card
+            [label]="tile.label"
+            [value]="tile.value"
+            [detail]="tile.detail"
+            [icon]="tile.icon"
+            [tone]="tile.tone"
+            [loading]="!store.summary()"
+            [valueTestId]="'history-' + tile.key"
+          />
+        }
+      </div>
+    }
+  }
+
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div class="flex min-w-0 flex-col gap-3">
+      <p-tabs [value]="tab()" (valueChange)="setTab($event)">
+        <p-tablist>
+          @if (store.canBills()) {
+            <p-tab value="bills" data-testid="history-tab-bills">
+              <i class="pi pi-receipt mr-1.5" aria-hidden="true"></i>Hoá đơn
+              @if (store.bills.result(); as r) {
+                <span class="ob-count ml-1.5">{{ number(r.totalElements) }}</span>
+              }
+            </p-tab>
+          }
+          @if (store.canReturns()) {
+            <p-tab value="returns" data-testid="history-tab-returns">
+              <i class="pi pi-replay mr-1.5" aria-hidden="true"></i>Đổi trả
+              @if (store.returns.result(); as r) {
+                <span class="ob-count ml-1.5">{{ number(r.totalElements) }}</span>
+              }
+            </p-tab>
+          }
+        </p-tablist>
+      </p-tabs>
+
+      @switch (tab()) {
+        @case ('bills') {
+          <ob-list-view
+            [list]="store.bills"
+            [searchable]="false"
+            [emptyTitle]="
+              ranged() ? 'Không có hoá đơn trong khoảng ngày này' : 'Khách chưa mua lần nào'
+            "
+            [emptyDetail]="
+              ranged()
+                ? 'Chọn khoảng ngày khác hoặc bỏ lọc ngày để xem toàn bộ.'
+                : 'Hoá đơn thanh toán cho khách này ở màn hình Bán hàng sẽ hiện ở đây.'
+            "
+            emptyIcon="pi-receipt"
+            [skeletonColumns]="6"
+          >
+            <p-table
+              [value]="store.bills.items()"
+              dataKey="orderId"
+              styleClass="text-sm"
+              [rowHover]="true"
+            >
+              <ng-template #header>
+                <tr>
+                  <th>Hoá đơn</th>
+                  <th>Cửa hàng</th>
+                  <th class="ob-num">Sản phẩm</th>
+                  <th>Thanh toán</th>
+                  <th class="ob-num">Khách trả</th>
+                  <th>Trạng thái</th>
+                  <th><span class="ob-sr-only">In</span></th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-b>
+                <tr
+                  obListRow
+                  (rowOpen)="openBill(b)"
+                  [class.p-highlight]="store.billOpen() && store.billRow()?.orderId === b.orderId"
+                  [attr.data-testid]="'history-bill-' + b.orderId"
+                >
+                  <td>
+                    <span class="ob-cell-main whitespace-nowrap">{{ b.orderId }}</span>
+                    <span class="ob-cell-sub">{{ date(b.orderAt, 'datetime') }}</span>
+                  </td>
+                  <td>
+                    <span class="ob-cell-main font-normal">{{ b.storeName || '—' }}</span>
+                    <span class="ob-cell-sub">{{ b.employeeName }}</span>
+                  </td>
+                  <td class="ob-num">
+                    <span class="ob-cell-main font-normal">{{ itemsText(b).main }}</span>
+                    <span class="ob-cell-sub">{{ itemsText(b).sub }}</span>
+                  </td>
+                  <td>
+                    @if (b.paymentMethod) {
+                      <p-tag
+                        [value]="methodName(b.paymentMethod)"
+                        [severity]="methodTone(b.paymentMethod)"
+                      />
+                    }
+                  </td>
+                  <td class="ob-num font-semibold" data-testid="history-bill-total">
+                    {{ money(b.totalDue) }}
+                  </td>
+                  <td>
+                    <p-tag [value]="billState(b).label" [severity]="billState(b).tone" />
+                  </td>
+                  <td class="text-right">
+                    <p-button
+                      icon="pi pi-print"
+                      severity="secondary"
+                      [text]="true"
+                      [rounded]="true"
+                      [ariaLabel]="'In lại hoá đơn ' + b.orderId"
+                      pTooltip="In lại hoá đơn"
+                      tooltipPosition="left"
+                      (onClick)="store.print(b.orderId)"
+                      (click)="$event.stopPropagation()"
+                    />
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </ob-list-view>
+        }
+        @case ('returns') {
+          <ob-list-view
+            [list]="store.returns"
+            [searchable]="false"
+            [emptyTitle]="
+              ranged() ? 'Không có đơn đổi trả trong khoảng ngày này' : 'Khách chưa đổi trả lần nào'
+            "
+            emptyDetail="Đơn đổi trả lập từ hoá đơn của khách sẽ hiện ở đây."
+            emptyIcon="pi-replay"
+            [skeletonColumns]="5"
+          >
+            <p-table
+              [value]="store.returns.items()"
+              dataKey="returnOrderId"
+              styleClass="text-sm"
+              [rowHover]="true"
+            >
+              <ng-template #header>
+                <tr>
+                  <th>Đơn đổi trả</th>
+                  <th>Hoá đơn</th>
+                  <th>Loại</th>
+                  <th>Trạng thái</th>
+                  <th class="ob-num">Hoàn / thu thêm</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-r>
+                <tr
+                  obListRow
+                  (rowOpen)="openReturn(r)"
+                  [attr.data-testid]="'history-return-' + r.returnOrderId"
+                >
+                  <td>
+                    <span class="ob-cell-main whitespace-nowrap">{{ r.returnOrderId }}</span>
+                    <span class="ob-cell-sub">{{ date(r.createdAt, 'datetime') }}</span>
+                  </td>
+                  <td>
+                    <span class="ob-cell-main font-normal whitespace-nowrap">{{ r.orderId }}</span>
+                    <span class="ob-cell-sub">{{ r.employeeName }}</span>
+                  </td>
+                  <td><p-tag [value]="typeLabel(r.type)" [severity]="typeTone(r.type)" /></td>
+                  <td>
+                    <p-tag [value]="statusLabel(r.status)" [severity]="statusTone(r.status)" />
+                  </td>
+                  <td class="ob-num">
+                    @if (r.refund > 0) {
+                      <span class="ob-tone-success font-semibold">+{{ money(r.refund) }}</span>
+                      <span class="ob-cell-sub">hoàn cho khách</span>
+                    } @else if (r.amountDue > 0) {
+                      <span class="ob-tone-warn font-semibold">{{ money(r.amountDue) }}</span>
+                      <span class="ob-cell-sub">khách trả thêm</span>
+                    } @else {
+                      <span class="ob-muted">—</span>
+                    }
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </ob-list-view>
+        }
+      }
+    </div>
+
+    <aside class="flex flex-col gap-4 lg:sticky lg:top-0 lg:self-start">
+      @if (store.customer(); as customer) {
+        <ob-section title="Thành viên" testId="history-member">
+          <div class="flex flex-col gap-3">
+            <div class="ob-person">
+              <span
+                class="ob-avatar"
+                [class.ob-avatar-off]="customer.defaultCustomer"
+                aria-hidden="true"
+                >{{ customer.defaultCustomer ? 'KL' : initials(customer.name) }}</span
+              >
+              <span class="min-w-0">
+                <span class="ob-cell-main">{{ customer.name }}</span>
+                <span class="ob-cell-sub tabular-nums">{{ customer.phoneNumber || '—' }}</span>
+              </span>
+            </div>
+            @if (customer.defaultCustomer) {
+              <p class="ob-callout text-sm">
+                <i class="pi pi-info-circle" aria-hidden="true"></i>
+                Khách vãng lai dùng chung cho khách lẻ ở quầy: lịch sử gồm mọi hoá đơn không gắn
+                khách.
+              </p>
+            } @else {
+              <div class="ob-stat-row">
+                <div class="ob-stat">
+                  <span class="ob-stat-value">{{ number(customer.score) }}</span>
+                  <span class="ob-stat-label">điểm tích luỹ</span>
+                </div>
+                <div class="ob-stat">
+                  <span class="ob-stat-value">{{ rankLabel(customer.rank) }}</span>
+                  <span class="ob-stat-label">hạng thành viên</span>
+                </div>
+              </div>
+              @if (progress() !== null) {
+                <p-progressbar
+                  [value]="progress()"
+                  [showValue]="false"
+                  [style]="{ height: '0.5rem' }"
+                  ariaLabel="Tiến độ lên hạng"
+                />
+              }
+              <p class="ob-note">{{ toNextRank(customer) }}</p>
+            }
+          </div>
+        </ob-section>
+      } @else {
+        <ob-section title="Thành viên">
+          <ob-loading-state text="Đang tải khách hàng..." />
+        </ob-section>
+      }
+
+      @if (store.canBills()) {
+        <ob-section
+          title="Sản phẩm hay mua"
+          subtitle="Theo số lượng, trong khoảng ngày đang xem"
+          testId="history-top-products"
+        >
+          @if (!store.summary()) {
+            <ob-loading-state text="Đang tải..." />
+          } @else if (store.topProducts().length === 0) {
+            <ob-empty-state
+              [compact]="true"
+              icon="pi-book"
+              title="Chưa có sản phẩm"
+              detail="Sản phẩm khách mua sẽ hiện ở đây."
+            />
+          } @else {
+            <ol class="flex flex-col gap-3">
+              @for (p of store.topProducts(); track p.productId; let i = $index) {
+                <li
+                  class="flex flex-col gap-1.5"
+                  [attr.data-testid]="'history-product-' + p.productId"
+                >
+                  <div class="flex items-baseline justify-between gap-3">
+                    <span class="min-w-0">
+                      <span class="ob-cell-main">{{ i + 1 }}. {{ p.name }}</span>
+                      <span class="ob-cell-sub">{{ productDetail(p) }}</span>
+                    </span>
+                    <span class="ob-tabular shrink-0 text-right">
+                      <span class="ob-cell-main">{{ number(p.quantity) }}</span>
+                      <span class="ob-cell-sub">{{ money(p.amount) }}</span>
+                    </span>
+                  </div>
+                  <span
+                    class="ob-progress-bar ob-progress-bar-wide"
+                    role="progressbar"
+                    [attr.aria-label]="'Số lượng ' + p.name"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-valuenow]="share(p.quantity)"
+                  >
+                    <span class="ob-progress-fill" [style.width.%]="share(p.quantity)"></span>
+                  </span>
+                </li>
+              }
+            </ol>
+          }
+        </ob-section>
+      }
+    </aside>
+  </div>
+}
+
+<p-drawer
+  position="right"
+  [visible]="store.billOpen()"
+  (visibleChange)="billVisible($event)"
+  [header]="'Hoá đơn ' + (store.billRow()?.orderId ?? '')"
+  styleClass="w-full md:w-[36rem]"
+>
+  @if (store.bill(); as bill) {
+    <ob-bill-detail [bill]="bill" [returnCount]="store.billRow()?.returnCount ?? 0" />
+  } @else if (store.billError(); as error) {
+    <ob-error-state
+      [compact]="true"
+      title="Không tải được hoá đơn"
+      [message]="error"
+      (retry)="store.openBill(store.billRow()!)"
+    />
+  } @else {
+    <ob-loading-state text="Đang tải hoá đơn..." />
+  }
+  <ng-template #footer>
+    @if (store.bill(); as bill) {
+      <div class="flex flex-wrap justify-end gap-2">
+        <p-button
+          *obCan="'RETURN_CREATE'"
+          label="Tạo đổi trả"
+          icon="pi pi-replay"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="createReturn(bill.orderId)"
+        />
+        <p-button
+          label="In lại hoá đơn"
+          icon="pi pi-print"
+          [loading]="store.printing()"
+          (onClick)="store.print(bill.orderId)"
+        />
+      </div>
+    }
+  </ng-template>
+</p-drawer>

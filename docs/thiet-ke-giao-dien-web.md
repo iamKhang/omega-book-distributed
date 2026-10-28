@@ -126,6 +126,7 @@ Quy tắc:
 | `ob-breakdown` | `rows` (`[nhãn, số][]`) | bảng hai cột nhãn – số tiền canh phải |
 | `ob-status-timeline` | `steps` | dòng trạng thái của chứng từ (ngang) |
 | `ob-event-list` | `events` (`EventItem[]`), `empty`, `testId` | nhật ký thao tác (dọc, chấm + đường nối). Tự dựng khi cần trống bằng `ob-empty-state`: `ol.ob-events > li.ob-event` (nhật ký phân quyền của nhân viên) |
+| `ob-bill-detail` | `bill` (`BillDto`, bắt buộc), `returnCount` | thân ngăn kéo chi tiết hoá đơn đã thanh toán (đầu chứng từ, số tiền khách trả `bill-total`, bảng sản phẩm `bill-lines`, thông tin thanh toán; `data-testid="bill-detail"`): Quản lí đơn bán, Lịch sử mua hàng của khách. Nút (In lại, Tạo đổi trả) đặt ở `#footer` của ngăn kéo; câu chữ ở `shared/utils/bill-text.ts` (`billPdfUrl`, `billTotals`...) |
 | `ob-date-range-filter`, `ob-doc-filters` | như cũ | chip lọc; đang lọc thì `ob-chip-active` |
 | `ob-reason-dialog`, `ob-note-dialog`, `ob-customer-form-dialog`, `ob-line-editor`, `ob-progress-cell`, `ob-stock-lines`, `ob-product-image`, `ob-qr-code` | như cũ | đã theo token |
 | `ob-cash-count-editor` (`core/cash`) | `[(counts)]` (số tờ theo `DENOMINATIONS`), `total`, `focusFirst()` | bảng đếm tiền của mở ca / nộp tiền / kết ca: lưới tờ tiền `.ob-banknote`, ô số tờ cao 48px (`aria-label="Số tờ 100.000 ₫"`), tổng lớn `.ob-cash-total` (`cash-count-total`) |
@@ -183,7 +184,9 @@ Tiện ích: `initials(name)` (`shared/utils/text.ts`) cho ảnh chữ; `Tone`, 
 |---|---|
 | `orderTone`, `transferTone`, `stocktakeTone`, `movementTone`, `transactionTone` | `shared/utils/stock-text.ts` |
 | `statusTone`, `typeTone` (đổi trả) | `shared/utils/return-labels.ts` |
-| `methodTone`, `refundTone` | `features/orders/data/order-text.ts` |
+| `methodTone` (hình thức thanh toán) | `shared/utils/bill-text.ts` |
+| `refundTone` | `features/orders/data/order-text.ts` |
+| `billState` (hoá đơn trong Lịch sử mua hàng) | `features/sales/data/customer-history.ts` |
 | `varianceTone`, `handlingTone`, `previewTone`, `attemptStatusTone` | `features/cash/data/cash-rules.ts` |
 | `promotionTone`, `promotionActionTone`, `batchTone`, `codeTone`, `voucherActionTone` | `features/promotions/data/promo-labels.ts` |
 | `storeStatusTone`, `statusTone` (phát hành) | `features/admin/data/store-rules.ts`, `release-rules.ts` |

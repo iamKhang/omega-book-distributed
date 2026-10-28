@@ -2947,6 +2947,228 @@
         "tags" : [ "customer-controller" ]
       }
     },
+    "/api/customers/{customerId}/bills" : {
+      "get" : {
+        "operationId" : "customerHistoryCustomerBills",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCustomerBillDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Yêu cầu không hợp lệ, chưa đăng nhập, không có quyền, không tìm thấy hoặc xung đột (xem code)"
+          },
+          "5XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Lỗi máy chủ hoặc cổng thanh toán"
+          }
+        },
+        "tags" : [ "customer-history-controller" ]
+      }
+    },
+    "/api/customers/{customerId}/history-summary" : {
+      "get" : {
+        "operationId" : "customerHistoryHistorySummary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerPurchaseSummaryDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Yêu cầu không hợp lệ, chưa đăng nhập, không có quyền, không tìm thấy hoặc xung đột (xem code)"
+          },
+          "5XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Lỗi máy chủ hoặc cổng thanh toán"
+          }
+        },
+        "tags" : [ "customer-history-controller" ]
+      }
+    },
+    "/api/customers/{customerId}/returns" : {
+      "get" : {
+        "operationId" : "customerHistoryCustomerReturns",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseReturnOrderSummaryDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Yêu cầu không hợp lệ, chưa đăng nhập, không có quyền, không tìm thấy hoặc xung đột (xem code)"
+          },
+          "5XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Lỗi máy chủ hoặc cổng thanh toán"
+          }
+        },
+        "tags" : [ "customer-history-controller" ]
+      }
+    },
     "/api/day-closes" : {
       "get" : {
         "operationId" : "dayCloseSearch",
@@ -13022,6 +13244,54 @@
           }
         }
       },
+      "CustomerBillDto" : {
+        "type" : "object",
+        "properties" : {
+          "employeeName" : {
+            "type" : "string"
+          },
+          "itemCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "orderAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "orderId" : {
+            "type" : "string"
+          },
+          "paymentMethod" : {
+            "$ref" : "#/components/schemas/PaymentMethod"
+          },
+          "returnCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "storeId" : {
+            "type" : "string"
+          },
+          "storeName" : {
+            "type" : "string"
+          },
+          "subTotal" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "totalDue" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "voucherCode" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "itemCount", "lineCount", "returnCount", "subTotal", "totalDue" ]
+      },
       "CustomerDto" : {
         "type" : "object",
         "properties" : {
@@ -13095,6 +13365,61 @@
         },
         "required" : [ "billCount", "customers", "memberBillCount", "memberNetRevenue", "netRevenue", "newCustomers", "repeatCustomers", "returningCustomers" ]
       },
+      "CustomerPurchaseSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "averageBill" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "billCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "customerId" : {
+            "type" : "string"
+          },
+          "firstPurchaseAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "itemCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastPurchaseAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "netSpent" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "pendingReturnCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "refunded" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "returnCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "topProducts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerTopProductDto"
+            }
+          },
+          "totalSpent" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "averageBill", "billCount", "itemCount", "netSpent", "pendingReturnCount", "refunded", "returnCount", "totalSpent" ]
+      },
       "CustomerRank" : {
         "type" : "string",
         "enum" : [ "NOTHING", "SILVER", "GOLD", "DIAMOND" ]
@@ -13156,6 +13481,34 @@
           }
         },
         "required" : [ "address", "dateOfBirth", "gender", "name", "phoneNumber" ]
+      },
+      "CustomerTopProductDto" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "billCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastBoughtAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "amount", "billCount", "quantity" ]
       },
       "DayCloseDto" : {
         "type" : "object",
@@ -14284,6 +14637,33 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/ClientReleaseAuditDto"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseCustomerBillDto" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerBillDto"
             }
           },
           "page" : {

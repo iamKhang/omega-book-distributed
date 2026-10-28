@@ -28,7 +28,6 @@ import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/for
 import { DateRangeFilter } from '../../../shared/ui/date-range-filter';
 import { ListRow, ListView } from '../../../shared/ui/list-view';
 import { PageHeader } from '../../../shared/ui/page-header';
-import { DetailHeader } from '../../../shared/ui/detail-header';
 import { ErrorState, LoadingState } from '../../../shared/ui/states';
 import { DateRange } from '../../../shared/utils/date-range';
 import { MAX_PAGE_SIZE, collectPages, toPage } from '../../../shared/utils/local-page';
@@ -37,20 +36,10 @@ import { initials } from '../../../shared/utils/text';
 import { methodName } from '../../../shared/utils/payment-methods';
 import { PdfPrinter } from '../../../shared/utils/pdf-printer';
 import { TableExporter } from '../../../shared/utils/table-export';
-import { Breakdown, MoneyBox } from '../../../shared/ui/money-box';
+import { BillDetail } from '../../../shared/ui/bill-detail';
+import { billPdfUrl } from '../../../shared/utils/bill-text';
 import { BillFilters, NO_BILL_FILTERS, billParams } from '../data/order-queries';
-import {
-  PRICE_RANGES,
-  billDiscountCaption,
-  billTable,
-  billTotals,
-  customerText,
-  lineNote,
-  methodTone,
-  points,
-  promotionText,
-  voucherText,
-} from '../data/order-text';
+import { PRICE_RANGES, billTable, methodTone } from '../data/order-text';
 
 /**
  * Quản lí đơn bán (BillsView của máy quầy, thay OrderManagement_GUI): hoá đơn đã thanh toán, mới
@@ -75,12 +64,10 @@ import {
     DateRangeFilter,
     ListRow,
     ListView,
-    DetailHeader,
     ErrorState,
     LoadingState,
     PageHeader,
-    MoneyBox,
-    Breakdown,
+    BillDetail,
   ],
   templateUrl: './bills-page.html',
 })
@@ -119,13 +106,6 @@ export class BillsPage {
   protected readonly methodName = methodName;
   protected readonly initials = initials;
   protected readonly methodTone = methodTone;
-  protected readonly customerText = customerText;
-  protected readonly promotionText = promotionText;
-  protected readonly voucherText = voucherText;
-  protected readonly points = points;
-  protected readonly lineNote = lineNote;
-  protected readonly totals = billTotals;
-  protected readonly discountCaption = billDiscountCaption;
 
   private loadRequest = 0;
   private customerTimer: ReturnType<typeof setTimeout> | null = null;
@@ -179,10 +159,6 @@ export class BillsPage {
     }
   }
 
-  protected hasNonReturnable(bill: BillDto): boolean {
-    return (bill.lines ?? []).some((line) => !line.returnable);
-  }
-
   /** In lại hoá đơn: PDF máy chủ dựng (cùng mẫu với máy quầy). */
   protected async print(bill: BillDto): Promise<void> {
     if (this.printing() || !bill.orderId) {
@@ -190,7 +166,7 @@ export class BillsPage {
     }
     this.printing.set(true);
     try {
-      await this.printer.print(`/api/bills/${encodeURIComponent(bill.orderId)}/pdf`);
+      await this.printer.print(billPdfUrl(bill.orderId));
     } catch (error) {
       this.notifier.error('Không thể xuất file hóa đơn', toProblem(error).message);
     } finally {

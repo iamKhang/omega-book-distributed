@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -112,7 +112,18 @@ export class ReturnsPage {
   protected readonly initials = initials;
 
   constructor() {
-    void this.list.searchNow();
+    // ?q=DT...: mở từ nơi khác (Lịch sử mua hàng của khách): tìm đúng đơn đó và mở chi tiết
+    const wanted = inject(ActivatedRoute).snapshot.queryParamMap.get('q')?.trim();
+    if (wanted) {
+      void this.list.searchFor(wanted).then(() => {
+        const found = this.list.items();
+        if (found.length === 1 && found[0].returnOrderId === wanted) {
+          void this.store.open(found[0]);
+        }
+      });
+    } else {
+      void this.list.searchNow();
+    }
   }
 
   protected setFilter(patch: Partial<ReturnFilters>): void {

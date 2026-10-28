@@ -151,6 +151,44 @@
           <p class="ob-note">{{ toNextRank(customer) }}</p>
         </section>
       }
+      @if (!customer.defaultCustomer) {
+        <section *obCan="['BILL_VIEW', 'RETURN_VIEW']" data-testid="customer-purchases">
+          <h4 class="ob-section-title">Mua hàng</h4>
+          <div class="flex flex-col gap-3">
+            @if (canBills()) {
+              <div class="ob-stat-strip">
+                <div>
+                  <span class="ob-stat-value" data-testid="customer-spent">{{
+                    purchases() ? money(purchases()!.totalSpent) : '…'
+                  }}</span>
+                  <span class="ob-stat-label">tổng chi tiêu</span>
+                </div>
+                <div>
+                  <span class="ob-stat-value" data-testid="customer-bill-count">{{
+                    purchases() ? number(purchases()!.billCount) : '…'
+                  }}</span>
+                  <span class="ob-stat-label">hoá đơn</span>
+                </div>
+                <div>
+                  <span class="ob-stat-value">{{
+                    purchases() ? since(purchases()!.lastPurchaseAt) : '…'
+                  }}</span>
+                  <span class="ob-stat-label">lần mua gần nhất</span>
+                </div>
+              </div>
+            }
+            <p-button
+              label="Xem lịch sử mua hàng"
+              icon="pi pi-history"
+              severity="secondary"
+              [outlined]="true"
+              styleClass="w-full"
+              [routerLink]="['/sales/customers', customer.customerId]"
+              data-testid="customer-history-link"
+            />
+          </div>
+        </section>
+      }
       <section>
         <h4 class="ob-section-title">Thông tin</h4>
         <dl class="ob-detail-grid">

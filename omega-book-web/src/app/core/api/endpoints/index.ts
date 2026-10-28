@@ -7,6 +7,7 @@ export * from './cash-session-controller/cash-session-controller.service';
 export * from './client-release-controller/client-release-controller.service';
 export * from './client-update-controller/client-update-controller.service';
 export * from './customer-controller/customer-controller.service';
+export * from './customer-history-controller/customer-history-controller.service';
 export * from './day-close-controller/day-close-controller.service';
 export * from './device-controller/device-controller.service';
 export * from './document-controller/document-controller.service';

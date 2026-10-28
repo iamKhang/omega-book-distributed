@@ -88,6 +88,14 @@ Các API danh sách lớn được phân trang: `page` bắt đầu từ 0, `siz
 | POST | `/api/refunds/{id}/complete` | Ghi nhận đã chuyển khoản: `{"reference": "<mã giao dịch>"}`. Khoản đang hoàn qua MoMo (chờ kết quả) hoặc đã hoàn qua MoMo: 409 | **Chỉ kế toán** |
 | POST | `/api/refunds/{id}/gateway-retry` | Gửi lại lệnh hoàn MoMo bị từ chối (mã lệnh mới); trả `RefundDto` có `paymentMethod`, `gatewayStatus`, `gatewayMessage` | **Chỉ kế toán** |
 
+**Lịch sử mua hàng của một khách** (chỉ bản web dùng; chỉ đọc; `{id}` là mã khách, không phân biệt hoa thường; không có khách: 404 `CUSTOMER_NOT_FOUND`; `from` > `to`: 400 `errors.from`). `from`, `to` dạng `yyyy-MM-dd`, tính cả hai đầu, bỏ trống là từ trước tới nay. Như `/api/bills`, `/api/returns`: xem được hoá đơn của mọi cửa hàng.
+
+| Method | Đường dẫn | Mô tả | Quyền |
+|---|---|---|---|
+| GET | `/api/customers/{id}/history-summary?from=&to=` | Tóm tắt trên hoá đơn đã thanh toán của khách (không tính đơn lưu tạm) trong khoảng ngày mua: `billCount`, `totalSpent` (tổng tiền khách trả), `averageBill` (làm tròn đồng, 0 khi chưa mua), `itemCount` (tổng số lượng), `firstPurchaseAt`, `lastPurchaseAt` (`null` khi chưa mua); đơn đổi trả lập trong khoảng ngày: `returnCount` (đang chờ + đã xác nhận), `pendingReturnCount`, `refunded` (tiền hoàn của đơn đã xác nhận), `netSpent` = `totalSpent − refunded`; `topProducts`: tối đa 5 sản phẩm mua nhiều nhất (`productId`, `name`, `quantity`, `amount` = tổng thành tiền dòng, `billCount`, `lastBoughtAt`), nhiều số lượng trước, bằng nhau thì thành tiền lớn trước | `BILL_VIEW` |
+| GET | `/api/customers/{id}/bills?from=&to=&page=&size=` | Hoá đơn đã thanh toán của khách, mới nhất trước: `orderId`, `orderAt`, `storeId`, `storeName` (`null` với hoá đơn cũ không ghi cửa hàng), `employeeName`, `itemCount` (tổng số lượng), `lineCount` (số dòng), `subTotal`, `totalDue`, `paymentMethod`, `returnCount` (đang chờ + đã xác nhận), `voucherCode` | `BILL_VIEW` |
+| GET | `/api/customers/{id}/returns?from=&to=&page=&size=` | Đơn đổi trả lập từ hoá đơn của khách (mọi trạng thái), mới nhất trước; cùng dạng dòng với `/api/returns` (`ReturnOrderSummaryDto`) | `RETURN_VIEW` |
+
 Kế toán chỉ được đọc: mọi `POST/PUT/PATCH/DELETE` khác (bán hàng, lưu tạm, đổi trả, danh mục) trả 403. Ngược lại quản lí và nhân viên bán hàng không xem được `/api/refunds`.
 
 ## Nhập hàng, Kho, Công nợ nhà cung cấp

@@ -28,6 +28,13 @@ public final class ApiPaths {
 	public static final String IMAGES_ORDER = IMAGES + "/order";
 	public static final String CUSTOMERS = API + "/customers";
 	public static final String CUSTOMERS_DEFAULT = CUSTOMERS + "/default";
+	/**
+	 * Lịch sử mua hàng của một khách (bản web): {@code GET /api/customers/{id}/history-summary},
+	 * {@code /api/customers/{id}/bills}, {@code /api/customers/{id}/returns}.
+	 */
+	public static final String CUSTOMER_HISTORY_SUMMARY = "/history-summary";
+	public static final String CUSTOMER_BILLS = "/bills";
+	public static final String CUSTOMER_RETURNS = "/returns";
 	public static final String BRANDS = API + "/brands";
 	public static final String SUPPLIERS = API + "/suppliers";
 
