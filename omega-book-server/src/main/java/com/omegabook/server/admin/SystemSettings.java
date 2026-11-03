@@ -54,6 +54,7 @@ public class SystemSettings {
 				ceil(p.vouchers().failedAttemptWindow().toSeconds(), 60));
 		values.put(SystemSettingKey.MAX_IMAGES_PER_PRODUCT, p.catalog().maxImagesPerProduct());
 		values.put(SystemSettingKey.MAX_IMAGE_MEGABYTES, ceil(p.catalog().maxImageBytes().toBytes(), MEGABYTE));
+		values.put(SystemSettingKey.PETTY_CASH_APPROVAL_LIMIT, p.pettyCash().approvalLimit());
 		for (SystemSettingKey key : SystemSettingKey.values()) {
 			int value = values.get(key);
 			int clamped = Math.max(key.min(), Math.min(key.max(), value));
@@ -165,5 +166,10 @@ public class SystemSettings {
 
 	public long maxImageBytes() {
 		return get(SystemSettingKey.MAX_IMAGE_MEGABYTES) * MEGABYTE;
+	}
+
+	/** Phiếu chi lớn hơn số này (đồng) cần quản lí duyệt tại quầy. */
+	public long pettyCashApprovalLimit() {
+		return get(SystemSettingKey.PETTY_CASH_APPROVAL_LIMIT);
 	}
 }

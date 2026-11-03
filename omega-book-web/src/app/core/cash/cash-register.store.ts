@@ -4,12 +4,17 @@ import { firstValueFrom } from 'rxjs';
 
 import { AccessService } from '../access/access.service';
 import { CashSessionControllerService } from '../api/endpoints/cash-session-controller/cash-session-controller.service';
+import { PettyCashControllerService } from '../api/endpoints/petty-cash-controller/petty-cash-controller.service';
 import { RegisterControllerService } from '../api/endpoints/register-controller/register-controller.service';
 import type {
   CashDropDto,
   CashSessionDto,
   CloseCashSessionRequest,
   Confirmation,
+  PettyCashDto,
+  PettyCashKind,
+  PettyCashPolicyDto,
+  PettyCashRequest,
 } from '../api/model';
 import { AuthService } from '../auth/auth.service';
 import { DeviceService } from '../device/device.service';
@@ -19,9 +24,16 @@ import { Problem, describe, toProblem } from '../errors/problem';
 import { PdfPrinter } from '../../shared/utils/pdf-printer';
 import { CountLine } from '../../shared/utils/cash-notes';
 import { formatDate, formatMoney } from '../../shared/pipes/format';
+import { kindLabel, pettyPdfUrl, pettyTotalLines } from './petty-cash-rules';
 
 /** Hộp thoại ca đang mở trên thanh ca (một lúc một hộp thoại). */
-export type CashDialog = 'open' | 'actions' | 'drop' | 'close' | 'result' | 'explain' | null;
+export type CashDialog =
+  'open' | 'actions' | 'drop' | 'petty' | 'close' | 'result' | 'explain' | null;
+
+/** Kết quả gửi phiếu thu / chi: phiếu đã lập, hoặc lỗi (hộp thoại hiện theo ô). */
+export type PettyResult =
+  | { readonly slip: PettyCashDto; readonly problem?: undefined }
+  | { readonly slip?: undefined; readonly problem: Problem };
 
 interface CashState {
   /** Ca đang mở của quầy của máy này (đã tải chi tiết), `null` nếu chưa mở hoặc chưa tải. */
@@ -39,6 +51,14 @@ interface CashState {
    * của quầy máy này từ thanh ca.
    */
   target: CashSessionDto | null;
+  /** Hạn mức duyệt chi, khoản mục (tải khi mở hộp thoại phiếu thu / chi). */
+  pettyPolicy: PettyCashPolicyDto | null;
+  /** Loại phiếu chọn sẵn khi mở hộp thoại. */
+  pettyKind: PettyCashKind;
+  /** Phiếu vừa lập (hỏi in phiếu), `null` khi đang nhập. */
+  pettyCreated: PettyCashDto | null;
+  /** Tăng mỗi lần lập được phiếu: màn hình Phiếu thu chi tải lại danh sách. */
+  pettyVersion: number;
 }
 
 const EPSILON = 0.5;
@@ -74,6 +94,7 @@ export function closeSummary(closed: CashSessionDto): string[] {
   if (closed.variance !== null && closed.variance !== undefined) {
     lines.push(`Chênh lệch: ${varianceText(closed.variance)}`);
   }
+  lines.push(...pettyTotalLines(closed.totals));
   lines.push(
     `Để lại cho ca sau: ${formatMoney(closed.keptFloat)}, nộp: ${formatMoney(closed.handedOver)}`,
   );
@@ -104,6 +125,10 @@ export const CashRegisterStore = signalStore(
     dialog: null,
     defaultFloat: null,
     target: null,
+    pettyPolicy: null,
+    pettyKind: 'CASH_OUT',
+    pettyCreated: null,
+    pettyVersion: 0,
   }),
   withComputed((store) => {
     const devices = inject(DeviceService);
@@ -139,6 +164,8 @@ export const CashRegisterStore = signalStore(
           openSessionId() !== null &&
           (mine() || access.canAt('CASH_MANAGE', device()?.storeId ?? null)),
       ),
+      /** Lập được phiếu thu / chi ở quầy của máy (quyền tại cửa hàng gốc là cửa hàng của quầy). */
+      canPetty: computed(() => access.canAt('PETTY_CASH_CREATE', device()?.storeId ?? null)),
       /** Câu báo khi máy chưa bán được (chưa đăng kí, thu hồi, quầy ngưng), `null` nếu được. */
       deviceProblem: computed<string | null>(() => {
         switch (devices.status()) {
@@ -168,6 +195,7 @@ export const CashRegisterStore = signalStore(
     const devices = inject(DeviceService);
     const api = inject(CashSessionControllerService);
     const registers = inject(RegisterControllerService);
+    const petty = inject(PettyCashControllerService);
     const notifier = inject(Notifier);
     const printer = inject(PdfPrinter);
 
@@ -281,6 +309,72 @@ export const CashRegisterStore = signalStore(
         patchState(store, { target: session, closed: null, dialog: 'close' });
         await loadDefaultFloat(session.storeId);
       },
+      /**
+       * Hộp thoại lập phiếu thu / chi (từ thanh ca, hộp chọn việc hoặc màn hình Phiếu thu chi): máy
+       * phải là quầy đang mở ca. Tải hạn mức duyệt chi mỗi lần mở (cài đặt có thể vừa đổi).
+       */
+      async showPetty(kind: PettyCashKind = 'CASH_OUT'): Promise<void> {
+        const problem = store.deviceProblem();
+        if (problem) {
+          notifier.warn('Chưa dùng được quầy', problem);
+          return;
+        }
+        if (!store.isOpen()) {
+          notifier.warn(
+            `${store.device()?.registerName ?? 'Quầy'} chưa mở ca`,
+            'Mở ca trước khi lập phiếu thu / chi',
+          );
+          patchState(store, { dialog: 'open' });
+          return;
+        }
+        try {
+          const policy = await firstValueFrom(petty.pettyCashPolicy({ context: silentErrors() }));
+          patchState(store, {
+            pettyPolicy: policy,
+            pettyKind: kind,
+            pettyCreated: null,
+            dialog: 'petty',
+          });
+        } catch (error) {
+          fail('Không tải được hạn mức phiếu chi', error);
+        }
+      },
+
+      /** Lập phiếu ở quầy của máy (máy chủ lấy quầy, ca theo cookie mã máy). */
+      async createPetty(request: PettyCashRequest): Promise<PettyResult> {
+        try {
+          const slip = await firstValueFrom(
+            petty.pettyCashCreate(request, { context: silentErrors() }),
+          );
+          notifier.success(
+            `Đã lập ${kindLabel(slip.kind).toLowerCase()} ${slip.pettyCashId}: ${formatMoney(slip.amount)}`,
+          );
+          patchState(store, {
+            pettyCreated: slip,
+            pettyVersion: store.pettyVersion() + 1,
+          });
+          return { slip };
+        } catch (error) {
+          const problem = toProblem(error);
+          if (problem.code === 'CASH_SESSION_REQUIRED' || problem.code?.startsWith('DEVICE_')) {
+            notifier.error('Không lập được phiếu', problem.message);
+            patchState(store, { dialog: null });
+            void refresh();
+          }
+          // Lỗi khác (ô nhập, hạn mức, người duyệt, két không đủ): hộp thoại hiện ngay tại chỗ.
+          return { problem };
+        }
+      },
+
+      /** In phiếu thu / chi (PDF của máy chủ). */
+      async printPetty(id: string): Promise<void> {
+        try {
+          await printer.print(pettyPdfUrl(id));
+        } catch (error) {
+          fail('Không thể xuất phiếu', error);
+        }
+      },
+
       showResult(): void {
         if (store.closed() && store.dialog() === 'explain') {
           patchState(store, { dialog: 'result' });

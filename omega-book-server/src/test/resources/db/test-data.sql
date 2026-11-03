@@ -3,6 +3,10 @@
 -- để không phụ thuộc lệch múi giờ giữa JVM và container.
 -- DELETE không đặt lại identity (như bản SQL Server): mã tự tăng tiếp tục tăng qua các test.
 
+-- V17: phiếu thu, phiếu chi quỹ tiền mặt (tham chiếu CashSession, RegisterDevice, Employee, Store).
+DELETE FROM PettyCashEvent;
+DELETE FROM PettyCash;
+
 -- V16: máy quầy web (tham chiếu Store, Register, Employee; Shift, CashSession trỏ tới máy).
 UPDATE Shift SET deviceID = NULL WHERE deviceID IS NOT NULL;
 UPDATE CashSession SET openDeviceID = NULL, closeDeviceID = NULL

@@ -75,6 +75,15 @@ public enum Permission {
 	CASH_MANAGE(CASH, STORE, "Duyệt nộp tiền và chênh lệch quỹ, kết ca hộ, kết toán ngày, cấu hình quầy"),
 	/** Màn hình Đối soát thanh toán: xem giao dịch PayOS, MoMo, xử lí giao dịch lệch, hoàn tiền giao dịch lệch qua cổng. */
 	PAYMENT_RECONCILE(CASH, STORE, "Đối soát thanh toán chuyển khoản, ví điện tử"),
+	/** Xem phiếu thu, phiếu chi quỹ tiền mặt (ngoài bán hàng) của cửa hàng; chỉ bản web có màn hình (V17). */
+	PETTY_CASH_VIEW(CASH, STORE, "Xem phiếu thu, phiếu chi quỹ tiền mặt"),
+	/**
+	 * Lập phiếu thu, phiếu chi trong ca đang mở ở quầy của cửa hàng gốc. Phiếu chi vượt hạn mức (Cài đặt hệ thống
+	 * {@code PETTY_CASH_APPROVAL_LIMIT}) cần thêm {@link #PETTY_CASH_APPROVE} hoặc quản lí duyệt bằng mật khẩu.
+	 */
+	PETTY_CASH_CREATE(CASH, HOME, "Lập phiếu thu, phiếu chi tại quầy"),
+	/** Duyệt phiếu chi vượt hạn mức (tại quầy, lúc lập) và huỷ phiếu thu, phiếu chi khi ca còn mở. */
+	PETTY_CASH_APPROVE(CASH, STORE, "Duyệt phiếu chi vượt hạn mức, huỷ phiếu thu chi"),
 
 	REPORT_VIEW(REPORTS, STORE, "Xem thống kê"),
 	/** Chỉ có tác dụng ở cửa hàng mà người đó cũng có {@link #REPORT_VIEW}. */

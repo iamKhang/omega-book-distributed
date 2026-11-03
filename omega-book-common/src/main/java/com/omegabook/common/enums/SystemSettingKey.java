@@ -22,7 +22,10 @@ public enum SystemSettingKey {
 	MAX_IMAGES_PER_PRODUCT("Ảnh sản phẩm", "Số ảnh tối đa mỗi sản phẩm", "ảnh", 1, 30,
 			"omega.catalog.max-images-per-product", "Ảnh đầu tiên là ảnh chính. Sản phẩm đang có nhiều ảnh hơn vẫn giữ ảnh cũ."),
 	MAX_IMAGE_MEGABYTES("Ảnh sản phẩm", "Dung lượng tối đa mỗi ảnh", "MB", 1, 20, "omega.catalog.max-image-bytes",
-			"Áp dụng cả cho ảnh trong file Excel nhập sản phẩm (file Excel tối đa 50 MB, đặt ở cấu hình server).");
+			"Áp dụng cả cho ảnh trong file Excel nhập sản phẩm (file Excel tối đa 50 MB, đặt ở cấu hình server)."),
+	PETTY_CASH_APPROVAL_LIMIT("Quỹ tiền mặt", "Hạn mức phiếu chi không cần duyệt", "đ", 0, 1_000_000_000,
+			"omega.petty-cash.approval-limit",
+			"Phiếu chi lớn hơn số này phải được quản lí duyệt ngay tại quầy (người lập có quyền duyệt, hoặc quản lí nhập mật khẩu). 0: phiếu chi nào cũng cần duyệt.");
 
 	private final String group;
 	private final String label;

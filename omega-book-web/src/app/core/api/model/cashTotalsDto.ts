@@ -15,4 +15,6 @@ export interface CashTotalsDto {
   drops: number;
   momoSales: number;
   payosSales: number;
+  pettyCashIn: number;
+  pettyCashOut: number;
 }

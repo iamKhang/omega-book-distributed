@@ -124,6 +124,13 @@ public enum ApiErrorCode {
 	DAY_CLOSE_BLOCKED("Chưa kết toán được ngày này"),
 	DAY_CLOSE_NOT_FOUND("Không tìm thấy phiếu kết toán"),
 	LEGACY_CASH_DOCUMENT_NOT_FOUND("Không tìm thấy phiếu của hệ thống cũ"),
+	PETTY_CASH_NOT_FOUND("Không tìm thấy phiếu thu / phiếu chi"),
+	/** Phiếu chi lớn hơn hạn mức mà chưa có người duyệt; {@code errors.approvalLimit} là hạn mức. */
+	PETTY_CASH_APPROVAL_REQUIRED("Phiếu chi vượt hạn mức, cần quản lí duyệt"),
+	/** Phiếu chi (hoặc huỷ phiếu thu) làm tiền trong két theo hệ thống âm. */
+	PETTY_CASH_EXCEEDS_DRAWER("Số tiền vượt quá tiền mặt đang có trong két"),
+	/** Phiếu đã huỷ, hoặc ca của phiếu đã kết. */
+	PETTY_CASH_NOT_VOIDABLE("Phiếu không huỷ được"),
 
 	// Máy quầy web (trình duyệt được đăng kí làm một quầy)
 	DEVICE_NOT_FOUND("Không tìm thấy máy quầy"),

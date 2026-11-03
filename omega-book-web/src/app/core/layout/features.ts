@@ -110,6 +110,7 @@ export const FEATURES: readonly FeatureInfo[] = [
   f('STOCKTAKES', 'INVENTORY', 'Kiểm kê', 'stocktakes', ['STOCKTAKE_VIEW'], 'pi-check-square'),
   f('WRITE_OFFS', 'INVENTORY', 'Xuất huỷ', 'write-offs', ['WRITE_OFF_VIEW'], 'pi-trash'),
   f('CASH_SESSIONS', 'CASH', 'Ca thu ngân', 'sessions', ['CASH_VIEW'], 'pi-wallet'),
+  f('PETTY_CASH', 'CASH', 'Phiếu thu chi', 'petty-cash', ['PETTY_CASH_VIEW'], 'pi-money-bill'),
   f('DAY_CLOSE', 'CASH', 'Kết toán ngày', 'day-close', ['CASH_VIEW'], 'pi-calendar'),
   f('REGISTERS', 'CASH', 'Quầy thu ngân', 'registers', ['CASH_VIEW', 'CASH_MANAGE'], 'pi-desktop'),
   f(

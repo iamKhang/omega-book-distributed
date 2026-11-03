@@ -89,6 +89,9 @@ Quyền của một người:
 | Quỹ tiền mặt | `CASH_VIEW` | Xem ca thu ngân (tiền phải có, chênh lệch), nộp tiền giữa ca, kết toán ngày, phiếu hệ thống cũ (giai đoạn 7) | Theo cửa hàng |
 | | `CASH_MANAGE` | Xác nhận nộp tiền giữa ca và chênh lệch vượt ngưỡng, kết ca hộ, kết toán ngày, quầy và cài đặt quỹ (giai đoạn 7) | Theo cửa hàng |
 | | `PAYMENT_RECONCILE` | Đối soát thanh toán PayOS, MoMo: xem mọi giao dịch qua cổng và nhật kí, hỏi lại cổng, hoàn qua MoMo tiền không thành hoá đơn, đánh dấu đã xử lí (V15, mục 16) | Theo cửa hàng |
+| | `PETTY_CASH_VIEW` | Xem phiếu thu, phiếu chi quỹ tiền mặt: danh sách, tổng, chi tiết, in phiếu (V17, mục 18) | Theo cửa hàng |
+| | `PETTY_CASH_CREATE` | Lập phiếu thu, phiếu chi tại quầy, trong ca đang mở (V17, mục 18) | Cửa hàng gốc |
+| | `PETTY_CASH_APPROVE` | Duyệt phiếu chi vượt hạn mức (tự duyệt khi lập, hoặc nhập mật khẩu cho thu ngân), huỷ phiếu thu chi (V17, mục 18) | Theo cửa hàng |
 | Thống kê | `REPORT_VIEW` | Xem các màn hình thống kê (năm màn hình giai đoạn 8, thống kê voucher giai đoạn 10), không có giá vốn, lợi nhuận | Theo cửa hàng |
 | | `REPORT_PROFIT_VIEW` | Thấy giá vốn, lợi nhuận gộp, giá trị tồn trong thống kê (giai đoạn 8) | Theo cửa hàng (cần cả `REPORT_VIEW` ở đó) |
 | Quản trị hệ thống | `STORE_MANAGE` | Thêm, sửa, ngừng hoạt động cửa hàng (mục 14) | Toàn chuỗi |
@@ -137,6 +140,9 @@ Từ giai đoạn 8 không còn màn hình nào gọi RMI server cũ, nên nhóm
 | Xem ca thu ngân, kết toán ngày, phiếu cũ | ✓ | ✓ | | ✓ | | ✓ |
 | Xác nhận nộp tiền, chênh lệch; kết ca hộ; kết toán ngày; quầy | ✓ | ✓ | | | | |
 | Đối soát thanh toán PayOS, MoMo | ✓ | ✓ | | ✓ | | |
+| Xem phiếu thu, phiếu chi | ✓ | ✓ | ✓ | ✓ | | |
+| Lập phiếu thu, phiếu chi tại quầy | ✓ | ✓ | ✓ | | | |
+| Duyệt phiếu chi vượt hạn mức, huỷ phiếu thu chi | ✓ | ✓ | | | | |
 | Xác nhận tay đã nhận tiền chuyển khoản, ví | ✓ | ✓ | | | | |
 | Thống kê (doanh thu, hàng hoá, khuyến mãi, voucher, khách hàng, nhân viên) | ✓ | ✓ | | ✓ | | ✓ |
 | Giá vốn, lợi nhuận trong thống kê | ✓ | ✓ | | ✓ | | |
@@ -383,3 +389,14 @@ Chi tiết nghiệp vụ: [nghiep-vu-voucher.md](nghiep-vu-voucher.md) mục 4.
   `DEVICE_NOT_REGISTERED`; máy bị thu hồi: 422 `DEVICE_REVOKED`; gửi `registerId` khác quầy của máy, hoặc kết ca của
   mình ở máy của quầy khác: 422 `DEVICE_REGISTER_MISMATCH`. Kết ca hộ (`CASH_MANAGE`) không xét máy. Bản JavaFX, Swing
   giữ cách cũ (chọn quầy, ghi nhớ trên máy).
+
+## 18. Phiếu thu, phiếu chi quỹ tiền mặt (V17)
+
+- Ba quyền mới, nhóm **Quỹ tiền mặt**: `PETTY_CASH_VIEW` (theo cửa hàng), `PETTY_CASH_CREATE` (cửa hàng gốc, như bán
+  hàng), `PETTY_CASH_APPROVE` (theo cửa hàng). V17 cấp cho Nhân viên bán hàng `VIEW` + `CREATE`, Cửa hàng trưởng cả ba,
+  Kế toán `VIEW`; Quản trị có sẵn mọi quyền. Nghiệp vụ: [quy-tien-mat.md](quy-tien-mat.md).
+- Lập phiếu: `PETTY_CASH_CREATE` tại cửa hàng của quầy (phải là cửa hàng gốc). Phiếu chi vượt hạn mức cần người duyệt có
+  `PETTY_CASH_APPROVE` tại cửa hàng: chính người lập, hoặc quản lí khác cùng cửa hàng nhập mã, mật khẩu tại quầy.
+- Xem danh sách, tổng: `PETTY_CASH_VIEW` (danh sách chỉ gồm cửa hàng được xem); chi tiết, PDF: `PETTY_CASH_VIEW` tại
+  cửa hàng của phiếu, hoặc chính người lập. Huỷ: `PETTY_CASH_APPROVE` tại cửa hàng của phiếu, không xét máy quầy.
+- Thu ngân đếm mù: câu báo "không đủ tiền trong két" chỉ ghi số tiền theo hệ thống cho người có `CASH_VIEW`.

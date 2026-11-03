@@ -13,7 +13,16 @@ import org.springframework.util.unit.DataSize;
 public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone, @DefaultValue Security security,
 		@DefaultValue Sales sales, @DefaultValue Returns returns, @DefaultValue Storage storage,
 		@DefaultValue Catalog catalog, @DefaultValue Vouchers vouchers, @DefaultValue ProductImport productImport,
-		@DefaultValue ClientUpdates clientUpdates, @DefaultValue Payments payments, @DefaultValue Devices devices) {
+		@DefaultValue ClientUpdates clientUpdates, @DefaultValue Payments payments, @DefaultValue Devices devices,
+		@DefaultValue PettyCash pettyCash) {
+
+	/**
+	 * Phiếu thu, phiếu chi quỹ tiền mặt (V17).
+	 *
+	 * @param approvalLimit giá trị mặc định của Cài đặt hệ thống "Hạn mức phiếu chi không cần duyệt" (đồng)
+	 */
+	public record PettyCash(@DefaultValue("500000") int approvalLimit) {
+	}
 
 	/**
 	 * Máy quầy web.

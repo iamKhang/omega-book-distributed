@@ -63,6 +63,7 @@ public final class CashPdf {
 				amountRow(system, fonts, "Tiền mặt bán hàng (" + totals.billCount() + " hoá đơn)", totals.cashSales());
 				amountRow(system, fonts, "Tiền mặt khách trả thêm khi đổi hàng", totals.cashExchange());
 				amountRow(system, fonts, "Đã nộp giữa ca", -totals.drops());
+				pettyCashRows(system, fonts, totals, true);
 				amountRow(system, fonts, "Tiền phải có", session.expected());
 				amountRow(system, fonts, "Thu qua ATM (đối soát máy POS)", totals.atmIn());
 				gatewayRows(system, fonts, totals);
@@ -138,6 +139,7 @@ public final class CashPdf {
 			document.add(new Paragraph("Tiền mặt", fonts.subHeading));
 			PdfPTable cash = twoColumns(fonts);
 			amountRow(cash, fonts, "Đã nộp giữa ca", totals.drops());
+			pettyCashRows(cash, fonts, totals, false);
 			amountRow(cash, fonts, "Tiền mặt phải nộp (giữa ca + khi kết ca)", dayClose.cashToDeposit());
 			cash.addCell(cell("Tổng chênh lệch các ca", fonts.normal));
 			cash.addCell(right(varianceText(dayClose.varianceTotal()), fonts.bold));
@@ -247,6 +249,20 @@ public final class CashPdf {
 		}
 		if (totals.momoSales() != 0) {
 			amountRow(table, fonts, "Ví MoMo (không vào két)", totals.momoSales());
+		}
+	}
+
+	/**
+	 * Phiếu chi, phiếu thu quỹ tiền mặt ngoài bán hàng (V17). Chỉ in khi có.
+	 *
+	 * @param signed phiếu chi in số âm (dòng cộng trừ ra tiền phải có của phiếu kết ca)
+	 */
+	private static void pettyCashRows(PdfPTable table, Fonts fonts, CashTotalsDto totals, boolean signed) {
+		if (totals.pettyCashOut() != 0) {
+			amountRow(table, fonts, "Phiếu chi (ngoài bán hàng)", signed ? -totals.pettyCashOut() : totals.pettyCashOut());
+		}
+		if (totals.pettyCashIn() != 0) {
+			amountRow(table, fonts, "Phiếu thu (ngoài bán hàng)", totals.pettyCashIn());
 		}
 	}
 

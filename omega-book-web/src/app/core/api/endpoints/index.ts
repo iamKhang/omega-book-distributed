@@ -18,6 +18,7 @@ export * from './payable-controller/payable-controller.service';
 export * from './payment-attempt-controller/payment-attempt-controller.service';
 export * from './payment-transaction-controller/payment-transaction-controller.service';
 export * from './payment-webhook-controller/payment-webhook-controller.service';
+export * from './petty-cash-controller/petty-cash-controller.service';
 export * from './product-controller/product-controller.service';
 export * from './product-image-controller/product-image-controller.service';
 export * from './product-import-controller/product-import-controller.service';

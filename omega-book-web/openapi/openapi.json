@@ -5438,6 +5438,472 @@
         "tags" : [ "payment-webhook-controller" ]
       }
     },
+    "/api/petty-cash" : {
+      "get" : {
+        "operationId" : "pettyCashSearch",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "storeId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/PettyCashKind"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/PettyCashCategory"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/PettyCashStatus"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sessionId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "registerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponsePettyCashDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Yêu cầu không hợp lệ, chưa đăng nhập, không có quyền, không tìm thấy hoặc xung đột (xem code)"
+          },
+          "5XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Lỗi máy chủ hoặc cổng thanh toán"
+          }
+        },
+        "summary" : "Danh sách phiếu thu / phiếu chi",
+        "tags" : [ "petty-cash-controller" ]
+      },
+      "post" : {
+        "operationId" : "pettyCashCreate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PettyCashRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PettyCashDto"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Yêu cầu không hợp lệ, chưa đăng nhập, không có quyền, không tìm thấy hoặc xung đột (xem code)"
+          },
+          "5XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Lỗi máy chủ hoặc cổng thanh toán"
+          }
+        },
+        "summary" : "Lập phiếu thu / phiếu chi trong ca đang mở của quầy (bản web: quầy của máy)",
+        "tags" : [ "petty-cash-controller" ]
+      }
+    },
+    "/api/petty-cash/policy" : {
+      "get" : {
+        "operationId" : "pettyCashPolicy",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PettyCashPolicyDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Yêu cầu không hợp lệ, chưa đăng nhập, không có quyền, không tìm thấy hoặc xung đột (xem code)"
+          },
+          "5XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Lỗi máy chủ hoặc cổng thanh toán"
+          }
+        },
+        "summary" : "Hạn mức phiếu chi không cần duyệt và khoản mục",
+        "tags" : [ "petty-cash-controller" ]
+      }
+    },
+    "/api/petty-cash/summary" : {
+      "get" : {
+        "operationId" : "pettyCashSummary",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "storeId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/PettyCashKind"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/PettyCashCategory"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/PettyCashStatus"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sessionId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "registerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PettyCashSummaryDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Yêu cầu không hợp lệ, chưa đăng nhập, không có quyền, không tìm thấy hoặc xung đột (xem code)"
+          },
+          "5XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Lỗi máy chủ hoặc cổng thanh toán"
+          }
+        },
+        "summary" : "Tổng phiếu chi, phiếu thu theo bộ lọc",
+        "tags" : [ "petty-cash-controller" ]
+      }
+    },
+    "/api/petty-cash/{pettyCashId}" : {
+      "get" : {
+        "operationId" : "pettyCashGet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "pettyCashId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PettyCashDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Yêu cầu không hợp lệ, chưa đăng nhập, không có quyền, không tìm thấy hoặc xung đột (xem code)"
+          },
+          "5XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Lỗi máy chủ hoặc cổng thanh toán"
+          }
+        },
+        "summary" : "Chi tiết phiếu thu / chi, kèm lịch sử",
+        "tags" : [ "petty-cash-controller" ]
+      }
+    },
+    "/api/petty-cash/{pettyCashId}/pdf" : {
+      "get" : {
+        "operationId" : "documentPettyCashPdf",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "pettyCashId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            },
+            "description" : "File PDF"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Yêu cầu không hợp lệ, chưa đăng nhập, không có quyền, không tìm thấy hoặc xung đột (xem code)"
+          },
+          "5XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Lỗi máy chủ hoặc cổng thanh toán"
+          }
+        },
+        "summary" : "Phiếu thu / phiếu chi PDF",
+        "tags" : [ "document-controller" ]
+      }
+    },
+    "/api/petty-cash/{pettyCashId}/void" : {
+      "post" : {
+        "operationId" : "pettyCashVoidSlip",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "pettyCashId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VoidPettyCashRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PettyCashDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Yêu cầu không hợp lệ, chưa đăng nhập, không có quyền, không tìm thấy hoặc xung đột (xem code)"
+          },
+          "5XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Lỗi máy chủ hoặc cổng thanh toán"
+          }
+        },
+        "summary" : "Huỷ phiếu thu / chi (khi ca còn mở)",
+        "tags" : [ "petty-cash-controller" ]
+      }
+    },
     "/api/product-imports" : {
       "post" : {
         "operationId" : "productImportUpload",
@@ -12031,7 +12497,7 @@
       },
       "ApiErrorCode" : {
         "type" : "string",
-        "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "NOT_FOUND", "INTERNAL_ERROR", "CONCURRENT_UPDATE", "UNAUTHENTICATED", "ACCESS_DENIED", "CSRF_TOKEN_INVALID", "INVALID_CREDENTIALS", "ACCOUNT_DISABLED", "ALREADY_LOGGED_IN", "WEAK_PASSWORD", "PASSWORD_UNCHANGED", "CLIENT_UPDATE_REQUIRED", "PRODUCT_NOT_FOUND", "CUSTOMER_NOT_FOUND", "PROMOTION_NOT_APPLICABLE", "PROMOTION_NOT_FOUND", "PROMOTION_NOT_EDITABLE", "BRAND_NOT_FOUND", "SUPPLIER_NOT_FOUND", "PRODUCT_IMAGE_NOT_FOUND", "INVALID_IMAGE", "TOO_MANY_IMAGES", "IMAGE_LIST_CHANGED", "PHONE_NUMBER_IN_USE", "DEFAULT_CUSTOMER_LOCKED", "VOUCHER_BATCH_NOT_FOUND", "VOUCHER_BATCH_NOT_EDITABLE", "VOUCHER_CODE_NOT_FOUND", "VOUCHER_NOT_APPLICABLE", "VOUCHER_ENTRY_LOCKED", "VOUCHER_NO_CODE_AVAILABLE", "IMPORT_NOT_FOUND", "IMPORT_FILE_INVALID", "IMPORT_NOT_COMMITTABLE", "IMPORT_ALREADY_COMMITTED", "FILE_TOO_LARGE", "EMPTY_CART", "INSUFFICIENT_STOCK", "INSUFFICIENT_PAYMENT", "DRAFT_NOT_FOUND", "DRAFT_LIMIT_REACHED", "BILL_NOT_FOUND", "RETURN_ORDER_NOT_FOUND", "RETURN_WINDOW_EXPIRED", "RETURN_QUANTITY_EXCEEDED", "RETURN_ORDER_NOT_PENDING", "LEGACY_RETURN_ORDER", "REFUND_NOT_PENDING", "PROMOTION_ITEM_NOT_RETURNABLE", "STORE_NOT_FOUND", "STORE_INACTIVE", "STORE_DEACTIVATION_BLOCKED", "NO_STORE_ASSIGNED", "OTHER_STORE", "INVALID_DOCUMENT_STATUS", "PURCHASE_ORDER_NOT_FOUND", "GOODS_RECEIPT_NOT_FOUND", "RECEIPT_QUANTITY_EXCEEDED", "SUPPLIER_RETURN_NOT_FOUND", "TRANSFER_NOT_FOUND", "STOCKTAKE_NOT_FOUND", "WRITE_OFF_NOT_FOUND", "PAYMENT_EXCEEDS_BALANCE", "EMPLOYEE_NOT_FOUND", "ROLE_NOT_FOUND", "ROLE_NAME_TAKEN", "ROLE_IN_USE", "ADMIN_ROLE_LOCKED", "LAST_ADMIN", "SELF_ACCESS_CHANGE", "PERMISSION_NOT_HELD", "EMPLOYEE_OUTRANKS", "LOGIN_SESSION_NOT_FOUND", "REGISTER_NOT_FOUND", "REGISTER_INACTIVE", "REGISTER_REQUIRED", "CASH_SESSION_REQUIRED", "CASH_SESSION_NOT_FOUND", "CASH_SESSION_ALREADY_OPEN", "CASH_SESSION_NOT_OPEN", "CONFIRMATION_FAILED", "CONFIRMER_NOT_ALLOWED", "DAY_ALREADY_CLOSED", "DAY_CLOSE_BLOCKED", "DAY_CLOSE_NOT_FOUND", "LEGACY_CASH_DOCUMENT_NOT_FOUND", "DEVICE_NOT_FOUND", "DEVICE_NOT_REGISTERED", "DEVICE_REVOKED", "DEVICE_REGISTER_MISMATCH", "PAYMENT_PROVIDER_DISABLED", "PAYMENT_METHOD_NOT_SUPPORTED", "PAYMENT_ATTEMPT_NOT_FOUND", "PAYMENT_NOT_PENDING", "PAYMENT_PENDING", "PAYMENT_GATEWAY_ERROR", "GATEWAY_REFUND_NOT_ALLOWED", "CLIENT_RELEASE_NOT_FOUND", "CLIENT_RELEASE_INVALID", "CLIENT_RELEASE_EXISTS", "CLIENT_RELEASE_NOT_EDITABLE" ]
+        "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "NOT_FOUND", "INTERNAL_ERROR", "CONCURRENT_UPDATE", "UNAUTHENTICATED", "ACCESS_DENIED", "CSRF_TOKEN_INVALID", "INVALID_CREDENTIALS", "ACCOUNT_DISABLED", "ALREADY_LOGGED_IN", "WEAK_PASSWORD", "PASSWORD_UNCHANGED", "CLIENT_UPDATE_REQUIRED", "PRODUCT_NOT_FOUND", "CUSTOMER_NOT_FOUND", "PROMOTION_NOT_APPLICABLE", "PROMOTION_NOT_FOUND", "PROMOTION_NOT_EDITABLE", "BRAND_NOT_FOUND", "SUPPLIER_NOT_FOUND", "PRODUCT_IMAGE_NOT_FOUND", "INVALID_IMAGE", "TOO_MANY_IMAGES", "IMAGE_LIST_CHANGED", "PHONE_NUMBER_IN_USE", "DEFAULT_CUSTOMER_LOCKED", "VOUCHER_BATCH_NOT_FOUND", "VOUCHER_BATCH_NOT_EDITABLE", "VOUCHER_CODE_NOT_FOUND", "VOUCHER_NOT_APPLICABLE", "VOUCHER_ENTRY_LOCKED", "VOUCHER_NO_CODE_AVAILABLE", "IMPORT_NOT_FOUND", "IMPORT_FILE_INVALID", "IMPORT_NOT_COMMITTABLE", "IMPORT_ALREADY_COMMITTED", "FILE_TOO_LARGE", "EMPTY_CART", "INSUFFICIENT_STOCK", "INSUFFICIENT_PAYMENT", "DRAFT_NOT_FOUND", "DRAFT_LIMIT_REACHED", "BILL_NOT_FOUND", "RETURN_ORDER_NOT_FOUND", "RETURN_WINDOW_EXPIRED", "RETURN_QUANTITY_EXCEEDED", "RETURN_ORDER_NOT_PENDING", "LEGACY_RETURN_ORDER", "REFUND_NOT_PENDING", "PROMOTION_ITEM_NOT_RETURNABLE", "STORE_NOT_FOUND", "STORE_INACTIVE", "STORE_DEACTIVATION_BLOCKED", "NO_STORE_ASSIGNED", "OTHER_STORE", "INVALID_DOCUMENT_STATUS", "PURCHASE_ORDER_NOT_FOUND", "GOODS_RECEIPT_NOT_FOUND", "RECEIPT_QUANTITY_EXCEEDED", "SUPPLIER_RETURN_NOT_FOUND", "TRANSFER_NOT_FOUND", "STOCKTAKE_NOT_FOUND", "WRITE_OFF_NOT_FOUND", "PAYMENT_EXCEEDS_BALANCE", "EMPLOYEE_NOT_FOUND", "ROLE_NOT_FOUND", "ROLE_NAME_TAKEN", "ROLE_IN_USE", "ADMIN_ROLE_LOCKED", "LAST_ADMIN", "SELF_ACCESS_CHANGE", "PERMISSION_NOT_HELD", "EMPLOYEE_OUTRANKS", "LOGIN_SESSION_NOT_FOUND", "REGISTER_NOT_FOUND", "REGISTER_INACTIVE", "REGISTER_REQUIRED", "CASH_SESSION_REQUIRED", "CASH_SESSION_NOT_FOUND", "CASH_SESSION_ALREADY_OPEN", "CASH_SESSION_NOT_OPEN", "CONFIRMATION_FAILED", "CONFIRMER_NOT_ALLOWED", "DAY_ALREADY_CLOSED", "DAY_CLOSE_BLOCKED", "DAY_CLOSE_NOT_FOUND", "LEGACY_CASH_DOCUMENT_NOT_FOUND", "PETTY_CASH_NOT_FOUND", "PETTY_CASH_APPROVAL_REQUIRED", "PETTY_CASH_EXCEEDS_DRAWER", "PETTY_CASH_NOT_VOIDABLE", "DEVICE_NOT_FOUND", "DEVICE_NOT_REGISTERED", "DEVICE_REVOKED", "DEVICE_REGISTER_MISMATCH", "PAYMENT_PROVIDER_DISABLED", "PAYMENT_METHOD_NOT_SUPPORTED", "PAYMENT_ATTEMPT_NOT_FOUND", "PAYMENT_NOT_PENDING", "PAYMENT_PENDING", "PAYMENT_GATEWAY_ERROR", "GATEWAY_REFUND_NOT_ALLOWED", "CLIENT_RELEASE_NOT_FOUND", "CLIENT_RELEASE_INVALID", "CLIENT_RELEASE_EXISTS", "CLIENT_RELEASE_NOT_EDITABLE" ]
       },
       "ApiProblem" : {
         "additionalProperties" : true,
@@ -12738,9 +13204,17 @@
           "payosSales" : {
             "type" : "number",
             "format" : "double"
+          },
+          "pettyCashIn" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "pettyCashOut" : {
+            "type" : "number",
+            "format" : "double"
           }
         },
-        "required" : [ "atmExchange", "atmSales", "billCount", "cashExchange", "cashSales", "drops", "momoSales", "payosSales" ]
+        "required" : [ "atmExchange", "atmSales", "billCount", "cashExchange", "cashSales", "drops", "momoSales", "payosSales", "pettyCashIn", "pettyCashOut" ]
       },
       "CashierRow" : {
         "type" : "object",
@@ -14900,6 +15374,33 @@
           }
         }
       },
+      "PageResponsePettyCashDto" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PettyCashDto"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PageResponseProductDto" : {
         "type" : "object",
         "properties" : {
@@ -15656,7 +16157,7 @@
       },
       "Permission" : {
         "type" : "string",
-        "enum" : [ "SALE_CREATE", "PAYMENT_MANUAL_CONFIRM", "BILL_VIEW", "RETURN_VIEW", "RETURN_CREATE", "RETURN_APPROVE", "REFUND_PROCESS", "PRODUCT_EDIT", "PRODUCT_IMPORT", "CUSTOMER_EDIT", "SUPPLIER_EDIT", "BRAND_EDIT", "PROMOTION_MANAGE", "VOUCHER_MANAGE", "VOUCHER_EXPORT", "PURCHASE_ORDER_VIEW", "PURCHASE_ORDER_MANAGE", "GOODS_RECEIPT_VIEW", "GOODS_RECEIPT_CREATE", "SUPPLIER_RETURN_VIEW", "SUPPLIER_RETURN_CREATE", "PAYABLE_VIEW", "PAYABLE_PAY", "STOCK_VIEW", "STOCK_LEVEL_EDIT", "TRANSFER_VIEW", "TRANSFER_CREATE", "TRANSFER_RECEIVE", "TRANSFER_CANCEL", "STOCKTAKE_VIEW", "STOCKTAKE_OPEN", "STOCKTAKE_COUNT", "STOCKTAKE_BALANCE", "WRITE_OFF_VIEW", "WRITE_OFF_CREATE", "CASH_VIEW", "CASH_MANAGE", "PAYMENT_RECONCILE", "REPORT_VIEW", "REPORT_PROFIT_VIEW", "EMPLOYEE_VIEW", "EMPLOYEE_MANAGE", "ACCESS_ASSIGN", "ROLE_MANAGE", "SHIFT_VIEW", "STORE_MANAGE", "SYSTEM_SETTINGS", "CLIENT_RELEASE_MANAGE", "DEVICE_MANAGE" ],
+        "enum" : [ "SALE_CREATE", "PAYMENT_MANUAL_CONFIRM", "BILL_VIEW", "RETURN_VIEW", "RETURN_CREATE", "RETURN_APPROVE", "REFUND_PROCESS", "PRODUCT_EDIT", "PRODUCT_IMPORT", "CUSTOMER_EDIT", "SUPPLIER_EDIT", "BRAND_EDIT", "PROMOTION_MANAGE", "VOUCHER_MANAGE", "VOUCHER_EXPORT", "PURCHASE_ORDER_VIEW", "PURCHASE_ORDER_MANAGE", "GOODS_RECEIPT_VIEW", "GOODS_RECEIPT_CREATE", "SUPPLIER_RETURN_VIEW", "SUPPLIER_RETURN_CREATE", "PAYABLE_VIEW", "PAYABLE_PAY", "STOCK_VIEW", "STOCK_LEVEL_EDIT", "TRANSFER_VIEW", "TRANSFER_CREATE", "TRANSFER_RECEIVE", "TRANSFER_CANCEL", "STOCKTAKE_VIEW", "STOCKTAKE_OPEN", "STOCKTAKE_COUNT", "STOCKTAKE_BALANCE", "WRITE_OFF_VIEW", "WRITE_OFF_CREATE", "CASH_VIEW", "CASH_MANAGE", "PAYMENT_RECONCILE", "PETTY_CASH_VIEW", "PETTY_CASH_CREATE", "PETTY_CASH_APPROVE", "REPORT_VIEW", "REPORT_PROFIT_VIEW", "EMPLOYEE_VIEW", "EMPLOYEE_MANAGE", "ACCESS_ASSIGN", "ROLE_MANAGE", "SHIFT_VIEW", "STORE_MANAGE", "SYSTEM_SETTINGS", "CLIENT_RELEASE_MANAGE", "DEVICE_MANAGE" ],
         "x-omega-permissions" : {
           "ACCESS_ASSIGN" : {
             "displayName" : "Phân công vai trò, quyền lẻ",
@@ -15735,6 +16236,21 @@
           },
           "PAYMENT_RECONCILE" : {
             "displayName" : "Đối soát thanh toán chuyển khoản, ví điện tử",
+            "group" : "CASH",
+            "scope" : "STORE"
+          },
+          "PETTY_CASH_APPROVE" : {
+            "displayName" : "Duyệt phiếu chi vượt hạn mức, huỷ phiếu thu chi",
+            "group" : "CASH",
+            "scope" : "STORE"
+          },
+          "PETTY_CASH_CREATE" : {
+            "displayName" : "Lập phiếu thu, phiếu chi tại quầy",
+            "group" : "CASH",
+            "scope" : "HOME"
+          },
+          "PETTY_CASH_VIEW" : {
+            "displayName" : "Xem phiếu thu, phiếu chi quỹ tiền mặt",
             "group" : "CASH",
             "scope" : "STORE"
           },
@@ -15922,6 +16438,236 @@
           }
         },
         "required" : [ "grant" ]
+      },
+      "PettyCashAction" : {
+        "type" : "string",
+        "enum" : [ "CREATED", "APPROVED", "VOIDED" ]
+      },
+      "PettyCashCategory" : {
+        "type" : "string",
+        "enum" : [ "OFFICE_SUPPLIES", "UTILITIES", "SHIPPING", "ADVANCE", "OTHER_OUT", "ADVANCE_RETURN", "FLOAT_TOP_UP", "OTHER_IN" ]
+      },
+      "PettyCashCategoryDto" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "$ref" : "#/components/schemas/PettyCashCategory"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/PettyCashKind"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PettyCashDto" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "approvedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "approvedById" : {
+            "type" : "string"
+          },
+          "approvedByName" : {
+            "type" : "string"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "category" : {
+            "$ref" : "#/components/schemas/PettyCashCategory"
+          },
+          "categoryLabel" : {
+            "type" : "string"
+          },
+          "counterparty" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdById" : {
+            "type" : "string"
+          },
+          "createdByName" : {
+            "type" : "string"
+          },
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PettyCashEventDto"
+            }
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/PettyCashKind"
+          },
+          "pettyCashId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "registerId" : {
+            "type" : "string"
+          },
+          "registerName" : {
+            "type" : "string"
+          },
+          "sessionId" : {
+            "type" : "string"
+          },
+          "sessionOpen" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/PettyCashStatus"
+          },
+          "storeId" : {
+            "type" : "string"
+          },
+          "storeName" : {
+            "type" : "string"
+          },
+          "voidReason" : {
+            "type" : "string"
+          },
+          "voidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "voidedById" : {
+            "type" : "string"
+          },
+          "voidedByName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "sessionOpen" ]
+      },
+      "PettyCashEventDto" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "$ref" : "#/components/schemas/PettyCashAction"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "employeeId" : {
+            "type" : "string"
+          },
+          "employeeName" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PettyCashKind" : {
+        "type" : "string",
+        "enum" : [ "CASH_OUT", "CASH_IN" ]
+      },
+      "PettyCashPolicyDto" : {
+        "type" : "object",
+        "properties" : {
+          "approvalLimit" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "canApprove" : {
+            "type" : "boolean"
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PettyCashCategoryDto"
+            }
+          }
+        },
+        "required" : [ "approvalLimit", "canApprove" ]
+      },
+      "PettyCashRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 1000000000
+          },
+          "approver" : {
+            "$ref" : "#/components/schemas/Confirmation"
+          },
+          "category" : {
+            "$ref" : "#/components/schemas/PettyCashCategory"
+          },
+          "counterparty" : {
+            "type" : "string",
+            "maxLength" : 150,
+            "minLength" : 0
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/PettyCashKind"
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "reference" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "registerId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "category", "kind", "reason" ]
+      },
+      "PettyCashStatus" : {
+        "type" : "string",
+        "enum" : [ "DONE", "VOIDED" ]
+      },
+      "PettyCashSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "inCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inTotal" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "outTotal" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "voidedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "inCount", "inTotal", "outCount", "outTotal", "voidedCount" ]
       },
       "ProductDto" : {
         "type" : "object",
@@ -18993,7 +19739,7 @@
       },
       "SystemSettingKey" : {
         "type" : "string",
-        "enum" : [ "RETURN_WINDOW_DAYS", "REFUND_DAYS", "MAX_DRAFTS_PER_EMPLOYEE", "DRAFT_MAX_AGE_HOURS", "VOUCHER_MAX_FAILED_ATTEMPTS", "VOUCHER_FAILED_WINDOW_MINUTES", "MAX_IMAGES_PER_PRODUCT", "MAX_IMAGE_MEGABYTES" ]
+        "enum" : [ "RETURN_WINDOW_DAYS", "REFUND_DAYS", "MAX_DRAFTS_PER_EMPLOYEE", "DRAFT_MAX_AGE_HOURS", "VOUCHER_MAX_FAILED_ATTEMPTS", "VOUCHER_FAILED_WINDOW_MINUTES", "MAX_IMAGES_PER_PRODUCT", "MAX_IMAGE_MEGABYTES", "PETTY_CASH_APPROVAL_LIMIT" ]
       },
       "SystemSettingsRequest" : {
         "type" : "object",
@@ -19234,6 +19980,17 @@
           }
         },
         "required" : [ "netRevenue", "netSalesAmount", "vat" ]
+      },
+      "VoidPettyCashRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason" ]
       },
       "VoucherAction" : {
         "type" : "string",

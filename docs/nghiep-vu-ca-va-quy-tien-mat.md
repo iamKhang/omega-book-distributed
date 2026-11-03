@@ -202,8 +202,8 @@ gần với mẫu 08a-TT: số theo hệ thống, số kiểm kê theo từng m�
 | Loại | Ví dụ | Đề xuất |
 |---|---|---|
 | Nộp tiền giữa ca | Két quá 10 triệu, rút 8 triệu bỏ két sắt | **Làm** (mục 3.3) |
-| Chi lặt vặt từ két | Trả tiền giao hàng, mua nước | Để sau: cần chứng từ chi, duyệt chi, hạch toán chi phí |
-| Thu khác vào két | Thêm tiền lẻ giữa ca | Để sau (thường làm bằng cách nộp ra và đổi tiền lẻ ngoài két) |
+| Chi lặt vặt từ két | Trả tiền giao hàng, mua nước | **Làm từ V17** (chỉ bản web): phiếu chi `PC…`, duyệt khi vượt hạn mức, xem [quy-tien-mat.md](quy-tien-mat.md) |
+| Thu khác vào két | Thêm tiền lẻ giữa ca | **Làm từ V17** (chỉ bản web): phiếu thu `PT…`, xem [quy-tien-mat.md](quy-tien-mat.md) |
 
 ## 5. Phân quyền
 
@@ -241,7 +241,7 @@ bằng quyền bán hàng, không xem được số hệ thống của ca (đế
 
 ## 8. Để sau
 
-Chi lặt vặt và thu khác từ két, theo dõi nộp tiền ngân hàng (số tiền, mã giao dịch, ngày nộp), két dùng chung nhiều quầy,
+Theo dõi nộp tiền ngân hàng (số tiền, mã giao dịch, ngày nộp), két dùng chung nhiều quầy,
 ngoại tệ, in phiếu ra máy in nhiệt, báo cáo chênh lệch theo nhân viên theo tháng (giai đoạn Thống kê).
 
 ## 9. Quyết định đã chốt
@@ -251,7 +251,7 @@ ngoại tệ, in phiếu ra máy in nhiệt, báo cáo chênh lệch theo nhân 
 | Két theo quầy hay theo người | Theo **quầy**: mỗi cửa hàng một hoặc nhiều quầy, mỗi quầy tối đa một ca đang mở, người mở ca chịu trách nhiệm két |
 | Bắt buộc mở ca để bán | **Mọi hoá đơn** (tiền mặt, ATM, từ V15 cả PayOS, MoMo) phải thanh toán trong ca đang mở của quầy |
 | Đếm tiền, đồng kiểm | **Đếm mù**, lưu là chốt; **luôn** cần người đồng kiểm xác nhận bằng mật khẩu của họ; chênh lệch vượt ngưỡng mà người đồng kiểm không có quyền quản lý quỹ thì ca vẫn kết nhưng chờ quản lý duyệt |
-| Thu chi khác trong ca | Chỉ **nộp tiền giữa ca** (quản lý xác nhận bằng mật khẩu); chi lặt vặt, thu khác để sau |
+| Thu chi khác trong ca | **Nộp tiền giữa ca** (quản lý xác nhận bằng mật khẩu); từ V17 thêm phiếu chi, phiếu thu ngoài bán hàng ([quy-tien-mat.md](quy-tien-mat.md)) |
 
 ## Nguồn tham khảo
 

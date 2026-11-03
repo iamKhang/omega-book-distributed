@@ -162,6 +162,14 @@ import { DayCloseStore } from '../data/day-close.store';
                 <span class="ob-stat-value">{{ money(t.drops) }}</span>
                 <span class="ob-stat-label">Đã nộp giữa ca</span>
               </div>
+              @if (t.pettyCashOut || t.pettyCashIn) {
+                <div class="ob-stat" data-testid="day-preview-petty">
+                  <span class="ob-stat-value"
+                    >−{{ money(t.pettyCashOut) }} / +{{ money(t.pettyCashIn) }}</span
+                  >
+                  <span class="ob-stat-label">Phiếu chi / phiếu thu (ngoài bán hàng)</span>
+                </div>
+              }
               <div class="ob-stat">
                 <span class="ob-stat-value">{{ money(t.payosSales + t.momoSales) }}</span>
                 <span class="ob-stat-label"

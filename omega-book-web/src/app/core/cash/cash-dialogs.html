@@ -65,6 +65,16 @@
       [disabled]="!cash.canClose()"
       (onClick)="cash.showClose()"
     />
+    @if (cash.canPetty()) {
+      <p-button
+        label="Lập phiếu thu / chi"
+        icon="pi pi-money-bill"
+        severity="secondary"
+        [outlined]="true"
+        data-testid="cash-petty"
+        (onClick)="cash.showPetty()"
+      />
+    }
     <p-button label="Nộp tiền giữa ca" icon="pi pi-wallet" (onClick)="cash.showDrop()" />
   </div>
 </p-dialog>
@@ -333,3 +343,6 @@
     </div>
   </form>
 </p-dialog>
+
+<!-- Phiếu thu / chi quỹ tiền mặt -->
+<ob-petty-cash-dialog />

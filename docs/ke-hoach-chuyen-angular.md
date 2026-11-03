@@ -639,3 +639,39 @@ Chức năng mới đầu tiên chỉ có ở bản web (theo quyết định �
 
 - Xuất Excel lịch sử mua hàng của một khách (khi cửa hàng cần).
 - Trên Quản lí đơn bán, liên kết từ tên khách sang trang lịch sử.
+
+## 23. Quỹ tiền mặt (chỉ web)
+
+Phiếu thu, phiếu chi ngoài bán hàng ([quy-tien-mat.md](quy-tien-mat.md)) là chức năng **mới chỉ có ở bản web**: máy
+quầy JavaFX, Swing giữ nguyên, không có màn hình mới; máy chủ tính tiền phải có nên kết ca ở máy quầy cũ vẫn đúng
+(`CashTotalsDto` thêm hai trường cuối, ứng dụng cũ bỏ qua trường lạ).
+
+### Máy chủ
+
+- V17: bảng `PettyCash`, `PettyCashEvent` (lịch sử), `DayClose.pettyCashOut/pettyCashIn`; quyền `PETTY_CASH_VIEW`,
+  `PETTY_CASH_CREATE`, `PETTY_CASH_APPROVE` cấp cho vai trò mẫu; tham số `PETTY_CASH_APPROVAL_LIMIT` (500.000 đ).
+- Gói `server/pettycash/` (`PettyCashService`, `PettyCashController`, thực thể, kho); PDF ở `DocumentController`
+  (`/api/petty-cash/{id}/pdf`, `PettyCashPdf` + `MoneyWords` của `omega-book-documents`). `CashTotals` cộng phiếu thu chi
+  đã ghi quỹ của ca; `CashSessionService.close` dùng `drawerChange()`; `CashPdf` in hai dòng khi có.
+- Test: `PettyCashIntegrationTest` (hạn mức, duyệt bằng quyền / mật khẩu, quá tiền trong két, đếm mù, tiền phải có
+  khi kết ca từ máy quầy JavaFX, huỷ, quyền, máy quầy web, PDF đọc chữ bằng OpenPDF), `PettyCashPdfTest`,
+  `MoneyWordsTest`; `TransferIntegrationTest` bỏ qua các dòng quyền V17 thêm.
+
+### Web
+
+- `core/cash/petty-cash-rules.ts` (quy tắc dùng chung), `petty-cash-dialog.ts` (hộp lập phiếu, nằm trong
+  `ob-cash-dialogs` của thanh ca), `CashRegisterStore.showPetty / createPetty / printPetty`; mục "Lập phiếu thu / chi" ở
+  menu chip ca và hộp chọn việc.
+- Màn hình `/cash/petty-cash` (`features/cash/pages/petty-cash-page`, `data/petty-cash.store.ts`): KPI, bộ lọc, ngăn chi
+  tiết có dòng thời gian (`ob-event-list`), huỷ bằng `ob-note-dialog`, xuất Excel qua `/api/exports/table`.
+- Ca thu ngân: phần tổng và "Các bước" có phiếu thu chi của ca; hộp kết quả kết ca, kết toán ngày có hai dòng.
+- Test: Vitest `petty-cash-rules.spec.ts`, `petty-cash.store.spec.ts`, thêm một ca trong `cash-register.store.spec.ts`;
+  e2e `petty-cash.spec.ts` (chạy sau `orders`, trước `promotions`; Quầy 2, kết ca ở cuối, đăng xuất).
+
+### Kiểm bằng tay
+
+Ở máy quầy web đã đăng kí: mở ca, lập phiếu chi 120.000 (không cần duyệt), phiếu chi 600.000 bằng tài khoản thu ngân
+(quản lí nhập mật khẩu), phiếu thu; in phiếu (chữ có dấu, số tiền bằng chữ, ba chỗ kí); quản lí huỷ một phiếu; kết ca:
+tiền phải có đã trừ / cộng. Lập phiếu ở web cho một quầy rồi kết ca của quầy đó ở máy quầy JavaFX: tiền phải có, phiếu
+kết ca in ra đã tính phiếu thu chi. Đổi hạn mức ở Cài đặt hệ thống rồi lập lại.
+

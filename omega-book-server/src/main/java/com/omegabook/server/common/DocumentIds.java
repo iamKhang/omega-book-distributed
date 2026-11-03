@@ -36,7 +36,11 @@ public class DocumentIds {
 		/** Lần nhập sản phẩm từ Excel. */
 		PRODUCT_IMPORT("NSP", "ProductImport", "importID"),
 		/** Lần tạo mã QR thanh toán qua cổng (PayOS, MoMo). */
-		PAYMENT_ATTEMPT("TT", "PaymentAttempt", "attemptID");
+		PAYMENT_ATTEMPT("TT", "PaymentAttempt", "attemptID"),
+		/** Phiếu chi quỹ tiền mặt (V17); cùng bảng với phiếu thu, khác tiền tố. */
+		PETTY_CASH_OUT("PC", "PettyCash", "pettyCashID"),
+		/** Phiếu thu quỹ tiền mặt (V17). */
+		PETTY_CASH_IN("PT", "PettyCash", "pettyCashID");
 
 		private final String prefix;
 		private final String table;

@@ -8,7 +8,7 @@ import { CashRegisterStore } from './cash-register.store';
 /**
  * Thanh ca ở khung ứng dụng (như CashBar của máy quầy): chip "Ca ..." / "Chưa mở ca" / "Chưa có
  * quầy" có chấm trạng thái (xanh đang mở, vàng chưa có quầy, xám chưa mở ca) và menu mở ca, nộp
- * tiền giữa ca, kết ca. Quầy là quầy của máy này (cookie mã máy). Khung
+ * tiền giữa ca, lập phiếu thu / chi, kết ca. Quầy là quầy của máy này (cookie mã máy). Khung
  * ứng dụng nạp lười thành phần này.
  */
 @Component({
@@ -45,6 +45,15 @@ export class CashBar {
           icon: 'pi pi-wallet',
           command: () => void this.cash.showDrop(),
         },
+        ...(this.cash.canPetty()
+          ? [
+              {
+                label: 'Lập phiếu thu / chi',
+                icon: 'pi pi-money-bill',
+                command: () => void this.cash.showPetty(),
+              },
+            ]
+          : []),
         {
           label: 'Kết ca',
           icon: 'pi pi-lock',

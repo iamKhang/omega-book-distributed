@@ -9,13 +9,15 @@ import org.springframework.stereotype.Component;
 
 import com.omegabook.common.dto.cash.CashTotalsDto;
 import com.omegabook.common.enums.PaymentMethod;
+import com.omegabook.common.enums.PettyCashKind;
+import com.omegabook.common.enums.PettyCashStatus;
 import com.omegabook.common.enums.ReturnStatus;
 
 import jakarta.persistence.EntityManager;
 
 /**
  * Tiền thu theo phương thức của các ca: hoá đơn (tiền mặt, ATM, PayOS, MoMo), tiền khách trả thêm khi đổi hàng, tiền
- * nộp giữa ca.
+ * nộp giữa ca, phiếu chi và phiếu thu quỹ tiền mặt.
  */
 @Component
 public class CashTotals {
@@ -73,6 +75,20 @@ public class CashTotals {
 				""", Object[].class).setParameter("ids", sessionIds).getResultList();
 		for (Object[] row : drops) {
 			add(result, (String) row[0], new CashTotalsDto(0, 0, 0, 0, 0, number(row[1])));
+		}
+		// Phiếu chi, phiếu thu có hiệu lực (V17; phiếu đã huỷ không tính).
+		List<Object[]> petty = entityManager.createQuery("""
+				select p.session.sessionId,
+				       sum(case when p.kind = :outgoing then p.amount else 0 end),
+				       sum(case when p.kind = :incoming then p.amount else 0 end)
+				from PettyCash p
+				where p.status = :done and p.session.sessionId in :ids
+				group by p.session.sessionId
+				""", Object[].class).setParameter("ids", sessionIds).setParameter("outgoing", PettyCashKind.CASH_OUT)
+				.setParameter("incoming", PettyCashKind.CASH_IN).setParameter("done", PettyCashStatus.DONE).getResultList();
+		for (Object[] row : petty) {
+			add(result, (String) row[0],
+					new CashTotalsDto(0, 0, 0, 0, 0, 0, 0, 0, number(row[1]), number(row[2])));
 		}
 		return result;
 	}

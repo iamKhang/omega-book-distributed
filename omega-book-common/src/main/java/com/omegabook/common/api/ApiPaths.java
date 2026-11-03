@@ -209,6 +209,17 @@ public final class ApiPaths {
 	/** Kết toán ngày; GET {@value #DAY_CLOSES}{@value #PREVIEW}?storeId=&amp;date= xem trước khi chốt. */
 	public static final String DAY_CLOSES = API + "/day-closes";
 	public static final String PREVIEW = "/preview";
+	/**
+	 * Quỹ tiền mặt: phiếu thu, phiếu chi ngoài bán hàng (V17, chỉ bản web có màn hình). GET, POST
+	 * {@value #PETTY_CASH}; GET {@code /{id}}, POST {@code /{id}}{@value #VOID} huỷ, GET {@code /{id}}{@value #PDF};
+	 * GET {@value #PETTY_CASH_SUMMARY} tổng theo bộ lọc; GET {@value #PETTY_CASH_POLICY} hạn mức, khoản mục.
+	 */
+	public static final String PETTY_CASH = API + "/petty-cash";
+	public static final String PETTY_CASH_SUMMARY = PETTY_CASH + "/summary";
+	public static final String PETTY_CASH_POLICY = PETTY_CASH + "/policy";
+	/** Hậu tố: huỷ phiếu thu / chi. */
+	public static final String VOID = "/void";
+
 	/** Phiếu kiểm tiền, phiếu kết toán của hệ thống cũ (chỉ xem). */
 	public static final String LEGACY_CASH_COUNTS = API + "/legacy/cash-counts";
 	public static final String LEGACY_ACCOUNTING_VOUCHERS = API + "/legacy/accounting-vouchers";

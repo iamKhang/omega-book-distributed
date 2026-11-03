@@ -1,10 +1,12 @@
-import { computed, inject } from '@angular/core';
+import { computed, inject, signal } from '@angular/core';
 import { signalStore, withMethods, withProps } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 
 import { CashSessionControllerService } from '../../../core/api/endpoints/cash-session-controller/cash-session-controller.service';
+import { PettyCashControllerService } from '../../../core/api/endpoints/petty-cash-controller/petty-cash-controller.service';
 import type {
   CashSessionDto,
+  PettyCashDto,
   CashSessionSearchParams,
   CashSessionSummaryDto,
 } from '../../../core/api/model';
@@ -77,6 +79,9 @@ export const CashSessionsStore = signalStore(
     const auth = inject(AuthService);
     return {
       _api: api,
+      _petty: inject(PettyCashControllerService),
+      /** Phiếu thu / chi của ca đang xem (chỉ khi có quyền xem phiếu ở cửa hàng của ca). */
+      petty: signal<PettyCashDto[]>([]),
       _notifier: notifier,
       _scope: inject(StoreScope),
       _cash: inject(CashRegisterStore),
@@ -101,6 +106,25 @@ export const CashSessionsStore = signalStore(
         }
       },
       manage,
+
+      /** Tải phiếu thu / chi của ca (dòng trong "Các bước"); không có quyền xem thì bỏ qua. */
+      async loadPetty(s: CashSessionDto | null): Promise<void> {
+        const id = s?.sessionId;
+        if (!id || !store._scope.canAt('PETTY_CASH_VIEW', s.storeId)) {
+          store.petty.set([]);
+          return;
+        }
+        try {
+          const page = await firstValueFrom(
+            store._petty.pettyCashSearch({ sessionId: id, size: 200 }, options),
+          );
+          if (store.detail.selected()?.sessionId === id) {
+            store.petty.set(page.content ?? []);
+          }
+        } catch {
+          store.petty.set([]);
+        }
+      },
       canExplain: (s: CashSessionDto) => canExplain(s, manage(s), store.me()),
       canReview: (s: CashSessionDto) => canReview(s, manage(s), store.me()),
       canClose: (s: CashSessionDto) => canClose(s, manage(s), store.me()),

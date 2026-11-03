@@ -13,6 +13,7 @@ export const SETTING_UNITS: Record<SystemSettingKey, string> = {
   VOUCHER_FAILED_WINDOW_MINUTES: 'phút',
   MAX_IMAGES_PER_PRODUCT: 'ảnh',
   MAX_IMAGE_MEGABYTES: 'MB',
+  PETTY_CASH_APPROVAL_LIMIT: 'đ',
 };
 
 /** Id ô nhập của tham số: `setting-return-window-days` (như máy quầy). */

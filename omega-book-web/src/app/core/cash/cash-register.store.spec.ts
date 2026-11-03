@@ -115,4 +115,68 @@ describe('CashRegisterStore', () => {
     cash.closeDialog();
     expect(cash.closing()).toBeNull();
   });
+  it('phiếu thu / chi: cần quầy đang mở ca; lập phiếu ở quầy của máy (không gửi quầy)', async () => {
+    await refresh({ status: 'ACTIVE', device: DEVICE });
+    await cash.showPetty();
+    expect(cash.dialog()).toBe('open');
+    expect(texts().join()).toContain('Mở ca trước khi lập phiếu thu / chi');
+
+    const current = { status: 'ACTIVE', device: DEVICE, openSessionId: 'CA0003' };
+    const done = cash.refresh();
+    http.expectOne('/api/devices/current').flush(current);
+    await settle();
+    http.expectOne('/api/cash-sessions/CA0003').flush({ sessionId: 'CA0003', status: 'OPEN' });
+    await done;
+    const showing = cash.showPetty('CASH_IN');
+    http
+      .expectOne('/api/petty-cash/policy')
+      .flush({ approvalLimit: 500000, canApprove: false, categories: [] });
+    await showing;
+    expect(cash.dialog()).toBe('petty');
+    expect(cash.pettyKind()).toBe('CASH_IN');
+
+    const creating = cash.createPetty({
+      kind: 'CASH_OUT',
+      category: 'OFFICE_SUPPLIES',
+      amount: 600000,
+      reason: 'Mua giấy',
+    });
+    const request = http.expectOne({ method: 'POST', url: '/api/petty-cash' });
+    expect(request.request.body.registerId).toBeUndefined();
+    request.flush(
+      {
+        status: 422,
+        title: 'x',
+        code: 'PETTY_CASH_APPROVAL_REQUIRED',
+        detail: 'Phiếu chi vượt hạn mức',
+        approvalLimit: 500000,
+      },
+      { status: 422, statusText: 'Unprocessable' },
+    );
+    const refused = await creating;
+    expect(refused.problem?.code).toBe('PETTY_CASH_APPROVAL_REQUIRED');
+    expect(cash.dialog()).toBe('petty');
+
+    const again = cash.createPetty({
+      kind: 'CASH_OUT',
+      category: 'OFFICE_SUPPLIES',
+      amount: 600000,
+      reason: 'Mua giấy',
+      approver: { employeeId: 'NV1', password: 'x' },
+    });
+    http.expectOne({ method: 'POST', url: '/api/petty-cash' }).flush({
+      pettyCashId: 'PC251220260001',
+      kind: 'CASH_OUT',
+      amount: 600000,
+      sessionOpen: true,
+    });
+    expect((await again).slip?.pettyCashId).toBe('PC251220260001');
+    expect(cash.pettyCreated()?.pettyCashId).toBe('PC251220260001');
+    expect(cash.pettyVersion()).toBe(1);
+    expect(
+      texts()
+        .join()
+        .replace(/\u00a0/g, ' '),
+    ).toContain('Đã lập phiếu chi PC251220260001: 600.000 ₫');
+  });
 });

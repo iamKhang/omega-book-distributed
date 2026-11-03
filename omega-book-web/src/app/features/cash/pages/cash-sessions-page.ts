@@ -14,6 +14,7 @@ import { TooltipModule } from 'primeng/tooltip';
 
 import { CanDirective } from '../../../core/access/can.directive';
 import type { CashSessionDto } from '../../../core/api/model';
+import { kindLabel, signedAmount } from '../../../core/cash/petty-cash-rules';
 import { CashRegisterStore } from '../../../core/cash/cash-register.store';
 import { formatDate, formatMoney } from '../../../shared/pipes/format';
 import { DetailHeader } from '../../../shared/ui/detail-header';
@@ -55,6 +56,9 @@ interface Step {
   readonly by: string | undefined;
   readonly confirmedBy: string | undefined;
   readonly amount: number | null | undefined;
+  /** Chữ số tiền thay cho `amount` (phiếu chi "−50.000 ₫"). */
+  readonly amountText?: string;
+  readonly voided?: boolean;
   readonly counts: string;
   readonly note: string | undefined;
 }
@@ -119,6 +123,11 @@ export class CashSessionsPage {
         untracked(() => this.store.closedElsewhere(closed));
       }
     });
+    // Ca đang xem: tải phiếu thu / chi của ca.
+    effect(() => {
+      const id = this.detail.selected()?.sessionId;
+      untracked(() => void this.store.loadPetty(id ? this.detail.selected() : null));
+    });
   }
 
   protected setFilters(patch: Partial<DocFilterValue>): void {
@@ -138,8 +147,28 @@ export class CashSessionsPage {
         note: s.openingNote,
       },
     ];
+    const middle: Step[] = [];
+    for (const slip of this.store.petty()) {
+      if (slip.sessionId !== s.sessionId) {
+        continue;
+      }
+      const voided = slip.status === 'VOIDED';
+      middle.push({
+        title: `${kindLabel(slip.kind)} ${slip.pettyCashId}${voided ? ' (đã huỷ)' : ''}`,
+        icon: slip.kind === 'CASH_IN' ? 'pi-arrow-down-left' : 'pi-money-bill',
+        at: slip.createdAt,
+        by: slip.createdByName,
+        confirmedBy: slip.approvedByName,
+        amount: slip.amount,
+        amountText: signedAmount(slip),
+        voided,
+        counts: '',
+        note:
+          `${slip.categoryLabel}: ${slip.reason}` + (voided ? ` · Huỷ: ${slip.voidReason}` : ''),
+      });
+    }
     for (const drop of s.drops ?? []) {
-      steps.push({
+      middle.push({
         title: `Nộp tiền ${drop.dropId}`,
         icon: 'pi-arrow-up-right',
         at: drop.createdAt,
@@ -150,6 +179,8 @@ export class CashSessionsPage {
         note: drop.note,
       });
     }
+    middle.sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''));
+    steps.push(...middle);
     if (s.status === 'CLOSED') {
       steps.push({
         title: s.closedOnBehalf ? 'Kết ca (kết hộ)' : 'Kết ca',

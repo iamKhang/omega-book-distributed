@@ -1,0 +1,282 @@
+<ob-page-header
+  title="Phiếu thu chi"
+  subtitle="Tiền chi ra, thu vào két ngoài bán hàng: phiếu chi, phiếu thu theo ca của quầy"
+  icon="pi-money-bill"
+>
+  <p-button
+    label="Xuất Excel"
+    icon="pi pi-file-excel"
+    severity="secondary"
+    [outlined]="true"
+    data-testid="petty-export"
+    [loading]="store.exporting()"
+    (onClick)="store.export()"
+  />
+  @if (store.canCreate()) {
+    <p-button
+      label="Lập phiếu thu / chi"
+      icon="pi pi-plus"
+      data-testid="petty-create"
+      (onClick)="create()"
+    />
+  }
+</ob-page-header>
+
+<div class="ob-stat-grid mb-4">
+  <ob-stat-card
+    data-testid="kpi-petty-out"
+    valueTestId="kpi-petty-out-value"
+    label="Tổng chi"
+    icon="pi-arrow-up-right"
+    tone="warn"
+    [value]="money(store.summary()?.outTotal ?? 0)"
+    [detail]="number(store.summary()?.outCount ?? 0) + ' phiếu chi'"
+    [loading]="loadingKpi()"
+  />
+  <ob-stat-card
+    data-testid="kpi-petty-in"
+    valueTestId="kpi-petty-in-value"
+    label="Tổng thu"
+    icon="pi-arrow-down-left"
+    tone="success"
+    [value]="money(store.summary()?.inTotal ?? 0)"
+    [detail]="number(store.summary()?.inCount ?? 0) + ' phiếu thu'"
+    [loading]="loadingKpi()"
+  />
+  <ob-stat-card
+    data-testid="kpi-petty-net"
+    label="Thu trừ chi"
+    icon="pi-wallet"
+    [tone]="net() < 0 ? 'danger' : 'info'"
+    [value]="(net() < 0 ? '−' : '') + money(net() < 0 ? -net() : net())"
+    detail="Phiếu đã huỷ không tính"
+    [loading]="loadingKpi()"
+  />
+  <ob-stat-card
+    data-testid="kpi-petty-voided"
+    label="Phiếu đã huỷ"
+    icon="pi-ban"
+    tone="neutral"
+    [value]="number(store.summary()?.voidedCount ?? 0)"
+    detail="phiếu"
+    [loading]="loadingKpi()"
+  />
+</div>
+
+<ob-list-view
+  [list]="list"
+  searchHint="Tìm theo số phiếu, lí do, người nhận / nộp, chứng từ"
+  emptyTitle="Chưa có phiếu thu chi nào"
+  emptyDetail="Thu ngân lập phiếu chi (mua văn phòng phẩm, phí giao hàng...) hoặc phiếu thu ở thanh ca khi đang mở ca."
+  emptyIcon="pi-money-bill"
+>
+  <ng-container filters>
+    <p-select
+      appendTo="body"
+      inputId="filter-petty-kind"
+      ariaLabel="Loại phiếu"
+      [options]="kindOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().kind"
+      (ngModelChange)="setFilters({ kind: $event })"
+    />
+    <p-select
+      appendTo="body"
+      inputId="filter-petty-category"
+      ariaLabel="Khoản mục"
+      [options]="categoryOptions()"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="list.filters().category"
+      (ngModelChange)="setFilters({ category: $event })"
+    />
+    <ob-doc-filters
+      view="PETTY_CASH_VIEW"
+      [statuses]="statuses"
+      dateName="Ngày làm việc"
+      [value]="list.filters()"
+      (changed)="setFilters($event)"
+    />
+  </ng-container>
+  <p-table [value]="list.items()" dataKey="pettyCashId" styleClass="text-sm" [rowHover]="true">
+    <ng-template #header>
+      <tr>
+        <th>Số phiếu</th>
+        <th>Loại</th>
+        <th>Khoản mục, lí do</th>
+        <th class="ob-num">Số tiền</th>
+        <th>Người nhận / nộp</th>
+        <th>Quầy, ca</th>
+        <th>Người lập</th>
+        <th>Trạng thái</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-p>
+      <tr
+        obListRow
+        (rowOpen)="store.open(p)"
+        [class.p-highlight]="detail.selectedId() === p.pettyCashId"
+        [attr.data-testid]="'petty-row-' + p.pettyCashId"
+      >
+        <td>
+          <div class="ob-cell-main">{{ p.pettyCashId }}</div>
+          <div class="ob-cell-sub">{{ date(p.createdAt, 'datetime') }}</div>
+        </td>
+        <td><p-tag [value]="kindLabel(p.kind)" [severity]="kindTone(p.kind)" /></td>
+        <td>
+          <div class="truncate font-medium">{{ p.categoryLabel }}</div>
+          <div class="ob-cell-sub truncate">{{ p.reason }}</div>
+        </td>
+        <td
+          class="ob-num font-semibold"
+          [class.ob-muted]="p.status === 'VOIDED'"
+          [class.line-through]="p.status === 'VOIDED'"
+        >
+          {{ signedAmount(p) }}
+        </td>
+        <td class="truncate">{{ p.counterparty }}</td>
+        <td>
+          <div class="truncate">{{ p.registerName }}</div>
+          <div class="ob-cell-sub">{{ p.sessionId }}</div>
+        </td>
+        <td>
+          <div class="truncate">{{ p.createdByName }}</div>
+          @if (p.approvedByName) {
+            <div class="ob-cell-sub">Duyệt: {{ p.approvedByName }}</div>
+          }
+        </td>
+        <td><p-tag [value]="statusLabel(p.status)" [severity]="statusTone(p.status)" /></td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ob-list-view>
+
+<p-drawer
+  position="right"
+  [visible]="detail.open()"
+  (visibleChange)="$event ? null : detail.close()"
+  [header]="'Phiếu ' + (detail.selectedId() ?? '')"
+  styleClass="w-full md:w-[40rem]"
+>
+  @if (detail.selected(); as p) {
+    <div class="ob-detail-body" data-testid="petty-detail">
+      <ob-detail-header
+        [title]="kindLabel(p.kind) + ' ' + p.pettyCashId"
+        [subtitle]="p.storeName + ' · ' + p.registerName + ' · ca ' + p.sessionId"
+        [icon]="p.kind === 'CASH_IN' ? 'pi-arrow-down-left' : 'pi-arrow-up-right'"
+        [muted]="p.status === 'VOIDED'"
+      >
+        <p-tag
+          badges
+          data-testid="petty-status"
+          [value]="statusLabel(p.status)"
+          [severity]="statusTone(p.status)"
+        />
+      </ob-detail-header>
+      <div class="ob-figures">
+        <ob-money-box
+          [label]="p.kind === 'CASH_IN' ? 'Tiền thu vào két' : 'Tiền chi ra khỏi két'"
+          testId="petty-amount"
+          [value]="signedAmount(p)"
+          [tone]="p.status === 'VOIDED' ? 'secondary' : kindTone(p.kind)"
+          [caption]="
+            p.status === 'VOIDED' ? 'Đã huỷ, không tính vào quỹ' : (p.categoryLabel ?? null)
+          "
+        />
+      </div>
+      @if (p.status === 'VOIDED') {
+        <p class="ob-callout ob-callout-danger text-sm" data-testid="petty-voided">
+          <i class="pi pi-ban" aria-hidden="true"></i>
+          <span
+            >Huỷ bởi {{ p.voidedByName }} lúc {{ date(p.voidedAt, 'datetime') }}:
+            {{ p.voidReason }}</span
+          >
+        </p>
+      }
+      <section>
+        <h4 class="ob-section-title">Thông tin</h4>
+        <dl class="ob-detail-grid">
+          <div>
+            <dt>Khoản mục</dt>
+            <dd>{{ p.categoryLabel }}</dd>
+          </div>
+          <div>
+            <dt>{{ p.kind === 'CASH_IN' ? 'Người nộp tiền' : 'Người nhận tiền' }}</dt>
+            <dd>{{ p.counterparty }}</dd>
+          </div>
+          <div class="ob-wide">
+            <dt>Lí do</dt>
+            <dd data-testid="petty-reason">{{ p.reason }}</dd>
+          </div>
+          <div>
+            <dt>Chứng từ kèm theo</dt>
+            <dd>{{ p.reference }}</dd>
+          </div>
+          <div>
+            <dt>Ngày làm việc</dt>
+            <dd>{{ date(p.businessDate) }}</dd>
+          </div>
+          <div>
+            <dt>Người lập</dt>
+            <dd>{{ p.createdByName }} lúc {{ date(p.createdAt, 'datetime') }}</dd>
+          </div>
+          <div>
+            <dt>Duyệt chi vượt hạn mức</dt>
+            <dd data-testid="petty-approved-by">
+              {{
+                p.approvedByName
+                  ? p.approvedByName + ' lúc ' + date(p.approvedAt, 'datetime')
+                  : 'Không cần'
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>Ca</dt>
+            <dd>{{ p.sessionId }} ({{ p.sessionOpen ? 'đang mở' : 'đã kết' }})</dd>
+          </div>
+        </dl>
+      </section>
+      <section>
+        <h4 class="ob-section-title">Lịch sử</h4>
+        <ob-event-list [events]="pettyEvents(p.events)" testId="petty-events" />
+      </section>
+    </div>
+  } @else if (detail.loadError(); as error) {
+    <p class="ob-danger text-sm" role="alert">Không tải được phiếu: {{ error }}</p>
+  } @else {
+    <ob-loading-state text="Đang tải phiếu..." />
+  }
+  <ng-template #footer>
+    @if (detail.selected(); as p) {
+      <div class="flex flex-wrap justify-end gap-2">
+        @if (p.status === 'DONE') {
+          <span [pTooltip]="canVoid(p) ? '' : VOID_HINT">
+            <p-button
+              label="Huỷ phiếu"
+              icon="pi pi-ban"
+              severity="danger"
+              [outlined]="true"
+              data-testid="petty-void"
+              [disabled]="!canVoid(p) || detail.acting()"
+              (onClick)="askVoid(p)"
+            />
+          </span>
+        }
+        <p-button
+          label="In phiếu"
+          icon="pi pi-print"
+          data-testid="petty-detail-print"
+          (onClick)="store.print(p.pettyCashId!)"
+        />
+      </div>
+    }
+  </ng-template>
+</p-drawer>
+
+<ob-note-dialog
+  [question]="question()"
+  [busy]="detail.acting()"
+  (confirmed)="noteGiven($event)"
+  (cancelled)="closeNote()"
+/>

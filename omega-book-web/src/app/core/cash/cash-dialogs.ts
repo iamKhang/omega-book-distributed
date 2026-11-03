@@ -25,12 +25,13 @@ import {
   varianceText,
 } from './cash-register.store';
 import { ConfirmationErrors, checkConfirmation } from './confirmation';
+import { PettyCashDialog } from './petty-cash-dialog';
 
 const empty = () => DENOMINATIONS.map(() => 0);
 
 /**
  * Hộp thoại ca thu ngân (CashDialogs của máy quầy): mở ca, chọn việc, nộp tiền giữa ca, kết ca đếm
- * mù có đồng kiểm, kết quả, giải trình chênh lệch, in phiếu. Nạp lười cùng thanh ca. Bố cục theo
+ * mù có đồng kiểm, kết quả, giải trình chênh lệch, in phiếu; lập phiếu thu / chi (PettyCashDialog). Nạp lười cùng thanh ca. Bố cục theo
  * hệ thiết kế: hộp nhắc đầu hộp thoại, bảng đếm tờ tiền chung với Bán hàng, `ob-field` cho ô nhập.
  */
 @Component({
@@ -44,6 +45,7 @@ const empty = () => DENOMINATIONS.map(() => 0);
     TextareaModule,
     CashCountEditor,
     Field,
+    PettyCashDialog,
   ],
   templateUrl: './cash-dialogs.html',
   styles: `

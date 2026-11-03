@@ -49,7 +49,8 @@ class PermissionMatrixTest {
 		assertFalse(stocktake.get(0).permissions().contains(Permission.TRANSFER_VIEW));
 		// Tên nhóm: cả nhóm
 		List<PermissionMatrix.Group> cash = PermissionMatrix.groups("quỹ tiền");
-		assertEquals(List.of(Permission.CASH_VIEW, Permission.CASH_MANAGE, Permission.PAYMENT_RECONCILE),
+		assertEquals(List.of(Permission.CASH_VIEW, Permission.CASH_MANAGE, Permission.PAYMENT_RECONCILE,
+				Permission.PETTY_CASH_VIEW, Permission.PETTY_CASH_CREATE, Permission.PETTY_CASH_APPROVE),
 				cash.get(0).permissions());
 		// Mã quyền
 		assertEquals(List.of(Permission.ROLE_MANAGE), PermissionMatrix.groups("role_manage").get(0).permissions());

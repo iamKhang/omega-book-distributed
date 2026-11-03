@@ -253,6 +253,39 @@ export class DocumentControllerService {
     ) as Observable<Blob>;
   }
 /**
+ * @summary Phiếu thu / phiếu chi PDF
+ */
+ documentPettyCashPdf(pettyCashId: string, options?: HttpClientBodyOptions): Observable<Blob>;
+ documentPettyCashPdf(pettyCashId: string, options?: HttpClientEventOptions): Observable<HttpEvent<Blob>>;
+ documentPettyCashPdf(pettyCashId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<Blob>>;
+  documentPettyCashPdf(
+    pettyCashId: string, options?: HttpClientObserveOptions): Observable<Blob | HttpEvent<Blob> | AngularHttpResponse<Blob>> {
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/petty-cash/${pettyCashId}/pdf`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',}
+    ) as Observable<HttpEvent<Blob>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/petty-cash/${pettyCashId}/pdf`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',}
+    ) as Observable<AngularHttpResponse<Blob>>;
+    }
+
+    return this.http.get(
+      `/api/petty-cash/${pettyCashId}/pdf`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',}
+    ) as Observable<Blob>;
+  }
+/**
  * @summary Trang tem mã vạch của sản phẩm (100 tem, PDF)
  */
  documentBarcodeLabels(productId: string, options?: HttpClientBodyOptions): Observable<Blob>;
@@ -398,6 +431,7 @@ export type DocumentCashSessionPdfClientResult = NonNullable<Blob>
 export type DocumentDayClosePdfClientResult = NonNullable<Blob>
 export type DocumentExportReportClientResult = NonNullable<Blob>
 export type DocumentExportTableClientResult = NonNullable<Blob>
+export type DocumentPettyCashPdfClientResult = NonNullable<Blob>
 export type DocumentBarcodeLabelsClientResult = NonNullable<Blob>
 export type DocumentReturnPdfClientResult = NonNullable<Blob>
 export type DocumentVoucherCodesXlsxClientResult = NonNullable<Blob>

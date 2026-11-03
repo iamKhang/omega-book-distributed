@@ -73,6 +73,13 @@ public class DayClose {
 	@Column(name = "momoSales", nullable = false)
 	private double momoSales;
 
+	/** Phiếu chi, phiếu thu quỹ tiền mặt có hiệu lực của các ca (V17; phiếu trước V17: 0). */
+	@Column(name = "pettyCashOut", nullable = false)
+	private double pettyCashOut;
+
+	@Column(name = "pettyCashIn", nullable = false)
+	private double pettyCashIn;
+
 	protected DayClose() {
 	}
 
@@ -92,6 +99,8 @@ public class DayClose {
 		this.drops = totals.drops();
 		this.payosSales = totals.payosSales();
 		this.momoSales = totals.momoSales();
+		this.pettyCashOut = totals.pettyCashOut();
+		this.pettyCashIn = totals.pettyCashIn();
 		this.varianceTotal = varianceTotal;
 		this.cashToDeposit = cashToDeposit;
 		this.atmSettlement = atmSettlement;
@@ -100,7 +109,7 @@ public class DayClose {
 
 	public CashTotalsDto totals() {
 		return new CashTotalsDto(billCount, cashSales, atmSales, cashExchange, atmExchange, drops, payosSales,
-				momoSales);
+				momoSales, pettyCashOut, pettyCashIn);
 	}
 
 	public String getDayCloseId() {

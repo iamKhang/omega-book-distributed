@@ -194,6 +194,11 @@ Nghiệp vụ: [docs/nghiep-vu-ca-va-quy-tien-mat.md](nghiep-vu-ca-va-quy-tien-m
 | GET | `/api/day-closes/preview?storeId=&date=` | Số liệu ngày trước khi chốt: tiền thu theo phương thức, tổng chênh lệch, tiền mặt phải nộp, các ca, `blockers` (lí do chưa chốt được) | `CASH_VIEW` |
 | POST | `/api/day-closes` | Kết toán ngày: `{"storeId", "businessDate", "atmSettlement", "note"}`. Còn vướng: 409 `DAY_CLOSE_BLOCKED` kèm `blockers`; đã chốt: 409 `DAY_ALREADY_CLOSED` | `CASH_MANAGE` |
 | GET | `/api/day-closes?storeId=&from=&to=&page=&size=`, `/api/day-closes/{id}` | Phiếu kết toán ngày | `CASH_VIEW` |
+| POST | `/api/petty-cash` | Lập phiếu thu / phiếu chi ngoài bán hàng trong ca đang mở của quầy: `{"kind": "CASH_OUT"\|"CASH_IN", "category", "amount", "reason", "counterparty", "reference", "registerId", "approver"}`. Bản web: quầy theo cookie mã máy (`registerId` bỏ trống hoặc đúng quầy đó); JavaFX / Swing: `registerId` bắt buộc. Phiếu chi vượt `PETTY_CASH_APPROVAL_LIMIT` mà người lập không có `PETTY_CASH_APPROVE`: cần `approver`, không có: 422 `PETTY_CASH_APPROVAL_REQUIRED`; chi quá tiền trong két: 422 `PETTY_CASH_EXCEEDS_DRAWER`; quầy chưa mở ca: 409 `CASH_SESSION_REQUIRED` ([quy-tien-mat.md](quy-tien-mat.md)) | `PETTY_CASH_CREATE` |
+| GET | `/api/petty-cash?storeId=&kind=&category=&status=DONE\|VOIDED&sessionId=&registerId=&from=&to=&q=&page=&size=`, `/api/petty-cash/summary?…` | Danh sách phiếu (mới nhất trước), tổng phiếu chi / thu đã ghi quỹ và số phiếu huỷ theo cùng bộ lọc | `PETTY_CASH_VIEW` |
+| GET | `/api/petty-cash/policy` | Hạn mức phiếu chi không cần duyệt, `canApprove` ở cửa hàng gốc, khoản mục | Ai đăng nhập cũng được |
+| GET | `/api/petty-cash/{id}` | Chi tiết kèm lịch sử (lập, duyệt, huỷ) | `PETTY_CASH_VIEW` tại cửa hàng, hoặc người lập |
+| POST | `/api/petty-cash/{id}/void` | Huỷ phiếu: `{"reason"}`; chỉ khi ca của phiếu còn mở, phiếu chưa huỷ (409 `PETTY_CASH_NOT_VOIDABLE`) | `PETTY_CASH_APPROVE` |
 | GET | `/api/legacy/cash-counts`, `/api/legacy/accounting-vouchers` (`?from=&to=&page=&size=`, `/{id}`) | Phiếu kiểm tiền `KTI…`, phiếu kết toán `KTO…` của hệ thống cũ, chỉ xem | `CASH_VIEW` |
 | GET | `/api/sessions?storeId=&employeeId=&from=&to=&openOnly=&page=&size=` | Phiên đăng nhập: cửa hàng, địa chỉ máy, cách kết thúc (`LOGOUT`, `REPLACED`, `ENDED_BY_MANAGER`, `ACCOUNT_CHANGED`, `EXPIRED`) | `SHIFT_VIEW` |
 | POST | `/api/sessions/{id}/end` | Đăng xuất từ xa một phiên đang mở (không phải phiên của mình) | `EMPLOYEE_MANAGE` tại cửa hàng của người đó, và có mọi quyền người đó có |
@@ -201,6 +206,7 @@ Nghiệp vụ: [docs/nghiep-vu-ca-va-quy-tien-mat.md](nghiep-vu-ca-va-quy-tien-m
 Thay đổi ở API đã có:
 - `/api/sales/checkout`: thêm `registerId` (quầy của máy). Mọi hoá đơn (tiền mặt và ATM) phải thanh toán trong ca đang mở của quầy: chưa mở ca: 409 `CASH_SESSION_REQUIRED`; không gửi quầy mà cửa hàng có nhiều quầy đang mở ca: 422 `REGISTER_REQUIRED`. Hoá đơn ghi cửa hàng và ca.
 - `/api/returns/{id}/approve`: thêm `registerId`; đơn khách trả thêm tiền cần ca đang mở như thanh toán. Đơn đổi trả ghi cửa hàng lập đơn.
+- V17: `CashTotalsDto` (tổng của ca, xem trước và phiếu kết toán ngày) thêm `pettyCashOut`, `pettyCashIn`; tiền phải có khi kết ca trừ phiếu chi, cộng phiếu thu (phiếu đã huỷ không tính). Máy quầy cũ bỏ qua hai trường mới.
 - `/api/auth/login`: ghi cửa hàng gốc và địa chỉ máy. Phiên có token đã hết hạn được đóng là "Hết hạn" nên không còn báo "đang đăng nhập ở máy khác"; đăng nhập đè đóng phiên cũ là `REPLACED`.
 
 ## Thống kê
@@ -365,6 +371,7 @@ PDF trả `Content-Disposition: inline` (mở hoặc in ngay trong trình duyệ
 | GET | `/api/returns/{returnOrderId}/pdf` | Phiếu đổi trả | `RETURN_VIEW` |
 | GET | `/api/cash-sessions/{sessionId}/pdf` | Phiếu kết ca (ca đang mở: phiếu tạm). Thu ngân trong ca nhận bản đếm mù như `GET /api/cash-sessions/{id}` | Như xem chi tiết ca |
 | GET | `/api/day-closes/{dayCloseId}/pdf` | Phiếu kết toán ngày | `CASH_VIEW` |
+| GET | `/api/petty-cash/{pettyCashId}/pdf` | Phiếu thu / phiếu chi (`PC….pdf`, `PT….pdf`): số tiền viết bằng chữ, chữ kí người lập, người nhận / nộp tiền, quản lí | `PETTY_CASH_VIEW` tại cửa hàng, hoặc người lập |
 | GET | `/api/products/{productId}/barcode-labels` | Một trang tem mã vạch của sản phẩm (`Tem_<mã>.pdf`, như bản JavaFX) | Ai đăng nhập cũng được |
 | POST | `/api/voucher-batches/{batchId}/codes/sheet` | Phiếu voucher: `{"codeIds": [...]}` (trống: mọi mã `NEW`, `ISSUED`). Không còn mã in được: 400 `VALIDATION_FAILED` | `VOUCHER_EXPORT` tại mọi cửa hàng của đợt (ghi nhật kí đợt) |
 | GET | `/api/voucher-batches/{batchId}/codes/export/xlsx` | Toàn bộ mã của đợt dạng Excel (như bản JavaFX) | `VOUCHER_EXPORT` tại mọi cửa hàng của đợt |

@@ -196,6 +196,16 @@
               <dt>Đã nộp giữa ca</dt>
               <dd>{{ money(t.drops) }}</dd>
             </div>
+            @if (t.pettyCashOut || t.pettyCashIn) {
+              <div>
+                <dt>Phiếu chi (ngoài bán hàng)</dt>
+                <dd data-testid="cash-petty-out">−{{ money(t.pettyCashOut) }}</dd>
+              </div>
+              <div>
+                <dt>Phiếu thu (ngoài bán hàng)</dt>
+                <dd data-testid="cash-petty-in">+{{ money(t.pettyCashIn) }}</dd>
+              </div>
+            }
           }
           @if (s.status === 'CLOSED') {
             <div>
@@ -237,7 +247,9 @@
                 <div class="ob-cash-step-head">
                   <span class="ob-cash-step-title">{{ step.title }}</span>
                   @if (step.amount !== null && step.amount !== undefined) {
-                    <span class="ob-cash-step-amount">{{ money(step.amount) }}</span>
+                    <span class="ob-cash-step-amount" [class.line-through]="step.voided">{{
+                      step.amountText ?? money(step.amount)
+                    }}</span>
                   }
                 </div>
                 <div class="ob-cash-step-meta">

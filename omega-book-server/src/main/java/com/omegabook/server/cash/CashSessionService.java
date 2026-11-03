@@ -292,7 +292,8 @@ public class CashSessionService {
 					"Người đồng kiểm");
 
 			CashTotalsDto totals = cashTotals.of(session.getSessionId());
-			double expected = session.getOpeningCounted() + totals.cashIn() - totals.drops();
+			// Tiền đầu ca + tiền mặt bán hàng, đổi hàng − nộp giữa ca − phiếu chi + phiếu thu (V17).
+			double expected = session.getOpeningCounted() + totals.drawerChange();
 			double variance = counted - expected;
 			boolean exceeds = Math.abs(variance) >= 0.5 && Math.abs(variance) > store.getVarianceTolerance();
 			boolean witnessManages = exceeds && confirmations.holds(witness, Permission.CASH_MANAGE, store);

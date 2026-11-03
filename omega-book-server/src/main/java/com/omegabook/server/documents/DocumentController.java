@@ -2,6 +2,8 @@ package com.omegabook.server.documents;
 
 import static com.omegabook.common.enums.Permission.BILL_VIEW;
 import static com.omegabook.common.enums.Permission.CASH_VIEW;
+import static com.omegabook.common.enums.Permission.PETTY_CASH_CREATE;
+import static com.omegabook.common.enums.Permission.PETTY_CASH_VIEW;
 import static com.omegabook.common.enums.Permission.RETURN_VIEW;
 import static com.omegabook.common.enums.Permission.VOUCHER_EXPORT;
 
@@ -26,6 +28,7 @@ import com.omegabook.common.dto.cash.DayCloseDto;
 import com.omegabook.common.dto.catalog.ProductDto;
 import com.omegabook.common.dto.export.ReportExportRequest;
 import com.omegabook.common.dto.export.TableExportRequest;
+import com.omegabook.common.dto.pettycash.PettyCashDto;
 import com.omegabook.common.dto.returns.ReturnOrderDto;
 import com.omegabook.common.dto.sales.BillDto;
 import com.omegabook.common.dto.voucher.VoucherCodeDto;
@@ -37,6 +40,7 @@ import com.omegabook.documents.BillPdf;
 import com.omegabook.documents.CashPdf;
 import com.omegabook.documents.ExcelTable;
 import com.omegabook.documents.Letterhead;
+import com.omegabook.documents.PettyCashPdf;
 import com.omegabook.documents.ReportExcel;
 import com.omegabook.documents.ReturnPdf;
 import com.omegabook.documents.VoucherExcel;
@@ -50,6 +54,7 @@ import com.omegabook.server.cash.DayCloseService;
 import com.omegabook.server.catalog.ProductService;
 import com.omegabook.server.common.FieldErrors;
 import com.omegabook.server.orders.BillService;
+import com.omegabook.server.pettycash.PettyCashService;
 import com.omegabook.server.returns.ReturnService;
 import com.omegabook.server.vouchers.VoucherCodeService;
 
@@ -76,12 +81,13 @@ public class DocumentController {
 	private final ProductService products;
 	private final VoucherCodeService voucherCodes;
 	private final SystemSettingsService settings;
+	private final PettyCashService pettyCash;
 	private final ExportWorkbooks workbooks;
 	private final Clock clock;
 
 	public DocumentController(BillService bills, ReturnService returns, CashSessionService cashSessions,
 			DayCloseService dayCloses, ProductService products, VoucherCodeService voucherCodes,
-			SystemSettingsService settings, ExportWorkbooks workbooks, Clock clock) {
+			SystemSettingsService settings, PettyCashService pettyCash, ExportWorkbooks workbooks, Clock clock) {
 		this.bills = bills;
 		this.returns = returns;
 		this.cashSessions = cashSessions;
@@ -89,6 +95,7 @@ public class DocumentController {
 		this.products = products;
 		this.voucherCodes = voucherCodes;
 		this.settings = settings;
+		this.pettyCash = pettyCash;
 		this.workbooks = workbooks;
 		this.clock = clock;
 	}
@@ -134,6 +141,17 @@ public class DocumentController {
 	public ResponseEntity<byte[]> dayClosePdf(@AuthenticationPrincipal Jwt jwt, @PathVariable String dayCloseId) {
 		DayCloseDto dayClose = dayCloses.get(CurrentEmployee.from(jwt), dayCloseId);
 		return Downloads.pdf(dayClose.dayCloseId(), out -> CashPdf.write(dayClose, letterhead(), out));
+	}
+
+	/** Như xem phiếu: quyền xem phiếu ở cửa hàng của phiếu, hoặc chính người lập. */
+	@RequiresPermission({ PETTY_CASH_VIEW, PETTY_CASH_CREATE })
+	@GetMapping(ApiPaths.PETTY_CASH + "/{pettyCashId}" + ApiPaths.PDF)
+	@Operation(summary = "Phiếu thu / phiếu chi PDF")
+	@ApiResponse(responseCode = "200", description = "File PDF", content = @Content(mediaType = "application/pdf",
+			schema = @Schema(type = "string", format = "binary")))
+	public ResponseEntity<byte[]> pettyCashPdf(@AuthenticationPrincipal Jwt jwt, @PathVariable String pettyCashId) {
+		PettyCashDto slip = pettyCash.get(CurrentEmployee.from(jwt), pettyCashId);
+		return Downloads.pdf(PettyCashPdf.fileName(slip), out -> PettyCashPdf.write(slip, letterhead(), out));
 	}
 
 	@AnyEmployee
