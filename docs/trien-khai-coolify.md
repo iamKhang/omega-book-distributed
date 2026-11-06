@@ -30,9 +30,11 @@ Trình duyệt, máy quầy JavaFX ──https──▶ proxy của Coolify (Tra
 
 ## CI/CD
 
-Có hai cách, chọn một:
+**Đang dùng: cách A** (Coolify tự triển khai mỗi lần đẩy lên `main`). GitHub Actions vẫn chạy test cho mỗi lần đẩy để báo lỗi, nhưng không chặn việc triển khai: thấy CI đỏ thì sửa và đẩy tiếp, hoặc quay lại bản cũ (mục [Cập nhật, quay lại bản cũ, log](#cập-nhật-quay-lại-bản-cũ-log)). Job `deploy` trong `ci.yml` để sẵn, tự bỏ qua vì chưa đặt secret; muốn đổi sang cách B thì làm theo các bước dưới.
 
-| | A. Coolify tự triển khai khi đẩy | B. Triển khai sau khi test qua (khuyên dùng) |
+Hai cách:
+
+| | A. Coolify tự triển khai khi đẩy (đang dùng) | B. Triển khai sau khi test qua |
 |---|---|---|
 | Cách chạy | GitHub App của Coolify báo mỗi lần đẩy lên `main`; Coolify build ngay | Job `deploy` cuối [`ci.yml`](../.github/workflows/ci.yml) gọi Deploy Webhook của Coolify khi `java`, `web`, `e2e` đều qua |
 | Đặt ở Coolify | **Auto deploy** bật (mặc định) | **Auto deploy** tắt (*Manual deployments only*), tạo API token quyền `deploy` |
