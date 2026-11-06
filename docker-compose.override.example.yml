@@ -1,0 +1,8 @@
+# Chạy cả bộ trên máy thử (ngoài Coolify): chép thành docker-compose.override.yml (không đưa vào git,
+# docker compose tự đọc kèm docker-compose.yml) và chép .env.example thành .env, rồi
+#   docker compose up -d --build
+# mở http://localhost:8088. Coolify không dùng file này: Coolify tự nối tên miền vào dịch vụ web.
+services:
+  web:
+    ports:
+      - "127.0.0.1:8088:80"

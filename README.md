@@ -9,6 +9,7 @@ Hệ thống gồm một **server** đặt ở văn phòng hoặc máy chủ c�
 - [Tính năng](#tính-năng)
 - [Kiến trúc](#kiến-trúc)
 - [Cài đặt](#cài-đặt): server, CSDL, dữ liệu ban đầu, ứng dụng máy quầy
+- [Triển khai bằng Docker / Coolify](docs/trien-khai-coolify.md): cả bộ (PostgreSQL, server, bản web) bằng Docker Compose, tự triển khai khi đẩy lên `main`
 - [Cấu hình POS](#cấu-hình-pos): quầy thu ngân, quỹ tiền mặt, nhân viên, máy quét, in hoá đơn, giao diện
 - [Vận hành](#vận-hành): sao lưu, nâng cấp
 - [CI](#ci)
@@ -95,6 +96,8 @@ Mô tả từng màn hình: [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.m
 - Cấu trúc mã nguồn, build và test: [docs/phat-trien.md](docs/phat-trien.md). Danh sách API: [docs/api.md](docs/api.md).
 
 ## Cài đặt
+
+Cách nhanh nhất cho máy chủ có Docker: [docs/trien-khai-coolify.md](docs/trien-khai-coolify.md) (Docker Compose trên Coolify, hoặc `docker compose up` ở bất kì máy nào; Coolify lo https và triển khai lại mỗi lần đẩy lên `main`). Các mục dưới là cách cài tay từng phần.
 
 ### 1. Yêu cầu
 
@@ -557,6 +560,8 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) chạy m
 - **Web**: trong `omega-book-web/`, `npm ci`, `npm run lint`, `npm test`, `npm run build`, `npm run api:check` (Node 22).
 - **E2E**: `npm run e2e` (Playwright, Chromium) với máy chủ thật `E2eServer` và nginx, cổng thanh toán giả.
 
+- **Triển khai** (tuỳ chọn): đẩy lên `main` và ba việc trên đều qua thì gọi Deploy Webhook của Coolify, khi kho có secret `COOLIFY_WEBHOOK`, `COOLIFY_TOKEN` ([docs/trien-khai-coolify.md](docs/trien-khai-coolify.md#cicd)).
+
 Lỗi thì tải báo cáo test (surefire, báo cáo Playwright, chỉ chữ) ở trang của lần chạy. Chạy lại ở máy: [docs/phat-trien.md](docs/phat-trien.md#ci).
 
 ## Tài liệu
@@ -572,6 +577,7 @@ Lỗi thì tải báo cáo test (surefire, báo cáo Playwright, chỉ chữ) �
 | [docs/nghiep-vu-nhap-san-pham-excel.md](docs/nghiep-vu-nhap-san-pham-excel.md) | Nhập sản phẩm từ Excel |
 | [docs/nghiep-vu-thong-ke.md](docs/nghiep-vu-thong-ke.md) | Cách tính các chỉ số thống kê |
 | [docs/api.md](docs/api.md) | API REST |
+| [docs/trien-khai-coolify.md](docs/trien-khai-coolify.md) | Docker Compose, Coolify, CI/CD, biến môi trường, sao lưu, cập nhật |
 | [docs/phat-trien.md](docs/phat-trien.md) | Mã nguồn, migration, build, test, dữ liệu mẫu |
 | [docs/nang-cap-tu-he-thong-cu.md](docs/nang-cap-tu-he-thong-cu.md) | Chuyển từ hệ thống cũ, thay đổi so với bản cũ, lộ trình |
 | [docs/ke-hoach-chuyen-javafx.md](docs/ke-hoach-chuyen-javafx.md) | Kế hoạch giao diện JavaFX |

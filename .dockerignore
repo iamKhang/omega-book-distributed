@@ -1,0 +1,30 @@
+# Ngữ cảnh build của omega-book-server/Dockerfile (gốc kho: Maven nhiều module). Chỉ gửi pom và mã của
+# các module máy chủ cần (common, documents, server); module khác chỉ cần pom.xml để Maven đọc reactor.
+# Bản web build bằng omega-book-web/Dockerfile với ngữ cảnh omega-book-web (có .dockerignore riêng).
+**/target
+**/node_modules
+.git
+.github
+.claude
+.idea
+.vscode
+docs
+packaging
+.env
+.env.*
+*.local.properties
+**/*-private-key.txt
+**/release-private-key.txt
+docker-compose*.yml
+omega-book-web
+omega-book-client/*
+!omega-book-client/pom.xml
+omega-book-client-core/*
+!omega-book-client-core/pom.xml
+omega-book-client-fx/*
+!omega-book-client-fx/pom.xml
+omega-book-launcher/*
+!omega-book-launcher/pom.xml
+omega-book-server/src/test
+omega-book-documents/src/test
+omega-book-common/src/test

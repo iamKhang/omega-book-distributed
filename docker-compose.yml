@@ -1,0 +1,101 @@
+# Omega Book trên Docker Compose: PostgreSQL + máy chủ Spring Boot + bản web (nginx).
+# Dùng cho Coolify (build pack Docker Compose, đường dẫn /docker-compose.yml): xem docs/trien-khai-coolify.md.
+#
+# Chỉ dịch vụ `web` nhận yêu cầu từ ngoài (proxy của Coolify gọi cổng 80 của nó, theo tên miền đặt cho
+# `web`); `server` và `db` chỉ nằm trong mạng riêng của compose, không có `ports:`.
+#
+# Biến dạng SERVICE_* là biến "tự sinh" của Coolify: lần triển khai đầu Coolify tạo giá trị ngẫu nhiên, giữ
+# nguyên ở các lần sau (sửa được ở Environment Variables). Chạy ngoài Coolify (máy thử): đặt chúng trong
+# file .env cạnh file này (xem .env.example; .env không đưa vào git).
+#   SERVICE_PASSWORD_POSTGRES  mật khẩu CSDL (32 kí tự)
+#   SERVICE_PASSWORD_64_JWT    khoá ký phiên đăng nhập (64 kí tự)
+#   SERVICE_URL_WEB            địa chỉ công khai của dịch vụ web (https://tên-miền), theo tên miền đặt cho `web`
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: omega
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      POSTGRES_DB: omegabook
+      # Sắp xếp tên theo bảng chữ cái tiếng Việt (chỉ có tác dụng khi tạo CSDL lần đầu)
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale-provider=icu --icu-locale=vi-VN
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    volumes:
+      # postgres:18 lưu dữ liệu ở /var/lib/postgresql/18/docker: gắn cả /var/lib/postgresql
+      - omega-postgres:/var/lib/postgresql
+      # Bản pg_dump do tác vụ định kì ghi (docs/trien-khai-coolify.md, mục Sao lưu); sao lưu volume này
+      # ra ngoài máy chủ thay cho volume dữ liệu đang chạy của PostgreSQL
+      - omega-backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omega -d omegabook"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  server:
+    build:
+      context: .
+      dockerfile: omega-book-server/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      OMEGA_DB_URL: jdbc:postgresql://db:5432/omegabook
+      OMEGA_DB_USERNAME: omega
+      OMEGA_DB_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      OMEGA_JWT_SECRET: ${SERVICE_PASSWORD_64_JWT}
+      OMEGA_STORAGE_DIR: /data
+      # Server đứng sau nginx (và proxy của Coolify): đọc X-Forwarded-For/-Proto
+      OMEGA_FORWARD_HEADERS: native
+      # Cookie đăng nhập của bản web chỉ gửi qua https: tên miền của `web` phải là https://
+      OMEGA_COOKIE_SECURE: ${OMEGA_COOKIE_SECURE:-true}
+      # Mã nhân viên được gán Quản trị hệ thống khi chưa ai có vai trò này (lần chạy đầu)
+      OMEGA_BOOTSTRAP_ADMIN: ${OMEGA_BOOTSTRAP_ADMIN:-}
+      # Địa chỉ PayOS / MoMo gọi về (webhook); mặc định là địa chỉ công khai của `web`
+      OMEGA_PUBLIC_BASE_URL: ${OMEGA_PUBLIC_BASE_URL:-${SERVICE_URL_WEB}}
+      OMEGA_PAYOS_CLIENT_ID: ${OMEGA_PAYOS_CLIENT_ID:-}
+      OMEGA_PAYOS_API_KEY: ${OMEGA_PAYOS_API_KEY:-}
+      OMEGA_PAYOS_CHECKSUM_KEY: ${OMEGA_PAYOS_CHECKSUM_KEY:-}
+      OMEGA_MOMO_ENDPOINT: ${OMEGA_MOMO_ENDPOINT:-https://test-payment.momo.vn}
+      OMEGA_MOMO_PARTNER_CODE: ${OMEGA_MOMO_PARTNER_CODE:-}
+      OMEGA_MOMO_ACCESS_KEY: ${OMEGA_MOMO_ACCESS_KEY:-}
+      OMEGA_MOMO_SECRET_KEY: ${OMEGA_MOMO_SECRET_KEY:-}
+      # Khoá công khai phát hành bản máy quầy (nội dung Base64 một dòng của release-public-key.txt)
+      OMEGA_RELEASE_PUBLIC_KEY: ${OMEGA_RELEASE_PUBLIC_KEY:-}
+      OMEGA_ALLOW_DEV_CLIENTS: ${OMEGA_ALLOW_DEV_CLIENTS:-false}
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    volumes:
+      # Ảnh sản phẩm, file nhập Excel, gói phát hành máy quầy: sao lưu cùng CSDL
+      - omega-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: omega-book-web
+      dockerfile: Dockerfile
+    depends_on:
+      server:
+        condition: service_healthy
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/index.html"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  omega-postgres:
+  omega-data:
+  omega-backups:

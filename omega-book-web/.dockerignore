@@ -1,0 +1,21 @@
+# Ngữ cảnh build của omega-book-web/Dockerfile: chỉ mã nguồn, không thư viện, kết quả build, báo cáo test
+node_modules
+dist
+.angular
+coverage
+test-results
+playwright-report
+blob-report
+playwright/.cache
+out-tsc
+tmp
+.env
+.env.*
+*-private-key.txt
+release-private-key.txt
+.git
+.claude
+.vscode
+.idea
+Dockerfile
+.dockerignore

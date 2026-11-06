@@ -48,6 +48,8 @@ http {
   server {
     listen 127.0.0.1:${port};
     root ${dist};
+    set $omega_forwarded_proto $scheme;
+    set $omega_forwarded_port $server_port;
     include snippets/omega-web-locations.conf;
   }
 }

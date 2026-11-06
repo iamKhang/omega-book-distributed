@@ -2,6 +2,8 @@
 # giao diện JavaFX không màn hình), ứng dụng web (lint, Vitest, build, client API sinh từ OpenAPI)
 # và test đầu cuối Playwright với máy chủ thật (E2eServer) và nginx. Không cần secret: PayOS, MoMo
 # là cổng giả, gói phát hành máy quầy ký bằng cặp khoá sinh mỗi lần chạy. Chạy lại ở máy: docs/phat-trien.md.
+# Job cuối (tuỳ chọn) báo Coolify triển khai main sau khi ba job test qua: chỉ chạy khi kho có secret
+# COOLIFY_WEBHOOK và COOLIFY_TOKEN (docs/trien-khai-coolify.md); không có thì bỏ qua, CI vẫn xanh.
 name: CI
 
 on:
@@ -120,3 +122,31 @@ jobs:
           path: omega-book-web/playwright-report/
           if-no-files-found: ignore
           retention-days: 7
+
+  deploy:
+    name: Triển khai Coolify
+    needs: [java, web, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Hai lần đẩy liên tiếp: lần gọi sau chờ lần trước (Coolify luôn build commit mới nhất của main)
+    concurrency:
+      group: deploy-coolify
+      cancel-in-progress: false
+    steps:
+      # Deploy Webhook của ứng dụng trên Coolify (https://<coolify>/api/v1/deploy?uuid=...) và API token có
+      # quyền deploy. Tắt "Auto deploy" ở Coolify khi dùng job này, để mỗi lần đẩy chỉ triển khai một lần.
+      - name: Gọi Deploy Webhook của Coolify
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          if [ -z "$COOLIFY_WEBHOOK" ] || [ -z "$COOLIFY_TOKEN" ]; then
+            echo "::notice::Chưa đặt secret COOLIFY_WEBHOOK, COOLIFY_TOKEN: bỏ qua triển khai (xem docs/trien-khai-coolify.md)"
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            --retry 3 --retry-delay 10 --retry-all-errors \
+            --request POST "$COOLIFY_WEBHOOK" \
+            --header "Authorization: Bearer $COOLIFY_TOKEN"
+          echo
