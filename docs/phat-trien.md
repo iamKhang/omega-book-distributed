@@ -22,7 +22,7 @@ Cấu trúc mã nguồn, migration CSDL, build, test và dữ liệu mẫu. Cài
 | `omega-book-client` | Ứng dụng Swing cho nhân viên cửa hàng (bản cũ, vẫn dùng đầy đủ; giai đoạn FX8, bỏ bản Swing, tạm hoãn). Mọi màn hình gọi REST. |
 | `omega-book-launcher` | Trình cập nhật trong bộ cài máy quầy (Java thuần, cửa sổ chờ Swing nhỏ; chỉ phụ thuộc `omega-book-common`): hỏi server bản mới, tải (tải tiếp được), kiểm tra chữ ký Ed25519 và SHA-256, đổi bản nguyên tử, giữ bản trước, mở client bằng cùng Java. Cũng là công cụ của người phát hành: `keygen`, `release-bundle`, `release-verify`. |
 | `omega-book-client-fx` | Ứng dụng JavaFX, giao diện mới (đang chuyển dần, xem [kế hoạch](ke-hoach-chuyen-javafx.md)). Chạy song song với bản Swing, cùng server và cấu hình. |
-| `omega-book-web` | Ứng dụng web Angular 22 + PrimeNG (không phải module Maven; build bằng `npm`). Đang chuyển giao diện từ JavaFX sang, xem [kế hoạch](ke-hoach-chuyen-angular.md). |
+| `omega-book-web` | Ứng dụng web Angular 21 + PrimeNG 21 (không phải module Maven; build bằng `npm`). Đang chuyển giao diện từ JavaFX sang, xem [kế hoạch](ke-hoach-chuyen-angular.md). |
 
 ## Migration CSDL
 
@@ -73,7 +73,7 @@ mvn -pl omega-book-client -am package -DskipTests
 
 ## Ứng dụng web (`omega-book-web`)
 
-Cần Node 24 LTS (hoặc `^22.22.3`, `>=26`) và npm. Mọi lệnh chạy trong `omega-book-web/`:
+Cần Node 24 LTS (hoặc `^22.22.3`, `>=26`) và npm. Dùng Angular 21 + PrimeNG 21.1.10 (giấy phép MIT); **không nâng lên PrimeNG ≥ 22** (giấy phép thương mại PrimeUI, cần license key; xem [kế hoạch, mục 10](ke-hoach-chuyen-angular.md#10-quyết-định)). `primeng` ghim đúng bản trong `package.json`; `npm test` có `src/primeng-license.spec.ts` báo lỗi khi cài PrimeNG ≥ 22 hoặc có gói `@primeui/license-manager`. Mọi lệnh chạy trong `omega-book-web/`:
 
 ```bash
 npm ci                 # cài thư viện theo package-lock.json

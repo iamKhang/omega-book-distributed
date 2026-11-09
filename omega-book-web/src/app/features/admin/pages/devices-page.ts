@@ -85,7 +85,7 @@ export class DevicesPage {
   protected readonly thisDevice = computed(() => deviceLabel(this.device.current()));
 
   /** Cửa hàng người dùng đăng kí, xem máy được (quyền DEVICE_MANAGE tại đó). */
-  private readonly allStores = rxResource({
+  protected readonly allStores = rxResource({
     stream: () => this.storesApi.stockStores({ context: silentErrors() }),
   });
   protected readonly stores = computed<StoreDto[]>(() =>

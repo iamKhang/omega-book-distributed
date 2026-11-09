@@ -94,6 +94,11 @@
     margin: 0.25rem 0;
   }
 
+  /* Tooltip: chữ nhỏ (PrimeNG 21 chưa có token tooltip.font.size) */
+  .p-tooltip-text {
+    font-size: 0.75rem;
+  }
+
   /* Thông báo nổi: vạch màu bên trái theo loại */
   .p-toast-message {
     border-left-width: 3px;

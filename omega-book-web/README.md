@@ -1,6 +1,6 @@
 # Omega Book – bản web
 
-Ứng dụng Angular 22 + PrimeNG thay dần giao diện JavaFX. Kế hoạch và những gì đã làm:
+Ứng dụng Angular 21 + PrimeNG 21.1.10 (MIT; không nâng lên PrimeNG ≥ 22, bản đó cần license key thương mại) thay dần giao diện JavaFX. Kế hoạch và những gì đã làm:
 [../docs/ke-hoach-chuyen-angular.md](../docs/ke-hoach-chuyen-angular.md).
 
 ```bash

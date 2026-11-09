@@ -125,6 +125,7 @@ test('khuyến mãi sản phẩm: lưu nháp, kích hoạt có cảnh báo dư�
   await expect(page.getByTestId('promo-status')).toHaveText('Đang diễn ra');
   await expect(page.getByTestId('promo-history')).toContainText('Kích hoạt');
   await expect(page.getByTestId('promo-delete')).toHaveCount(0);
+  await expect(page.locator('.p-confirmdialog')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('promo-row-' + productPromo)).toContainText('Đang diễn ra');
   await logout(page);
@@ -165,6 +166,7 @@ test('khuyến mãi hoá đơn: áp vào báo giá ở quầy, dừng có lí do
   await page.getByTestId('promo-activate').click();
   await confirmButton(page, 'Kích hoạt').click();
   await expect(page.getByTestId('promo-status')).toHaveText('Đang diễn ra');
+  await expect(page.locator('.p-confirmdialog')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await logout(page);
 

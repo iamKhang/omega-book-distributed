@@ -1,4 +1,4 @@
-import { Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -15,12 +15,17 @@ import { accessOf, loginResponse } from '../testing';
 import { CanDirective } from './can.directive';
 import { FORBIDDEN_FEATURE, permissionGuard } from './permission.guard';
 
-@Component({ selector: 'ob-page', template: 'trang' })
+@Component({
+  selector: 'ob-page',
+  template: 'trang',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
 class Page {}
 
 @Component({
   selector: 'ob-can-host',
   imports: [CanDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button *obCan="'SALE_CREATE'">Bán hàng</button>
     <button *obCan="['STORE_MANAGE', 'DEVICE_MANAGE']">Máy quầy</button>

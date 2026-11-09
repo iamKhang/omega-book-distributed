@@ -180,9 +180,9 @@ export const OmegaPreset = definePreset(Aura, {
       summary: { fontWeight: '600' },
       detail: { fontWeight: '400', fontSize: '0.8125rem' },
     },
+    // Cỡ chữ tooltip không có token trong @primeuix/themes 2 (PrimeNG 21): xem styles/primeng.css.
     tooltip: {
       root: {
-        fontSize: '0.75rem',
         padding: '0.375rem 0.625rem',
         borderRadius: '{border.radius.sm}',
       },

@@ -16,7 +16,7 @@ Giữ nguyên khi làm lại một màn hình: hành vi, câu chữ của nhãn 
 | `src/styles/base.css` | Chữ nền, màu chọn, vòng focus, thanh cuộn, tắt chuyển động |
 | `src/styles/shell.css` | Khung: thanh bên, thanh trên, vùng nội dung, ngăn kéo menu màn hình hẹp, in |
 | `src/styles/ui.css` | Lớp của thành phần dùng chung (`shared/ui`) và mẫu trang (thẻ, ô biểu tượng, ô hai dòng, chứng từ, nút phân đoạn, thanh bước, thanh lưu, tờ tiền, bảng dòng hàng...) |
-| `src/styles/primeng.css` | Tinh chỉnh PrimeNG không làm được bằng token (bảng, p-tag, ngăn kéo, hộp thoại, toast) |
+| `src/styles/primeng.css` | Tinh chỉnh PrimeNG không làm được bằng token (bảng, p-tag, ngăn kéo, hộp thoại, toast, cỡ chữ tooltip) |
 | `src/styles/app.css` | Lớp riêng của một nhóm màn hình mà nhiều component của nhóm cùng dùng (đổi trả, thanh mã voucher, công ty, phát hành, Giao diện, đăng nhập, tìm nhanh) |
 | `src/app/core/layout/theme-preset.ts` | Preset PrimeNG (`definePreset` trên Aura): thang primary, thang trung tính, token thành phần |
 | `src/app/core/layout/theme-colors.ts` | Màu mặc định của trang Giao diện (`DEFAULT_COLORS`, phải trùng `theme.css`), mẫu màu, kiểm tương phản |

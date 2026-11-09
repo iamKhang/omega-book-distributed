@@ -8,22 +8,22 @@ Phiên bản trong tài liệu được tra trên npm registry và Maven Central
 
 | Hạng mục | Chọn | Phiên bản | Lí do ngắn |
 |---|---|---|---|
-| Framework | Angular (standalone, zoneless, signals) | 22.3.x (hỗ trợ tới 06/2028) | Bản ổn định mới nhất; Signal Forms, `resource`/`httpResource` đã ổn định từ v22 |
-| Node | Node 24 LTS | `^22.22.3 \|\| ^24.15.0 \|\| >=26` | Yêu cầu của `@angular/core` 22.3.4 |
-| Công cụ build | Angular CLI + `@angular/build` (esbuild/Vite) | 22.3.x | Mặc định của CLI, không cần Nx cho một ứng dụng |
-| Thư viện giao diện | PrimeNG + `@primeuix/themes` | 22.1.x / 3.1.x | Bảng dữ liệu, cây, lịch, chọn nhiều, tải file… đủ cho phần mềm quản lý; chủ đề bằng design token |
+| Framework | Angular (standalone, zoneless, signals) | 21.2.x (LTS, hỗ trợ tới 05/2027) | Bản cuối PrimeNG MIT hỗ trợ (mục 10); `resource`/`httpResource` và Signal Forms còn là API thử nghiệm ở v21 |
+| Node | Node 24 LTS | `^22.22.3 \|\| ^24.15.0 \|\| >=26` | Yêu cầu của `jsdom` 31 (test); `@angular/core` 21.2 nhận `^20.19 \|\| ^22.12 \|\| >=24` |
+| Công cụ build | Angular CLI + `@angular/build` (esbuild/Vite) | 21.2.x | Mặc định của CLI, không cần Nx cho một ứng dụng |
+| Thư viện giao diện | PrimeNG + `@primeuix/themes` | 21.1.10 (ghim đúng bản) / 2.0.x | Bảng dữ liệu, cây, lịch, chọn nhiều, tải file… đủ cho phần mềm quản lý; chủ đề bằng design token |
 | CSS bố cục | Tailwind CSS 4 + `tailwindcss-primeui` | 4.3.x / 0.6.x | Bố cục nhanh, dùng chung token màu với PrimeNG |
-| Trạng thái | Signals + `@ngrx/signals` (SignalStore) | 22.0.x | Store nhỏ, theo tính năng; giỏ hàng, ca, thanh toán |
+| Trạng thái | Signals + `@ngrx/signals` (SignalStore) | 21.1.x | Store nhỏ, theo tính năng; giỏ hàng, ca, thanh toán |
 | Gọi API | `HttpClient` + `httpResource`, client sinh từ OpenAPI | orval 8.x hoặc `@hey-api/openapi-ts` | Kiểu TypeScript khớp DTO Java, không gõ tay |
-| Biểu mẫu | Signal Forms (`@angular/forms/signals`) | 22.3.x | Ổn định từ v22; Reactive Forms vẫn dùng được nếu gặp thiếu |
+| Biểu mẫu | Signal Forms (`@angular/forms/signals`) | 21.2.x | Thử nghiệm ở v21, chỉ dùng cho biểu mẫu nhỏ (đăng nhập, đăng kí máy); còn lại Reactive Forms |
 | Biểu đồ | ECharts 6 + `ngx-echarts` | 6.1 / 22.0 | Đủ loại biểu đồ cho mục Thống kê, nhanh với dữ liệu lớn |
 | Bảng lớn (tuỳ chọn) | AG Grid Community | 37.x | Chỉ khi bảng PrimeNG không đủ (kiểm kê hàng nghìn dòng, sửa trực tiếp) |
 | Mã QR | `qrcode` | 1.5.x | Vẽ mã PayOS/MoMo tại trình duyệt |
 | Quét mã bằng camera (tuỳ chọn) | `@zxing/browser` | 0.2.x | Máy không có súng quét |
 | In im lặng (tuỳ chọn) | QZ Tray | 2.3.x | In thẳng máy in nhiệt/ngăn kéo tiền, không hiện hộp thoại in |
-| Kiểm thử đơn vị | Vitest (mặc định của Angular CLI) | 5.1.x | |
+| Kiểm thử đơn vị | Vitest (mặc định của Angular CLI) | 4.0.x | `@angular/build` 21 nhận `vitest ^4.0.8`; 4.1.x làm `npm install` (npm 10) lỗi `edgesOut` |
 | Kiểm thử đầu cuối | Playwright | 1.66.x | Chạy với server thật + PostgreSQL Testcontainers |
-| Lint / định dạng | `angular-eslint` + Prettier | 22.8.x | |
+| Lint / định dạng | `angular-eslint` + Prettier | 21.4.x | |
 | Đa ngôn ngữ | Không dùng thư viện ở giai đoạn này | | Chỉ tiếng Việt; nếu cần thêm ngôn ngữ thì dùng Transloco |
 
 Không chọn:
@@ -175,6 +175,7 @@ Giống cách đã làm với JavaFX (FX0–FX7):
 | Client JavaFX / Swing (chốt ở W9, 23/12/2026) | **Giữ lại** client JavaFX (và Swing) như hiện có; **chức năng mới từ nay chỉ phát triển trên Angular**, không bổ sung vào JavaFX/Swing. Server vẫn giữ tương thích với client desktop (Bearer token, tự cập nhật bản máy quầy) |
 | Đăng nhập web (W9) | Cookie HttpOnly + chống CSRF (mục 20) |
 | Thư viện PDF (W9) | Đổi iText sang OpenPDF (mục 21) |
+| Phiên bản Angular / PrimeNG (27/12/2026) | PrimeNG 22 chuyển sang giấy phép thương mại PrimeUI (cần license key) → dùng Angular 21 + PrimeNG 21.1.10 (MIT); không nâng lên PrimeNG ≥ 22. `primeng` ghim đúng `21.1.10`; test `src/primeng-license.spec.ts` báo lỗi nếu cài PrimeNG ≥ 22 hoặc có gói `@primeui/license-manager` |
 
 Client JavaFX và Swing giữ nguyên trong lúc chuyển; ở W9 đã chốt giữ lại, chỉ sửa lỗi, không thêm chức năng.
 
@@ -200,7 +201,7 @@ Client JavaFX và Swing giữ nguyên trong lúc chuyển; ở W9 đã chốt gi
 | Kế hoạch | Thực tế | Lí do |
 |---|---|---|
 | Playwright 1.66 | 1.63 | Khớp bản Chromium có sẵn trên máy build/CI hiện tại; nâng khi đổi trình duyệt |
-| TypeScript (không ghi) | 6.0.x | `@angular/compiler-cli` 22.3 chỉ nhận `>=6.0 <6.1` |
+| TypeScript (không ghi) | 5.9.x | `@angular/build` 21.2 chỉ nhận `>=5.9 <6.0` |
 | orval hoặc `@hey-api/openapi-ts` | orval 8.55 | Sinh dịch vụ Angular `HttpClient` (đi qua interceptor), tách theo tag |
 | Swagger UI ở môi trường phát triển | Cả `/v3/api-docs` cũng tắt mặc định | Không lộ bản đồ API trên máy chủ thật |
 | Mã thiết bị "lưu ở trình duyệt" | Cookie HttpOnly, server chỉ giữ mã băm | JavaScript (và XSS) không đọc được mã máy |
@@ -523,7 +524,7 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 | Trang "đang chuyển" | Xoá hẳn, route bắt buộc đủ trang | W8 là giai đoạn chuyển màn hình cuối |
 | Màn hình dev của JavaFX (`GalleryPage`, `DemoListView`) | Không chuyển | Chỉ để xem thử thành phần khi phát triển JavaFX |
 | Đổi mật khẩu, nhật ký | Đổi mật khẩu đã có ở trang đăng nhập (W0); nhật ký nằm trong từng màn hình (cửa hàng, cài đặt, phiên bản, phân quyền) | JavaFX cũng không có màn hình riêng |
-| `Esc` ngay sau khi bấm nút của hộp hỏi lại | Test e2e chờ hộp đóng hẳn rồi mới `Esc` | `p-confirmdialog` của PrimeNG 22 còn bắt `Esc` trong lúc đóng và báo lỗi "object unsubscribed" ra console (không ảnh hưởng thao tác) |
+| `Esc` ngay sau khi bấm nút của hộp hỏi lại | Test e2e chờ hộp đóng hẳn rồi mới `Esc` (`expect(page.locator('.p-confirmdialog')).toHaveCount(0)`) | `p-confirmdialog` của PrimeNG (22, và 21 với hiệu ứng đóng 300 ms) còn bắt `Esc` trong lúc đóng và báo lỗi "object unsubscribed" ra console (không ảnh hưởng thao tác) |
 
 ### Còn cho W9
 
