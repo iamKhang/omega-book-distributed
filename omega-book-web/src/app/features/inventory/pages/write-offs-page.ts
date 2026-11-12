@@ -45,11 +45,7 @@ import { initials } from '../../../shared/utils/text';
   ],
   providers: [WriteOffsStore, ConfirmationService],
   template: `
-    <ob-page-header
-      title="Xuất huỷ"
-      subtitle="Huỷ hàng hỏng, mất; trừ kho ngay theo giá vốn"
-      icon="pi-trash"
-    >
+    <ob-page-header title="Xuất huỷ" icon="pi-trash">
       <p-button
         *obCan="'WRITE_OFF_CREATE'"
         label="Lập phiếu xuất huỷ"
@@ -147,25 +143,6 @@ import { initials } from '../../../shared/utils/text';
             </div>
             <div class="ob-doc-scroll px-2">
               <ob-stock-lines [lines]="w.lines ?? []" testId="write-off-lines" />
-            </div>
-          </section>
-          <section class="ob-doc-panel">
-            <div class="ob-doc-panel-head"><h4 class="ob-section-title">Thông tin</h4></div>
-            <div class="ob-doc-panel-body">
-              <dl class="ob-detail-grid">
-                <div>
-                  <dt>Cửa hàng</dt>
-                  <dd>{{ w.storeName }}</dd>
-                </div>
-                <div>
-                  <dt>Người lập</dt>
-                  <dd>{{ orDash(w.employeeName) }}</dd>
-                </div>
-                <div class="ob-wide">
-                  <dt>Lí do</dt>
-                  <dd>{{ orDash(w.reason) }}</dd>
-                </div>
-              </dl>
             </div>
           </section>
         </div>

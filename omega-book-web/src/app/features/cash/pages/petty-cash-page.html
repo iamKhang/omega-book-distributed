@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Phiếu thu chi"
-  subtitle="Tiền chi ra, thu vào két ngoài bán hàng: phiếu chi, phiếu thu theo ca của quầy"
-  icon="pi-money-bill"
->
+<ob-page-header title="Phiếu thu chi" icon="pi-money-bill">
   <p-button
     label="Xuất Excel"
     icon="pi pi-file-excel"
@@ -49,7 +45,6 @@
     icon="pi-wallet"
     [tone]="net() < 0 ? 'danger' : 'info'"
     [value]="(net() < 0 ? '−' : '') + money(net() < 0 ? -net() : net())"
-    detail="Phiếu đã huỷ không tính"
     [loading]="loadingKpi()"
   />
   <ob-stat-card
@@ -58,16 +53,14 @@
     icon="pi-ban"
     tone="neutral"
     [value]="number(store.summary()?.voidedCount ?? 0)"
-    detail="phiếu"
     [loading]="loadingKpi()"
   />
 </div>
 
 <ob-list-view
   [list]="list"
-  searchHint="Tìm theo số phiếu, lí do, người nhận / nộp, chứng từ"
+  searchHint="Số phiếu, lí do, người nhận / nộp, chứng từ"
   emptyTitle="Chưa có phiếu thu chi nào"
-  emptyDetail="Thu ngân lập phiếu chi (mua văn phòng phẩm, phí giao hàng...) hoặc phiếu thu ở thanh ca khi đang mở ca."
   emptyIcon="pi-money-bill"
 >
   <ng-container filters>
@@ -180,9 +173,7 @@
           testId="petty-amount"
           [value]="signedAmount(p)"
           [tone]="p.status === 'VOIDED' ? 'secondary' : kindTone(p.kind)"
-          [caption]="
-            p.status === 'VOIDED' ? 'Đã huỷ, không tính vào quỹ' : (p.categoryLabel ?? null)
-          "
+          [caption]="p.categoryLabel ?? null"
         />
       </div>
       @if (p.status === 'VOIDED') {

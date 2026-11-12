@@ -79,7 +79,7 @@ async function sellPens(page: Page, count: number): Promise<{ id: string; due: n
   await page.keyboard.press('Alt+Digit4');
   await expect(checkout.getByTestId('change')).toBeVisible();
   await checkout.getByRole('button', { name: 'Xác nhận thanh toán' }).click();
-  const sold = page.locator('.p-toast').getByText(/Đã tạo thành công đơn hàng HD\d+/);
+  const sold = page.locator('.p-toast').getByText(/Đã tạo đơn HD\d+/);
   await expect(sold).toBeVisible();
   return { id: /HD\d+/.exec((await sold.textContent()) ?? '')![0], due };
 }

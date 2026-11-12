@@ -54,17 +54,15 @@ import {
         <div class="flex flex-col gap-3" data-testid="receive-dialog">
           <p class="ob-callout text-sm">
             <i class="pi pi-info-circle" aria-hidden="true"></i>
-            Nhà cung cấp {{ o.supplierName }} · {{ o.storeName }}. Số nhận đạt mặc định bằng số còn
-            lại; sửa ô có nền màu nếu giao thiếu, hàng hỏng ghi ở cột Hỏng/thiếu kèm ghi chú.
+            Nhà cung cấp {{ o.supplierName }} · {{ o.storeName }}
           </p>
           <div class="ob-form-grid">
             <div class="ob-field">
-              <label class="ob-label" for="receipt-document">Số hoá đơn/phiếu giao của NCC</label>
+              <label class="ob-label" for="receipt-document">Số chứng từ NCC</label>
               <input
                 pInputText
                 id="receipt-document"
                 autocomplete="off"
-                placeholder="Số hoá đơn hoặc phiếu giao hàng"
                 [value]="document()"
                 (input)="document.set($any($event.target).value)"
               />
@@ -75,7 +73,6 @@ import {
                 pInputText
                 id="receipt-note"
                 autocomplete="off"
-                placeholder="Ghi chú chung của lần nhận"
                 [value]="note()"
                 (input)="note.set($any($event.target).value)"
               />
@@ -166,17 +163,17 @@ import {
           <div class="ob-stat-row">
             <div class="ob-stat">
               <span class="ob-stat-value" data-testid="receive-value">{{ money(value()) }}</span>
-              <span class="ob-stat-label">Trị giá nhập, ghi nợ nhà cung cấp</span>
+              <span class="ob-stat-label">Trị giá nhập</span>
             </div>
             <div class="ob-stat">
               <span class="ob-stat-value">{{ number(accepted()) }} cái</span>
-              <span class="ob-stat-label">Nhận đạt (vào kho bán được)</span>
+              <span class="ob-stat-label">Nhận đạt</span>
             </div>
             <div class="ob-stat">
               <span class="ob-stat-value" [class.ob-danger]="rejected() > 0"
                 >{{ number(rejected()) }} cái</span
               >
-              <span class="ob-stat-label">Hỏng/thiếu (không nhập kho)</span>
+              <span class="ob-stat-label">Hỏng/thiếu</span>
             </div>
           </div>
           @if (error(); as message) {

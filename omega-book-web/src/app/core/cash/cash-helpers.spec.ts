@@ -28,7 +28,7 @@ describe('ca thu ngân (chép CashDialogs của máy quầy)', () => {
       'Tiền phải có: 1.500.000 ₫',
       'Chênh lệch: Thiếu 20.000 ₫',
       'Để lại cho ca sau: 500.000 ₫, nộp: 980.000 ₫',
-      'Chênh lệch vượt ngưỡng: cần quản lý xác nhận trước khi kết toán ngày.',
+      'Chênh lệch vượt ngưỡng: cần quản lí xác nhận trước khi kết toán ngày.',
     ]);
   });
 

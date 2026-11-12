@@ -13,7 +13,7 @@ describe('image-check (như ImageCheck)', () => {
 
   it('lí do máy chủ sẽ từ chối', () => {
     const size = { width: 10, height: 10 };
-    expect(imageProblem(0, png, size, DEFAULT_LIMITS)).toBe('file rỗng');
+    expect(imageProblem(0, png, size, DEFAULT_LIMITS)).toBe('tệp rỗng');
     expect(imageProblem(6 * 1024 * 1024, png, size, DEFAULT_LIMITS)).toBe('lớn hơn 5 MB');
     expect(imageProblem(10, bmp, size, DEFAULT_LIMITS)).toBe('không phải ảnh JPEG, PNG hoặc GIF');
     expect(imageProblem(10, png, null, DEFAULT_LIMITS)).toBe('không đọc được nội dung ảnh');
@@ -22,7 +22,7 @@ describe('image-check (như ImageCheck)', () => {
     );
     expect(imageProblem(10, png, size, DEFAULT_LIMITS)).toBeNull();
     expect(dropzoneText({ maxImagesPerProduct: 3, maxImageBytes: 2 * 1024 * 1024 })).toBe(
-      'hoặc bấm "Thêm ảnh" · JPEG, PNG, GIF tối đa 2 MB · tối đa 3 ảnh, ảnh đầu là ảnh chính',
+      'JPEG, PNG, GIF tối đa 2 MB · tối đa 3 ảnh',
     );
   });
 });

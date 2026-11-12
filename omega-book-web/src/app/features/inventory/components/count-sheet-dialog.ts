@@ -137,7 +137,7 @@ import {
                 class="ob-count-scan-input"
                 autocomplete="off"
                 aria-label="Quét hoặc nhập mã sản phẩm"
-                placeholder="Quét/nhập mã, Enter để +1"
+                placeholder="Quét hoặc nhập mã"
                 (keydown.enter)="$event.preventDefault(); scanTyped()"
               />
               <span class="ob-kbd" aria-hidden="true">Enter</span>
@@ -162,9 +162,7 @@ import {
             />
             <p class="ob-note min-w-64 flex-1">
               <i class="pi pi-info-circle mr-1" aria-hidden="true"></i>
-              Đếm thực tế rồi ghi vào cột Thực đếm (để trống: chưa đếm). Tồn hệ thống được chụp lúc
-              lưu số đếm, nên cửa hàng vẫn bán được trong lúc kiểm. Dòng lệch cần ghi nguyên nhân
-              trước khi cân bằng kho.
+              Dòng lệch cần ghi nguyên nhân trước khi cân bằng kho.
             </p>
           </div>
           <div class="ob-line-table-wrap">

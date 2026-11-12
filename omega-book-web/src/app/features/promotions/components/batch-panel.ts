@@ -58,8 +58,6 @@ import {
   printable,
   progressParts,
   sheetPages,
-  validity,
-  voucherAudience,
   voucherDiscount,
 } from '../data/voucher-text';
 import {
@@ -83,7 +81,7 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
     return null;
   }
   if (!manage && !exportable) {
-    return `${NO_MANAGE}; xuất, in mã: ${NO_EXPORT.toLocaleLowerCase('vi')}`;
+    return 'Bạn chỉ xem được đợt này';
   }
   return !manage
     ? 'Sinh, nhập, huỷ mã: ' + NO_MANAGE.toLocaleLowerCase('vi')
@@ -215,7 +213,7 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
             }
           </div>
           <div class="ob-muted flex flex-wrap gap-x-4 gap-y-1 text-xs">
-            @for (part of parts(); track part.key) {
+            @for (part of extraParts(); track part.key) {
               <span class="flex items-center gap-1.5">
                 <span [class]="'ob-voucher-dot ob-voucher-' + part.key" aria-hidden="true"></span>
                 {{ part.label }} <span class="ob-tabular">{{ count(part.count) }}</span>
@@ -249,7 +247,7 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
           <p-tabpanel value="codes">
             <div class="flex flex-col gap-3">
               <div class="ob-batch-toolbar">
-                <span pTooltip="Sinh mã ngẫu nhiên (tối đa 10.000 mã mỗi lần)">
+                <span>
                   <p-button
                     label="Sinh mã"
                     icon="pi pi-plus"
@@ -259,7 +257,7 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
                     (onClick)="generating.set(true)"
                   />
                 </span>
-                <span pTooltip="Tải file Excel mẫu hoặc nhập danh sách mã của đối tác">
+                <span>
                   <p-button
                     label="Nhập mã"
                     icon="pi pi-upload"
@@ -271,7 +269,7 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
                     (onClick)="importing.set(true)"
                   />
                 </span>
-                <span pTooltip="Phát hành các mã đang chọn hoặc một khoảng mã (thẻ Phát hành)">
+                <span>
                   <p-button
                     label="Phát hành…"
                     icon="pi pi-send"
@@ -471,7 +469,7 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
               </section>
               @if ((d.warnings ?? []).length > 0) {
                 <section>
-                  <h4 class="ob-section-title">Cảnh báo (không chặn)</h4>
+                  <h4 class="ob-section-title">Cảnh báo</h4>
                   <div class="flex flex-col gap-2">
                     @for (warning of d.warnings ?? []; track $index) {
                       <p class="ob-callout ob-callout-warn text-sm">
@@ -490,40 +488,12 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
                     <dd>{{ money(b.minSubtotal) }}</dd>
                   </div>
                   <div>
-                    <dt>Đối tượng</dt>
-                    <dd>{{ audience(b) }}</dd>
-                  </div>
-                  <div>
-                    <dt>Hạn dùng</dt>
-                    <dd>{{ validity(b) }}</dd>
-                  </div>
-                  <div>
                     <dt>Áp dụng tại</dt>
                     <dd>{{ where() }}</dd>
                   </div>
                   <div>
-                    <dt>Khuyến mãi hoá đơn</dt>
-                    <dd>
-                      {{
-                        b.combineWithOrderPromotion
-                          ? 'Dùng cùng (voucher tính sau)'
-                          : 'Không dùng cùng (voucher thay khuyến mãi hoá đơn)'
-                      }}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Hàng đang giảm giá</dt>
-                    <dd>
-                      {{ b.excludeDiscountedItems ? 'Không được giảm thêm' : 'Vẫn được giảm' }}
-                    </dd>
-                  </div>
-                  <div>
                     <dt>Tiền tố</dt>
-                    <dd>{{ b.prefix || '(không có)' }}</dd>
-                  </div>
-                  <div>
-                    <dt>Số mã</dt>
-                    <dd>{{ countsLine() }}</dd>
+                    <dd>{{ b.prefix || '—' }}</dd>
                   </div>
                   <div class="ob-wide">
                     <dt>Mô tả</dt>
@@ -536,8 +506,7 @@ export function codeHint(manage: boolean, exportable: boolean): string | null {
           <p-tabpanel value="history">
             <div class="flex flex-col gap-3">
               <div class="flex flex-wrap items-center gap-2">
-                <p class="ob-note grow">Thao tác trên đợt; lịch sử từng mã xem bằng "Tra mã"</p>
-                <span class="ob-muted text-sm">{{ historyPage() }}</span>
+                <span class="ob-muted grow text-sm">{{ historyPage() }}</span>
                 <p-button
                   icon="pi pi-chevron-left"
                   severity="secondary"
@@ -625,8 +594,6 @@ export class BatchPanel {
   protected readonly codeStatusLabel = codeStatusLabel;
   protected readonly codeTone = codeTone;
   protected readonly codeValidity = codeValidity;
-  protected readonly validity = validity;
-  protected readonly audience = voucherAudience;
   protected readonly sourceLabel = (s: VoucherCodeDto['source']) => labelOf(CODE_SOURCES, s);
   protected readonly codeStatusOptions = [
     { label: 'Mọi trạng thái', value: null },
@@ -695,6 +662,9 @@ export class BatchPanel {
   );
   protected readonly countsLine = computed(() => countsText(this.detail().counts));
   protected readonly parts = computed(() => progressParts(this.detail().counts));
+  protected readonly extraParts = computed(() =>
+    this.parts().filter((p) => p.key !== 'unissued' && p.key !== 'issued' && p.key !== 'used'),
+  );
   protected readonly bar = computed(() => this.parts().filter((p) => p.key !== 'unissued'));
   protected readonly addCodes = computed(() => {
     const d = this.detail();

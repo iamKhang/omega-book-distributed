@@ -47,19 +47,11 @@ import { minError } from '../data/stock-levels.store';
           @if (error(); as message) {
             <small class="ob-field-error" role="alert">{{ message }}</small>
           }
-          <small class="ob-note">
-            0: không theo dõi. Khi tồn bán được cộng hàng đang về không quá mức này, sản phẩm xuất
-            hiện trong gợi ý đặt hàng
-          </small>
+          <small class="ob-note"> Nhập 0 để không theo dõi </small>
         </form>
       }
       <ng-template #footer>
-        <p-button
-          label="Quay lại"
-          severity="secondary"
-          [text]="true"
-          (onClick)="cancelled.emit()"
-        />
+        <p-button label="Đóng" severity="secondary" [text]="true" (onClick)="cancelled.emit()" />
         <p-button
           label="Lưu"
           icon="pi pi-save"

@@ -70,8 +70,7 @@ const FIELDS: readonly EmployeeField[] = [
         @if (creating()) {
           <p class="ob-callout text-sm md:col-span-2">
             <i class="pi pi-info-circle" aria-hidden="true"></i>
-            Mã nhân viên do hệ thống sinh. Sau khi thêm, hệ thống tạo tài khoản với mật khẩu tạm
-            (chỉ hiện một lần) và nhân viên chưa có vai trò nào.
+            Mật khẩu tạm chỉ hiện một lần sau khi thêm.
           </p>
         } @else if (self()) {
           <p class="ob-callout text-sm md:col-span-2">
@@ -104,7 +103,6 @@ const FIELDS: readonly EmployeeField[] = [
             [ngModel]="value().title"
             (ngModelChange)="set('title', $event)"
           />
-          <small class="ob-muted">Chỉ để hiển thị; quyền theo vai trò được phân công</small>
           @if (errors().title; as e) {
             <small class="ob-field-error" role="alert">{{ e }}</small>
           }
@@ -143,7 +141,7 @@ const FIELDS: readonly EmployeeField[] = [
             pInputText
             id="employee-birth"
             name="dateOfBirth"
-            placeholder="dd/MM/yyyy"
+            placeholder="Ví dụ: 25/03/1998"
             autocomplete="off"
             [ngModel]="value().dateOfBirth"
             (ngModelChange)="set('dateOfBirth', $event)"

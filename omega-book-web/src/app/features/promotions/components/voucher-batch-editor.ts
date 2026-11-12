@@ -105,10 +105,7 @@ const FIELDS = [
             @if (limited()) {
               <p class="ob-callout ob-callout-warn text-sm" data-testid="voucher-limited">
                 <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-                <span>
-                  Đợt đã kích hoạt: chỉ sửa được tên, mô tả và ngày kết thúc. Muốn đổi mức giảm,
-                  điều kiện, cửa hàng... hãy dừng đợt rồi tạo đợt mới.
-                </span>
+                <span> Đợt đã kích hoạt: chỉ sửa được tên, mô tả và ngày kết thúc. </span>
               </p>
             }
             <section class="ob-form-section min-w-0">
@@ -268,9 +265,7 @@ const FIELDS = [
                   [ngModel]="combine()"
                   (ngModelChange)="combine.set($event)"
                 />
-                <label for="voucher-combine"
-                  >Dùng cùng khuyến mãi hoá đơn (voucher tính sau, trên phần còn lại)</label
-                >
+                <label for="voucher-combine">Dùng cùng khuyến mãi hoá đơn</label>
               </span>
               <span class="flex items-center gap-2">
                 <p-checkbox
@@ -294,10 +289,6 @@ const FIELDS = [
                   >Mã gắn tên: phát hành cho từng thành viên, chỉ người đó dùng được</label
                 >
               </span>
-              <p class="ob-note">
-                Tắt "Dùng cùng" (mặc định): voucher thay khuyến mãi hoá đơn, hoá đơn dùng mã thì
-                không có khuyến mãi hoá đơn.
-              </p>
             </section>
 
             <section class="ob-form-section min-w-0">
@@ -382,9 +373,6 @@ const FIELDS = [
                 </ul>
               </div>
             </div>
-            <p class="ob-note">
-              Sau khi lưu nháp: sinh hoặc nhập mã, rồi kích hoạt đợt để phát hành mã cho khách.
-            </p>
           </div>
         </div>
         @if (formError(); as message) {

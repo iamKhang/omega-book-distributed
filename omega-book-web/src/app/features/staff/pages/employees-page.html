@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Nhân viên"
-  subtitle="Hồ sơ, tài khoản và phân quyền của nhân viên các cửa hàng"
-  icon="pi-users"
->
+<ob-page-header title="Nhân viên" icon="pi-users">
   <p-button
     label="Xuất Excel"
     icon="pi pi-file-excel"
@@ -84,7 +80,7 @@
         </td>
         <td>
           <p-tag
-            [value]="e.active ? 'Đang làm' : 'Đã nghỉ'"
+            [value]="e.active ? 'Đang làm việc' : 'Đã nghỉ việc'"
             [severity]="e.active ? 'success' : 'secondary'"
           />
         </td>
@@ -98,7 +94,7 @@
               }
             </span>
           } @else {
-            <span class="ob-muted">(chưa phân công)</span>
+            <span class="ob-muted">Chưa phân công</span>
           }
         </td>
       </tr>
@@ -210,9 +206,7 @@
                   }
                 </div>
               } @else {
-                <p class="ob-muted text-sm">
-                  Chưa phân công vai trò nào: bấm "Phân quyền" để phân công.
-                </p>
+                <p class="ob-muted text-sm">Chưa phân công vai trò.</p>
               }
             }
           </section>
@@ -258,7 +252,7 @@
               @if (eff.admin) {
                 <p class="ob-callout text-sm">
                   <i class="pi pi-shield" aria-hidden="true"></i>
-                  Quản trị hệ thống: có mọi quyền ở mọi cửa hàng (quyền lẻ không áp dụng).
+                  Quản trị hệ thống có mọi quyền ở mọi cửa hàng.
                 </p>
               }
               <section>
@@ -299,7 +293,7 @@
             <ob-empty-state
               icon="pi-lock"
               title="Không xem được nhật ký"
-              detail='Cần quyền "Tạo, sửa, xoá vai trò; xem nhật ký phân quyền" để xem nhật ký phân quyền.'
+              detail='Cần quyền "Tạo, sửa, xoá vai trò; xem nhật ký phân quyền".'
             />
           } @else if (store.audit(); as audit) {
             <ol class="ob-events" data-testid="employee-audit">
@@ -308,7 +302,7 @@
                   <p-tag [value]="auditLabel(item.action)" [severity]="auditTone(item.action)" />
                   <div class="min-w-0">
                     <div class="ob-muted text-xs">
-                      {{ date(item.at, 'datetime') }} · Bởi {{ item.actorName ?? '(hệ thống)' }}
+                      {{ date(item.at, 'datetime') }} · Bởi {{ item.actorName ?? 'Hệ thống' }}
                     </div>
                     <p class="text-sm whitespace-pre-line">{{ item.detail }}</p>
                   </div>

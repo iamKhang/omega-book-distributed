@@ -50,9 +50,7 @@
 
     @if (checkout.method() === 'CASH') {
       <section class="flex flex-col gap-3" data-testid="cash-pane">
-        <p class="ob-pay-hint">
-          Chọn số tờ khách đưa (bấm vào tờ tiền hoặc Alt+số để thêm, − để bớt)
-        </p>
+        <p class="ob-pay-hint">Chọn số tờ khách đưa</p>
         <div class="ob-banknotes">
           @for (value of denominations; track value; let i = $index) {
             <div class="ob-banknote" [class.ob-banknote-picked]="noteCount(i) > 0">
@@ -141,14 +139,13 @@
             <p class="ob-callout ob-callout-warn text-xs" data-testid="gateway-sandbox">
               <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
               <span
-                >Cổng {{ providerName(attempt.provider) }} đang ở môi trường thử: dùng ứng dụng thử
-                của cổng, không trừ tiền thật</span
+                >Thanh toán thử qua {{ providerName(attempt.provider) }}: không trừ tiền thật</span
               >
             </p>
           }
           @if (attempt.checkoutUrl && checkout.pending()) {
             <a class="ob-link text-xs" [href]="attempt.checkoutUrl" target="_blank" rel="noopener">
-              Mở trang thanh toán của cổng
+              Mở trang thanh toán
             </a>
           }
           <div class="flex flex-wrap justify-center gap-2">
@@ -228,9 +225,8 @@
     <p class="ob-callout ob-callout-warn text-sm">
       <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
       <span
-        >Chỉ dùng khi chắc chắn tiền {{ money(checkout.attempt()?.amount) }} đã vào tài khoản của
-        cửa hàng (xem trên ứng dụng ngân hàng / MoMo của cửa hàng) mà cổng chưa báo. Đơn được tạo
-        ngay, giao dịch được đánh dấu để đối soát; ghi nhật kí người xác nhận.</span
+        >Chỉ dùng khi đã thấy {{ money(checkout.attempt()?.amount) }} vào tài khoản của cửa hàng mà
+        màn hình chưa báo đã nhận. Hoá đơn được tạo ngay và ghi lại người xác nhận.</span
       >
     </p>
     <div class="flex flex-col gap-1">

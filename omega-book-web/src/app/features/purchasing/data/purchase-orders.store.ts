@@ -187,7 +187,7 @@ export const PurchaseOrdersStore = signalStore(
           store.detail.display(order);
           void store.list.reload();
         } else {
-          notifier.success(`Đã lưu nháp đơn ${order.purchaseOrderId}. Bấm "Đặt hàng" để chốt đơn`);
+          notifier.success(`Đã lưu nháp đơn ${order.purchaseOrderId}`);
           await store.detail.created(order);
         }
       },

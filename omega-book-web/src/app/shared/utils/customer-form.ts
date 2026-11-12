@@ -69,7 +69,7 @@ export function birthdayError(text: string, today: string): string | null {
   }
   const value = parseBirthday(text);
   if (value === null) {
-    return 'Ngày sinh không hợp lệ (dd/MM/yyyy)';
+    return 'Ngày sinh không hợp lệ (ngày/tháng/năm)';
   }
   return value > today ? 'Ngày sinh không được sau ngày hiện tại' : null;
 }

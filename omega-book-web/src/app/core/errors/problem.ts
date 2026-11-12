@@ -16,16 +16,16 @@ export interface Problem {
   readonly raw: Readonly<Record<string, unknown>>;
 }
 
-const CONNECTION = 'Không kết nối được máy chủ';
+const CONNECTION = 'Mất kết nối';
 
 function isProblem(body: unknown): body is ApiProblem {
   return typeof body === 'object' && body !== null && 'status' in body && 'title' in body;
 }
 
-/** Đọc lỗi HTTP theo đúng cách máy quầy JavaFX hiển thị (Errors.describe). */
+/** Đọc lỗi HTTP thành tiêu đề, nội dung để hiển thị. */
 export function toProblem(error: unknown): Problem {
   if (!(error instanceof HttpErrorResponse)) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = readableMessage(error);
     return {
       status: -1,
       code: null,
@@ -40,7 +40,7 @@ export function toProblem(error: unknown): Problem {
       status: 0,
       code: null,
       title: CONNECTION,
-      message: 'Kiểm tra mạng hoặc máy chủ rồi thử lại.',
+      message: 'Kiểm tra kết nối mạng rồi thử lại.',
       fieldErrors: {},
       raw: {},
     };
@@ -49,10 +49,7 @@ export function toProblem(error: unknown): Problem {
   const problem = isProblem(body) ? body : null;
   const code = (problem?.code ?? null) as ApiErrorCode | null;
   const fieldErrors = problem?.errors ? stringRecord(problem.errors) : {};
-  const message =
-    problem?.detail ??
-    (typeof body === 'string' && body.length > 0 && body.length < 300 ? body : null) ??
-    `Mã lỗi: ${code ?? 'UNKNOWN'} (HTTP ${error.status})`;
+  const message = problem?.detail ?? fallbackMessage(error.status);
   return {
     status: error.status,
     code,
@@ -61,6 +58,38 @@ export function toProblem(error: unknown): Problem {
     fieldErrors,
     raw: problem ? (problem as Record<string, unknown>) : {},
   };
+}
+
+/** Lỗi trong trình duyệt: chỉ hiện câu tiếng Việt do ứng dụng viết, còn lại dùng câu chung. */
+function readableMessage(error: unknown): string {
+  const text = error instanceof Error ? error.message : '';
+  return /[À-ỹ]/u.test(text) ? text : 'Có lỗi xảy ra, vui lòng thử lại.';
+}
+
+/** Câu thay cho lỗi không có nội dung: không hiện mã lỗi, mã HTTP cho người dùng. */
+function fallbackMessage(status: number): string {
+  if (status === 401) {
+    return 'Vui lòng đăng nhập lại.';
+  }
+  if (status === 403) {
+    return 'Tài khoản của bạn không thực hiện được thao tác này.';
+  }
+  if (status === 404) {
+    return 'Không tìm thấy dữ liệu, có thể đã bị xoá hoặc đổi.';
+  }
+  if (status === 409) {
+    return 'Dữ liệu vừa được người khác thay đổi. Tải lại rồi thử lại.';
+  }
+  if (status === 413) {
+    return 'Tệp quá lớn.';
+  }
+  if (status === 426) {
+    return 'Tải lại trang để dùng bản mới.';
+  }
+  if (status === 429) {
+    return 'Thao tác quá nhanh, vui lòng thử lại sau ít phút.';
+  }
+  return 'Có lỗi xảy ra, vui lòng thử lại sau.';
 }
 
 function titleOf(status: number, code: ApiErrorCode | null): string {

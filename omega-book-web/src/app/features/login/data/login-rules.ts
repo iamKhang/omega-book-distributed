@@ -9,7 +9,7 @@ export const MESSAGES = {
   alreadyLoggedIn: 'Tài khoản đang đăng nhập ở thiết bị khác.',
   alreadyLoggedInDetail: 'Đăng nhập tại đây sẽ đăng xuất thiết bị đó.',
   loginHere: 'Đăng nhập tại đây',
-  changed: 'Đổi mật khẩu thành công!',
+  changed: 'Đã đổi mật khẩu',
   changeFailed: 'Không thể đổi mật khẩu: ',
 } as const;
 
@@ -21,19 +21,19 @@ export function validateChange(
   confirm: string,
 ): string | null {
   if (id.length === 0) {
-    return 'Mã đăng nhập không được bỏ trống!';
+    return 'Vui lòng nhập mã nhân viên';
   }
   if (current.length === 0) {
-    return 'Mật khẩu không được bỏ trống!';
+    return 'Vui lòng nhập mật khẩu cũ';
   }
   if (next.length === 0) {
-    return 'Mật khẩu mới không được bỏ trống!';
+    return 'Vui lòng nhập mật khẩu mới';
   }
   if (confirm.length === 0) {
-    return 'Bạn chưa xác nhận mật khẩu mới';
+    return 'Vui lòng nhập lại mật khẩu mới';
   }
   if (next !== confirm) {
-    return 'Mật khẩu xác nhận không trùng khớp!';
+    return 'Mật khẩu nhập lại không khớp';
   }
   return null;
 }

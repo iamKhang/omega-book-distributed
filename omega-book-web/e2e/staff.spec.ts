@@ -292,7 +292,7 @@ test('phiên đăng nhập: đăng xuất từ xa phiên của nhân viên khác
   await choose(page, 'Trạng thái', 'Đang đăng nhập');
   const row = page.locator('tr.ob-list-row', { hasText: 'Đang đăng nhập' });
   await expect(row).toHaveCount(1);
-  await expect(row).toContainText('Web');
+  await expect(row).toContainText('Trình duyệt');
   await row.click();
   await page.getByTestId('session-end').locator('button').click();
   await expect(page.locator('.p-confirmdialog')).toContainText(`Đăng xuất phiên của ${NAME}`);

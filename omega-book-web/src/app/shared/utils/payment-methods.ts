@@ -4,7 +4,7 @@ import type { PaymentMethod } from '../../core/api/model';
 const METHODS: Record<PaymentMethod, string> = {
   CASH: 'Tiền mặt',
   ATM: 'ATM',
-  PAYOS: 'Chuyển khoản (PayOS)',
+  PAYOS: 'Chuyển khoản',
   MOMO: 'Ví MoMo',
 };
 

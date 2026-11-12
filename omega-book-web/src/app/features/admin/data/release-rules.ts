@@ -25,15 +25,15 @@ export function platformName(id: string | null | undefined): string {
 /** Ứng dụng của máy đang đăng nhập (ClientReleasesView.appName; bản web thêm "Web"). */
 export function appName(app: string | null | undefined): string {
   if (!app) {
-    return 'Không rõ (bản cũ)';
+    return 'Không rõ';
   }
   switch (app) {
     case 'fx':
-      return 'JavaFX';
+      return 'Ứng dụng máy quầy';
     case 'swing':
-      return 'Swing (bản cũ)';
+      return 'Ứng dụng máy quầy (bản cũ)';
     case 'web':
-      return 'Web (trình duyệt)';
+      return 'Trình duyệt web';
     default:
       return app;
   }
@@ -87,10 +87,9 @@ export function orDash(value: string | null | undefined): string {
 /** Kết quả kiểm tra của máy chủ lúc tải lên (ClientReleasesView.checkText). */
 export function checkText(detail: ClientReleaseDetailDto): string {
   const r = detail.release;
-  const hashes = `Bản kê hợp lệ, SHA-256 của cả ${r?.fileCount ?? 0} file khớp.`;
   return r?.signature === 'VERIFIED'
-    ? `${hashes} Chữ ký đúng với khoá công khai ${detail.publicKeyFingerprint ?? ''}.`
-    : `${hashes} Chữ ký chưa được máy chủ kiểm tra (chưa cấu hình khoá công khai): chưa phát hành được bản này.`;
+    ? `Chữ ký đúng (khoá ${detail.publicKeyFingerprint ?? ''}).`
+    : 'Chưa kiểm tra được chữ ký: chưa phát hành được bản này.';
 }
 
 /** Dòng khoá công khai trên đầu trang (ClientReleasesView.show). */
@@ -100,10 +99,9 @@ export function keyText(overview: {
   allowDevClients: boolean;
 }): string {
   return overview.publicKeyFingerprint
-    ? `Khoá công khai của máy chủ: ${overview.publicKeyFingerprint} · gói tải lên tối đa ${sizeText(overview.maxBundleBytes)}` +
-        (overview.allowDevClients ? ' · bản dev được đăng nhập' : '')
-    : 'Máy chủ chưa cấu hình khoá công khai (OMEGA_RELEASE_PUBLIC_KEY): tải gói lên được nhưng chưa ' +
-        'phát hành được. Đặt khoá công khai rồi khởi động lại máy chủ.';
+    ? `Khoá công khai: ${overview.publicKeyFingerprint} · gói tối đa ${sizeText(overview.maxBundleBytes)}` +
+        (overview.allowDevClients ? ' · cho phép bản thử nghiệm đăng nhập' : '')
+    : 'Chưa cài khoá công khai: tải gói lên được nhưng chưa phát hành được.';
 }
 
 // ---------------------------------------------------------------- phiên bản (ClientVersion)
@@ -203,10 +201,7 @@ export function minimumError(text: string, latest: string | null | undefined): s
 }
 
 export function minimumHint(latest: string | null | undefined): string {
-  return (
-    'Máy quầy cũ hơn số này phải cập nhật trước khi đăng nhập. Để trống: không giới hạn. Không ' +
-    `được cao hơn bản mới nhất đã phát hành (${orDash(latest)}).`
-  );
+  return `Để trống: không giới hạn. Bản mới nhất: ${orDash(latest)}.`;
 }
 
 /** Thông báo sau khi đặt phiên bản tối thiểu. */
@@ -219,10 +214,10 @@ export function minimumSaved(platform: string, minimum: string | null | undefine
 /** File gói phát hành chọn để tải lên: chỉ nhận .zip, không quá giới hạn của máy chủ. */
 export function bundleProblem(file: File, maxBytes: number | null): string | null {
   if (!file.name.toLowerCase().endsWith('.zip')) {
-    return 'Gói phát hành là file .zip do lệnh release-bundle tạo';
+    return 'Gói phát hành phải là file .zip';
   }
   if (maxBytes !== null && maxBytes > 0 && file.size > maxBytes) {
-    return `Gói lớn quá giới hạn ${sizeText(maxBytes)} của máy chủ`;
+    return `Gói vượt giới hạn ${sizeText(maxBytes)}`;
   }
   return null;
 }

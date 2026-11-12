@@ -55,7 +55,6 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
       [kit]="kit"
       title="Thống kê hàng hoá"
       icon="pi-chart-bar"
-      subtitle="Sản phẩm bán trong kỳ, số liệu theo nhóm và hàng chậm bán"
       [empty]="store.empty()"
       [exportable]="store.canExport()"
       (refresh)="store.refresh()"
@@ -293,10 +292,7 @@ const all = <T>(label: string, choices: readonly { label: string; value: T }[]) 
               {{ store.slowStatus() }}
             </p>
           </div>
-          <p class="ob-note">
-            Sản phẩm còn tồn tại cửa hàng, không bán và không nhập thêm trong số ngày đã chọn (không
-            phụ thuộc kỳ thống kê ở trên).
-          </p>
+          <p class="ob-note">Còn tồn, không bán và không nhập thêm trong số ngày đã chọn</p>
         </section>
         <ob-report-table
           [columns]="slowColumns"

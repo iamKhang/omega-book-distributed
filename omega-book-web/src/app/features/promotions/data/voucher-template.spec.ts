@@ -108,7 +108,7 @@ describe('xlsx tối thiểu', () => {
   });
 
   it('file không phải .xlsx thì báo lỗi', async () => {
-    await expect(readCodes(encoder.encode('mã,giá'))).rejects.toThrow('chỉ nhận file Excel .xlsx');
+    await expect(readCodes(encoder.encode('mã,giá'))).rejects.toThrow('Chỉ nhận file Excel .xlsx');
   });
 });
 

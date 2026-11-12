@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Thông tin doanh nghiệp"
-  subtitle="In trên hoá đơn, phiếu đổi trả, phiếu quỹ và phiếu voucher"
-  icon="pi-briefcase"
->
+<ob-page-header title="Thông tin doanh nghiệp" icon="pi-briefcase">
   @if (!store.canEdit()) {
     <ob-badge badges label="Chỉ xem" tone="neutral" icon="pi-eye" />
   }
@@ -16,10 +12,7 @@
   />
 } @else {
   <div class="ob-company">
-    <ob-section
-      title="Thông tin in trên phiếu"
-      subtitle="Tên, mã số thuế, hotline và lời chân trang dùng chung cho mọi cửa hàng"
-    >
+    <ob-section title="Thông tin in trên phiếu">
       <form
         class="ob-company-form"
         novalidate
@@ -82,11 +75,7 @@
       </form>
     </ob-section>
 
-    <ob-section
-      class="ob-company-side"
-      title="Xem trước hoá đơn"
-      subtitle="Tên, địa chỉ, điện thoại cửa hàng lấy theo cửa hàng bán"
-    >
+    <ob-section class="ob-company-side" title="Xem trước hoá đơn">
       @let head = store.preview();
       <div class="ob-receipt-preview ob-receipt-paper" data-testid="company-preview">
         <p class="ob-receipt-heading" data-testid="preview-heading">{{ head.heading }}</p>
@@ -97,9 +86,7 @@
           <p data-testid="preview-legal">{{ head.legalLine }}</p>
         }
         <p class="ob-receipt-store" data-testid="preview-store">{{ storeName() }}</p>
-        <p data-testid="preview-address">
-          Địa chỉ cửa hàng (để trống thì in: {{ head.address ?? 'không in' }})
-        </p>
+        <p data-testid="preview-address">Địa chỉ cửa hàng</p>
         <hr class="ob-receipt-rule" />
         <p class="ob-receipt-title">HÓA ĐƠN THANH TOÁN</p>
         <p>…</p>

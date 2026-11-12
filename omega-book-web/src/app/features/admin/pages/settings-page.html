@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Cài đặt hệ thống"
-  subtitle="Tham số nghiệp vụ dùng chung cho mọi cửa hàng; lưu là áp dụng ngay"
-  icon="pi-sliders-h"
->
+<ob-page-header title="Cài đặt hệ thống" icon="pi-sliders-h">
   @if (!store.canEdit()) {
     <ob-badge badges label="Chỉ xem" tone="neutral" icon="pi-eye" />
   }
@@ -42,7 +38,6 @@
             <h2 [id]="'settings-group-' + slug(group.group)" class="ob-settings-group-title">
               {{ group.group }}
             </h2>
-            <span class="ob-muted text-xs">{{ group.items.length }} tham số</span>
           </header>
           <div class="ob-settings-rows">
             @for (s of group.items; track s.key) {
@@ -55,9 +50,11 @@
                     }
                   </div>
                   <p class="ob-muted text-sm">{{ s.description }}</p>
-                  <p class="ob-muted text-xs" [attr.data-testid]="inputId(s.key) + '-modified'">
-                    {{ modified(s) }}
-                  </p>
+                  @if (modified(s); as text) {
+                    <p class="ob-muted text-xs" [attr.data-testid]="inputId(s.key) + '-modified'">
+                      {{ text }}
+                    </p>
+                  }
                 </div>
                 <div class="ob-settings-input">
                   <p-inputgroup>

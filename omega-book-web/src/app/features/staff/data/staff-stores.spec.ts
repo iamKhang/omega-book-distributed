@@ -113,7 +113,7 @@ describe('Nhân viên, vai trò, phiên đăng nhập (stores)', () => {
       { status: 403, statusText: 'Forbidden' },
     );
     expect(await done).toBeNull();
-    expect(added().join()).toContain('Chỉ người có đủ các quyền đó');
+    expect(added().join()).toContain('nhờ người có đủ quyền thực hiện');
   });
 
   it('lưu quyền các vai trò lần lượt, dừng ở vai trò bị từ chối, rồi đọc lại quyền của mình', async () => {
@@ -147,7 +147,7 @@ describe('Nhân viên, vai trò, phiên đăng nhập (stores)', () => {
     await saving;
     expect(store.dirtyCount()).toBe(1);
     expect(added().join()).toContain('Vai trò "Vai trò R2"');
-    expect(added().join()).toContain('(đã lưu: Vai trò R1)');
+    expect(added().join()).toContain('Đã lưu: Vai trò R1.');
     // Quyền của mình vừa đổi (mất ROLE_MANAGE): bảng chuyển sang chỉ xem.
     expect(store.canManage()).toBe(false);
   });

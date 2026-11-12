@@ -173,7 +173,7 @@ export class ReturnsPage {
     }
     const yes = await ask(this.confirmation, {
       header: 'Từ chối đơn đổi trả',
-      message: `Từ chối đơn ${order.returnOrderId}? Kho, điểm và tiền không thay đổi. Số lượng của đơn được trả lại cho hoá đơn.`,
+      message: `Từ chối đơn ${order.returnOrderId}? Kho, điểm và tiền không thay đổi.`,
       acceptLabel: 'Từ chối đơn',
       danger: true,
     });

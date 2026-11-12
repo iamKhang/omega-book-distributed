@@ -70,7 +70,7 @@ describe('CreateReturnStore', () => {
 
   it('tìm hoá đơn: trống thì nhắc; hết hạn thì báo lí do, không sang bước 2', async () => {
     expect(await store.findBill('  ')).toBe(false);
-    expect(added()).toContain('warn: Vui lòng nhập mã hóa đơn | ');
+    expect(added()).toContain('warn: Vui lòng nhập mã hoá đơn | ');
     await loadBill(
       returnableBill(undefined, {
         returnable: false,

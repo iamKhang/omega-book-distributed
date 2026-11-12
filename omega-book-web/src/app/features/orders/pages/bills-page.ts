@@ -168,7 +168,7 @@ export class BillsPage {
     try {
       await this.printer.print(billPdfUrl(bill.orderId));
     } catch (error) {
-      this.notifier.error('Không thể xuất file hóa đơn', toProblem(error).message);
+      this.notifier.error('Không in được hoá đơn', toProblem(error).message);
     } finally {
       this.printing.set(false);
     }
@@ -196,12 +196,12 @@ export class BillsPage {
         ),
       );
       if (all.length === 0) {
-        this.notifier.info('Không có hóa đơn nào khớp điều kiện lọc');
+        this.notifier.info('Không có hoá đơn nào khớp điều kiện lọc');
         return;
       }
       const table = billTable(all);
       await this.exporter.save(table, table.fileName!);
-      this.notifier.success(`Đã xuất ${formatNumber(all.length)} hóa đơn ra ${table.fileName}`);
+      this.notifier.success(`Đã xuất ${formatNumber(all.length)} hoá đơn ra ${table.fileName}`);
     } catch (error) {
       this.notifier.error('Không thể xuất file Excel', toProblem(error).message);
     } finally {

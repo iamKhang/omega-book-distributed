@@ -78,7 +78,6 @@ import type { OrderEditorData } from '../data/purchase-orders.store';
                 pInputText
                 id="order-note"
                 autocomplete="off"
-                placeholder="Ghi chú cho nhà cung cấp hoặc người nhận hàng"
                 [ngModel]="note()"
                 (ngModelChange)="note.set($event)"
               />
@@ -86,7 +85,7 @@ import type { OrderEditorData } from '../data/purchase-orders.store';
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <p-button
-              label="Thêm hàng sắp hết (gợi ý)"
+              label="Thêm hàng sắp hết"
               icon="pi pi-lightbulb"
               severity="secondary"
               [outlined]="true"
@@ -107,11 +106,6 @@ import type { OrderEditorData } from '../data/purchase-orders.store';
               <span class="ob-stat-label">Số dòng, số lượng</span>
             </div>
           </div>
-          <p class="ob-note text-sm">
-            Sách: giá nhập theo chiết khấu % trên giá bìa (mặc định của nhà cung cấp). Văn phòng
-            phẩm: giá nhập theo giá vốn hiện tại. Sửa chiết khấu hoặc giá nhập ngay trên dòng;
-            server tính lại khi lưu.
-          </p>
           @if (error(); as message) {
             <p class="ob-field-error" role="alert" data-testid="order-editor-error">
               {{ message }}

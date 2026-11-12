@@ -14,7 +14,6 @@ import {
   points,
   referenceProblem,
   refundDetail,
-  refundSummary,
   returnSteps,
   statusLabel,
   typeLabel,
@@ -72,10 +71,11 @@ describe('order-text', () => {
     expect(plain(approvalEffects(returnOrder(), null)[1])).toBe(
       'Chuyển 50.000 ₫ cho kế toán hoàn tiền (không chi tiền mặt tại quầy)',
     );
-    expect(createdMessage(returnOrder())[0]).toBe('Đã tạo đơn DT001, đang chờ xác nhận.');
-    expect(plain(createdMessage(exchange))).toContain(
-      'Khách cần trả thêm 35.000 ₫ khi xác nhận đơn.',
-    );
+    expect(createdMessage()[0]).toBe('Đơn đang chờ xác nhận.');
+    expect(plain(createdMessage())).toEqual([
+      'Đơn đang chờ xác nhận.',
+      'Xác nhận đơn tại "Quản lí đơn đổi trả".',
+    ]);
     expect(plain(moneySummary(exchange))).toBe(
       'Trả 50.000 ₫ / Đổi 85.000 ₫ → khách trả thêm 35.000 ₫',
     );
@@ -100,8 +100,6 @@ describe('order-text', () => {
   });
 
   it('hoàn tiền: tóm tắt, hạn, lệnh MoMo, mã giao dịch', () => {
-    expect(refundSummary('PENDING', 3, 1)).toBe('3 khoản chờ hoàn, 1 khoản quá hạn trong trang');
-    expect(refundSummary('REFUNDED', 2, 0)).toBe('2 khoản đã hoàn');
     expect(dueText(refund({ overdue: true }))).toContain('· Quá hạn');
     expect(canComplete(refund())).toBe(true);
     expect(canComplete(refund({ gatewayStatus: 'PENDING' }))).toBe(false);

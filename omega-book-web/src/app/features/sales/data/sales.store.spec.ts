@@ -115,7 +115,7 @@ describe('SalesStore', () => {
 
   it('chưa có khách: không thêm sản phẩm, nhắc thêm khách như máy quầy', () => {
     sales.addItem('SP21010001');
-    expect(texts().join()).toContain('Bạn phải thêm thông tin khách hàng trước tiên');
+    expect(texts().join()).toContain('Chọn khách hàng trước');
     expect(sales.focusRequest().target).toBe('phone');
     http.expectNone('/api/sales/quote');
   });
@@ -209,7 +209,7 @@ describe('SalesStore', () => {
     expect(sales.isEmpty()).toBe(true);
     expect(sales.customer()).toBeNull();
     expect(checkout.open()).toBe(false);
-    expect(texts().join()).toContain('Đã tạo thành công đơn hàng HD0001');
+    expect(texts().join()).toContain('Đã tạo đơn HD0001');
   });
 
   it('báo giá trên bảng đã cũ: không gửi thanh toán, báo tính lại', async () => {

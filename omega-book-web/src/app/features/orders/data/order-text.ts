@@ -8,7 +8,7 @@ import type {
   ReturnOrderDto,
   TableExportRequest,
 } from '../../../core/api/model';
-import { formatDate, formatMoney, formatNumber } from '../../../shared/pipes/format';
+import { formatDate, formatMoney } from '../../../shared/pipes/format';
 import { Choice, labelOf } from '../../../shared/utils/catalog-labels';
 import { methodName } from '../../../shared/utils/payment-methods';
 import type { TimelineStep } from '../../../shared/utils/stock-text';
@@ -50,8 +50,8 @@ export const REFUND_STATUSES: Choice<RefundStatus>[] = [
 
 const GATEWAY_STATUSES: Choice<GatewayRefundStatus>[] = [
   { label: 'Đang hoàn', value: 'PENDING' },
-  { label: 'Đã hoàn qua cổng', value: 'SUCCEEDED' },
-  { label: 'Hoàn qua cổng lỗi', value: 'FAILED' },
+  { label: 'Đã hoàn qua MoMo', value: 'SUCCEEDED' },
+  { label: 'MoMo từ chối hoàn', value: 'FAILED' },
   { label: 'Chờ chuyển khoản tay', value: 'MANUAL' },
   { label: 'Đã hoàn tay', value: 'DONE_MANUALLY' },
 ];
@@ -88,7 +88,7 @@ export function priceRange(key: PriceKey | null | undefined): PriceRange | null 
 /** Bảng Excel "Danh sách hóa đơn" (OrderExcel.bills, cùng cột như bản Swing). */
 export function billTable(bills: readonly BillSummaryDto[]): TableExportRequest {
   return {
-    title: 'Danh sách hóa đơn',
+    title: 'Danh sách hoá đơn',
     fileName: 'DanhSachHoaDon.xlsx',
     columns: [
       { name: 'Mã hóa đơn' },
@@ -246,16 +246,8 @@ export function approvalEffects(
 }
 
 /** Các câu báo sau khi lập đơn (như hộp thoại của bản Swing), mỗi phần tử một dòng. */
-export function createdMessage(created: ReturnOrderDto): string[] {
-  const lines = [`Đã tạo đơn ${created.returnOrderId}, đang chờ xác nhận.`];
-  if (created.refund > 0) {
-    lines.push(
-      `Khách được hoàn ${formatMoney(created.refund)} qua chuyển khoản (kế toán xử lí trong 7 ngày sau khi đơn được xác nhận).`,
-    );
-  }
-  if (created.amountDue > 0) {
-    lines.push(`Khách cần trả thêm ${formatMoney(created.amountDue)} khi xác nhận đơn.`);
-  }
+export function createdMessage(): string[] {
+  const lines = ['Đơn đang chờ xác nhận.'];
   lines.push('Xác nhận đơn tại "Quản lí đơn đổi trả".');
   return lines;
 }
@@ -269,17 +261,13 @@ export const CASH_HINT = ' (mở ca ở thanh ca trên cùng)';
 
 // ---------------------------------------------------------------- hoàn tiền
 
-/** Dòng tóm tắt của danh sách hoàn tiền. */
-export function refundSummary(status: RefundStatus, total: number, overdueInPage: number): string {
-  return status === 'REFUNDED'
-    ? `${formatNumber(total)} khoản đã hoàn`
-    : `${formatNumber(total)} khoản chờ hoàn` +
-        (overdueInPage > 0 ? `, ${formatNumber(overdueInPage)} khoản quá hạn trong trang` : '');
-}
-
 /** Đường hoàn: ví MoMo (tự động, kèm trạng thái lệnh hoàn) hoặc chuyển khoản tay. */
 export function channel(refund: RefundDto): string {
-  return refund.gatewayStatus ? 'MoMo: ' + gatewayLabel(refund.gatewayStatus) : 'Chuyển khoản';
+  if (!refund.gatewayStatus) {
+    return 'Chuyển khoản';
+  }
+  const label = gatewayLabel(refund.gatewayStatus);
+  return label.includes('MoMo') ? label : 'MoMo: ' + label;
 }
 
 /** "dd/MM/yyyy HH:mm · Quá hạn" của cột Hạn chót. */
@@ -307,7 +295,7 @@ export function gatewayNote(refund: RefundDto): { text: string; tone: Tone } | n
         : status === 'FAILED'
           ? 'MoMo từ chối lệnh hoàn. Gửi lại lệnh hoàn, hoặc chuyển khoản cho khách rồi ghi nhận.'
           : gatewayLabel(status);
-  return { text: text + (refund.gatewayMessage ? ` (${refund.gatewayMessage})` : ''), tone };
+  return { text, tone };
 }
 
 /** "Đã chuyển khoản" bấm được: khoản đang chờ, không đang chờ MoMo trả kết quả. */

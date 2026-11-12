@@ -113,8 +113,8 @@ describe('Quy tắc phiếu thu chi', () => {
       pettyCashIn: 30_000,
     };
     expect(pettyTotalLines(totals).map(nb)).toEqual([
-      'Phiếu chi (ngoài bán hàng): −120.000 ₫',
-      'Phiếu thu (ngoài bán hàng): +30.000 ₫',
+      'Phiếu chi: −120.000 ₫',
+      'Phiếu thu: +30.000 ₫',
     ]);
     expect(pettyTotalLines({ ...totals, pettyCashOut: 0, pettyCashIn: 0 })).toEqual([]);
     const lines = closeSummary({
@@ -125,7 +125,7 @@ describe('Quy tắc phiếu thu chi', () => {
       handedOver: 910_000,
       totals,
     } as never).map(nb);
-    expect(lines).toContain('Phiếu chi (ngoài bán hàng): −120.000 ₫');
+    expect(lines).toContain('Phiếu chi: −120.000 ₫');
     expect(lines).toContain('Tiền phải có: 910.000 ₫');
   });
 });

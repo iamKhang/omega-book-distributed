@@ -115,7 +115,7 @@ export class SettingsPage {
   protected modified(s: SystemSettingDto): string {
     return s.updatedAt
       ? `Đổi lần cuối ${formatDate(s.updatedAt, 'datetime')} bởi ${s.updatedByName ?? ''}`
-      : 'Chưa đổi lần nào';
+      : '';
   }
 
   protected slug(group: string): string {
@@ -150,7 +150,7 @@ export class SettingsPage {
     }
     const ok = await ask(this.confirmation, {
       header: `Lưu ${count} thay đổi?`,
-      message: `${diffText(this.store.settings(), changed)}\n\nÁp dụng ngay cho mọi cửa hàng, không cần khởi động lại server.`,
+      message: `${diffText(this.store.settings(), changed)}\n\nÁp dụng ngay cho mọi cửa hàng.`,
       acceptLabel: 'Lưu cài đặt',
     });
     if (ok) {

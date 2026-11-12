@@ -7,7 +7,6 @@ import { HotkeyService } from './hotkey.service';
 interface Row {
   readonly keys: string;
   readonly label: string;
-  readonly note: string | null;
 }
 
 /** Bảng phím tắt (F1 hoặc ?), dựng từ bảng HOTKEYS. */
@@ -34,18 +33,12 @@ interface Row {
                 <li class="flex items-baseline gap-3">
                   <kbd class="ob-kbd">{{ row.keys }}</kbd>
                   <span class="grow">{{ row.label }}</span>
-                  @if (row.note) {
-                    <span class="ob-muted text-xs">{{ row.note }}</span>
-                  }
                 </li>
               }
             </ul>
           </section>
         }
       </div>
-      <p class="ob-muted mt-4 text-xs">
-        Trình duyệt giữ F5, F6, F7, F10 nên bản web dùng Alt+chữ thay cho các phím đó của máy quầy.
-      </p>
     </p-dialog>
   `,
 })
@@ -79,15 +72,10 @@ export class ShortcutSheet {
       add(groups, def, keys, def.label);
       if (def.id === 'list.refresh') {
         // Phím của bảng (không qua HotkeyService): dòng đang có con trỏ nhận Enter, ↑/↓
-        add(
-          groups,
-          { ...def, fx: undefined },
-          'Enter',
-          'Mở chi tiết dòng đang chọn (↑/↓ chuyển dòng)',
-        );
-        add(groups, { ...def, fx: undefined }, 'Esc', 'Đóng chi tiết, hộp thoại');
+        add(groups, def, 'Enter', 'Mở chi tiết dòng đang chọn (↑/↓ chuyển dòng)');
+        add(groups, def, 'Esc', 'Đóng chi tiết, hộp thoại');
         // Bảng dòng hàng của phiếu (nhập, chuyển, kiểm kê): phím của ô, không qua HotkeyService
-        const lines = { ...def, fx: undefined };
+        const lines = def;
         add(groups, lines, 'Enter', 'Ô mã hàng của phiếu: thêm dòng theo mã, ISBN, mã vạch');
         add(groups, lines, 'Delete', 'Bỏ dòng hàng đang chọn của phiếu');
         add(groups, lines, 'Enter', 'Ô quét của phiếu kiểm kê: cộng 1 vào số đếm của mặt hàng');
@@ -99,6 +87,6 @@ export class ShortcutSheet {
 
 function add(groups: Map<string, Row[]>, def: HotkeyDef, keys: string, label: string): void {
   const rows = groups.get(def.group) ?? [];
-  rows.push({ keys, label, note: def.fx ? `máy quầy: ${def.fx}` : null });
+  rows.push({ keys, label });
   groups.set(def.group, rows);
 }

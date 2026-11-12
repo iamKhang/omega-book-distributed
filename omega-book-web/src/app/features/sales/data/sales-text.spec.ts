@@ -57,12 +57,12 @@ describe('sales-text (chép SalesText của máy quầy)', () => {
     });
     expect(
       cartProblem(problem('INSUFFICIENT_STOCK', { productId: 'SP1', available: 2 }))?.text,
-    ).toBe('Số lượng sản phẩm không đủ! Sản phẩm SP1 chỉ còn 2');
+    ).toBe('Sản phẩm SP1 chỉ còn 2');
     expect(cartProblem(problem('PRODUCT_NOT_FOUND', { productId: 'SP9' }))?.text).toBe(
       'Không tìm thấy sản phẩm có mã SP9',
     );
     expect(cartProblem(problem('VALIDATION_FAILED', {}))).toBeNull();
-    expect(cancelQuestion('HD1')).toContain('Đơn lưu tạm sẽ bị xóa');
+    expect(cancelQuestion('HD1')).toContain('Đơn tạm sẽ bị xoá, không hoàn tác được.');
   });
 });
 

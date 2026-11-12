@@ -65,8 +65,8 @@ describe('cash-notes (như CashNotesTest của JavaFX)', () => {
   it('tiền thối và lỗi tiền khách đưa như bản Swing', () => {
     expect(changeOf(100_000, 72_400)).toBe(27_600);
     expect(changeOf(50_000, 72_400)).toBe(-22_400);
-    expect(cashProblem(null, 10_000)).toBe('Vui lòng nhập số tiền khách đã đưa!');
-    expect(cashProblem(5_000, 10_000)).toBe('Tiền khách đưa ít hơn số tiền cần thanh toán!');
+    expect(cashProblem(null, 10_000)).toBe('Vui lòng nhập số tiền khách đã đưa');
+    expect(cashProblem(5_000, 10_000)).toBe('Tiền khách đưa ít hơn số tiền cần thanh toán');
     expect(cashProblem(10_000, 10_000)).toBeNull();
   });
 });

@@ -233,7 +233,7 @@ export const CreateReturnStore = signalStore(
         patchState(store, { loadingBill: false });
         reset(null, null);
         patchState(store, { loadError: problem.message });
-        notifier.error('Không thể tải hóa đơn', problem.message);
+        notifier.error('Không tải được hoá đơn', problem.message);
       }
     }
 
@@ -308,7 +308,7 @@ export const CreateReturnStore = signalStore(
       async findBill(orderId: string): Promise<boolean> {
         const id = orderId.trim();
         if (id === '') {
-          notifier.warn('Vui lòng nhập mã hóa đơn');
+          notifier.warn('Vui lòng nhập mã hoá đơn');
           return false;
         }
         await load(id, true);
@@ -446,7 +446,7 @@ export const CreateReturnStore = signalStore(
             target > 1 && (!draft || !draft.editable)
               ? bill
                 ? (bill.notReturnableReason ?? null)
-                : 'Vui lòng tìm hóa đơn cần đổi trả'
+                : 'Vui lòng tìm hoá đơn cần đổi trả'
               : (draft?.problem() ?? null);
           if (problem) {
             notifier.warn(problem);
@@ -469,7 +469,7 @@ export const CreateReturnStore = signalStore(
         }
         const draft = store._box.draft;
         if (!draft) {
-          notifier.warn('Vui lòng tìm hóa đơn cần đổi trả');
+          notifier.warn('Vui lòng tìm hoá đơn cần đổi trả');
           return null;
         }
         const problem = draft.problem();

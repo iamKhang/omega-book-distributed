@@ -44,7 +44,7 @@ async function openPromotions(page: Page): Promise<void> {
 async function openSales(page: Page): Promise<void> {
   await page.goto('/sales/pos');
   await expect(page.locator('#sales-search')).toBeFocused();
-  await expect(page.getByTestId('cash-chip')).toContainText('Ca CATEST0001');
+  await expect(page.getByTestId('cash-chip')).toContainText('CATEST0001');
 }
 
 async function walkInWith(page: Page, ...codes: string[]): Promise<void> {
@@ -60,7 +60,7 @@ async function walkInWith(page: Page, ...codes: string[]): Promise<void> {
 async function cancelOrder(page: Page): Promise<void> {
   await page.getByTestId('cancel-order').click();
   await confirmButton(page, 'Huỷ đơn').click();
-  await toast(page, 'Đã hủy thành công hóa đơn');
+  await toast(page, 'Đã huỷ đơn');
   await expect(page.getByTestId('cart-count')).toHaveText('0');
 }
 
@@ -224,13 +224,13 @@ test('đợt voucher: sinh mã, kích hoạt, phát hành, in phiếu, xuất Ex
   await expect(warnings).toHaveCount(0);
   await page.getByTestId('tab-terms').click();
   await expect(page.getByTestId('tab-terms')).toHaveText('Điều kiện (1)');
-  await expect(page.getByTestId('batch-terms')).toContainText('Cảnh báo (không chặn)');
+  await expect(page.getByTestId('batch-terms')).toContainText('Cảnh báo');
   await page.getByTestId('tab-codes').click();
 
   // Sinh 3 mã
   await page.getByTestId('codes-generate').click();
   const generate = page.getByTestId('generate-dialog');
-  await expect(generate).toContainText('Ví dụ: E2E-');
+  await expect(generate).toContainText('Ví dụ mã: E2E-');
   await page.locator('#generate-quantity').fill('0');
   await page.getByTestId('generate-submit').click();
   await expect(page.getByTestId('generate-error')).toHaveText('Mỗi lần sinh từ 1 đến 10.000 mã');
@@ -325,7 +325,7 @@ test('dùng mã voucher ở quầy; dùng lại bị từ chối; tra mã thấy
   await expect(panel.getByTestId('given-total')).toContainText('50.000');
   await expect(panel.getByTestId('change')).toContainText('35.000');
   await page.keyboard.press('Enter');
-  await toast(page, /Đã tạo thành công đơn hàng/);
+  await toast(page, /Đã tạo đơn HD/);
   await expect.poll(() => printed.length).toBe(1);
   await expect(page.getByTestId('cart-count')).toHaveText('0');
   const sale = nb(await page.getByTestId('last-sale-text').textContent());
@@ -391,7 +391,7 @@ test('phân quyền: nhân viên không tạo, không vào voucher; quản lý c
   await expect(page.getByTestId('codes-print').getByRole('button')).toBeDisabled();
   await expect(page.getByTestId('codes-generate').getByRole('button')).toBeDisabled();
   await expect(page.getByTestId('codes-hint')).toContainText(
-    'Cần quyền "Tạo đợt voucher, sinh, nhập, phát hành, huỷ mã, dừng đợt, mở khoá nhập voucher" ở mọi cửa hàng của đợt',
+    /Bạn chỉ xem được đợt này|cần quyền quản lí voucher ở mọi cửa hàng của đợt/,
   );
   await expect(page.getByTestId('batch-stop').getByRole('button')).toBeDisabled();
   const value = await page

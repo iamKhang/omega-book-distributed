@@ -163,7 +163,7 @@ export class ReleasesPage {
       header: `Phát hành ${r.version}?`,
       message:
         `Máy quầy ${platformName(r.platform)} sẽ thấy phiên bản ${r.version} và tự cập nhật khi mở lại ứng dụng.\n\n` +
-        'Máy chủ kiểm tra lại SHA-256 của mọi file trước khi phát hành. Muốn lùi lại thì thu hồi rồi phát hành một bản số lớn hơn.',
+        'Muốn lùi lại: thu hồi bản này rồi phát hành một bản có số lớn hơn.',
       acceptLabel: 'Phát hành',
     });
     if (ok) {
@@ -194,7 +194,7 @@ export class ReleasesPage {
   protected async remove(r: ClientReleaseDto): Promise<void> {
     const ok = await ask(this.confirmation, {
       header: `Xoá bản nháp ${r.version}?`,
-      message: 'Bản nháp và các file của nó bị xoá khỏi máy chủ.\n\nKhông hoàn tác được.',
+      message: 'Bản nháp và các file của nó sẽ bị xoá. Không hoàn tác được.',
       acceptLabel: 'Xoá',
       danger: true,
     });

@@ -135,7 +135,7 @@ export class Ledger {
       return this.loading() ? 'Đang tải...' : '';
     }
     if (page.totalElements === 0) {
-      return 'Chưa có phát sinh';
+      return '';
     }
     return `Trang ${page.page + 1}/${page.totalPages} · ${formatNumber(page.totalElements)} dòng`;
   }

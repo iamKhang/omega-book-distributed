@@ -127,7 +127,7 @@ export function reviewHint(
     return 'Cần ghi lí do chênh lệch trước khi quản lý xác nhận';
   }
   if (!manage) {
-    return 'Cần quyền "Duyệt nộp tiền và chênh lệch quỹ, kết ca hộ, kết toán ngày, cấu hình quầy" tại cửa hàng của ca';
+    return 'Cần quyền duyệt chênh lệch quỹ tại cửa hàng của ca';
   }
   if (me && me === session!.openedById) {
     return 'Người mở ca không tự xác nhận chênh lệch của mình';
@@ -235,7 +235,7 @@ export function dayCloseError(
 
 export function atmError(atmSettlement: number | null): string | null {
   return atmSettlement === null || atmSettlement < 0
-    ? 'Vui lòng nhập tổng tiền theo phiếu chốt máy POS (0 nếu không có)'
+    ? 'Vui lòng nhập tổng tiền theo phiếu chốt máy POS'
     : null;
 }
 
@@ -299,6 +299,57 @@ export function needsAttention(t: PaymentTransactionDto | null | undefined): boo
   return !!t?.issue && !t.resolvedAt;
 }
 
+/** Việc trong nhật kí cổng thanh toán (mã do máy chủ ghi) → chữ cho người dùng. */
+const EVENT_KINDS: Record<string, string> = {
+  CREATE: 'Tạo mã',
+  QUERY: 'Hỏi trạng thái',
+  CANCEL: 'Huỷ mã',
+  CANCEL_LOCAL: 'Huỷ mã tại quầy',
+  EXPIRE: 'Hết hạn',
+  WEBHOOK: 'Cổng báo kết quả',
+  BILL: 'Tạo hoá đơn',
+  MANUAL_CONFIRM: 'Xác nhận tay',
+  RESOLVE: 'Đánh dấu đã xử lí',
+  REFUND: 'Hoàn tiền',
+  REFUND_REQUEST: 'Yêu cầu hoàn tiền',
+  REFUND_QUERY: 'Hỏi kết quả hoàn tiền',
+};
+
+/** Kết quả trong nhật kí cổng thanh toán → chữ cho người dùng. */
+const EVENT_OUTCOMES: Record<string, string> = {
+  OK: 'Thành công',
+  SUCCESS: 'Thành công',
+  NOT_SUCCESS: 'Không thành công',
+  ERROR: 'Lỗi',
+  FAILED: 'Thất bại',
+  REJECTED: 'Bị từ chối',
+  INVALID_SIGNATURE: 'Sai chữ ký',
+  MALFORMED: 'Dữ liệu không hợp lệ',
+  DISABLED: 'Cổng chưa bật',
+  UNKNOWN_ORDER: 'Không rõ giao dịch',
+  SKIPPED: 'Bỏ qua',
+  CREATED: 'Đã tạo',
+  CONFIRMED: 'Đã xác nhận',
+  GATEWAY_CONFIRMED: 'Cổng đã xác nhận',
+  RESOLVED: 'Đã xử lí',
+  PAID: 'Đã nhận tiền',
+  CANCELLED: 'Đã huỷ',
+  EXPIRED: 'Hết hạn',
+  DUPLICATE: 'Đã ghi nhận trước đó',
+  EXTRA_PAYMENT: 'Tiền tới thêm',
+};
+
+export function eventKindLabel(kind: string | null | undefined): string {
+  return kind ? (EVENT_KINDS[kind] ?? kind) : '';
+}
+
+export function eventOutcomeLabel(outcome: string | null | undefined): string {
+  if (!outcome) {
+    return '';
+  }
+  return EVENT_OUTCOMES[outcome] ?? ISSUES[outcome as PaymentIssue] ?? outcome;
+}
+
 /** Cột "Vấn đề": tên vấn đề, kèm "(đã xử lí)". */
 export function issueText(t: PaymentTransactionDto): string {
   if (!t.issue) {
@@ -328,15 +379,15 @@ export function advice(t: PaymentTransactionDto): string | null {
   switch (t.issue) {
     case 'LATE_PAYMENT':
     case 'ALREADY_COMPLETED':
-      return 'Khách đã trả tiền nhưng đơn không được tạo từ giao dịch này. Hoàn lại cho khách (MoMo: "Hoàn qua MoMo"; PayOS: chuyển khoản tay) hoặc bán lại đơn tương ứng, rồi đánh dấu đã xử lí.';
+      return 'Hoàn tiền cho khách (MoMo: "Hoàn qua MoMo"; PayOS: chuyển khoản) hoặc bán lại đơn, rồi đánh dấu đã xử lí.';
     case 'AMOUNT_MISMATCH':
-      return 'Số tiền khách trả khác số tiền của đơn: không tạo hoá đơn. Liên hệ khách, hoàn phần chênh lệch hoặc thu thêm, rồi đánh dấu đã xử lí.';
+      return 'Liên hệ khách để hoàn phần chênh lệch hoặc thu thêm, rồi đánh dấu đã xử lí.';
     case 'ORDER_NOT_CREATED':
-      return 'Đã nhận tiền nhưng chưa tạo được hoá đơn (hết hàng, ca đã kết...). Bấm "Hỏi lại cổng" để thử tạo lại; không được thì hoàn tiền cho khách rồi đánh dấu đã xử lí.';
+      return 'Bấm "Hỏi lại cổng" để tạo lại hoá đơn; không được thì hoàn tiền cho khách rồi đánh dấu đã xử lí.';
     case 'MANUAL_CONFIRMED':
-      return 'Hoá đơn đã tạo theo xác nhận tay. Kiểm tra sao kê / ứng dụng của cửa hàng: tiền đã về thì đánh dấu đã xử lí (server cũng tự xoá khi cổng xác nhận).';
+      return 'Kiểm tra sao kê: tiền đã về thì đánh dấu đã xử lí.';
     case 'REFUND_FAILED':
-      return 'Lệnh hoàn qua cổng bị từ chối. Gửi lại ở màn hình Hoàn tiền, hoặc chuyển khoản tay.';
+      return 'Gửi lại ở màn hình Hoàn tiền hoặc chuyển khoản trả khách.';
     default:
       return null;
   }

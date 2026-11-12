@@ -133,7 +133,7 @@ describe('Nhận chuyển kho', () => {
 
 describe('Tồn kho, thẻ kho', () => {
   it('tồn tối thiểu là số nguyên 0–100.000', () => {
-    expect(minError('')).toBe('Vui lòng nhập Tồn tối thiểu');
+    expect(minError('')).toBe('Vui lòng nhập tồn tối thiểu');
     expect(minError('1,5')).toBe('Tồn tối thiểu phải là số nguyên');
     expect(minError('100001')).toBe('Tồn tối thiểu từ 0 đến 100.000');
     expect(minError(' 20 ')).toBeNull();

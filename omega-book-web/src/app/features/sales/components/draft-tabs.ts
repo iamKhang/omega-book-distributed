@@ -27,7 +27,7 @@ export function draftMeta(draft: DraftSummaryDto): string {
   const time = at
     ? `${pad(at.getHours())}:${pad(at.getMinutes())} ${pad(at.getDate())}/${pad(at.getMonth() + 1)}`
     : draft.orderId;
-  return `${draft.itemCount} sp · ${time}`;
+  return `${draft.itemCount} sản phẩm · ${time}`;
 }
 
 /** Tab hiện ra và đơn dồn vào menu: đơn đang mở luôn có tab. */
@@ -141,7 +141,7 @@ export class DraftTabs {
         command: () => this.reload.emit(),
       },
       {
-        label: 'Xóa toàn bộ đơn tạm của tôi',
+        label: 'Xoá toàn bộ đơn tạm của tôi',
         icon: 'pi pi-trash',
         command: () => this.removeMine.emit(),
       },

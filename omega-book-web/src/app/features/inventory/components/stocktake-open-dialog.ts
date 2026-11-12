@@ -120,11 +120,6 @@ type Scope = 'ALL' | 'KIND' | 'LIST';
               (input)="note.set($any($event.target).value)"
             />
           </div>
-          <p class="ob-callout text-sm">
-            <i class="pi pi-info-circle" aria-hidden="true"></i>
-            Phiếu chụp danh sách sản phẩm lúc mở; tồn hệ thống của từng dòng được chụp lúc lưu số
-            đếm.
-          </p>
           @if (error(); as message) {
             <p class="ob-field-error" role="alert" data-testid="stocktake-open-error">
               {{ message }}

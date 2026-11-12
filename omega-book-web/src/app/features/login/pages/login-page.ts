@@ -16,9 +16,9 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 
 import { AuthService } from '../../../core/auth/auth.service';
-import { APP_NAME, CLIENT_VERSION } from '../../../core/config/client-info';
+import { APP_NAME } from '../../../core/config/client-info';
 import { Notifier } from '../../../core/errors/notifier';
-import { describe, toProblem } from '../../../core/errors/problem';
+import { toProblem } from '../../../core/errors/problem';
 import { UpdateRequired } from '../../../core/errors/update-required';
 import {
   MESSAGES,
@@ -40,7 +40,7 @@ interface ChangeModel {
   confirmPassword: string;
 }
 
-/** Đăng nhập, đổi mật khẩu: cùng câu chữ và quy tắc với máy quầy JavaFX. */
+/** Đăng nhập, đổi mật khẩu. */
 @Component({
   selector: 'ob-login-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,15 +55,9 @@ export class LoginPage {
   private readonly confirm = inject(ConfirmationService);
   private readonly notifier = inject(Notifier);
   protected readonly update = inject(UpdateRequired);
+  protected readonly updateText = UpdateRequired.TEXT;
 
   protected readonly appName = APP_NAME;
-  protected readonly version = CLIENT_VERSION;
-  protected readonly server = location.origin;
-  protected readonly features = [
-    { icon: 'pi-shopping-cart', text: 'Bán hàng nhanh, in hoá đơn ngay tại quầy' },
-    { icon: 'pi-shop', text: 'Tồn kho, chuyển kho, kiểm kê theo từng cửa hàng' },
-    { icon: 'pi-chart-line', text: 'Báo cáo doanh thu, quỹ tiền mặt cho cả chuỗi' },
-  ];
 
   protected readonly mode = signal<'login' | 'change'>('login');
   protected readonly busy = signal(false);
@@ -160,7 +154,7 @@ export class LoginPage {
           this.update.raise(problem.message);
           return;
         }
-        this.loginError.set(problem.message ? describe(problem) : problem.title);
+        this.loginError.set(problem.message || problem.title);
         this.focusPassword(true);
       },
     });
@@ -219,7 +213,7 @@ export class LoginPage {
         error: (error: unknown) => {
           this.busy.set(false);
           const p = toProblem(error);
-          this.changeError.set(MESSAGES.changeFailed + (p.message ? describe(p) : p.title));
+          this.changeError.set(MESSAGES.changeFailed + (p.message || p.title));
         },
       });
   }

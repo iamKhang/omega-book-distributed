@@ -19,7 +19,7 @@ import { MAX_PAGE_SIZE, collectPages, toPage } from '../../../shared/utils/local
 import { PagedList } from '../../../shared/utils/paged-list';
 import { TableExporter } from '../../../shared/utils/table-export';
 import { DEFAULT_REFUND_FILTERS, RefundFilters } from './order-queries';
-import { canComplete, canRetryGateway, channel, refundSummary, refundTable } from './order-text';
+import { canComplete, canRetryGateway, gatewayLabel, refundTable } from './order-text';
 
 interface RefundsState {
   /** Khoản đang xem (dòng danh sách đã đủ thông tin: không có API chi tiết riêng). */
@@ -78,7 +78,6 @@ export const RefundsStore = signalStore(
       overdue,
       pendingShown: computed(() => shownStatus() !== 'REFUNDED'),
       amount: computed(() => items().reduce((sum, r) => sum + r.amount, 0)),
-      summary: computed(() => refundSummary(shownStatus(), total(), overdue())),
     };
   }),
   withMethods((store) => {
@@ -181,8 +180,7 @@ export const RefundsStore = signalStore(
             notifier.success(`Đã hoàn ${formatMoney(value.amount)} về ví MoMo cho đơn ${id}`);
           } else {
             notifier.warn(
-              `Lệnh hoàn MoMo cho đơn ${id}: ${channel(value)}` +
-                (value.gatewayMessage ? ` (${value.gatewayMessage})` : ''),
+              `Chưa hoàn được qua MoMo cho đơn ${id}: ${gatewayLabel(value.gatewayStatus)}`,
             );
           }
           show(value);

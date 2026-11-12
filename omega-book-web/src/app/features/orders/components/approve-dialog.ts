@@ -51,7 +51,7 @@ import { MoneyBox } from '../../../shared/ui/money-box';
           @if (order.amountDue > 0) {
             <div class="flex flex-col gap-2">
               <span class="font-medium" id="approve-method-label">
-                Khách đổi sang hàng đắt hơn. Khách trả phần chênh lệch bằng:
+                Khách trả phần chênh lệch bằng:
               </span>
               <p-selectbutton
                 [options]="methods"

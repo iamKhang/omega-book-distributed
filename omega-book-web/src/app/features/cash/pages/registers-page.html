@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Quầy thu ngân"
-  subtitle="Các quầy của cửa hàng, ca đang mở và cài đặt quỹ tiền mặt"
-  icon="pi-desktop"
->
+<ob-page-header title="Quầy thu ngân" icon="pi-desktop">
   <div class="ob-register-store">
     <label for="register-store" class="ob-label">Cửa hàng</label>
     <p-select
@@ -54,11 +50,7 @@
     </div>
   }
   <div class="ob-register-layout">
-    <ob-section
-      title="Quầy thu ngân"
-      subtitle="Chọn một quầy để sửa tên hoặc ngừng dùng"
-      testId="registers-table"
-    >
+    <ob-section title="Quầy thu ngân" testId="registers-table">
       @if (store.manageAnywhere()) {
         <div actions class="flex flex-wrap gap-2">
           <p-button
@@ -152,11 +144,7 @@
       subtitle="Áp dụng cho mọi quầy của cửa hàng đang chọn"
     >
       <div class="ob-form">
-        <ob-field
-          label="Tiền lẻ để lại đầu ca (mặc định khi kết ca)"
-          inputId="settings-float"
-          [reserveError]="false"
-        >
+        <ob-field label="Tiền lẻ để lại đầu ca" inputId="settings-float" [reserveError]="false">
           <p-inputgroup>
             <input
               pInputText
@@ -186,12 +174,6 @@
             <p-inputgroup-addon>₫</p-inputgroup-addon>
           </p-inputgroup>
         </ob-field>
-        <p class="text-sm" [class.ob-callout]="!!store.settingsText()" data-testid="settings-store">
-          @if (store.settingsText()) {
-            <i class="pi pi-info-circle" aria-hidden="true"></i>
-          }
-          <span>{{ store.settingsText() }}</span>
-        </p>
       </div>
       @if (store.manageAnywhere()) {
         <p-button
@@ -247,7 +229,7 @@
           {{
             r.openSessionId
               ? 'Quầy đang có ca mở: hãy kết ca trước khi ngừng dùng.'
-              : 'Quầy ngừng dùng không mở ca mới được; lịch sử ca vẫn giữ.'
+              : 'Quầy ngừng dùng không mở ca mới được.'
           }}
         </small>
       </div>

@@ -31,7 +31,7 @@ export class PdfPrinter {
   async print(url: string, body?: unknown): Promise<void> {
     const response = await this.fetch(url, body);
     if (!response.body) {
-      throw new Error('Máy chủ không trả nội dung PDF');
+      throw new Error('Không tải được bản in, vui lòng thử lại');
     }
     await this.printBlob(response.body);
   }

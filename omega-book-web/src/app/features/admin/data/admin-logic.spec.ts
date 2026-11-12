@@ -203,18 +203,16 @@ describe('Phiên bản máy quầy (ClientReleasesView, ClientVersion)', () => {
   });
 
   it('ứng dụng không rõ là bản cũ; gói phải là .zip trong giới hạn', () => {
-    expect(appName(null)).toBe('Không rõ (bản cũ)');
-    expect(appName('fx')).toBe('JavaFX');
+    expect(appName(null)).toBe('Không rõ');
+    expect(appName('fx')).toBe('Ứng dụng máy quầy');
     const zip = new File(['x'], 'omega-2.0.0-win.zip');
     expect(bundleProblem(zip, 1024)).toBeNull();
-    expect(bundleProblem(new File(['x'], 'a.jar'), 1024)).toBe(
-      'Gói phát hành là file .zip do lệnh release-bundle tạo',
-    );
-    expect(bundleProblem(new File(['xx'], 'a.zip'), 1)).toContain('Gói lớn quá giới hạn');
+    expect(bundleProblem(new File(['x'], 'a.jar'), 1024)).toBe('Gói phát hành phải là file .zip');
+    expect(bundleProblem(new File(['xx'], 'a.zip'), 1)).toContain('Gói vượt giới hạn');
     expect(sizeText(1536)).toBe('2 KB');
     expect(sizeText(3.46 * 1024 * 1024)).toBe('3,5 MB');
     expect(keyText({ maxBundleBytes: 1, allowDevClients: false })).toContain(
-      'Máy chủ chưa cấu hình khoá công khai',
+      'Chưa cài khoá công khai',
     );
   });
 });

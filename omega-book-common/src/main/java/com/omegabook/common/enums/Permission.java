@@ -108,7 +108,7 @@ public enum Permission {
 	 * Đăng kí trình duyệt làm một quầy thu ngân của cửa hàng (bản web), xem và thu hồi máy quầy web của cửa hàng. Máy
 	 * đã đăng kí mới mở, kết ca được từ web.
 	 */
-	DEVICE_MANAGE(SYSTEM, STORE, "Đăng kí, thu hồi máy quầy web");
+	DEVICE_MANAGE(SYSTEM, STORE, "Đăng kí, thu hồi máy quầy");
 
 	private final PermissionGroup group;
 	private final PermissionScope scope;

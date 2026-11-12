@@ -103,7 +103,7 @@ describe('ProductsStore', () => {
       expect.objectContaining({
         severity: 'error',
         summary:
-          'Không thể tạo file mã vạch: Không thực hiện được: Trình duyệt không mở được khung in',
+          'Không in được tem mã vạch: Không thực hiện được: Trình duyệt không mở được khung in',
       }),
     );
   });

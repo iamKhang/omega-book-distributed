@@ -75,7 +75,7 @@ export function qrPath(matrix: QrMatrix): string {
       </svg>
     } @else {
       <p class="ob-danger text-sm" role="alert">
-        Không vẽ được mã QR: mở trang thanh toán của cổng trên điện thoại khách
+        Không hiện được mã QR. Mở trang thanh toán trên điện thoại của khách.
       </p>
     }
   `,

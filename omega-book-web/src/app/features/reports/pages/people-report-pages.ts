@@ -41,7 +41,6 @@ import {
       [kit]="kit"
       title="Thống kê khách hàng"
       icon="pi-users"
-      subtitle="Khách thành viên mua hàng theo hạng, giới tính, tuổi; khách mới, quay lại và mua nhiều nhất"
       [empty]="store.empty()"
       (refresh)="store.refresh()"
       (changed)="store.reload()"
@@ -93,10 +92,7 @@ import {
           />
         </div>
       }
-      <p class="ob-note">
-        Chỉ tính khách thành viên (hoá đơn khách lẻ không gắn với khách nào). Khách mới: mua lần đầu
-        trên toàn chuỗi trong kỳ; khách quay lại: đã mua trước kỳ. Doanh thu đã trừ hàng trả.
-      </p>
+      <p class="ob-note">Chỉ tính khách thành viên; doanh thu đã trừ hàng trả.</p>
 
       <p-tabs [value]="store.tab()" (valueChange)="setTab($event)">
         <p-tablist>
@@ -175,10 +171,7 @@ import {
           />
         }
         @case ('top') {
-          <p class="ob-note">
-            Tối đa 20 khách có doanh thu thuần cao nhất trong kỳ; số điện thoại đã che bớt để bảo vệ
-            dữ liệu cá nhân.
-          </p>
+          <p class="ob-note">20 khách có doanh thu thuần cao nhất trong kỳ.</p>
           <ob-report-table
             [columns]="topColumns"
             [rows]="store.top()"
@@ -224,7 +217,6 @@ export class CustomerReportPage {
       [kit]="kit"
       title="Thống kê nhân viên"
       icon="pi-user"
-      subtitle="Bán hàng theo người bán và ca thu ngân trong kỳ"
       [empty]="store.empty()"
       (refresh)="store.refresh()"
       (changed)="store.reload()"
@@ -259,7 +251,6 @@ export class CustomerReportPage {
         <h2 id="employee-chart-title" class="ob-report-card-title">
           Doanh thu thuần theo người bán
         </h2>
-        <p class="ob-note mb-2">Sắp theo tên, không xếp hạng</p>
         <ob-report-chart
           type="bars"
           [series]="store.chart()"
@@ -280,8 +271,7 @@ export class CustomerReportPage {
 
       @if (tab() === 'sellers') {
         <p class="ob-note">
-          Sắp theo tên, không xếp hạng: đọc kèm số ngày có bán và cửa hàng. Hàng trả, đổi hàng tính
-          cho người bán hoá đơn gốc, vào ngày duyệt; doanh thu thuần chưa gồm VAT.
+          Hàng trả, đổi hàng tính cho người bán hoá đơn gốc. Doanh thu thuần chưa gồm VAT.
         </p>
         <ob-report-table
           [columns]="sellerColumns"
@@ -295,10 +285,7 @@ export class CustomerReportPage {
         />
         <p class="ob-note" data-testid="employee-seller-totals">{{ store.sellerTotals() }}</p>
       } @else {
-        <p class="ob-note">
-          Ca thu ngân theo ngày làm việc của ca; tiền thiếu ghi số dương. Ngưỡng lệch là ngưỡng của
-          từng cửa hàng.
-        </p>
+        <p class="ob-note">Tiền thiếu ghi số dương.</p>
         <ob-report-table
           [columns]="cashierColumns"
           [rows]="store.cashiers()"

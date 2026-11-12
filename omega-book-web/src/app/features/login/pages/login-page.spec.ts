@@ -90,7 +90,7 @@ describe('LoginPage', () => {
     );
     await fixture.whenStable();
     expect(root.querySelector('[data-testid="login-error"]')?.textContent).toContain(
-      'Hết phiên đăng nhập: Sai mã nhân viên hoặc mật khẩu',
+      'Sai mã nhân viên hoặc mật khẩu',
     );
     expect(add).not.toHaveBeenCalled();
   });

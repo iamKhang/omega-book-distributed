@@ -318,15 +318,12 @@ export function totalsText(rows: readonly ProductSalesRow[], all: number, profit
   return result;
 }
 
-/** Ghi chú dưới biểu đồ nhóm (như bản Swing). */
+/** Ghi chú dưới biểu đồ nhóm. */
 export function groupNote(grouping: Grouping, measure: Measure): string {
   const info = groupingInfo(grouping);
   return (
     'Chỉ tính ' +
     kindName(info.kind).toLowerCase() +
-    (grouping === 'PUBLISHER'
-      ? '; tên nhà xuất bản gộp không phân biệt hoa thường, khoảng trắng'
-      : '') +
     (measure === 'GROSS_PROFIT' ? '; lợi nhuận gộp chỉ tính phần doanh thu đã có giá vốn' : '') +
     '.'
   );

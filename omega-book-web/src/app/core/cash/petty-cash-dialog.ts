@@ -106,8 +106,7 @@ import {
                 <p class="font-semibold">{{ describeSession(session) }}</p>
               }
               <p class="ob-muted">
-                Tiền chi ra, thu vào két ngoài bán hàng. Phiếu chi trên
-                {{ money(policy()?.approvalLimit ?? 0) }} cần quản lí duyệt.
+                Phiếu chi trên {{ money(policy()?.approvalLimit ?? 0) }} cần quản lí duyệt.
               </p>
             </div>
           </div>
@@ -239,8 +238,8 @@ import {
               <p class="ob-callout text-sm" data-testid="petty-self-approved">
                 <i class="pi pi-shield" aria-hidden="true"></i>
                 <span
-                  >Vượt hạn mức {{ money(policy()?.approvalLimit ?? 0) }}: bạn có quyền duyệt chi,
-                  phiếu được duyệt ngay khi lập.</span
+                  >Vượt hạn mức {{ money(policy()?.approvalLimit ?? 0) }}: phiếu được duyệt bằng
+                  quyền của bạn.</span
                 >
               </p>
             }

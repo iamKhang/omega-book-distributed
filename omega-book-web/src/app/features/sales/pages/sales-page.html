@@ -35,9 +35,7 @@
   } @else if (cash.registered() && !cash.isOpen()) {
     <div class="ob-callout ob-sales-banner" role="status" data-testid="session-required">
       <i class="pi pi-lock" aria-hidden="true"></i>
-      <span class="grow">
-        {{ cash.device()?.registerName }} chưa mở ca. Mở ca trước khi thu tiền (Alt+C).
-      </span>
+      <span class="grow">{{ cash.device()?.registerName }} chưa mở ca.</span>
       <p-button
         label="Mở ca"
         size="small"
@@ -60,7 +58,7 @@
             id="sales-search"
             autocomplete="off"
             aria-label="Tìm hoặc quét mã sản phẩm"
-            placeholder="Tìm tên, mã SP, ISBN hoặc quét mã vạch (Ctrl+F)"
+            placeholder="Tìm tên, mã sản phẩm, ISBN hoặc quét mã vạch"
             (input)="onSearchInput($any($event.target).value)"
             (keydown)="onSearchKey($event)"
           />
@@ -83,10 +81,6 @@
               </button>
             }
           </div>
-          <span class="ob-sales-scan-hint">
-            <i class="pi pi-barcode" aria-hidden="true"></i>
-            Quét mã vạch ở bất kì đâu trên màn hình
-          </span>
         </div>
       </div>
       <div class="ob-sales-grid">

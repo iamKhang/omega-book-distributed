@@ -45,11 +45,7 @@ import { initials } from '../../../shared/utils/text';
   ],
   providers: [SupplierReturnsStore, ConfirmationService],
   template: `
-    <ob-page-header
-      title="Trả hàng nhà cung cấp"
-      subtitle="Xuất kho ngay khi lập phiếu, trừ vào công nợ nhà cung cấp"
-      icon="pi-reply"
-    >
+    <ob-page-header title="Trả hàng nhà cung cấp" icon="pi-reply">
       <p-button
         *obCan="'SUPPLIER_RETURN_CREATE'"
         label="Lập phiếu trả hàng"
@@ -64,7 +60,6 @@ import { initials } from '../../../shared/utils/text';
       [list]="list"
       searchHint="Mã phiếu trả hàng"
       emptyTitle="Chưa có phiếu trả hàng"
-      emptyDetail="Trả hàng lỗi hoặc sách hết thời vụ cho nhà cung cấp; công nợ được trừ tương ứng."
       emptyIcon="pi-reply"
     >
       <ng-container filters>

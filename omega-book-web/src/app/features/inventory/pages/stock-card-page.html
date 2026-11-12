@@ -1,13 +1,5 @@
 <p-tabs [value]="tab()" (valueChange)="tab.set($event)">
-  <ob-page-header
-    title="Thẻ kho"
-    icon="pi-list"
-    [subtitle]="
-      tab() === 'summary'
-        ? 'Báo cáo nhập – xuất – tồn theo kỳ của từng sản phẩm'
-        : 'Mỗi dòng là một lần tồn thay đổi; cột Tồn sau là số dư sau nghiệp vụ'
-    "
-  >
+  <ob-page-header title="Thẻ kho" icon="pi-list">
     @if (tab() !== 'summary') {
       <p-button
         label="Xuất Excel"
@@ -34,7 +26,6 @@
         [list]="list"
         searchHint="Mã sản phẩm"
         emptyTitle="Chưa có dòng thẻ kho"
-        emptyDetail="Mỗi lần bán, nhập, trả, chuyển, kiểm kê hay xuất huỷ ghi một dòng thẻ kho."
         emptyIcon="pi-list"
       >
         <ng-container filters>
@@ -128,11 +119,7 @@
     </p-tabpanel>
 
     <p-tabpanel value="summary">
-      <ob-section
-        title="Nhập – xuất – tồn"
-        subtitle="Tồn đầu kỳ + nhập − xuất = tồn cuối kỳ, theo giá vốn hiện tại"
-        [flush]="true"
-      >
+      <ob-section [flush]="true">
         <p-button
           actions
           label="Xuất Excel"
@@ -253,11 +240,7 @@
             <i class="pi pi-calculator" aria-hidden="true"></i>{{ store.reportTotal() }}
           </p>
         } @else {
-          <ob-empty-state
-            icon="pi-chart-bar"
-            title="Chọn kỳ rồi bấm Xem báo cáo"
-            detail="Báo cáo tính tồn đầu kỳ, nhập, xuất và tồn cuối kỳ của từng sản phẩm."
-          />
+          <ob-empty-state icon="pi-chart-bar" title="Chọn kỳ rồi bấm Xem báo cáo" />
         }
       </ob-section>
     </p-tabpanel>

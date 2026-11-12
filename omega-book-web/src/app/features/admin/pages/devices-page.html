@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Máy quầy web"
-  subtitle="Đăng kí trình duyệt làm quầy thu ngân để mở ca, kết ca trên web"
-  icon="pi-desktop"
-/>
+<ob-page-header title="Máy quầy" icon="pi-desktop" />
 
 <section
   class="ob-card ob-device-hero"
@@ -28,7 +24,7 @@
   </div>
 
   @if (stores().length === 0 && !allStores.isLoading()) {
-    <p class="ob-muted">Bạn không quản lý máy quầy ở cửa hàng nào.</p>
+    <p class="ob-muted">Bạn không quản lí máy quầy ở cửa hàng nào.</p>
   } @else {
     <form class="ob-device-form" (submit)="submit($event)" novalidate aria-label="Đăng kí máy này">
       <div class="ob-field">
@@ -89,19 +85,12 @@
     }
     <p class="ob-muted mt-3 flex items-start gap-2 text-xs">
       <i class="pi pi-shield mt-0.5" aria-hidden="true"></i>
-      <span
-        >Máy chủ đặt mã máy vào cookie của trình duyệt này (không đọc được bằng JavaScript). Xoá dữ
-        liệu trình duyệt thì phải đăng kí lại.</span
-      >
+      <span>Xoá dữ liệu duyệt web của trình duyệt này thì phải đăng kí lại máy.</span>
     </p>
   }
 </section>
 
-<ob-section
-  title="Máy đã đăng kí"
-  subtitle="Trình duyệt được dùng làm quầy thu ngân"
-  [flush]="true"
->
+<ob-section title="Máy đã đăng kí" [flush]="true">
   <div actions class="flex flex-wrap items-center gap-3">
     <p-select
       appendTo="body"

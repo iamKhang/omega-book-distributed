@@ -27,14 +27,12 @@ const INPUTS: readonly CompanyInput[] = [
     id: 'company-name',
     label: 'Tên doanh nghiệp',
     placeholder: 'Ví dụ: Omega Book',
-    hint: 'In hoa ở đầu mọi phiếu',
   },
   {
     key: 'slogan',
     id: 'company-slogan',
     label: 'Khẩu hiệu',
     placeholder: 'Ví dụ: Hãy xem sách như là một loại Vitamin',
-    hint: 'Dòng nghiêng dưới tên',
   },
   { key: 'taxCode', id: 'company-tax-code', label: 'Mã số thuế', placeholder: '10 hoặc 12 chữ số' },
   {
@@ -48,7 +46,7 @@ const INPUTS: readonly CompanyInput[] = [
     key: 'address',
     id: 'company-address',
     label: 'Địa chỉ trụ sở',
-    placeholder: 'Địa chỉ trụ sở',
+    placeholder: 'Ví dụ: 12 Nguyễn Văn Bảo, Phường 4, Gò Vấp, TP.HCM',
     hint: 'In trên hoá đơn khi cửa hàng bán chưa có địa chỉ',
     wide: true,
   },

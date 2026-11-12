@@ -112,7 +112,7 @@ test('thương hiệu: thêm, sửa, tìm; nhà cung cấp: kiểm tra và thêm
   const supplierToast = await toast(page, /Đã thêm nhà cung cấp NCC\d+/);
   const supplierId = /NCC\d+/.exec(supplierToast)![0];
   await expect(page.getByTestId(`supplier-row-${supplierId}`)).toContainText('30%');
-  await expect(drawer(page)).toContainText('chiết khấu sách mặc định');
+  await expect(drawer(page)).toContainText('Chiết khấu sách');
   await closeAndLogout(page);
   expect(errors).toEqual([]);
 });
@@ -127,8 +127,8 @@ test('sản phẩm: thêm sách có ảnh, sửa giá và thêm ảnh', async ({
   await page.getByRole('button', { name: 'Thêm sản phẩm' }).click();
   const form = page.getByRole('dialog', { name: 'Thêm sản phẩm' });
   await form.getByRole('button', { name: 'Thêm sản phẩm' }).click();
-  await expect(form.getByText('Tên sản phẩm không được rỗng')).toBeVisible();
-  await expect(form.getByText('Tác giả sách không được rỗng')).toBeVisible();
+  await expect(form.getByText('Tên sản phẩm không được để trống')).toBeVisible();
+  await expect(form.getByText('Tác giả sách không được để trống')).toBeVisible();
 
   await form.getByLabel('Tên sản phẩm').fill('Sách thêm tay e2e');
   await form.getByLabel('Giá bán').fill('86000');
@@ -143,9 +143,7 @@ test('sản phẩm: thêm sách có ảnh, sửa giá và thêm ảnh', async ({
     mimeType: 'image/png',
     buffer: PNG,
   });
-  await expect(form.getByTestId('gallery-caption')).toHaveText(
-    'Ảnh 1/1 · ảnh chính · ảnh mới (chưa lưu, lưu khi bấm nút lưu)',
-  );
+  await expect(form.getByTestId('gallery-caption')).toHaveText('Ảnh 1/1 (chưa lưu)');
   // Không phải ảnh: bị từ chối trước khi gửi
   await form.getByTestId('gallery-file').setInputFiles({
     name: 'ghichu.txt',
@@ -164,7 +162,7 @@ test('sản phẩm: thêm sách có ảnh, sửa giá và thêm ảnh', async ({
   await expect(page.getByTestId(`product-row-${productId}`)).toContainText('Sách thêm tay e2e');
   const detail = drawer(page);
   await expect(detail.getByTestId('detail-name')).toHaveText('Sách thêm tay e2e');
-  await expect(detail.getByTestId('gallery-caption')).toHaveText('Ảnh 1/1 · ảnh chính');
+  await expect(detail.getByTestId('gallery-caption')).toHaveText('Ảnh 1/1');
   await expect(detail.locator('img')).toHaveCount(1);
   await expect(detail).toContainText('Hết hàng ở cửa hàng');
 
@@ -179,15 +177,13 @@ test('sản phẩm: thêm sách có ảnh, sửa giá và thêm ảnh', async ({
     mimeType: 'image/png',
     buffer: PNG,
   });
-  await expect(edit.getByTestId('gallery-caption')).toHaveText(
-    'Ảnh 2/2 · ảnh mới (chưa lưu, lưu khi bấm nút lưu)',
-  );
+  await expect(edit.getByTestId('gallery-caption')).toHaveText('Ảnh 2/2 (chưa lưu)');
   await edit.getByRole('button', { name: 'Đặt làm ảnh chính' }).click();
-  await expect(edit.getByTestId('gallery-caption')).toContainText('Ảnh 1/2 · ảnh chính · ảnh mới');
-  await edit.getByRole('button', { name: 'Cập nhật' }).click();
+  await expect(edit.getByTestId('gallery-caption')).toHaveText('Ảnh 1/2 (chưa lưu)');
+  await edit.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await toast(page, `Đã cập nhật sản phẩm ${productId}`);
   await expect(detail.getByTestId('detail-price')).toContainText('99.000');
-  await expect(detail.getByTestId('gallery-caption')).toHaveText('Ảnh 1/2 · ảnh chính');
+  await expect(detail.getByTestId('gallery-caption')).toHaveText('Ảnh 1/2');
   await expect(page.getByTestId(`product-row-${productId}`)).toContainText('99.000');
   await closeAndLogout(page);
   expect(errors).toEqual([]);
@@ -203,7 +199,7 @@ test('nhập sản phẩm từ Excel: xem trước có dòng lỗi rồi ghi', a
   await page.goto('/catalog/products');
   await page.getByRole('button', { name: 'Nhập từ Excel' }).click();
   const wizard = page.getByRole('dialog', { name: 'Nhập sản phẩm từ Excel' });
-  await expect(wizard.getByText('Bước 1 · Lấy file mẫu')).toBeVisible();
+  await expect(wizard.getByRole('heading', { name: 'Tải tệp mẫu' })).toBeVisible();
 
   // File không phải .xlsx: báo ngay, không gửi
   await wizard.getByTestId('import-file-input').setInputFiles({
@@ -212,7 +208,7 @@ test('nhập sản phẩm từ Excel: xem trước có dòng lỗi rồi ghi', a
     buffer: Buffer.from('a,b'),
   });
   await expect(wizard.getByTestId('import-file-message')).toHaveText(
-    'File sai.csv không phải file Excel .xlsx. Hãy dùng file mẫu (bấm "Tải file mẫu").',
+    'Tệp sai.csv không phải tệp Excel .xlsx. Hãy dùng tệp mẫu.',
   );
 
   await wizard.getByTestId('import-file-input').setInputFiles({
@@ -241,17 +237,17 @@ test('nhập sản phẩm từ Excel: xem trước có dòng lỗi rồi ghi', a
   await wizard.getByTestId('import-filter-VALID').click();
   const valid = wizard.getByRole('row').filter({ hasText: 'Sách nhập e2e' });
   await valid.click();
-  await expect(side.getByText('Ảnh (ảnh đầu là ảnh chính)')).toBeVisible();
+  await expect(side.getByRole('heading', { name: 'Ảnh', exact: true })).toBeVisible();
   await expect(side.locator('img')).toHaveCount(1);
 
   // Ghi: hỏi xác nhận như máy quầy
   await wizard.getByRole('button', { name: 'Nhập 2 dòng hợp lệ' }).click();
   const confirm = page.getByRole('alertdialog', { name: 'Nhập sản phẩm' });
-  await expect(confirm).toContainText('Thêm 2 sản phẩm mới từ file nhap-e2e.xlsx?');
+  await expect(confirm).toContainText('Thêm 2 sản phẩm mới từ tệp nhap-e2e.xlsx?');
   await confirm.getByRole('button', { name: 'Nhập 2 sản phẩm' }).click();
   await expect(wizard.getByTestId('import-status')).toHaveText('Đã nhập');
   await expect(wizard.getByTestId('import-result')).toContainText('Đã thêm 2 sản phẩm.');
-  await expect(wizard.getByRole('button', { name: 'Tải file lỗi' })).toBeVisible();
+  await expect(wizard.getByRole('button', { name: 'Tải tệp lỗi' })).toBeVisible();
   await wizard.getByRole('button', { name: 'Xong' }).click();
   await expect(wizard).toBeHidden();
 
@@ -296,7 +292,7 @@ test('khách hàng: thêm, sửa; khách vãng lai không sửa được', async
   await page.goto('/sales/customers');
   await expect(page.getByRole('heading', { name: 'Khách hàng' })).toBeVisible();
   await page.getByTestId('customer-row-KH000000000').click();
-  await expect(drawer(page)).toContainText('Khách vãng lai');
+  await expect(drawer(page)).toContainText('Khách lẻ');
   await expect(drawer(page).getByRole('button', { name: 'Sửa' })).toBeDisabled();
   await page.keyboard.press('Escape');
 

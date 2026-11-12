@@ -66,8 +66,7 @@ export class AppearancePage {
   protected readonly tokens = EDITABLE_TOKENS;
 
   protected readonly editing = computed(
-    () =>
-      `Đang chỉnh màu của chế độ ${MODE_NAMES[this.theme.mode()].toLowerCase()}. Chuyển chế độ ở trên để chỉnh màu của chế độ còn lại.`,
+    () => `Đang chỉnh màu chế độ ${MODE_NAMES[this.theme.mode()].toLowerCase()}`,
   );
   protected readonly warnings = computed(() =>
     contrastWarnings(this.theme.colors(), this.theme.mode()),
@@ -117,8 +116,7 @@ export class AppearancePage {
   protected async reset(): Promise<void> {
     const ok = await ask(this.confirmation, {
       header: 'Khôi phục màu mặc định',
-      message:
-        'Bỏ mọi màu tự chọn của cả chế độ sáng và tối?\n\nMàu mặc định được áp ngay; nhấn Lưu để xoá hẳn màu tự chọn đã lưu.',
+      message: 'Bỏ mọi màu tự chọn của cả chế độ sáng và tối? Nhấn Lưu để áp dụng.',
       acceptLabel: 'Khôi phục',
     });
     if (ok) {

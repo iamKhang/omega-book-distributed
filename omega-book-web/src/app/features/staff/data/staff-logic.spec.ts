@@ -224,7 +224,7 @@ describe('Hồ sơ nhân viên, phiên đăng nhập', () => {
     };
     expect(employeeErrors(value, today)).toEqual({ dateOfBirth: 'Nhân viên phải đủ 15 tuổi' });
     expect(employeeErrors({ ...value, dateOfBirth: '31/02/2000' }, today).dateOfBirth).toBe(
-      'Ngày sinh không hợp lệ (dd/MM/yyyy)',
+      'Ngày sinh không hợp lệ (ngày/tháng/năm)',
     );
     const ok = { ...value, dateOfBirth: '22/12/2011' };
     expect(employeeErrors(ok, today)).toEqual({});
@@ -248,8 +248,8 @@ describe('Hồ sơ nhân viên, phiên đăng nhập', () => {
     expect(initials('')).toBe('?');
     expect(
       clientText({ current: false, clientApp: 'fx', clientVersion: '1.2', clientPlatform: 'win' }),
-    ).toBe('JavaFX 1.2 · Windows');
-    expect(clientText({ current: false, clientApp: 'web' })).toBe('Web');
+    ).toBe('Máy quầy · Windows');
+    expect(clientText({ current: false, clientApp: 'web' })).toBe('Trình duyệt');
     expect(sessionStatus({ current: true })).toEqual({
       label: 'Đang đăng nhập (phiên của bạn)',
       tone: undefined,

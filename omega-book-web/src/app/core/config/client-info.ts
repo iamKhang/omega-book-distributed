@@ -8,4 +8,4 @@ export const CLIENT_HEADERS = {
 
 export const CLIENT_APP = 'web';
 export const CLIENT_VERSION = environment.version;
-export const APP_NAME = 'OmegaBook';
+export const APP_NAME = 'Omega Book';

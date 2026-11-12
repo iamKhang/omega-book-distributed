@@ -202,7 +202,7 @@ export class DevicesPage {
     if (replacing) {
       this.confirm.confirm({
         header: 'Đăng kí lại máy này',
-        message: `Máy đang là ${this.thisDevice()}. Đăng kí lại sẽ thu hồi mã máy cũ.`,
+        message: `Máy đang là ${this.thisDevice()}. Đăng kí lại sẽ thu hồi đăng kí cũ.`,
         acceptLabel: 'Đăng kí lại',
         rejectLabel: 'Huỷ',
         rejectButtonStyleClass: 'p-button-secondary p-button-text',

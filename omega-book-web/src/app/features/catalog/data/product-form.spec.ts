@@ -11,14 +11,14 @@ describe('product-form (kiểm tra như ProductEditor)', () => {
   it('sách mới trống: lỗi đúng lời nhắn dưới từng ô của phần sách', () => {
     const errors = validateProduct(emptyProductForm('BOOK'), 2026);
     expect(errors).toEqual({
-      name: 'Tên sản phẩm không được rỗng',
-      price: 'Giá bán phải là số lớn hơn 0 (VD: 86000). Sách nhập đúng giá bìa',
-      vat: 'VAT phải là số từ 0 đến 100 (VD: 5, 10)',
-      'book.author': 'Tác giả sách không được rỗng',
-      'book.publisher': 'Nhà xuất bản sách không được rỗng',
+      name: 'Tên sản phẩm không được để trống',
+      price: 'Giá bán phải là số lớn hơn 0',
+      vat: 'VAT phải là số từ 0 đến 100',
+      'book.author': 'Tác giả sách không được để trống',
+      'book.publisher': 'Nhà xuất bản sách không được để trống',
       'book.publishYear': 'Năm xuất bản phải là số từ 1900 đến 2026',
       'book.pageQuantity': 'Số trang sách phải là số nguyên lớn hơn 0',
-      'book.language': 'Ngôn ngữ sách không được rỗng',
+      'book.language': 'Ngôn ngữ sách không được để trống',
     });
     expect(publishYearError('2027', 2026)).toBe('Năm xuất bản phải là số từ 1900 đến 2026');
   });
@@ -37,7 +37,7 @@ describe('product-form (kiểm tra như ProductEditor)', () => {
     };
     expect(validateProduct(form, 2026)).toEqual({
       isbn: 'ISBN phải có 10 hoặc 13 chữ số (đang có 3)',
-      'stationery.brandId': 'Chưa chọn thương hiệu (thêm thương hiệu ở mục "Quản lí thương hiệu")',
+      'stationery.brandId': 'Chưa chọn thương hiệu',
     });
     const request = productRequest({ ...form, isbn: '', brandId: 'TH0001' });
     expect(request).toEqual({

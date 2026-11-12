@@ -201,7 +201,7 @@ export const DayCloseStore = signalStore(
         try {
           await store._printer.print(`/api/day-closes/${encodeURIComponent(dayCloseId)}/pdf`);
         } catch (error) {
-          notifier.error('Không thể xuất phiếu kết toán', toProblem(error).message);
+          notifier.error('Không in được phiếu kết toán', toProblem(error).message);
         }
       },
     };

@@ -115,7 +115,7 @@ describe('Kỳ thống kê', () => {
       ['ST002'],
     );
     expect(filters.stores()).toEqual([
-      { label: 'Tất cả cửa hàng được xem', value: null },
+      { label: 'Tất cả cửa hàng', value: null },
       { label: 'Cửa hàng 2', value: 'ST002' },
     ]);
     filters.setStores(null, () => true, ['ST003', 'ST001']);

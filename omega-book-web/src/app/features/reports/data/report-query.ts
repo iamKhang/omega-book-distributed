@@ -18,7 +18,7 @@ export interface ReportFilter {
   readonly compare: ReportCompare;
 }
 
-export const ALL_STORES = 'Tất cả cửa hàng được xem';
+export const ALL_STORES = 'Tất cả cửa hàng';
 
 export interface StoreChoice {
   readonly label: string;

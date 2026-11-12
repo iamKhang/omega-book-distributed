@@ -79,10 +79,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
           <small class="ob-field-error" role="alert" data-testid="generate-error">{{
             error()
           }}</small>
-          <p class="ob-note">
-            Mã sinh ngẫu nhiên, có kí tự kiểm tra ở cuối để bắt lỗi gõ nhầm. Ví dụ:
-            {{ example(b.batch?.prefix) }}
-          </p>
+          <p class="ob-note">Ví dụ mã: {{ example(b.batch?.prefix) }}</p>
         </form>
       }
       <ng-template #footer>
@@ -178,8 +175,7 @@ export class GenerateCodesDialog {
           <p class="ob-callout text-sm">
             <i class="pi pi-info-circle" aria-hidden="true"></i>
             <span>
-              Nhập mã của đối tác từ file Excel mẫu (một cột "Mã", mỗi dòng một mã, tối đa 10.000
-              mã). Có một mã sai thì không mã nào được nhập.
+              Nhập mã từ file Excel mẫu, tối đa 10.000 mã. Có một mã sai thì không mã nào được nhập.
             </span>
           </p>
           <div class="flex flex-wrap gap-2">
@@ -374,7 +370,7 @@ export class ImportCodesDialog {
       const problem = toProblem(error);
       const lines = serverProblems(parsed, problem.fieldErrors);
       if (lines.length > 0) {
-        this.summary.set('Server không nhận file, các dòng lỗi:');
+        this.summary.set('File chưa nhập được, các dòng lỗi:');
         this.problems.set(lines);
       }
       this.error.set(problem.message);
@@ -439,7 +435,7 @@ export class ImportCodesDialog {
                 pInputText
                 id="cancel-from"
                 autocomplete="off"
-                placeholder="Mã đầu (in trên phiếu)"
+                placeholder="Mã đầu"
                 [disabled]="mode() !== 'range'"
                 [ngModel]="from()"
                 (ngModelChange)="from.set($event)"
@@ -562,7 +558,7 @@ export class CancelCodesDialog {
     }
     const yes = await ask(this.confirmation, {
       header: 'Huỷ mã',
-      message: question + '\n\nKhông khôi phục được.',
+      message: question + '\n\nKhông hoàn tác được.',
       acceptLabel: 'Huỷ mã',
       danger: true,
     });
@@ -607,6 +603,6 @@ export function cancelledText(result: VoucherCodesResult): string {
 export function issuedText(result: VoucherCodesResult): string {
   return (
     `Đã phát hành ${result.affected} mã` +
-    (result.skipped > 0 ? ` (bỏ qua ${result.skipped} mã không còn chưa phát hành)` : '')
+    (result.skipped > 0 ? ` (bỏ qua ${result.skipped} mã đã phát hành, đã dùng hoặc đã huỷ)` : '')
   );
 }

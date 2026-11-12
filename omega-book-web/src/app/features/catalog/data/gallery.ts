@@ -52,15 +52,13 @@ export class GalleryModel {
     );
   });
 
-  /** "Ảnh 2/3 · ảnh mới (chưa lưu, lưu khi bấm nút lưu)" như chú thích của máy quầy. */
+  /** "Ảnh 2/3 (chưa lưu)". */
   readonly caption = computed(() => {
     const items = this.items();
     const index = this.selected();
     const current = items[index];
-    const text = !current
-      ? 'Chưa có ảnh'
-      : `Ảnh ${index + 1}/${items.length}${index === 0 ? ' · ảnh chính' : ''}${current.imageId === null ? ' · ảnh mới' : ''}`;
-    return this.hasChanges() ? `${text} (chưa lưu, lưu khi bấm nút lưu)` : text;
+    const text = !current ? 'Chưa có ảnh' : `Ảnh ${index + 1}/${items.length}`;
+    return this.hasChanges() ? `${text} (chưa lưu)` : text;
   });
 
   /** Hiện đúng ảnh đã lưu trên máy chủ, bỏ thay đổi chưa lưu. */

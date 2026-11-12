@@ -34,13 +34,13 @@ import { ReportFilterBar } from './report-filter-bar';
     ReportFilterBar,
   ],
   template: `
-    <ob-page-header [title]="title()" [subtitle]="subtitle()" [icon]="icon()" eyebrow="Thống kê">
+    <ob-page-header [title]="title()" [icon]="icon()" eyebrow="Thống kê">
       <p-button
         label="Làm mới"
         icon="pi pi-refresh"
         severity="secondary"
         [outlined]="true"
-        pTooltip="Tải lại số liệu từ máy chủ (Alt+Shift+R)"
+        pTooltip="Tải lại số liệu (Alt+Shift+R)"
         tooltipPosition="bottom"
         data-testid="report-refresh"
         (onClick)="refresh.emit()"
@@ -143,7 +143,6 @@ import { ReportFilterBar } from './report-filter-bar';
 export class ReportFrame {
   readonly kit = input.required<ReportView>();
   readonly title = input.required<string>();
-  readonly subtitle = input<string | null>(null);
   /** Biểu tượng của tiêu đề trang (PrimeIcons). */
   readonly icon = input('pi-chart-bar');
   /** Thông báo kỳ không có số liệu, `null` nếu có. */

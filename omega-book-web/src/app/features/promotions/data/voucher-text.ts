@@ -93,7 +93,7 @@ export function flags(batch: VoucherBatchDto): string[] {
   return [
     batch.combineWithOrderPromotion
       ? 'Dùng cùng khuyến mãi hoá đơn'
-      : 'Không dùng cùng khuyến mãi hoá đơn (thay khuyến mãi hoá đơn)',
+      : 'Không dùng cùng khuyến mãi hoá đơn',
     batch.excludeDiscountedItems
       ? 'Không giảm cho hàng đang giảm giá'
       : 'Giảm cả hàng đang giảm giá',

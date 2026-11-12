@@ -1,14 +1,9 @@
-<ob-page-header
-  title="Đối soát thanh toán"
-  subtitle="Chuyển khoản PayOS, ví MoMo: giao dịch lệch, tiền tới muộn, xác nhận tay, hoàn tiền"
-  icon="pi-qrcode"
-/>
+<ob-page-header title="Đối soát thanh toán" icon="pi-qrcode" />
 
 <ob-list-view
   [list]="list"
   [searchable]="false"
   emptyTitle="Chưa có giao dịch nào"
-  emptyDetail="Giao dịch xuất hiện khi thu ngân tạo mã QR PayOS hoặc MoMo ở màn hình bán hàng."
   emptyIcon="pi-qrcode"
 >
   <ng-container filters>
@@ -111,7 +106,7 @@
         [title]="'Giao dịch ' + t.attemptId"
         [subtitle]="
           providerLabel(t.provider) +
-          (t.sandbox ? ' (môi trường thử)' : '') +
+          (t.sandbox ? ' (giao dịch thử)' : '') +
           ' · ' +
           t.storeName +
           ' · ' +
@@ -241,7 +236,6 @@
                 <th scope="col">Lúc</th>
                 <th scope="col">Việc</th>
                 <th scope="col">Kết quả</th>
-                <th scope="col">Mã cổng</th>
                 <th scope="col">Nhân viên</th>
                 <th scope="col">Nội dung</th>
               </tr>
@@ -250,15 +244,14 @@
               @for (e of detail.selected()?.events ?? []; track e.eventId) {
                 <tr>
                   <td class="whitespace-nowrap">{{ date(e.at, 'datetime') }}</td>
-                  <td>{{ e.kind }}</td>
-                  <td>{{ e.outcome }}</td>
-                  <td>{{ e.resultCode }}</td>
+                  <td>{{ eventKindLabel(e.kind) }}</td>
+                  <td>{{ eventOutcomeLabel(e.outcome) }}</td>
                   <td>{{ e.employeeName }}</td>
                   <td>{{ e.message }}</td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6" class="ob-muted">Chưa có sự kiện nào</td>
+                  <td colspan="5" class="ob-muted">Chưa có sự kiện nào</td>
                 </tr>
               }
             </tbody>

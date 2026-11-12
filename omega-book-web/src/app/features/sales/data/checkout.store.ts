@@ -92,7 +92,7 @@ export function gatewayStatusText(
   method: PaymentMethod,
 ): string {
   if (!attempt) {
-    return 'Bấm Enter hoặc "Tạo mã QR" để tạo mã cho đúng số tiền của đơn';
+    return '';
   }
   const name = providerName(attempt.provider ?? method);
   switch (attempt.status) {
@@ -105,7 +105,7 @@ export function gatewayStatusText(
     case 'CANCELLED':
       return 'Đã huỷ mã. Có thể tạo lại mã hoặc chọn hình thức khác';
     default:
-      return `Cổng ${name} báo lỗi, chưa thu tiền. Tạo lại mã hoặc chọn hình thức khác`;
+      return `${name} báo lỗi, chưa thu tiền. Tạo lại mã hoặc chọn hình thức khác`;
   }
 }
 
@@ -195,7 +195,7 @@ export const CheckoutStore = signalStore(
           return 'Đang tạo mã thanh toán…';
         }
         if (store.offline() && pending()) {
-          return 'Mất kết nối tới máy chủ, đang thử lại… Không thu tiền khác của khách khi chưa rõ kết quả';
+          return 'Mất kết nối, đang thử lại… Không thu tiền khác của khách khi chưa rõ kết quả';
         }
         return gatewayStatusText(store.attempt(), store.method());
       }),

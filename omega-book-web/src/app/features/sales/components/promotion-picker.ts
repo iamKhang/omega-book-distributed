@@ -25,13 +25,8 @@ import { describePromotion } from '../data/sales-text';
       [draggable]="false"
       [style]="{ width: 'min(32rem, 95vw)' }"
     >
-      <p class="ob-muted mb-3 text-sm">Chọn khuyến mãi cho hoá đơn</p>
       @if (options().length === 0) {
-        <ob-empty-state
-          icon="pi-percentage"
-          title="Chưa có khuyến mãi hoá đơn phù hợp"
-          detail="Đơn hàng chưa đủ điều kiện của khuyến mãi hoá đơn nào."
-        />
+        <ob-empty-state icon="pi-percentage" title="Chưa có khuyến mãi hoá đơn phù hợp" />
       } @else {
         <ul role="listbox" aria-label="Khuyến mãi hoá đơn" class="flex flex-col gap-1">
           @for (option of options(); track option.promotion?.promotionId) {

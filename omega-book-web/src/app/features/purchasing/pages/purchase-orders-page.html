@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Đơn đặt hàng"
-  subtitle="Lập nháp, đặt hàng, nhận nhiều đợt; đóng hoặc huỷ theo trạng thái"
-  icon="pi-file-edit"
->
+<ob-page-header title="Đơn đặt hàng" icon="pi-file-edit">
   <p-button
     *obCan="'PURCHASE_ORDER_MANAGE'"
     label="Lập đơn"
@@ -17,7 +13,6 @@
   [list]="list"
   searchHint="Mã đơn hoặc tên nhà cung cấp"
   emptyTitle="Chưa có đơn đặt hàng"
-  emptyDetail="Lập đơn nháp, thêm sản phẩm theo mã hoặc từ gợi ý hàng sắp hết, rồi đặt hàng."
   emptyIcon="pi-file-edit"
 >
   <ng-container filters>

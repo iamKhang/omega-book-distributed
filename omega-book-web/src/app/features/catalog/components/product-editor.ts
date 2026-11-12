@@ -167,7 +167,7 @@ export class ProductEditor {
       this.visible.set(false);
       if (result.failedStep) {
         this.notifier.warn(
-          `Đã lưu sản phẩm ${id} nhưng bước ${result.failedStep} bị lỗi: ${describe(toProblem(result.error))}`,
+          `Đã lưu sản phẩm ${id} nhưng có lỗi: ${toProblem(result.error).message}`,
           'Hãy mở lại sản phẩm để kiểm tra ảnh.',
         );
       } else {

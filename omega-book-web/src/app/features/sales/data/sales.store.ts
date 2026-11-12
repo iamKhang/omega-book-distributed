@@ -410,7 +410,7 @@ export const SalesStore = signalStore(
      */
     function addItem(raw: string): void {
       if (!store.hasCustomer()) {
-        notifier.warn('Bạn phải thêm thông tin khách hàng trước tiên');
+        notifier.warn('Chọn khách hàng trước');
         focus('phone');
         return;
       }
@@ -476,16 +476,16 @@ export const SalesStore = signalStore(
         await printer.print(`/api/bills/${encodeURIComponent(bill.orderId)}/pdf`);
       } catch (error) {
         notifier.error(
-          `Đơn hàng ${bill.orderId}${afterCheckout ? ' đã được lưu nhưng không thể xuất file hóa đơn' : ': không thể xuất file hóa đơn'}`,
+          `Đơn ${bill.orderId}${afterCheckout ? ' đã lưu nhưng chưa in được hoá đơn' : ': không in được hoá đơn'}`,
           toProblem(error).message,
         );
       }
     }
 
     function onCheckoutCompleted(bill: BillDto, fromDraft: boolean): void {
-      let message = `Đã tạo thành công đơn hàng ${bill.orderId}`;
+      let message = `Đã tạo đơn ${bill.orderId}`;
       if (bill.paymentMethod === 'CASH') {
-        message += `. Tiền trả lại: ${formatMoney(bill.change)}`;
+        message += `. Tiền thối: ${formatMoney(bill.change)}`;
       }
       notifier.success(message);
       checkout.finish();
@@ -651,7 +651,7 @@ export const SalesStore = signalStore(
             voucherText: '',
           });
           apply(loaded.quote);
-          notifier.info(`Đã tải lên thông tin của hóa đơn ${id}`);
+          notifier.info(`Đã mở đơn tạm ${id}`);
           if (loaded.voucherProblem) {
             notifier.warn(
               `Mã voucher ${loaded.draft.voucherCode} của đơn tạm không còn dùng được, đã bỏ mã: ${loaded.voucherProblem}`,
@@ -681,11 +681,11 @@ export const SalesStore = signalStore(
 
     function orderValidate(): boolean {
       if (!store.hasCustomer()) {
-        notifier.warn('Bạn chưa thêm thông tin khách hàng');
+        notifier.warn('Chọn khách hàng trước');
         return false;
       }
       if (store.isEmpty()) {
-        notifier.warn('Bạn chưa thêm sản phẩm vào danh sách!');
+        notifier.warn('Giỏ hàng chưa có sản phẩm');
         return false;
       }
       return true;
@@ -698,11 +698,7 @@ export const SalesStore = signalStore(
       }
       if (
         then === null &&
-        !(await ask(
-          'Xác nhận lưu tạm',
-          'Bạn có muốn lưu tạm hóa đơn này để xử lí sau không?',
-          'Lưu tạm',
-        ))
+        !(await ask('Xác nhận lưu tạm', 'Lưu tạm đơn này để xử lí sau?', 'Lưu tạm'))
       ) {
         return;
       }
@@ -761,18 +757,13 @@ export const SalesStore = signalStore(
         return;
       }
       if (!Number.isInteger(quantity) || quantity < 0) {
-        notifier.warn('Số lượng không được bé hơn 0');
+        notifier.warn('Số lượng không được nhỏ hơn 0');
         patchState(store, { cart: [...store.cart()] });
         return;
       }
       if (
         quantity === 0 &&
-        !(await ask(
-          'Xóa sản phẩm khỏi giỏ',
-          `Xóa sản phẩm ${productId} ra khỏi giỏ hàng (${productName})`,
-          'Xoá',
-          true,
-        ))
+        !(await ask('Xoá sản phẩm khỏi giỏ', `Xoá ${productName} khỏi giỏ hàng?`, 'Xoá', true))
       ) {
         patchState(store, { cart: [...store.cart()] });
         return;
@@ -833,7 +824,7 @@ export const SalesStore = signalStore(
             voucherCode: snapshot.voucherCode ?? undefined,
           });
           checkout.resume(attempt, store.totalDue(), store.quoteVersion(), checkoutSummary());
-          notifier.info('Đang chờ khách thanh toán mã QR đã tạo trước khi tải lại trang');
+          notifier.info('Đang chờ khách thanh toán mã QR');
         }
       } catch {
         // Mã đã bị dọn hoặc không hỏi được: đơn vẫn còn trong giỏ, thu ngân thanh toán lại.
@@ -885,9 +876,7 @@ export const SalesStore = signalStore(
         const value = text.trim();
         if (value === '') {
           notifier.warn(
-            store.hasCustomer()
-              ? 'Vui lòng điền mã sản phẩm'
-              : 'Bạn phải thêm thông tin khách hàng trước tiên',
+            store.hasCustomer() ? 'Vui lòng điền mã sản phẩm' : 'Chọn khách hàng trước',
           );
           return false;
         }
@@ -896,7 +885,7 @@ export const SalesStore = signalStore(
           return true;
         }
         if (!store.hasCustomer()) {
-          notifier.warn('Bạn phải thêm thông tin khách hàng trước tiên');
+          notifier.warn('Chọn khách hàng trước');
           return false;
         }
         try {
@@ -962,7 +951,7 @@ export const SalesStore = signalStore(
               setOrderCustomer(found);
             }
           } catch (error) {
-            errorToast('Không thể chọn khách hàng mặc định', toProblem(error));
+            errorToast('Không chọn được khách lẻ', toProblem(error));
           }
         });
       },
@@ -1020,11 +1009,11 @@ export const SalesStore = signalStore(
 
       showPromotions(): void {
         if (!store.hasCustomer()) {
-          notifier.info('Bạn phải thêm thông tin khách hàng để làm hành động này');
+          notifier.info('Chọn khách hàng trước');
           return;
         }
         if (store.customer()?.defaultCustomer) {
-          notifier.info('Khách hàng mặc định không thể sử dụng khuyến mãi trên hóa đơn');
+          notifier.info('Khách lẻ không dùng được khuyến mãi hoá đơn');
           return;
         }
         patchState(store, { promotionPickerOpen: true });
@@ -1047,7 +1036,7 @@ export const SalesStore = signalStore(
           return;
         }
         if (!store.hasCustomer()) {
-          notifier.warn('Bạn phải thêm thông tin khách hàng trước tiên');
+          notifier.warn('Chọn khách hàng trước');
           return;
         }
         if (store.isEmpty()) {
@@ -1133,14 +1122,12 @@ export const SalesStore = signalStore(
           resetOrder();
           return;
         }
-        if (
-          !(await ask('Xác nhận hủy hóa đơn', cancelQuestion(store.draftId()), 'Huỷ đơn', true))
-        ) {
+        if (!(await ask('Huỷ đơn', cancelQuestion(store.draftId()), 'Huỷ đơn', true))) {
           return;
         }
         const id = store.draftId();
         if (id === null) {
-          notifier.info('Đã hủy thành công hóa đơn');
+          notifier.info('Đã huỷ đơn');
           resetOrder();
           return;
         }
@@ -1151,17 +1138,17 @@ export const SalesStore = signalStore(
           }
           try {
             await call(sales.salesDeleteDraft(id, quiet()));
-            notifier.info('Đã hủy thành công hóa đơn lưu tạm');
+            notifier.info('Đã huỷ đơn tạm');
             resetOrder();
             void reloadDrafts();
           } catch (error) {
             const problem = toProblem(error);
             if (problem.code === 'DRAFT_NOT_FOUND') {
-              notifier.info(`Đơn lưu tạm ${id} đã không còn, đã hủy hóa đơn hiện tại`);
+              notifier.info(`Đơn tạm ${id} không còn, đã huỷ đơn hiện tại`);
               resetOrder();
               void reloadDrafts();
             } else {
-              errorToast('Không thể hủy đơn lưu tạm', problem);
+              errorToast('Không huỷ được đơn tạm', problem);
             }
           }
         });
@@ -1181,7 +1168,7 @@ export const SalesStore = signalStore(
         if (
           !(await ask(
             'Chuyển đơn',
-            `Đơn hiện tại chưa xử lí xong. Lưu tạm đơn này rồi mở ${target}? Đơn hiện tại được lưu vào danh sách đơn tạm.`,
+            `Đơn hiện tại chưa xử lí xong. Lưu tạm đơn này rồi mở ${target}?`,
             'Lưu tạm và chuyển',
           ))
         ) {
@@ -1190,34 +1177,27 @@ export const SalesStore = signalStore(
         await saveDraft(() => open(draftId));
       },
       async deleteDraft(id: string): Promise<void> {
-        if (
-          !(await ask(
-            'Xóa đơn lưu tạm',
-            `Bạn có muốn xóa đơn hàng đã lưu tạm này? (${id})`,
-            'Xoá',
-            true,
-          ))
-        ) {
+        if (!(await ask('Xoá đơn tạm', `Xoá đơn tạm ${id}? Không hoàn tác được.`, 'Xoá', true))) {
           return;
         }
         requests.submit(async () => {
           try {
             await call(sales.salesDeleteDraft(id, quiet()));
-            notifier.success(`Đã xóa thành công đơn lưu tạm ${id}`);
+            notifier.success(`Đã xoá đơn tạm ${id}`);
             if (store.draftId() === id) {
               patchState(store, { draftId: null });
             }
             void reloadDrafts();
           } catch (error) {
-            errorToast(`Không thể xóa đơn lưu tạm ${id}`, toProblem(error));
+            errorToast(`Không xoá được đơn tạm ${id}`, toProblem(error));
           }
         });
       },
       async deleteMyDrafts(): Promise<void> {
         if (
           !(await ask(
-            'Xóa đơn lưu tạm',
-            'Bạn có muốn xóa toàn bộ đơn lưu tạm do bạn tạo (Không thể phục hồi)?',
+            'Xoá đơn tạm',
+            'Xoá toàn bộ đơn tạm do bạn tạo? Không hoàn tác được.',
             'Xoá tất cả',
             true,
           ))
@@ -1228,7 +1208,7 @@ export const SalesStore = signalStore(
           try {
             const result = await call(sales.salesDeleteMyDrafts(quiet()));
             const deleted = (result as Record<string, unknown>)['deleted'] ?? 0;
-            notifier.success(`Đã xóa ${deleted} đơn lưu tạm của bạn`);
+            notifier.success(`Đã xoá ${deleted} đơn tạm của bạn`);
             void reloadDrafts();
           } catch (error) {
             errorToast('Không thể xóa đơn lưu tạm', toProblem(error));
@@ -1262,7 +1242,7 @@ export const SalesStore = signalStore(
         requestQuote(
           () => snapshot.items.map((item) => ({ ...item })),
           () => {
-            notifier.info('Đã lấy lại đơn đang lập trước khi tải lại trang');
+            notifier.info('Đã khôi phục đơn đang lập');
           },
           null,
         );

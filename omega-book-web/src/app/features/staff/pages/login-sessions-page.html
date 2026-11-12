@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Phiên đăng nhập"
-  subtitle="Ai đang đăng nhập ở máy nào; đăng xuất từ xa máy bị bỏ quên"
-  icon="pi-sign-in"
-/>
+<ob-page-header title="Phiên đăng nhập" icon="pi-sign-in" />
 
 <ob-list-view
   [list]="list"
@@ -27,7 +23,6 @@
         <th>Đăng nhập lúc</th>
         <th>Kết thúc lúc</th>
         <th>Trạng thái</th>
-        <th>Mã phiên</th>
       </tr>
     </ng-template>
     <ng-template #body let-s>
@@ -65,7 +60,6 @@
         <td [attr.data-testid]="'session-status-' + s.sessionId">
           <p-tag [value]="sessionStatus(s).label" [severity]="sessionStatus(s).tone" />
         </td>
-        <td class="ob-muted text-xs whitespace-nowrap">{{ s.sessionId }}</td>
       </tr>
     </ng-template>
   </p-table>
@@ -108,10 +102,6 @@
         <h4 class="ob-section-title">Thông tin</h4>
         <dl class="ob-detail-grid">
           <div>
-            <dt>Mã phiên</dt>
-            <dd>{{ s.sessionId }}</dd>
-          </div>
-          <div>
             <dt>Nhân viên</dt>
             <dd>{{ s.employeeId }} - {{ s.employeeName }}</dd>
           </div>
@@ -122,10 +112,6 @@
           <div>
             <dt>Địa chỉ máy</dt>
             <dd>{{ s.clientAddress }}</dd>
-          </div>
-          <div>
-            <dt>Phiên bản máy</dt>
-            <dd>{{ clientText(s) }}</dd>
           </div>
           <div>
             <dt>Đăng nhập lúc</dt>

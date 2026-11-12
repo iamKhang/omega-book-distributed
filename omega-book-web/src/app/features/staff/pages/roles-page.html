@@ -1,14 +1,4 @@
-<ob-page-header
-  title="Vai trò và quyền"
-  icon="pi-shield"
-  [subtitle]="
-    tab() === 'audit'
-      ? 'Nhật ký phân quyền: mọi thay đổi vai trò, phân công, quyền lẻ và tài khoản nhân viên'
-      : store.canManage()
-        ? 'Tích quyền cho từng vai trò rồi bấm &quot;Lưu thay đổi&quot;. Chỉ thêm được quyền mà bạn có ở mọi cửa hàng.'
-        : 'Chỉ xem: cần quyền &quot;Tạo, sửa, xoá vai trò; xem nhật ký phân quyền&quot; để sửa vai trò.'
-  "
->
+<ob-page-header title="Vai trò và quyền" icon="pi-shield">
   @if (!store.canManage()) {
     <ob-badge badges label="Chỉ xem" tone="neutral" icon="pi-eye" />
   }
@@ -129,8 +119,8 @@
             pInputText
             type="search"
             class="w-full"
-            placeholder="Tìm quyền theo tên, nhóm hoặc mã"
-            aria-label="Tìm quyền theo tên, nhóm hoặc mã"
+            placeholder="Tìm quyền theo tên hoặc nhóm"
+            aria-label="Tìm quyền"
             data-testid="permission-search"
             [value]="store.filter()"
             (input)="store.setFilter($any($event.target).value)"
@@ -180,7 +170,6 @@
                     />
                     <label [for]="'perm-check-' + p" class="ob-perm-label">
                       <span class="ob-perm-name">{{ info[p].name }}</span>
-                      <code class="ob-perm-code">{{ p }}</code>
                     </label>
                     @if (flag(role, p); as f) {
                       <span
@@ -257,7 +246,6 @@
       [list]="store.audit"
       searchHint="Mã nhân viên"
       emptyTitle="Chưa có thay đổi nào"
-      emptyDetail="Mọi thay đổi phân quyền sẽ được ghi lại ở đây."
       emptyIcon="pi-history"
     >
       <ng-container filters>

@@ -72,7 +72,7 @@ describe('CheckoutStore', () => {
   it('tiền mặt: đếm tờ, tiền thối và cách thối; thiếu tiền thì báo như máy quầy', () => {
     store.openPanel(135000, 1, []);
     store.submit();
-    expect(store.problem()).toBe('Vui lòng nhập số tiền khách đã đưa!');
+    expect(store.problem()).toBe('Vui lòng nhập số tiền khách đã đưa');
     expect(listener.confirm).not.toHaveBeenCalled();
 
     store.addNote(1, 1); // 200.000
@@ -153,7 +153,7 @@ describe('CheckoutStore', () => {
     http.expectOne('/api/payment-attempts/TT0001').error(new ProgressEvent('error'), { status: 0 });
     await Promise.resolve();
     await Promise.resolve();
-    expect(store.statusText()).toContain('Mất kết nối tới máy chủ');
+    expect(store.statusText()).toContain('Mất kết nối, đang thử lại');
   });
 
   it('cổng lỗi khi tạo mã: báo trên bảng, không gọi failed', async () => {

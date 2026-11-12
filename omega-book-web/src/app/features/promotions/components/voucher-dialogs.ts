@@ -109,7 +109,7 @@ import { EventList } from '../../../shared/ui/event-list';
                   {{
                     f.code?.customerId
                       ? f.code?.customerId + ' - ' + (f.code?.customerName ?? '')
-                      : 'Vô danh'
+                      : 'Không gắn khách'
                   }}
                 </dd>
               </div>
@@ -155,14 +155,6 @@ import { EventList } from '../../../shared/ui/event-list';
             <h4 class="ob-section-title">Dòng thời gian</h4>
             <ob-event-list [events]="events()" testId="lookup-history" />
           </section>
-        } @else if (!error()) {
-          <div class="ob-state ob-state-sm">
-            <span class="ob-state-icon" aria-hidden="true"><i class="pi pi-qrcode"></i></span>
-            <p class="ob-state-detail">
-              Mã in trên phiếu, có hoặc không có dấu gạch. Mã sinh tự động có kí tự kiểm tra ở cuối
-              nên gõ nhầm một kí tự sẽ được báo ngay.
-            </p>
-          </div>
         }
       </div>
       <ng-template #footer>
@@ -278,10 +270,7 @@ export class VoucherLookupDialog {
       <div class="flex flex-col gap-3" data-testid="unlock-dialog">
         <p class="ob-callout text-sm">
           <i class="pi pi-info-circle" aria-hidden="true"></i>
-          <span>
-            Thu ngân nhập sai mã voucher nhiều lần (mặc định 5 lần trong 10 phút) bị khoá ô voucher.
-            Chọn nhân viên rồi bấm "Mở khoá" để xoá các lần nhập sai đang tính.
-          </span>
+          <span> Chọn nhân viên bị khoá ô voucher rồi bấm "Mở khoá". </span>
         </p>
         <p-table
           [value]="locks()"
@@ -366,7 +355,7 @@ export class VoucherUnlockDialog {
       return 'Không tải được: ' + error;
     }
     const n = this.locks().length;
-    return n === 0 ? 'Không có nhân viên nào đang bị đếm lần nhập sai' : `${n} nhân viên`;
+    return n === 0 ? 'Không có nhân viên nào bị khoá' : `${n} nhân viên`;
   });
 
   constructor() {
@@ -409,12 +398,10 @@ export class VoucherUnlockDialog {
     }
     this.unlocking.set(true);
     try {
-      const result = await firstValueFrom(
+      await firstValueFrom(
         this.api.voucherCodeUnlock({ employeeId: lock.employeeId }, { context: silentErrors() }),
       );
-      this.notifier.success(
-        `Đã mở khoá ô voucher cho ${who} (xoá ${result.clearedAttempts} lần nhập sai)`,
-      );
+      this.notifier.success(`Đã mở khoá ô voucher cho ${who}`);
       await this.load();
     } catch (error) {
       this.notifier.error('Không mở khoá được', toProblem(error).message);

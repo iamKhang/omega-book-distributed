@@ -68,7 +68,7 @@ describe('import-preview (như ImportPreview, ImportWizard)', () => {
     expect(rowStatus(ok)).toBe('OK');
     expect(rowStatus(warning)).toBe('WARNING');
     expect(rowStatus(error)).toBe('ERROR');
-    expect(statusText(skipped)).toBe('Bỏ qua - Đã có SP21010001');
+    expect(statusText(skipped)).toBe('Đã có SP21010001');
     expect(statusText({ ...ok, outcome: 'CREATED', productId: 'SP9' })).toBe('Đã thêm SP9');
     expect(messages(error)).toEqual(['Lỗi - Tác giả: Chưa nhập tác giả', 'Lỗi - Dòng: Dòng lỗi']);
     expect(messages(warning)).toEqual(['Cảnh báo - Tên sách: Giống sách SP11020002']);
@@ -86,32 +86,30 @@ describe('import-preview (như ImportPreview, ImportWizard)', () => {
     expect(summary(result)).toBe(
       '4 dòng có dữ liệu: 2 hợp lệ (1 có cảnh báo), 1 lỗi, 1 bỏ qua vì đã có sản phẩm',
     );
-    expect(hint(result)).toBe('Chưa thêm sản phẩm nào. Kết quả kiểm tra giữ tới 23/12/2026 10:00');
+    expect(hint(result)).toBe('Nhập trước 23/12/2026 10:00');
     expect(confirmText(result)).toBe(
-      'Thêm 2 sản phẩm mới từ file sach.xlsx?\n1 dòng có cảnh báo (có thể trùng sản phẩm đã có) vẫn được thêm.\nDòng lỗi (1) và dòng bỏ qua (1) không được thêm.',
+      'Thêm 2 sản phẩm mới từ tệp sach.xlsx?\n1 dòng có cảnh báo vẫn được thêm.\nDòng lỗi (1) và dòng bỏ qua (1) không được thêm.',
     );
     const committed = { ...result, status: 'COMMITTED' as const, createdRows: 2 };
     expect(summary(committed)).toBe(
       '4 dòng có dữ liệu: đã thêm 2 sản phẩm, 1 dòng lỗi, 1 dòng bỏ qua',
     );
-    expect(resultText(committed)).toBe(
-      'Đã thêm 2 sản phẩm. Bấm "Tải file lỗi" để lấy các dòng lỗi, sửa rồi tải lên lại.',
-    );
+    expect(resultText(committed)).toBe('Đã thêm 2 sản phẩm. Tải tệp lỗi để sửa rồi tải lên lại.');
     expect(errorFileName(result)).toBe('sach-loi.xlsx');
     expect(commitTextFor(result)).toBe('Nhập 2 dòng hợp lệ');
   });
 
   it('kiểm tra file trên máy, lỗi cả file', () => {
     expect(fileProblem('a.xls', 10)).toBe(
-      'File a.xls không phải file Excel .xlsx. Hãy dùng file mẫu (bấm "Tải file mẫu").',
+      'Tệp a.xls không phải tệp Excel .xlsx. Hãy dùng tệp mẫu.',
     );
     expect(fileProblem('a.xlsx', 60 * 1024 * 1024)).toBe(
-      'File a.xlsx nặng 60 MB, tối đa 50 MB. Hãy chia thành nhiều file hoặc giảm dung lượng ảnh (ảnh lớn hơn 1.600 px không cần thiết).',
+      'Tệp a.xlsx nặng 60 MB, tối đa 50 MB. Hãy chia nhỏ tệp hoặc giảm dung lượng ảnh.',
     );
     expect(fileProblem('a.xlsx', 10)).toBeNull();
     expect(megabytes(12.45 * 1024 * 1024)).toBe('12,5 MB');
     expect(invalidFileText('Thiếu cột ISBN; Thiếu sheet Sach')).toBe(
-      'File không đúng mẫu, chưa kiểm tra được dòng nào:\n• Thiếu cột ISBN\n• Thiếu sheet Sach',
+      'Tệp không đúng mẫu:\n• Thiếu cột ISBN\n• Thiếu sheet Sach',
     );
   });
 });

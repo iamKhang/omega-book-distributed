@@ -16195,7 +16195,7 @@
             "scope" : "CHAIN"
           },
           "DEVICE_MANAGE" : {
-            "displayName" : "Đăng kí, thu hồi máy quầy web",
+            "displayName" : "Đăng kí, thu hồi máy quầy",
             "group" : "SYSTEM",
             "scope" : "STORE"
           },

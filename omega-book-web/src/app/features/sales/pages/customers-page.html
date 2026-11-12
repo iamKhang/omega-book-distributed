@@ -1,4 +1,4 @@
-<ob-page-header title="Khách hàng" subtitle="Thành viên, điểm tích luỹ và hạng" icon="pi-id-card">
+<ob-page-header title="Khách hàng" icon="pi-id-card">
   <p-button
     label="Xuất Excel"
     icon="pi pi-file-excel"
@@ -19,7 +19,6 @@
   [list]="list"
   searchHint="Mã, số điện thoại hoặc tên khách hàng"
   emptyTitle="Chưa có khách hàng nào"
-  emptyDetail="Khách hàng mới được thêm ở đây hoặc ngay ở quầy bán hàng."
   emptyIcon="pi-id-card"
 >
   <ng-container filters>
@@ -83,7 +82,7 @@
             <span class="min-w-0">
               <span class="block font-medium">{{ c.name }}</span>
               @if (c.defaultCustomer) {
-                <span class="ob-muted block text-xs">Khách vãng lai</span>
+                <span class="ob-muted block text-xs">Khách lẻ</span>
               }
             </span>
           </span>
@@ -119,14 +118,14 @@
         [severity]="rankTone(customer.rank)"
       />
       @if (customer.defaultCustomer) {
-        <p-tag badges value="Khách vãng lai" severity="secondary" />
+        <p-tag badges value="Khách lẻ" severity="secondary" />
       }
     </ob-detail-header>
     <div class="ob-detail-body">
       @if (customer.defaultCustomer) {
         <p class="ob-callout text-sm">
           <i class="pi pi-info-circle" aria-hidden="true"></i>
-          Khách hàng mặc định dùng cho khách lẻ ở quầy: không tích điểm và không sửa được.
+          Khách lẻ: không tích điểm, không sửa được.
         </p>
       } @else {
         <section class="ob-customer-rank">
@@ -219,11 +218,7 @@
   <ng-template #footer>
     @if (selected(); as customer) {
       <div class="flex justify-end">
-        <span
-          [pTooltip]="
-            customer.defaultCustomer ? 'Không được sửa khách hàng mặc định (khách vãng lai)' : ''
-          "
-        >
+        <span [pTooltip]="customer.defaultCustomer ? 'Không sửa được khách lẻ' : ''">
           <p-button
             *obCan="'CUSTOMER_EDIT'"
             label="Sửa"

@@ -255,7 +255,7 @@ export function rangeProblem(from: string, to: string): string | null {
   const f = from.trim();
   const t = to.trim();
   if (f === '' || t === '' || f.includes('*') || t.includes('*')) {
-    return 'Nhập đầy đủ mã đầu và mã cuối của khoảng (mã in trên phiếu)';
+    return 'Nhập đầy đủ mã đầu và mã cuối';
   }
   return null;
 }

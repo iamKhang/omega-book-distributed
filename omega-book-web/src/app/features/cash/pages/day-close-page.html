@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Kết toán ngày"
-  subtitle="Chốt sổ quỹ tiền mặt cuối ngày, đối soát máy POS"
-  icon="pi-calendar"
->
+<ob-page-header title="Kết toán ngày" icon="pi-calendar">
   <p-button
     *obCan="'CASH_VIEW'"
     label="Xem số liệu ngày"
@@ -176,11 +172,11 @@
             </div>
             @if (t.pettyCashOut || t.pettyCashIn) {
               <div>
-                <dt>Phiếu chi (ngoài bán hàng)</dt>
+                <dt>Phiếu chi</dt>
                 <dd data-testid="day-petty-out">{{ money(t.pettyCashOut) }}</dd>
               </div>
               <div>
-                <dt>Phiếu thu (ngoài bán hàng)</dt>
+                <dt>Phiếu thu</dt>
                 <dd data-testid="day-petty-in">{{ money(t.pettyCashIn) }}</dd>
               </div>
             }
@@ -188,8 +184,7 @@
           <div>
             <dt>Đối soát máy POS</dt>
             <dd data-testid="day-atm-settlement">
-              {{ money(d.atmSettlement) }} ({{ lower(varianceText(d.atmDifference)) }} so với hệ
-              thống)
+              {{ money(d.atmSettlement) }} ({{ lower(varianceText(d.atmDifference)) }})
             </dd>
           </div>
           @if (d.note) {

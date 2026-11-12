@@ -26,7 +26,7 @@ export const GROUP_ORDER = 'Đơn hàng';
 export const GROUP_CUSTOMER = 'Khách hàng, giảm giá';
 export const GROUP_CART = 'Sản phẩm, giỏ hàng';
 export const GROUP_PAYMENT = 'Bảng thanh toán';
-export const GROUP_LIST = 'Danh sách (sản phẩm, khách hàng...)';
+export const GROUP_LIST = 'Danh sách';
 
 const NOTES = [
   '500.000',
@@ -42,20 +42,20 @@ const NOTES = [
 ];
 
 export const HOTKEYS: readonly HotkeyDef[] = [
-  { id: 'help', code: 'F1', group: GROUP_GENERAL, label: 'Bảng phím tắt này', inInput: true },
+  { id: 'help', code: 'F1', group: GROUP_GENERAL, label: 'Bảng phím tắt', inInput: true },
   {
     id: 'help.question',
     code: 'Slash',
     shift: true,
     group: GROUP_GENERAL,
-    label: 'Bảng phím tắt này (?)',
+    label: 'Bảng phím tắt (?)',
   },
   {
     id: 'palette',
     code: 'KeyK',
     ctrl: true,
     group: GROUP_GENERAL,
-    label: 'Tìm nhanh màn hình, lệnh',
+    label: 'Tìm nhanh màn hình',
     inInput: true,
   },
   {
@@ -71,7 +71,7 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     code: 'KeyF',
     ctrl: true,
     group: GROUP_GENERAL,
-    label: 'Về ô tìm (Bán hàng: ô tìm/quét, Esc cũng về đây)',
+    label: 'Về ô tìm',
     inInput: true,
   },
 
@@ -144,7 +144,7 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     code: 'KeyL',
     alt: true,
     group: GROUP_CUSTOMER,
-    label: 'Khách lẻ (khách mặc định)',
+    label: 'Khách lẻ',
     inInput: true,
     fx: 'F6',
   },
@@ -322,7 +322,7 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     id: 'payment.confirm',
     code: 'Enter',
     group: GROUP_PAYMENT,
-    label: 'Xác nhận thanh toán (PayOS, MoMo: tạo mã QR)',
+    label: 'Xác nhận thanh toán',
     inInput: true,
   },
 ];

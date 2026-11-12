@@ -221,9 +221,9 @@ export const StockCardStore = signalStore(
           movementTable(all, (id) => store.stores.name(id)),
           'TheKho.xlsx',
         );
-        store._notifier.success(`Đã xuất ${formatNumber(all.length)} dòng ra file`);
+        store._notifier.success(`Đã xuất ${formatNumber(all.length)} dòng ra Excel`);
       } catch (error) {
-        store._notifier.error('Không thể xuất file Excel', toProblem(error).message);
+        store._notifier.error('Không xuất được Excel', toProblem(error).message);
       } finally {
         patchState(store, { exporting: false });
       }
@@ -256,9 +256,6 @@ export const StockCardStore = signalStore(
           store._api.stockSummary(query, { context: silentErrors() }),
         );
         patchState(store, { report: rows, reportQuery: query });
-        if (rows.length === 0) {
-          store._notifier.info('Không có phát sinh hay tồn kho trong kỳ');
-        }
       } catch (error) {
         store._notifier.error('Không tải được báo cáo', toProblem(error).message);
       } finally {
@@ -282,9 +279,9 @@ export const StockCardStore = signalStore(
           summaryTable(store.stores.name(query.storeId), query.bucket, query.from, query.to, rows),
           'NhapXuatTon.xlsx',
         );
-        store._notifier.success(`Đã xuất ${formatNumber(rows.length)} sản phẩm ra file`);
+        store._notifier.success(`Đã xuất ${formatNumber(rows.length)} sản phẩm ra Excel`);
       } catch (error) {
-        store._notifier.error('Không thể xuất file Excel', toProblem(error).message);
+        store._notifier.error('Không xuất được Excel', toProblem(error).message);
       } finally {
         patchState(store, { exporting: false });
       }

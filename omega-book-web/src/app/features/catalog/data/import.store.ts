@@ -175,14 +175,11 @@ export const ImportStore = signalStore(
 
       async downloadTemplate(): Promise<void> {
         try {
-          const response = await run('Đang tải file mẫu...', () =>
+          const response = await run('Đang tải tệp mẫu…', () =>
             firstValueFrom(store._api.productImportTemplate({ ...options, observe: 'response' })),
           );
           saveResponse(response as HttpResponse<Blob>, 'MauNhapSanPham.xlsx', store._document);
-          store._notifier.info(
-            'Đã tải file mẫu',
-            'Điền sheet Sach và VanPhongPham, dán ảnh vào cột Ảnh rồi tải lên.',
-          );
+          store._notifier.info('Đã tải tệp mẫu', 'Điền sản phẩm, dán ảnh vào cột Ảnh rồi tải lên.');
         } catch (error) {
           store._notifier.problem(toProblem(error));
         }
@@ -194,9 +191,9 @@ export const ImportStore = signalStore(
           return true;
         }
         return store._ask({
-          header: 'Chọn file khác',
-          message: 'Lần kiểm tra hiện tại chưa được nhập. Chọn file khác thì lần này sẽ bị huỷ.',
-          acceptLabel: 'Chọn file khác',
+          header: 'Chọn tệp khác',
+          message: 'Lần kiểm tra hiện tại chưa được nhập và sẽ bị huỷ.',
+          acceptLabel: 'Chọn tệp khác',
         });
       },
 
@@ -214,7 +211,7 @@ export const ImportStore = signalStore(
         const previous = store.current();
         try {
           const result = await run(
-            `Đang tải lên ${megabytes(file.size)} và kiểm tra (file nhiều ảnh có thể mất vài phút)...`,
+            `Đang tải lên và kiểm tra ${megabytes(file.size)}…`,
             async () => {
               const uploaded = await firstValueFrom(
                 store._api.productImportUpload({ file }, options),
@@ -267,7 +264,7 @@ export const ImportStore = signalStore(
             // Bấm hai lần hoặc máy khác đã ghi: xem lại kết quả thay vì báo lỗi
             if (await reload(importId, 'Đang tải kết quả...')) {
               patchState(store, {
-                notice: { text: 'Lần nhập này đã được ghi rồi; đây là kết quả.', tone: 'info' },
+                notice: { text: 'Lần nhập này đã hoàn tất.', tone: 'info' },
               });
             }
           } else if (problem.code === 'IMPORT_NOT_COMMITTABLE') {
@@ -278,7 +275,7 @@ export const ImportStore = signalStore(
             await reload(importId, 'Đang tải lại kết quả...');
             patchState(store, {
               notice: {
-                text: `Chưa rõ kết quả: ${problem.message}\nĐang tải lại kết quả; nếu chưa thấy, chờ một lát rồi mở lại trình nhập.`,
+                text: 'Chưa rõ kết quả nhập. Chờ một lát rồi mở lại để kiểm tra.',
                 tone: 'warn',
               },
             });
@@ -294,12 +291,12 @@ export const ImportStore = signalStore(
           return;
         }
         try {
-          const blob = await run('Đang tạo file lỗi...', () =>
+          const blob = await run('Đang tạo tệp lỗi…', () =>
             firstValueFrom(store._api.productImportErrors(result!.importId!, options)),
           );
           const name = errorFileName(result!);
           saveBlob(blob, name, store._document);
-          store._notifier.info(`Đã lưu file lỗi ${name}`, 'Cột "Lỗi" ghi lí do từng dòng.');
+          store._notifier.info(`Đã lưu tệp lỗi ${name}`, 'Cột "Lỗi" ghi lí do từng dòng.');
         } catch (error) {
           store._notifier.problem(toProblem(error));
         }
@@ -312,7 +309,7 @@ export const ImportStore = signalStore(
         }
         const accepted = await store._ask({
           header: 'Huỷ lần nhập',
-          message: `Huỷ lần kiểm tra ${result.importId}? Không sản phẩm nào được thêm, ảnh tạm trên máy chủ bị xoá.`,
+          message: `Huỷ lần kiểm tra ${result.importId}? Không sản phẩm nào được thêm, ảnh đã tải lên sẽ bị xoá.`,
           acceptLabel: 'Huỷ lần nhập',
           danger: true,
         });

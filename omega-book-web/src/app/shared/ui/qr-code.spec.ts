@@ -22,6 +22,6 @@ describe('QrCode', () => {
     expect(svg.querySelector('path')!.getAttribute('d')!.length).toBeGreaterThan(100);
     fixture.componentRef.setInput('text', 'x'.repeat(5000));
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Không vẽ được mã QR');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Không hiện được mã QR');
   });
 });

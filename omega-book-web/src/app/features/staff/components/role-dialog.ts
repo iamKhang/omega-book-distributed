@@ -111,7 +111,7 @@ export class RoleDialog {
   protected readonly renaming = computed(() => this.store.dialog()?.mode === 'rename');
   protected readonly header = computed(() => {
     const dialog = this.store.dialog();
-    return dialog?.mode === 'rename' ? `Sửa vai trò ${dialog.role.roleId}` : 'Thêm vai trò';
+    return dialog?.mode === 'rename' ? `Sửa vai trò ${dialog.role.name}` : 'Thêm vai trò';
   });
   protected readonly pending = computed(() => {
     const dialog = this.store.dialog();
@@ -119,7 +119,7 @@ export class RoleDialog {
     return dialog?.mode === 'rename' && this.store.matrix.isDirty(dialog.role.roleId ?? '');
   });
   protected readonly copyOptions = computed(() => [
-    { label: 'Không sao chép (vai trò trống)', value: '' },
+    { label: 'Không sao chép', value: '' },
     ...this.store
       .roles()
       .filter((r) => !r.admin)

@@ -231,7 +231,7 @@ export class PaymentDialog {
     const errors: Partial<Record<Field, string>> = {};
     const amountProblem = amountError(amount, balance.balance);
     if (amountProblem) errors.amount = amountProblem;
-    if (!method) errors.method = 'Vui lòng chọn Hình thức';
+    if (!method) errors.method = 'Vui lòng chọn hình thức thanh toán';
     this.errors.set(errors);
     if (amount === null || !method || Object.keys(errors).length > 0) {
       return;

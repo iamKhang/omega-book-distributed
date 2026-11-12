@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Hoàn tiền"
-  subtitle="Chuyển khoản cho khách trong 7 ngày sau khi đơn đổi trả được xác nhận, rồi ghi mã giao dịch"
-  icon="pi-money-bill"
->
+<ob-page-header title="Hoàn tiền" icon="pi-money-bill">
   <p-button
     label="Xuất Excel"
     icon="pi pi-file-excel"
@@ -42,13 +38,11 @@
     [loading]="list.loading() && !list.result()"
   />
 </div>
-<p class="ob-muted mb-4 text-sm" data-testid="refund-summary">{{ store.summary() }}</p>
 
 <ob-list-view
   [list]="list"
   [searchable]="false"
   emptyTitle="Không có khoản nào"
-  emptyDetail="Khoản chờ hoàn xuất hiện khi đơn trả hàng (hoặc đổi sang hàng rẻ hơn) được xác nhận."
   emptyIcon="pi-money-bill"
 >
   <ng-container filters>
@@ -227,14 +221,6 @@
         <div class="ob-doc-panel-head"><h4 class="ob-section-title">Thông tin</h4></div>
         <div class="ob-doc-panel-body">
           <dl class="ob-detail-grid">
-            <div>
-              <dt>Khách hàng</dt>
-              <dd>{{ refund.customerName }}</dd>
-            </div>
-            <div>
-              <dt>Số điện thoại</dt>
-              <dd>{{ refund.customerPhone }}</dd>
-            </div>
             <div>
               <dt>Xác nhận lúc</dt>
               <dd>{{ date(refund.approvedAt, 'datetime') }}</dd>

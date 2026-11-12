@@ -224,7 +224,7 @@ describe('Quản trị hệ thống (stores)', () => {
     const store = TestBed.inject(ReleasesStore);
     expect(await store.upload(new File(['x'], 'omega.jar'))).toBe(false);
     expect(added()).toContain(
-      'error: Gói phát hành không hợp lệ | Gói phát hành là file .zip do lệnh release-bundle tạo',
+      'error: Gói phát hành không hợp lệ | Gói phát hành phải là file .zip',
     );
   });
 });

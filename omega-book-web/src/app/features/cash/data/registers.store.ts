@@ -16,7 +16,6 @@ import type { CashSettingsDto, RegisterDto } from '../../../core/api/model';
 import { silentErrors } from '../../../core/errors/http-context';
 import { Notifier } from '../../../core/errors/notifier';
 import { describe, toProblem } from '../../../core/errors/problem';
-import { formatMoney } from '../../../shared/pipes/format';
 import { StoreScope } from '../../../shared/utils/store-scope';
 import { StoresList } from '../../../shared/utils/stores-list';
 
@@ -65,12 +64,6 @@ export const RegistersStore = signalStore(
     manageAnywhere: computed(() => store._access.canAnywhere('CASH_MANAGE')),
     /** Có quyền quản lý quỹ ở cửa hàng đang chọn. */
     manage: computed(() => store._access.canAt('CASH_MANAGE', store.storeId())),
-    settingsText: computed(() => {
-      const s = store.settings();
-      return s
-        ? `Cửa hàng ${s.storeName}: tiền để lại mặc định ${formatMoney(s.openingFloat)}, chênh lệch từ ${formatMoney(s.varianceTolerance)} trở lên cần quản lý xác nhận.`
-        : '';
-    }),
   })),
   withMethods((store) => {
     const api = store._api;

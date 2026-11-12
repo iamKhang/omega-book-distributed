@@ -46,11 +46,7 @@ import { initials } from '../../../shared/utils/text';
   ],
   providers: [GoodsReceiptsStore],
   template: `
-    <ob-page-header
-      title="Phiếu nhập kho"
-      subtitle="Mỗi lần nhận hàng theo đơn là một phiếu: cộng kho, tính lại giá vốn, ghi nợ nhà cung cấp"
-      icon="pi-download"
-    >
+    <ob-page-header title="Phiếu nhập kho" icon="pi-download">
       <p-button
         *obCan="'GOODS_RECEIPT_CREATE'"
         label="Nhận hàng theo đơn"
@@ -65,7 +61,6 @@ import { initials } from '../../../shared/utils/text';
       [list]="list"
       searchHint="Mã phiếu hoặc mã đơn"
       emptyTitle="Chưa có phiếu nhập kho"
-      emptyDetail="Phiếu được lập khi nhận hàng theo một đơn đặt hàng đã đặt."
       emptyIcon="pi-download"
     >
       <ng-container filters>
@@ -139,7 +134,7 @@ import { initials } from '../../../shared/utils/text';
                 @if (r.rejectedQuantity > 0) {
                   <p-tag value="Có hàng hỏng/thiếu" severity="warn" />
                 } @else {
-                  <p-tag value="Nhận đạt đủ" severity="success" />
+                  <p-tag value="Nhận đủ" severity="success" />
                 }
               </ng-container>
             </ob-detail-header>
@@ -156,11 +151,7 @@ import { initials } from '../../../shared/utils/text';
             </ul>
           </div>
           <div class="ob-figures">
-            <ob-money-box
-              label="Giá trị (ghi nợ NCC)"
-              [value]="money(r.total)"
-              testId="receipt-total"
-            />
+            <ob-money-box label="Giá trị" [value]="money(r.total)" testId="receipt-total" />
             <ob-money-box label="Nhận đạt" [value]="number(accepted(r)) + ' cái'" tone="success" />
             <ob-money-box
               label="Hỏng/thiếu"

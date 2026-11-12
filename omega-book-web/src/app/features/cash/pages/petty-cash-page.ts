@@ -41,8 +41,7 @@ import { LoadingState } from '../../../shared/ui/states';
 import { StoreScope } from '../../../shared/utils/store-scope';
 import { PettyCashStore, PettyFilters } from '../data/petty-cash.store';
 
-export const VOID_HINT =
-  'Huỷ phiếu cần quyền "Duyệt phiếu chi vượt hạn mức, huỷ phiếu thu chi" tại cửa hàng, khi ca của phiếu còn mở';
+export const VOID_HINT = 'Chỉ huỷ được khi ca của phiếu còn mở và có quyền huỷ phiếu thu chi';
 
 /**
  * Phiếu thu, phiếu chi quỹ tiền mặt (chỉ ở web): tổng chi / tổng thu theo bộ lọc, danh sách, chi

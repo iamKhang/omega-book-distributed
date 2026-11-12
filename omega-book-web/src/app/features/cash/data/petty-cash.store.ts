@@ -174,7 +174,7 @@ export const PettyCashStore = signalStore(
         try {
           await store._printer.print(pettyPdfUrl(id));
         } catch (error) {
-          store._notifier.error('Không thể xuất phiếu', toProblem(error).message);
+          store._notifier.error('Không in được phiếu', toProblem(error).message);
         }
       },
 
@@ -197,7 +197,7 @@ export const PettyCashStore = signalStore(
           await store._exporter.save(table, table.fileName!);
           store._notifier.success(`Đã xuất ${formatNumber(all.length)} phiếu ra Excel`);
         } catch (error) {
-          store._notifier.error('Không thể xuất file Excel', toProblem(error).message);
+          store._notifier.error('Không xuất được tệp Excel', toProblem(error).message);
         } finally {
           patchState(store, { exporting: false });
         }

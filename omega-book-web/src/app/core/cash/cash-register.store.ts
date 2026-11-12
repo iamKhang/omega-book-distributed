@@ -99,7 +99,7 @@ export function closeSummary(closed: CashSessionDto): string[] {
     `Để lại cho ca sau: ${formatMoney(closed.keptFloat)}, nộp: ${formatMoney(closed.handedOver)}`,
   );
   if (closed.needsReview && !closed.reviewedByName) {
-    lines.push('Chênh lệch vượt ngưỡng: cần quản lý xác nhận trước khi kết toán ngày.');
+    lines.push('Chênh lệch vượt ngưỡng: cần quản lí xác nhận trước khi kết toán ngày.');
   }
   return lines;
 }
@@ -172,11 +172,11 @@ export const CashRegisterStore = signalStore(
           case 'ACTIVE':
             return null;
           case 'REVOKED':
-            return 'Máy này đã bị thu hồi khỏi quầy. Nhờ quản lý đăng kí lại máy ở Hệ thống → Máy quầy web.';
+            return 'Máy này đã bị thu hồi khỏi quầy. Nhờ quản lí đăng kí lại máy ở Quản trị hệ thống › Máy quầy.';
           case 'REGISTER_INACTIVE':
-            return 'Quầy của máy này đã ngưng dùng. Nhờ quản lý đăng kí máy vào quầy khác.';
+            return 'Quầy của máy này đã ngưng dùng. Nhờ quản lí đăng kí máy vào quầy khác.';
           case 'NOT_REGISTERED':
-            return 'Máy này chưa được đăng kí làm quầy thu ngân. Nhờ quản lý đăng kí ở Hệ thống → Máy quầy web.';
+            return 'Máy này chưa được đăng kí làm quầy thu ngân. Nhờ quản lí đăng kí ở Quản trị hệ thống › Máy quầy.';
           default:
             return devices.unavailable() ? 'Không kiểm tra được máy quầy, kiểm tra mạng.' : null;
         }
@@ -289,7 +289,7 @@ export const CashRegisterStore = signalStore(
         if (!store.canClose()) {
           notifier.warn(
             'Không kết được ca',
-            'Chỉ người mở ca hoặc quản lý quỹ mới kết được ca này',
+            'Chỉ người mở ca hoặc quản lí quỹ mới kết được ca này',
           );
           return;
         }

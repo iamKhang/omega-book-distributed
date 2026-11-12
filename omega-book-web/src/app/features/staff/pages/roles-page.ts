@@ -176,7 +176,7 @@ export class RolesPage {
       this.store.dirtyCount() > 0 &&
       !(await ask(this.confirmation, {
         header: 'Tải lại',
-        message: 'Bỏ các thay đổi quyền chưa lưu? Các vai trò đang sửa sẽ trở về như trên server.',
+        message: 'Bỏ các thay đổi quyền chưa lưu? Các vai trò đang sửa sẽ trở về như đã lưu.',
         acceptLabel: 'Bỏ thay đổi',
         danger: true,
       }))
@@ -192,7 +192,7 @@ export class RolesPage {
       dirty > 0 &&
       (await ask(this.confirmation, {
         header: 'Bỏ thay đổi',
-        message: `Bỏ các thay đổi quyền chưa lưu? Có ${dirty} vai trò sẽ trở về như trên server.`,
+        message: `Bỏ các thay đổi quyền chưa lưu? Có ${dirty} vai trò sẽ trở về như đã lưu.`,
         acceptLabel: 'Bỏ thay đổi',
         danger: true,
       }))
@@ -242,6 +242,6 @@ export class RolesPage {
   }
 
   protected actor(item: AccessAuditDto): string {
-    return item.actorId ? `${item.actorId} - ${item.actorName ?? ''}` : '(hệ thống)';
+    return item.actorId ? `${item.actorId} - ${item.actorName ?? ''}` : 'Hệ thống';
   }
 }

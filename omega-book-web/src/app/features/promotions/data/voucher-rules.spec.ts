@@ -276,9 +276,7 @@ describe('VoucherRules (như máy quầy)', () => {
     expect(quantityProblem('nhiều')).toBe('Số mã phải là số nguyên');
     expect(quantityProblem('10001')).toBe('Mỗi lần sinh từ 1 đến 10.000 mã');
     expect(quantityProblem('0')).toBe('Mỗi lần sinh từ 1 đến 10.000 mã');
-    expect(rangeProblem('TET26-****', 'TET26-AAAA')).toBe(
-      'Nhập đầy đủ mã đầu và mã cuối của khoảng (mã in trên phiếu)',
-    );
+    expect(rangeProblem('TET26-****', 'TET26-AAAA')).toBe('Nhập đầy đủ mã đầu và mã cuối');
     expect(rangeProblem('A', 'B')).toBeNull();
     expect(lookupProblem(' ')).toBe('Nhập mã voucher cần tra');
     expect(lookupProblem('SP0001')).toBe(VOUCHER_INPUT_MESSAGES[checkVoucherInput('SP0001')]);

@@ -32,11 +32,11 @@ import { effectiveCount } from '../data/access-math';
 import { EMPLOYEE_STATUSES, EmployeeFilters, EmployeesStore } from '../data/employees.store';
 import { auditLabel, auditTone, initials } from '../data/staff-rules';
 
-export const MANAGE_HINT = 'Cần quyền "Quản lý nhân viên" tại cửa hàng của nhân viên';
+export const MANAGE_HINT = 'Cần quyền quản lí nhân viên tại cửa hàng của nhân viên';
 export const RESET_HINT =
-  'Cần quyền "Quản lý nhân viên" tại cửa hàng của nhân viên; không đặt lại cho chính mình';
+  'Cần quyền quản lí nhân viên tại cửa hàng của nhân viên; không đặt lại cho chính mình';
 export const TERMINATE_HINT =
-  'Không tự cho mình thôi việc; cần quyền "Quản lý nhân viên" tại cửa hàng của nhân viên';
+  'Không tự cho mình thôi việc; cần quyền quản lí nhân viên tại cửa hàng của nhân viên';
 export const SELF_ACCESS_HINT = 'Bạn không tự sửa quyền của mình được';
 
 /** Nhân viên (EmployeesView của máy quầy). */

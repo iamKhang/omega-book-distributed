@@ -150,7 +150,7 @@ export class VouchersPage {
   protected async remove(d: VoucherBatchDetailDto): Promise<void> {
     const yes = await ask(this.confirmation, {
       header: 'Xoá nháp',
-      message: `Xoá đợt nháp "${d.batch?.name}" cùng mọi mã của đợt?`,
+      message: `Xoá đợt nháp "${d.batch?.name}" cùng mọi mã của đợt?\n\nKhông hoàn tác được.`,
       acceptLabel: 'Xoá nháp',
       danger: true,
     });

@@ -153,7 +153,7 @@ export const ProductsStore = signalStore(
         } catch (error) {
           // Lỗi HTTP đã được hiện bởi interceptor; còn lại (khung in) thì báo như máy quầy
           if (!(error instanceof HttpErrorResponse)) {
-            store._notifier.error('Không thể tạo file mã vạch: ' + describe(toProblem(error)));
+            store._notifier.error('Không in được tem mã vạch: ' + describe(toProblem(error)));
           }
         } finally {
           patchState(store, { printing: false });

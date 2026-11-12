@@ -96,7 +96,7 @@ describe('saveProduct (như ProductSaver)', () => {
     gallery.remove(0);
     gallery.add([{ fileName: 'c.png', file, url: 'blob:c' }], [], 10);
     gallery.move(1, 0);
-    expect(gallery.caption()).toBe('Ảnh 1/2 · ảnh chính · ảnh mới (chưa lưu, lưu khi bấm nút lưu)');
+    expect(gallery.caption()).toBe('Ảnh 1/2 (chưa lưu)');
     await saveProduct(api, 'SP1', request, gallery.saved(), gallery.slots());
     expect(api.calls).toEqual(['update SP1', 'delete A', 'add N1', 'reorder N1,B', 'get SP1']);
   });
@@ -145,7 +145,7 @@ describe('GalleryModel', () => {
   it('đủ số ảnh thì bỏ qua, báo ảnh bị từ chối như máy quầy', () => {
     const gallery = new GalleryModel();
     gallery.setImages(['A']);
-    expect(gallery.caption()).toBe('Ảnh 1/1 · ảnh chính');
+    expect(gallery.caption()).toBe('Ảnh 1/1');
     const result = gallery.add(
       [
         { fileName: 'b.png', file, url: 'u' },
@@ -162,6 +162,6 @@ describe('GalleryModel', () => {
     gallery.remove(1);
     expect(gallery.hasChanges()).toBe(false);
     gallery.remove(0);
-    expect(gallery.caption()).toBe('Chưa có ảnh (chưa lưu, lưu khi bấm nút lưu)');
+    expect(gallery.caption()).toBe('Chưa có ảnh (chưa lưu)');
   });
 });

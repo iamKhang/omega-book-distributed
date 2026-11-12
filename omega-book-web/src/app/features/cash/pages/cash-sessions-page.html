@@ -1,14 +1,10 @@
-<ob-page-header
-  title="Ca thu ngân"
-  subtitle="Tiền đầu ca, nộp giữa ca, kết ca và chênh lệch của từng quầy"
-  icon="pi-wallet"
-/>
+<ob-page-header title="Ca thu ngân" icon="pi-wallet" />
 
 <ob-list-view
   [list]="list"
   [searchable]="false"
   emptyTitle="Chưa có ca thu ngân nào"
-  emptyDetail="Ca được mở ở màn hình bán hàng, mỗi quầy một ca."
+  emptyDetail="Mở ca ở màn hình Bán hàng."
   emptyIcon="pi-wallet"
 >
   <ng-container filters>
@@ -118,11 +114,6 @@
             [tone]="varianceTone(s.variance)"
           />
         </div>
-      } @else {
-        <p class="ob-callout text-sm">
-          <i class="pi pi-info-circle" aria-hidden="true"></i>
-          Ca đang mở: tiền phải có và chênh lệch chỉ hiện sau khi kết ca (đếm mù).
-        </p>
       }
       @if (pendingReview(s)) {
         <p class="ob-callout ob-callout-warn text-sm" data-testid="cash-review-callout">
@@ -130,7 +121,7 @@
           {{
             s.explanation
               ? 'Chênh lệch vượt ngưỡng: chờ quản lý xác nhận trước khi kết toán ngày.'
-              : 'Chênh lệch vượt ngưỡng: thu ngân cần ghi lí do, rồi quản lý xác nhận trước khi kết toán ngày.'
+              : 'Chênh lệch vượt ngưỡng: cần ghi lí do và chờ quản lý xác nhận.'
           }}
         </p>
       } @else if (closedWithVariance(s) && !s.explanation) {
@@ -148,7 +139,7 @@
           </div>
           <div>
             <dt>Trạng thái</dt>
-            <dd>{{ statusLabel(s.status) }} (ngày {{ date(s.businessDate) }})</dd>
+            <dd>{{ statusLabel(s.status) }}</dd>
           </div>
           <div>
             <dt>Mở ca</dt>
@@ -185,11 +176,11 @@
               <dd>{{ money(atmIn(t)) }}</dd>
             </div>
             <div>
-              <dt>Chuyển khoản PayOS (không vào két)</dt>
+              <dt>Chuyển khoản PayOS</dt>
               <dd>{{ money(t.payosSales) }}</dd>
             </div>
             <div>
-              <dt>Ví MoMo (không vào két)</dt>
+              <dt>Ví MoMo</dt>
               <dd>{{ money(t.momoSales) }}</dd>
             </div>
             <div>
@@ -198,11 +189,11 @@
             </div>
             @if (t.pettyCashOut || t.pettyCashIn) {
               <div>
-                <dt>Phiếu chi (ngoài bán hàng)</dt>
+                <dt>Phiếu chi</dt>
                 <dd data-testid="cash-petty-out">−{{ money(t.pettyCashOut) }}</dd>
               </div>
               <div>
-                <dt>Phiếu thu (ngoài bán hàng)</dt>
+                <dt>Phiếu thu</dt>
                 <dd data-testid="cash-petty-in">+{{ money(t.pettyCashIn) }}</dd>
               </div>
             }
@@ -230,7 +221,7 @@
           } @else if (pendingReview(s)) {
             <div class="ob-wide">
               <dt>Quản lý xác nhận</dt>
-              <dd data-testid="cash-review">Chờ quản lý xác nhận (chênh lệch vượt ngưỡng)</dd>
+              <dd data-testid="cash-review">Chờ xác nhận</dd>
             </div>
           }
         </dl>

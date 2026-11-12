@@ -50,7 +50,7 @@ const COMMANDS: readonly PaletteItem[] = [
           #search
           pInputText
           class="ob-palette-input"
-          placeholder="Gõ tên màn hình, ví dụ: ton kho"
+          placeholder="Tìm màn hình"
           aria-label="Tìm màn hình"
           aria-controls="ob-palette-list"
           [attr.aria-activedescendant]="results().length ? 'ob-palette-' + active() : null"

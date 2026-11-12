@@ -77,7 +77,7 @@ test('tìm hoá đơn vừa bán theo ngày, in lại; lập đơn trả hàng v
   await page.keyboard.press('Alt+Digit4');
   await expect(checkout.getByTestId('change')).toContainText('10.000');
   await checkout.getByRole('button', { name: 'Xác nhận thanh toán' }).click();
-  const sold = page.locator('.p-toast').getByText(/Đã tạo thành công đơn hàng HD\d+/);
+  const sold = page.locator('.p-toast').getByText(/Đã tạo đơn HD\d+/);
   await expect(sold).toBeVisible();
   billId = /HD\d+/.exec((await sold.textContent()) ?? '')![0];
   await expect.poll(() => printed.length).toBe(1);
@@ -127,7 +127,7 @@ test('tìm hoá đơn vừa bán theo ngày, in lại; lập đơn trả hàng v
   await expect(headline).toContainText('Hoàn cho khách');
   await expect(headline).toContainText('20.000');
   await page.getByTestId('return-next').click();
-  await expect(page.getByText('Khách trả hàng và nhận lại tiền qua chuyển khoản.')).toBeVisible();
+  await expect(page.getByText('Tiền hoàn trả qua chuyển khoản.')).toBeVisible();
   await page.getByTestId('return-next').click();
   await expect(page.getByTestId('return-review')).toContainText('Bút bi');
   // Thiếu lí do, tài khoản: báo theo ô
@@ -139,7 +139,7 @@ test('tìm hoá đơn vừa bán theo ngày, in lại; lập đơn trả hàng v
   await page.locator('#return-bank-number').fill('0123456789');
   await page.locator('#return-bank-holder').fill('NGUYEN VAN A');
   refundReturn = await submitReturn(page);
-  await expect(page.getByTestId('return-done-message')).toContainText('Khách được hoàn 20.000');
+  await expect(page.getByTestId('return-done-message')).toContainText('Đơn đang chờ xác nhận');
 
   // Đổi trả tiếp hoá đơn này: đổi bút còn lại sang sách đắt hơn, khách trả thêm
   await page.getByRole('button', { name: 'Đổi trả tiếp hoá đơn này' }).click();
@@ -152,9 +152,7 @@ test('tìm hoá đơn vừa bán theo ngày, in lại; lập đơn trả hàng v
   await expect(page.locator('#return-qty-SP21010001')).toHaveValue('1');
   await page.getByTestId('return-next').click();
   await page.getByRole('button', { name: 'Đổi hàng', exact: true }).click();
-  await expect(
-    page.getByText('Chưa có hàng khách nhận. Nhập mã sản phẩm rồi bấm Thêm.'),
-  ).toBeVisible();
+  await expect(page.getByText('Chưa có hàng khách nhận.', { exact: true })).toBeVisible();
   await page.locator('#exchange-code').fill('SP11020001');
   await page.locator('#exchange-code').press('Enter');
   await expect(page.getByTestId('exchange-item-SP11020001')).toContainText('Sách có khuyến mãi');

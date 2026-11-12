@@ -62,9 +62,7 @@ describe('ImportStore (như ImportWizard)', () => {
 
   it('chặn file không phải .xlsx ngay trên máy', async () => {
     await store.upload(new File(['x'], 'a.csv'));
-    expect(store.fileMessage()).toBe(
-      'File a.csv không phải file Excel .xlsx. Hãy dùng file mẫu (bấm "Tải file mẫu").',
-    );
+    expect(store.fileMessage()).toBe('Tệp a.csv không phải tệp Excel .xlsx. Hãy dùng tệp mẫu.');
     expect(store.step()).toBe('FILE');
   });
 
@@ -80,9 +78,7 @@ describe('ImportStore (như ImportWizard)', () => {
       { status: 400, statusText: 'Bad Request' },
     );
     await done;
-    expect(store.fileMessage()).toBe(
-      'File không đúng mẫu, chưa kiểm tra được dòng nào:\n• Thiếu sheet Sach\n• Thiếu cột Giá',
-    );
+    expect(store.fileMessage()).toBe('Tệp không đúng mẫu:\n• Thiếu sheet Sach\n• Thiếu cột Giá');
   });
 
   it('xem trước, sheet chỉ có văn phòng phẩm thì mở tab đó, nhập sau khi xác nhận', async () => {
@@ -97,7 +93,7 @@ describe('ImportStore (như ImportWizard)', () => {
     // Không đồng ý thì không gửi gì
     await store.commit();
     expect(questions[0]).toBe(
-      'Nhập sản phẩm: Thêm 1 sản phẩm mới từ file a.xlsx?\nDòng lỗi (1) và dòng bỏ qua (0) không được thêm.',
+      'Nhập sản phẩm: Thêm 1 sản phẩm mới từ tệp a.xlsx?\nDòng lỗi (1) và dòng bỏ qua (0) không được thêm.',
     );
 
     answers.push(true);
@@ -129,7 +125,7 @@ describe('ImportStore (như ImportWizard)', () => {
       .expectOne({ method: 'GET', url: '/api/product-imports/NK0001' })
       .flush(preview({ status: 'COMMITTED', createdRows: 1 }));
     await commit;
-    expect(store.notice()?.text).toBe('Lần nhập này đã được ghi rồi; đây là kết quả.');
+    expect(store.notice()?.text).toBe('Lần nhập này đã hoàn tất.');
   });
 
   it('đóng khi còn dòng hợp lệ: hỏi rồi huỷ ở nền', async () => {

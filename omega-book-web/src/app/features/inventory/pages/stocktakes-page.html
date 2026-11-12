@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Kiểm kê"
-  subtitle="Đếm thực tế, ghi nguyên nhân lệch, cân bằng kho theo chênh lệch lúc đếm"
-  icon="pi-check-square"
->
+<ob-page-header title="Kiểm kê" icon="pi-check-square">
   <p-button
     *obCan="'STOCKTAKE_OPEN'"
     label="Mở phiếu kiểm kê"
@@ -16,7 +12,7 @@
   [list]="list"
   searchHint="Mã phiếu kiểm kê"
   emptyTitle="Chưa có phiếu kiểm kê"
-  emptyDetail="Mở phiếu kiểm kê toàn bộ hoặc một phần, đếm hàng rồi cân bằng kho theo số đếm."
+  emptyDetail="Mở phiếu kiểm kê để bắt đầu đếm hàng."
   emptyIcon="pi-check-square"
 >
   <ng-container filters>
@@ -197,18 +193,6 @@
         <div class="ob-doc-panel-head"><h4 class="ob-section-title">Thông tin</h4></div>
         <div class="ob-doc-panel-body">
           <dl class="ob-detail-grid">
-            <div>
-              <dt>Cửa hàng</dt>
-              <dd>{{ s.storeName }}</dd>
-            </div>
-            <div>
-              <dt>Phạm vi</dt>
-              <dd>{{ orDash(s.scope) }}</dd>
-            </div>
-            <div>
-              <dt>Người mở</dt>
-              <dd>{{ orDash(s.createdByName) }} lúc {{ date(s.createdAt, 'datetime') }}</dd>
-            </div>
             @if (!isOpen(s)) {
               <div>
                 <dt>{{ s.status === 'CANCELLED' ? 'Người huỷ' : 'Người cân bằng' }}</dt>

@@ -98,7 +98,7 @@ import {
               id="customer-birthday"
               name="dateOfBirth"
               autocomplete="off"
-              placeholder="dd/MM/yyyy"
+              placeholder="Ví dụ: 25/04/1990"
               aria-describedby="customer-birthday-error"
               [ngModel]="value().dateOfBirth"
               (ngModelChange)="patch({ dateOfBirth: $event })"

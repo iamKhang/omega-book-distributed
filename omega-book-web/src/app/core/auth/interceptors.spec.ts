@@ -156,7 +156,7 @@ describe('Interceptor', () => {
     expect(problem.fieldErrors).toEqual({ name: 'Vui lòng nhập tên' });
   });
 
-  it('403 hiện "Không có quyền"; mất mạng hiện "Không kết nối được máy chủ"', async () => {
+  it('403 hiện "Không có quyền"; mất mạng hiện "Mất kết nối"', async () => {
     const add = vi.spyOn(messages, 'add');
     const denied = firstValueFrom(http.get('/api/a')).catch(() => null);
     controller.expectOne('/api/a').flush(
@@ -173,10 +173,17 @@ describe('Interceptor', () => {
     const offline = firstValueFrom(http.get('/api/b')).catch(() => null);
     controller.expectOne('/api/b').error(new ProgressEvent('error'), { status: 0 });
     await offline;
-    expect(add.mock.calls.map((c) => c[0].summary)).toEqual([
-      'Không có quyền',
-      'Không kết nối được máy chủ',
-    ]);
+    expect(add.mock.calls.map((c) => c[0].summary)).toEqual(['Không có quyền', 'Mất kết nối']);
+  });
+
+  it('lỗi không có nội dung: câu dễ hiểu, không lộ mã lỗi, mã HTTP', async () => {
+    const add = vi.spyOn(messages, 'add');
+    const failed = firstValueFrom(http.get('/api/c')).catch(() => null);
+    controller.expectOne('/api/c').flush(null, { status: 500, statusText: 'Server Error' });
+    await failed;
+    const detail = String(add.mock.calls[0][0].detail);
+    expect(detail).toBe('Có lỗi xảy ra, vui lòng thử lại sau.');
+    expect(detail).not.toMatch(/HTTP|UNKNOWN|500/);
   });
 
   it('401 (phiên hết hạn, đăng nhập ở máy khác): xoá phiên, về đăng nhập, nhớ trang', async () => {

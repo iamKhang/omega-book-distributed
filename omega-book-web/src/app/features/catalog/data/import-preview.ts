@@ -25,17 +25,17 @@ const STATUS_LABELS: Record<RowStatus, string> = {
   ERROR: 'Lỗi',
   SKIPPED: 'Bỏ qua',
   CREATED: 'Đã thêm',
-  FAILED: 'Lỗi khi ghi',
+  FAILED: 'Không thêm được',
 };
 
 export type ImportFilter = 'ALL' | 'VALID' | 'ERRORS' | 'WARNINGS' | 'SKIPPED';
 
 export const FILTERS: readonly { value: ImportFilter; label: string; tone: string }[] = [
   { value: 'ALL', label: 'Tất cả', tone: 'accent' },
-  { value: 'VALID', label: 'Hợp lệ (sẽ nhập)', tone: 'success' },
+  { value: 'VALID', label: 'Hợp lệ', tone: 'success' },
   { value: 'ERRORS', label: 'Lỗi', tone: 'danger' },
   { value: 'WARNINGS', label: 'Cảnh báo', tone: 'warn' },
-  { value: 'SKIPPED', label: 'Bỏ qua (đã có)', tone: 'secondary' },
+  { value: 'SKIPPED', label: 'Đã có', tone: 'secondary' },
 ];
 
 /** Tiêu đề cột theo khoá (ProductImportColumn.header), theo loại. */
@@ -118,7 +118,7 @@ export function accepts(filter: ImportFilter, row: ProductImportRowDto): boolean
 export function statusText(row: ProductImportRowDto): string {
   const status = rowStatus(row);
   if (status === 'SKIPPED' && row.productId) {
-    return `Bỏ qua - Đã có ${row.productId}`;
+    return `Đã có ${row.productId}`;
   }
   if (status === 'CREATED' && row.productId) {
     return `Đã thêm ${row.productId}`;
@@ -235,7 +235,7 @@ export function summary(result: ProductImportDto): string {
   if (result.status === 'COMMITTED') {
     let text = `${result.totalRows} dòng có dữ liệu: đã thêm ${result.createdRows} sản phẩm`;
     if (result.failedRows > 0) {
-      text += `, ${result.failedRows} dòng lỗi khi ghi`;
+      text += `, ${result.failedRows} dòng không thêm được`;
     }
     return `${text}, ${result.errorRows} dòng lỗi, ${result.skippedRows} dòng bỏ qua`;
   }
@@ -256,20 +256,16 @@ const nf = new Intl.NumberFormat('vi-VN');
 export function hint(result: ProductImportDto): string {
   const parts: string[] = [];
   if (result.status === 'VALIDATED' && result.expiresAt) {
-    parts.push(
-      `Chưa thêm sản phẩm nào. Kết quả kiểm tra giữ tới ${formatDate(result.expiresAt, 'datetime')}`,
-    );
+    parts.push(`Nhập trước ${formatDate(result.expiresAt, 'datetime')}`);
   }
   if (result.status === 'EXPIRED') {
-    parts.push('Lần kiểm tra đã hết hạn, hãy tải file lên lại.');
+    parts.push('Lần kiểm tra đã hết hạn, hãy tải tệp lên lại.');
   }
   if (result.status === 'CANCELLED') {
     parts.push('Lần kiểm tra đã bị huỷ, không sản phẩm nào được thêm.');
   }
   if (result.sameFileImportId) {
-    parts.push(
-      `Lưu ý: đúng file này đã được nhập ở lần ${result.sameFileImportId} (các dòng đã thêm khi đó sẽ bị bỏ qua)`,
-    );
+    parts.push(`Tệp này đã được nhập ở lần ${result.sameFileImportId}`);
   }
   return parts.join('  ·  ');
 }
@@ -277,18 +273,18 @@ export function hint(result: ProductImportDto): string {
 export function resultText(result: ProductImportDto): string {
   let message = `Đã thêm ${nf.format(result.createdRows)} sản phẩm.`;
   if (result.failedRows > 0) {
-    message += ` ${result.failedRows} dòng lỗi khi ghi (ví dụ ISBN vừa được dùng cho sản phẩm khác).`;
+    message += ` ${result.failedRows} dòng không thêm được.`;
   }
   if (hasErrors(result)) {
-    message += ' Bấm "Tải file lỗi" để lấy các dòng lỗi, sửa rồi tải lên lại.';
+    message += ' Tải tệp lỗi để sửa rồi tải lên lại.';
   }
   return message;
 }
 
 export function confirmText(result: ProductImportDto): string {
-  let message = `Thêm ${nf.format(result.validRows)} sản phẩm mới từ file ${result.fileName}?`;
+  let message = `Thêm ${nf.format(result.validRows)} sản phẩm mới từ tệp ${result.fileName}?`;
   if (result.warningRows > 0) {
-    message += `\n${result.warningRows} dòng có cảnh báo (có thể trùng sản phẩm đã có) vẫn được thêm.`;
+    message += `\n${result.warningRows} dòng có cảnh báo vẫn được thêm.`;
   }
   if (result.errorRows + result.skippedRows > 0) {
     message += `\nDòng lỗi (${result.errorRows}) và dòng bỏ qua (${result.skippedRows}) không được thêm.`;
@@ -308,13 +304,13 @@ export function megabytes(bytes: number): string {
 }
 
 export function tooLarge(name: string, size: number): string {
-  return `File ${name} nặng ${megabytes(size)}, tối đa ${megabytes(MAX_IMPORT_FILE_BYTES)}. Hãy chia thành nhiều file hoặc giảm dung lượng ảnh (ảnh lớn hơn 1.600 px không cần thiết).`;
+  return `Tệp ${name} nặng ${megabytes(size)}, tối đa ${megabytes(MAX_IMPORT_FILE_BYTES)}. Hãy chia nhỏ tệp hoặc giảm dung lượng ảnh.`;
 }
 
 /** Kiểm tra file trên máy trước khi gửi; `null` nếu gửi được. */
 export function fileProblem(name: string, size: number): string | null {
   if (!name.toLowerCase().endsWith('.xlsx')) {
-    return `File ${name} không phải file Excel .xlsx. Hãy dùng file mẫu (bấm "Tải file mẫu").`;
+    return `Tệp ${name} không phải tệp Excel .xlsx. Hãy dùng tệp mẫu.`;
   }
   if (size > MAX_IMPORT_FILE_BYTES) {
     return tooLarge(name, size);
@@ -324,7 +320,7 @@ export function fileProblem(name: string, size: number): string | null {
 
 /** Lỗi cả file (thiếu cột, sai mẫu...): máy chủ nối các vấn đề bằng "; ". */
 export function invalidFileText(message: string): string {
-  return `File không đúng mẫu, chưa kiểm tra được dòng nào:\n• ${message.split('; ').join('\n• ')}`;
+  return `Tệp không đúng mẫu:\n• ${message.split('; ').join('\n• ')}`;
 }
 
 /** Chữ của nút ghi: "Nhập 12 dòng hợp lệ". */

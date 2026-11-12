@@ -156,10 +156,10 @@ export function pettyEvents(events: readonly PettyCashEventDto[] | null | undefi
 export function pettyTotalLines(totals: CashTotalsDto | null | undefined): string[] {
   const lines: string[] = [];
   if (totals?.pettyCashOut) {
-    lines.push(`Phiếu chi (ngoài bán hàng): −${formatMoney(totals.pettyCashOut)}`);
+    lines.push(`Phiếu chi: −${formatMoney(totals.pettyCashOut)}`);
   }
   if (totals?.pettyCashIn) {
-    lines.push(`Phiếu thu (ngoài bán hàng): +${formatMoney(totals.pettyCashIn)}`);
+    lines.push(`Phiếu thu: +${formatMoney(totals.pettyCashIn)}`);
   }
   return lines;
 }

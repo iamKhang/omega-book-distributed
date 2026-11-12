@@ -13,10 +13,8 @@
     <div class="ob-callout">
       <i class="pi pi-desktop" aria-hidden="true"></i>
       <div class="ob-cash-intro">
-        <p class="font-semibold">
-          Quầy: {{ cash.device()?.registerName }} ({{ cash.device()?.storeName }})
-        </p>
-        <p class="ob-muted">Đếm toàn bộ tiền đang có trong két theo từng mệnh giá trước khi bán.</p>
+        <p class="font-semibold">{{ cash.device()?.storeName }}</p>
+        <p class="ob-muted">Đếm tiền trong két theo từng mệnh giá.</p>
       </div>
     </div>
     <ob-cash-count-editor #openCounts [(counts)]="counts" />
@@ -97,10 +95,7 @@
         @if (cash.session(); as session) {
           <p class="font-semibold">{{ describeSession(session) }}</p>
         }
-        <p class="ob-muted">
-          Nhập số tờ từng mệnh giá rút khỏi két để nộp. Quản lý nhận tiền xác nhận bằng mật khẩu của
-          mình.
-        </p>
+        <p class="ob-muted">Nhập số tờ rút khỏi két.</p>
       </div>
     </div>
     <ob-cash-count-editor #dropCounts [(counts)]="counts" />
@@ -117,7 +112,7 @@
         />
       </ob-field>
       <ob-field
-        label="Mã quản lý nhận tiền"
+        label="Mã quản lí nhận tiền"
         inputId="drop-approver-id"
         [error]="approverErrors().employeeId"
       >
@@ -179,11 +174,7 @@
           <p class="font-semibold">{{ describeSession(session) }}</p>
         }
         <p class="ob-muted">
-          Đếm toàn bộ tiền trong két. Tiền phải có và chênh lệch chỉ hiện sau khi kết ca; số đếm
-          không sửa lại được.
-        </p>
-        <p class="ob-muted">
-          Người đồng kiểm là nhân viên khác cùng cửa hàng, xác nhận bằng mật khẩu của mình.
+          Đếm toàn bộ tiền trong két. Người đồng kiểm là nhân viên khác cùng cửa hàng.
         </p>
       </div>
     </div>

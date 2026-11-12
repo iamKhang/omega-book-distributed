@@ -32,7 +32,6 @@ import { formatNumber } from '../../../shared/pipes/format';
 import { ask } from '../../../shared/utils/ask';
 import { CUSTOMER_RANKS, labelOf } from '../../../shared/utils/catalog-labels';
 import { splitServerErrors } from '../../../shared/utils/field-errors';
-import { batchStatusLabel } from '../data/promo-labels';
 import { rangeProblem } from '../data/voucher-rules';
 import { codeValidity } from '../data/voucher-text';
 import { prefillRange } from './code-dialogs';
@@ -40,10 +39,8 @@ import { prefillRange } from './code-dialogs';
 export type IssueMode = 'all' | 'selected' | 'range' | 'customer';
 
 /** Lời nhắc khi không có quyền quản lí ở mọi cửa hàng của đợt. */
-export const NO_MANAGE =
-  'Cần quyền "Tạo đợt voucher, sinh, nhập, phát hành, huỷ mã, dừng đợt, mở khoá nhập voucher" ở mọi cửa hàng của đợt';
-export const NO_EXPORT =
-  'Cần quyền "Xem toàn bộ mã voucher, xuất file, in phiếu" ở mọi cửa hàng của đợt';
+export const NO_MANAGE = 'Cần quyền quản lí voucher ở mọi cửa hàng của đợt';
+export const NO_EXPORT = 'Cần quyền xem toàn bộ mã voucher ở mọi cửa hàng của đợt';
 
 /**
  * Thẻ "Phát hành" của đợt (IssuePane của máy quầy): mọi mã chưa phát hành, các mã đang chọn ở thẻ
@@ -59,10 +56,7 @@ export const NO_EXPORT =
       @if (!active()) {
         <p class="ob-callout ob-callout-warn text-sm" data-testid="issue-notice">
           <i class="pi pi-info-circle" aria-hidden="true"></i>
-          <span
-            >Chỉ phát hành được mã khi đợt đang chạy (trạng thái hiện tại:
-            {{ statusLabel(detail().status) }}).</span
-          >
+          <span>Chỉ phát hành được mã khi đợt đang chạy.</span>
         </p>
       } @else if (!detail().manageable) {
         <p class="ob-callout ob-callout-warn text-sm" data-testid="issue-notice">
@@ -126,7 +120,7 @@ export const NO_EXPORT =
                 pInputText
                 id="issue-from"
                 autocomplete="off"
-                placeholder="Mã đầu (in trên phiếu)"
+                placeholder="Mã đầu"
                 [disabled]="mode() !== 'range'"
                 [ngModel]="from()"
                 (ngModelChange)="from.set($event)"
@@ -161,9 +155,7 @@ export const NO_EXPORT =
               [ngModel]="mode()"
               (ngModelChange)="mode.set($event)"
             />
-            <label for="issue-customer"
-              >Cho một khách hàng (hệ thống lấy một mã chưa phát hành)</label
-            >
+            <label for="issue-customer">Cho một khách hàng</label>
           </span>
           <div class="flex flex-col gap-1 pl-7">
             <label class="ob-label" for="issue-phone">Số điện thoại</label>
@@ -278,7 +270,6 @@ export class IssuePanel {
 
   protected readonly NO_MANAGE = NO_MANAGE;
   protected readonly count = formatNumber;
-  protected readonly statusLabel = batchStatusLabel;
   protected readonly validity = codeValidity;
 
   protected readonly mode = signal<IssueMode>('all');

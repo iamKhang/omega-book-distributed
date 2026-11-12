@@ -19,7 +19,7 @@ import { ErrorState, LoadingState } from '../../../shared/ui/states';
 import { Ledger } from '../components/ledger';
 import { PaymentDialog } from '../components/payment-dialog';
 import { PayablesStore } from '../data/payables.store';
-import { OLDEST_FIRST, balanceState, balanceTone, pastDue } from '../data/payment-rules';
+import { balanceState, balanceTone, pastDue } from '../data/payment-rules';
 import { DetailHeader } from '../../../shared/ui/detail-header';
 import { StatCard } from '../../../shared/ui/stat-card';
 import { initials } from '../../../shared/utils/text';
@@ -51,11 +51,7 @@ import { initials } from '../../../shared/utils/text';
   ],
   providers: [PayablesStore, ConfirmationService],
   template: `
-    <ob-page-header
-      title="Công nợ nhà cung cấp"
-      subtitle="Toàn chuỗi; dòng đỏ có khoản quá hạn. Thanh toán trừ khoản nợ cũ nhất trước"
-      icon="pi-wallet"
-    />
+    <ob-page-header title="Công nợ nhà cung cấp" icon="pi-wallet" />
 
     <div class="ob-stat-grid mb-6" data-testid="payable-kpis">
       <ob-stat-card
@@ -82,7 +78,6 @@ import { initials } from '../../../shared/utils/text';
       [list]="list"
       searchHint="Mã hoặc tên nhà cung cấp"
       emptyTitle="Không còn công nợ"
-      emptyDetail="Mỗi lần nhận hàng ghi một khoản nợ nhà cung cấp, hạn = ngày nhận + số ngày nợ."
       emptyIcon="pi-wallet"
     >
       <ng-container filters>
@@ -152,9 +147,7 @@ import { initials } from '../../../shared/utils/text';
             <ob-detail-header
               [avatar]="initials(b.supplierName)"
               [title]="b.supplierName ?? ''"
-              [subtitle]="
-                'Mã ' + b.supplierId + ' · được nợ ' + b.paymentTermDays + ' ngày kể từ ngày nhận'
-              "
+              [subtitle]="'Mã ' + b.supplierId + ' · hạn nợ ' + b.paymentTermDays + ' ngày'"
             >
               <ng-container badges>
                 <p-tag [value]="state(b)" [severity]="tone(state(b))" />
@@ -181,7 +174,7 @@ import { initials } from '../../../shared/utils/text';
           @if (b.overdueAmount > 0) {
             <p class="ob-callout ob-callout-warn text-sm">
               <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-              Có {{ money(b.overdueAmount) }} đã quá hạn thanh toán. {{ oldestFirst }}
+              Có {{ money(b.overdueAmount) }} đã quá hạn thanh toán.
             </p>
           }
           <ob-ledger [supplierId]="b.supplierId ?? ''" [version]="store.ledgerVersion()" />
@@ -235,7 +228,6 @@ export class PayablesPage {
   protected readonly tone = balanceTone;
   protected readonly pastDue = pastDue;
   protected readonly initials = initials;
-  protected readonly oldestFirst = OLDEST_FIRST;
   protected readonly outstanding = [
     { label: 'Chỉ nhà cung cấp còn nợ', value: true },
     { label: 'Tất cả', value: false },

@@ -30,12 +30,6 @@ export interface ExportChoice {
       [draggable]="false"
       [style]="{ width: 'min(32rem, 95vw)' }"
     >
-      <div class="mb-4 flex items-start gap-3">
-        <span class="ob-icon-box ob-icon-box-success" aria-hidden="true">
-          <i class="pi pi-file-excel"></i>
-        </span>
-        <p class="ob-note">Xuất mọi sản phẩm thuộc loại, danh mục đã chọn ra file Excel.</p>
-      </div>
       <div class="ob-form">
         <div class="ob-field">
           <label class="ob-label" for="export-kind">Loại sản phẩm</label>
@@ -63,7 +57,6 @@ export interface ExportChoice {
             [ngModel]="category()"
             (ngModelChange)="category.set($event)"
           />
-          <small class="ob-help">Chọn loại sản phẩm để lọc theo danh mục</small>
         </div>
       </div>
       <ng-template #footer>
@@ -85,7 +78,7 @@ export class ProductExportDialog {
   protected readonly visible = signal(false);
   protected readonly kind = signal<ProductKind | null>(null);
   protected readonly category = signal<BookCategory | StationeryType | null>(null);
-  protected readonly kinds = [{ label: 'Tất cả sản phẩm', value: null }, ...PRODUCT_KINDS];
+  protected readonly kinds = [{ label: 'Tất cả loại', value: null }, ...PRODUCT_KINDS];
   protected readonly categories = computed(() => [
     { label: 'Tất cả danh mục', value: null },
     ...categoriesOf(this.kind()),

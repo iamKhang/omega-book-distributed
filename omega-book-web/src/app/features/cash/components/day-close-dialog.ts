@@ -64,13 +64,7 @@ import { DayCloseStore } from '../data/day-close.store';
         class="flex flex-col gap-4"
         [attr.data-testid]="closing() ? 'day-close-dialog' : 'day-preview-dialog'"
       >
-        @if (closing()) {
-          <p class="ob-callout text-sm">
-            <i class="pi pi-info-circle" aria-hidden="true"></i>
-            Kết toán chốt sổ quỹ một ngày: mọi ca phải đã kết và chênh lệch vượt ngưỡng phải được
-            quản lý xác nhận. Sau khi chốt không mở thêm ca trong ngày này được.
-          </p>
-        }
+        @if (closing()) {}
         <div class="grid gap-3 md:grid-cols-2">
           <div class="flex flex-col gap-1">
             <label for="day-close-store" class="ob-label">Cửa hàng</label>
@@ -167,14 +161,13 @@ import { DayCloseStore } from '../data/day-close.store';
                   <span class="ob-stat-value"
                     >−{{ money(t.pettyCashOut) }} / +{{ money(t.pettyCashIn) }}</span
                   >
-                  <span class="ob-stat-label">Phiếu chi / phiếu thu (ngoài bán hàng)</span>
+                  <span class="ob-stat-label">Phiếu chi / phiếu thu</span>
                 </div>
               }
               <div class="ob-stat">
                 <span class="ob-stat-value">{{ money(t.payosSales + t.momoSales) }}</span>
                 <span class="ob-stat-label"
-                  >PayOS {{ money(t.payosSales) }} · MoMo {{ money(t.momoSales) }} (đối soát
-                  riêng)</span
+                  >PayOS {{ money(t.payosSales) }} · MoMo {{ money(t.momoSales) }}</span
                 >
               </div>
               <div class="ob-stat">
@@ -302,7 +295,7 @@ export class DayCloseDialog {
     }
     const value = this.atmValue();
     return value === null
-      ? `Hệ thống ghi nhận ${formatMoney(atmIn(preview.totals))} thu qua thẻ`
+      ? `Thu ATM trong ngày: ${formatMoney(atmIn(preview.totals))}`
       : atmDifference(value, preview);
   });
   protected readonly atmHintClass = computed(() => {
@@ -358,7 +351,7 @@ export class DayCloseDialog {
     const ok = await ask(this.confirmation, {
       header: 'Kết toán ngày',
       message: `Chốt kết toán ngày ${formatDate(day)}? Sau khi chốt không mở thêm ca trong ngày này được.`,
-      acceptLabel: 'Chốt sổ',
+      acceptLabel: 'Chốt kết toán',
     });
     if (!ok) {
       return;

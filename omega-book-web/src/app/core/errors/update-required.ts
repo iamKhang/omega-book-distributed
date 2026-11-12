@@ -6,6 +6,9 @@ import { Injectable, signal } from '@angular/core';
  */
 @Injectable({ providedIn: 'root' })
 export class UpdateRequired {
+  /** Câu hiện cho người dùng (chi tiết của máy chủ chỉ dành cho máy quầy). */
+  static readonly TEXT = 'Đã có bản cập nhật. Tải lại trang để tiếp tục.';
+
   private readonly state = signal<string | null>(null);
   readonly message = this.state.asReadonly();
 

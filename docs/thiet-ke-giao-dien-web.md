@@ -83,7 +83,7 @@ Lưu ý e2e: đừng thêm `<nav>` thứ hai, đừng thêm heading trùng tên 
 ## 4. Mẫu trang
 
 ```html
-<ob-page-header title="Tồn kho" subtitle="..." icon="pi-box">
+<ob-page-header title="Tồn kho" icon="pi-box">
   <p-tag badges value="3 cảnh báo" severity="warn" />        <!-- cạnh tiêu đề -->
   <p-button label="Xuất Excel" icon="pi pi-file-excel" severity="secondary" [outlined]="true" />
   <p-button label="Thêm" icon="pi pi-plus" />                <!-- nút chính đặt cuối -->
@@ -110,7 +110,7 @@ Quy tắc:
 
 | Selector | API | Dùng khi |
 |---|---|---|
-| `ob-page-header` | `title` (bắt buộc), `subtitle`, `eyebrow`, `icon` (`pi-...`); chiếu vào: mặc định = nút, `[badges]`, `[tabs]` | đầu mọi trang (một `h1`); trừ Bán hàng (h1 ẩn), Trang chủ, Đăng nhập |
+| `ob-page-header` | `title` (bắt buộc), `subtitle` (chỉ cho dữ liệu, ví dụ tên khách; không viết câu giới thiệu trang), `eyebrow`, `icon` (`pi-...`); chiếu vào: mặc định = nút, `[badges]`, `[tabs]` | đầu mọi trang (một `h1`); trừ Bán hàng (h1 ẩn), Trang chủ, Đăng nhập |
 | `ob-section` | `title`, `subtitle`, `level` (2/3), `flush`, `testId`; chiếu vào: mặc định = thân, `[actions]`, `[footer]` | khối có đầu, thân, chân nền nhạt; `flush` để bảng chạm mép |
 | `ob-list-view` | `list` (PagedList), `searchHint`, `searchable`, `emptyTitle`, `emptyDetail`, `emptyIcon`, `density` (`comfortable` / `compact`), `skeletonColumns`; chiếu vào: mặc định = bảng, `[filters]`, `[toolbar-end]`, `[empty]` | mọi danh sách phân trang: thanh công cụ, dòng giả, trống / lỗi / không có kết quả, chân phân trang; Ctrl+F, Alt+Shift+R; `#list-search`, `list-page`, `list-clear-filters` giữ nguyên |
 | `tr[obListRow]` | `(rowOpen)` | dòng mở chi tiết bằng Enter / bấm, ↑/↓ chuyển dòng |
@@ -240,3 +240,17 @@ Dùng **PrimeIcons** (`pi pi-*`, đã có, không tăng gói đầu). Cùng mộ
 ## 15. Lớp phủ (dropdown) bị cắt
 
 Ô chọn `p-select` đặt trong thẻ có `overflow: hidden / clip` (`ob-list`, `ob-doc-panel`, thẻ `overflow-clip`, ngăn kéo) sẽ bị cắt mất danh sách nếu lớp phủ nằm tại chỗ (`appendTo` mặc định của PrimeNG là `self`). Quy tắc: **mọi `p-select` có `appendTo="body"`** (đã thêm cho tất cả). Không đặt `overlayAppendTo: 'body'` trong `providePrimeNG`: cấu hình đó áp cho cả `p-dialog`, `p-drawer`, `p-confirmdialog`, `p-menu`, sẽ dời hộp thoại ra khỏi phần tử có `data-testid` (e2e `getByTestId('note-dialog')`...) và làm mất CSS `:host ...` của component. Lớp phủ ở `body` vẫn giữ con trỏ trong ô chọn (bàn phím ↑/↓/Enter/Esc như cũ) và có `z-index` trên hộp thoại. Ô chọn mới cũng phải có `appendTo="body"`; menu bật lên (`p-menu [popup]`) đã dùng `appendTo="body"`.
+
+## 16. Nguyên tắc chữ trên giao diện
+
+Người dùng là thu ngân, thủ kho, quản lí: chữ trên màn hình nói **làm gì**, không giải thích hệ thống chạy thế nào.
+
+- **Tiêu đề trang**: chỉ `title` (+ `icon`). Không viết dòng giới thiệu dưới tiêu đề; `subtitle` chỉ dùng cho dữ liệu (tên, mã của khách đang xem).
+- **Đăng nhập**: logo, tên, tiêu đề, các ô nhập, nút, liên kết *Đổi mật khẩu* và thông báo lỗi. Không ghi phiên bản, địa chỉ máy chủ, cách giữ phiên.
+- **Không bao giờ hiện**: cookie, CSRF, token, JWT, API, endpoint, địa chỉ / tên máy chủ, mã HTTP, mã lỗi thô (`CSRF_TOKEN_INVALID`, `INVALID_SIGNATURE`...), cơ sở dữ liệu, tên thư viện (Angular, PrimeNG), biến cấu hình, đường dẫn tệp, tên giai đoạn (W1, "giai đoạn 6"), so sánh với bản JavaFX / Swing / máy quầy cũ.
+- **Lỗi**: dịch ở một chỗ (`core/errors/problem.ts`; mã của máy chủ đổi thành chữ trong tệp `*-rules.ts` của màn hình). Câu nói chuyện gì xảy ra và làm gì tiếp ("Mất kết nối" / "Kiểm tra kết nối mạng rồi thử lại."); không lộ mã.
+- **Ghi chú, hộp lưu ý**: chỉ khi người dùng cần biết để làm đúng (tiền, quyền, việc không hoàn tác được), tối đa một hai câu. Không lặp lại điều nhãn ô hay nút đã nói; không giải thích máy chủ tự tính gì.
+- **Trống**: một dòng nói điều gì trống (`emptyTitle`) và, nếu có, một dòng hoặc một nút cho việc tiếp theo. Không viết đoạn văn.
+- **Xác nhận xoá, huỷ, phát hành**: giữ, nói rõ hậu quả ("Không hoàn tác được.").
+- **Màn hình quản trị**: được hiện thông tin kĩ thuật gọn mà quản trị cần để quyết định (dấu vân tay khoá công khai, SHA-256 của gói, phiên bản tối thiểu), không giải thích cách hệ thống kiểm.
+- **Giọng**: tiếng Việt ngắn, lịch sự, không "!" và không "bạn hãy" thừa. Khi đổi câu chữ, đổi cả test e2e / Vitest đang so chữ đó.

@@ -131,9 +131,3 @@
 .ob-perm-on .ob-perm-name {
   font-weight: 550;
 }
-.ob-perm-code {
-  color: var(--ob-text-secondary);
-  font-family: inherit;
-  font-size: var(--ob-text-2xs);
-  letter-spacing: 0.02em;
-}

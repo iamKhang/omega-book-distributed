@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Phiên bản máy quầy"
-  subtitle="Máy chủ phát bản mới, máy quầy tự cập nhật khi mở lại ứng dụng"
-  icon="pi-cloud-download"
->
+<ob-page-header title="Phiên bản máy quầy" icon="pi-cloud-download">
   <p-button
     label="Làm mới"
     icon="pi pi-refresh"
@@ -106,7 +102,7 @@
                   </span>
                 </td>
                 <td class="ob-tabular whitespace-nowrap">
-                  {{ r.fileCount }} file · {{ sizeText(r.totalBytes) }}
+                  {{ r.fileCount }} tệp · {{ sizeText(r.totalBytes) }}
                 </td>
                 <td class="ob-tabular whitespace-nowrap">{{ date(r.uploadedAt, 'datetime') }}</td>
                 <td class="ob-tabular whitespace-nowrap">{{ date(r.publishedAt, 'datetime') }}</td>
@@ -117,7 +113,7 @@
                 <td colspan="7">
                   <ob-empty-state
                     title="Chưa có bản phát hành nào"
-                    detail='Tạo gói bằng lệnh release-bundle (docs/phat-trien.md) rồi bấm "Tải gói phát hành lên"'
+                    detail='Bấm "Tải gói phát hành lên" để thêm bản mới.'
                     icon="pi-cloud-upload"
                   />
                 </td>
@@ -210,11 +206,7 @@
                     <dd>{{ date(r.builtAt, 'datetime') }}</dd>
                   </div>
                   <div>
-                    <dt>Jar chính</dt>
-                    <dd>{{ d.mainJar }}</dd>
-                  </div>
-                  <div>
-                    <dt>Số file</dt>
+                    <dt>Số tệp</dt>
                     <dd>{{ r.fileCount }} ({{ sizeText(r.totalBytes) }})</dd>
                   </div>
                   <div>
@@ -249,11 +241,11 @@
                 </p>
               </section>
               <section>
-                <h3 class="ob-section-title">File</h3>
+                <h3 class="ob-section-title">Tệp</h3>
                 <table class="ob-mini-table" data-testid="release-files">
                   <thead>
                     <tr>
-                      <th>File</th>
+                      <th>Tệp</th>
                       <th>Dung lượng</th>
                       <th>SHA-256</th>
                     </tr>
@@ -289,7 +281,7 @@
     <div class="flex flex-col gap-4">
       <ob-section
         title="Phiên bản theo nền tảng"
-        subtitle="Máy quầy JavaFX cũ hơn phiên bản tối thiểu không đăng nhập được, phải cập nhật trước. Bản Swing cũ không bị kiểm tra."
+        subtitle="Máy quầy cũ hơn phiên bản tối thiểu phải cập nhật trước khi đăng nhập"
         [flush]="true"
       >
         <p-button
@@ -467,7 +459,7 @@
           id="minimum-version"
           name="minimum"
           autocomplete="off"
-          [placeholder]="policy.latestVersion ?? 'ví dụ 2.1.0'"
+          [placeholder]="policy.latestVersion ?? 'Ví dụ: 2.1.0'"
           [value]="minimumText()"
           (input)="minimumText.set($any($event.target).value); minimumProblem.set(null)"
         />

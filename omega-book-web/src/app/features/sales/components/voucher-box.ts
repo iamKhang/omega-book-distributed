@@ -13,7 +13,7 @@ import type { VoucherApplied } from '../../../core/api/model';
 import { formatMoney } from '../../../shared/pipes/format';
 
 /** Gợi ý dưới ô voucher (VoucherBox.HINT của máy quầy). */
-export const VOUCHER_HINT = 'Mỗi hoá đơn tối đa một mã. Enter hoặc bấm "Áp dụng" để kiểm tra mã';
+export const VOUCHER_HINT = 'Mỗi hoá đơn tối đa một mã';
 
 /**
  * Ô mã voucher (VoucherBox của máy quầy): chưa có mã là ô nhập + "Áp dụng"; đã áp dụng là chip

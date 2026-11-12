@@ -78,7 +78,7 @@ test('mở ca, bán bằng tiền mặt theo tờ, in hoá đơn, kết ca', asy
   await expect(panel.getByTestId('change')).toContainText('10.000');
   await expect(panel.getByTestId('change-notes')).toHaveText('Thối: 1 × 10.000');
   await page.keyboard.press('Enter');
-  await toast(page, /Đã tạo thành công đơn hàng .*Tiền trả lại: 10\.000/);
+  await toast(page, /Đã tạo đơn .*Tiền thối: 10\.000/);
   await expect.poll(() => printed.length).toBe(1);
   await expect(page.getByTestId('last-sale-text')).toContainText('Tiền thối 10.000');
   await expect(page.getByTestId('cart-count')).toHaveText('0');
@@ -152,7 +152,7 @@ test('đơn tạm: lưu tạm, mở lại; tải lại trang không mất giỏ'
   const draftId = /HD\d+/.exec((await saved.textContent()) ?? '')![0];
   await expect(page.getByTestId('cart-count')).toHaveText('0');
   const tab = page.getByTestId(`draft-tab-${draftId}`);
-  await expect(tab).toContainText('1 sp');
+  await expect(tab).toContainText('1 sản phẩm');
   await tab.click();
   await expect(page.getByTestId('cart-count')).toHaveText('2');
   await expect(page.getByTestId('order-info')).toHaveText(`Đơn tạm ${draftId}`);
@@ -160,7 +160,7 @@ test('đơn tạm: lưu tạm, mở lại; tải lại trang không mất giỏ'
   // Xoá đơn tạm đang mở bằng nút x trên tab
   await tab.getByRole('button', { name: /Xoá đơn tạm/ }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Xoá' }).click();
-  await toast(page, `Đã xóa thành công đơn lưu tạm ${draftId}`);
+  await toast(page, `Đã xoá đơn tạm ${draftId}`);
   await expect(tab).toHaveCount(0);
   await logout(page);
 });
@@ -174,7 +174,7 @@ test('PayOS và MoMo: mã QR vẽ tại máy, khách trả qua cổng giả, đ�
   await registerDevice(page, 'Quầy 1', 'Máy QR e2e');
   await login(page, STAFF);
   await openSales(page);
-  await expect(page.getByTestId('cash-chip')).toContainText('Ca CATEST0001');
+  await expect(page.getByTestId('cash-chip')).toContainText('CATEST0001');
 
   for (const [key, path, title] of [
     ['Alt+KeyP', 'payos', 'Khách quét mã VietQR bằng ứng dụng ngân hàng bất kì'],
@@ -198,11 +198,11 @@ test('PayOS và MoMo: mã QR vẽ tại máy, khách trả qua cổng giả, đ�
     const before = printed.length;
     const paid = await request.post(`${CONTROL}/pay/${path}`);
     expect(paid.ok()).toBe(true);
-    await toast(page, /Đã tạo thành công đơn hàng/);
+    await toast(page, /Đã tạo đơn HD/);
     await expect.poll(() => printed.length).toBe(before + 1);
     await expect(page.getByTestId('checkout-panel')).toHaveCount(0);
     expect(nb(await page.getByTestId('last-sale-text').textContent())).toContain(
-      path === 'payos' ? 'Chuyển khoản (PayOS)' : 'Ví MoMo',
+      path === 'payos' ? 'Chuyển khoản' : 'Ví MoMo',
     );
   }
 

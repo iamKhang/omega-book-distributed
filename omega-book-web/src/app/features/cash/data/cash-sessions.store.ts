@@ -49,12 +49,10 @@ export function sessionParams(
   return params;
 }
 
-export const EXPLAIN_HINT =
-  'Chỉ người trong ca hoặc người có quyền "Duyệt nộp tiền và chênh lệch quỹ, kết ca hộ, kết toán ngày, cấu hình quầy" tại cửa hàng';
+export const EXPLAIN_HINT = 'Chỉ người trong ca hoặc quản lý cửa hàng giải trình được';
 export const REVIEW_HINT =
   'Cần ghi lí do chênh lệch trước khi quản lý xác nhận; người mở ca không tự xác nhận';
-export const CLOSE_HINT =
-  'Kết ca hộ cần quyền "Duyệt nộp tiền và chênh lệch quỹ, kết ca hộ, kết toán ngày, cấu hình quầy" tại cửa hàng';
+export const CLOSE_HINT = 'Chỉ người mở ca hoặc quản lý cửa hàng kết ca được';
 
 /**
  * Ca thu ngân (CashSessionsView của máy quầy): danh sách ca của các quầy, xem một ca (đếm mù khi

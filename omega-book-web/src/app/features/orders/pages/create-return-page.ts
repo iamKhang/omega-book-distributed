@@ -28,13 +28,6 @@ import { REASON_MAX } from '../data/return-draft';
 import { createdMessage, customerText, headline, orderHeadline } from '../data/order-text';
 
 /** Gợi ý ngắn dưới tên từng bước của thanh bước. */
-const STEP_HINTS = [
-  'Quét mã trên hoá đơn',
-  'Số lượng, hàng lỗi',
-  'Hoàn tiền hay đổi sang hàng khác',
-  'Lí do và tài khoản nhận',
-];
-
 /**
  * Tạo đơn đổi trả (CreateReturnView của máy quầy, thay ReturnOrder_GUI): bốn bước Hoá đơn → Hàng
  * trả → Hình thức → Xác nhận, cột "Tóm tắt" bên phải luôn hiện số tiền máy chủ tính. Mở từ Quản lí
@@ -66,10 +59,7 @@ export class CreateReturnPage {
   private readonly access = inject(AccessService);
   private readonly router = inject(Router);
 
-  protected readonly steps: StepperStep[] = STEP_NAMES.map((label, i) => ({
-    label,
-    hint: STEP_HINTS[i],
-  }));
+  protected readonly steps: StepperStep[] = STEP_NAMES.map((label) => ({ label }));
   protected readonly lastStep = STEPS;
   protected readonly reasonMax = REASON_MAX;
   protected readonly types = [

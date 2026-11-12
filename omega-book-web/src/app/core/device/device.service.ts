@@ -61,6 +61,6 @@ export function deviceLabel(current: CurrentDeviceDto | null): string {
     case 'NOT_REGISTERED':
       return 'Máy chưa đăng kí quầy';
     default:
-      return 'Đang kiểm tra máy';
+      return 'Đang kiểm tra máy...';
   }
 }

@@ -115,9 +115,7 @@ export const CompanyStore = signalStore(
               store._api.adminUpdateCompany(companyRequest(store.value()), options),
             ),
           );
-          store._notifier.success(
-            'Đã lưu thông tin doanh nghiệp; phiếu in từ bây giờ dùng thông tin mới',
-          );
+          store._notifier.success('Đã lưu thông tin doanh nghiệp');
           return true;
         } catch (error) {
           const split = splitServerErrors(error, COMPANY_FIELDS);

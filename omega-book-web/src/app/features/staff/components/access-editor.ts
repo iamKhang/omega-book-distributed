@@ -156,7 +156,7 @@ const CHAIN = '';
                 }
               </section>
               <section>
-                <h4 class="ob-section-title">Quyền lẻ (cộng/trừ)</h4>
+                <h4 class="ob-section-title">Quyền lẻ</h4>
                 <ul class="ob-acc-lines">
                   @for (o of d.adjustments; track $index) {
                     <li
@@ -218,7 +218,7 @@ const CHAIN = '';
                       ariaLabelledBy="add-permission"
                     />
                     @if (permission(); as p) {
-                      <small class="ob-muted">{{ hint(p) }}. Trừ quyền thắng mọi vai trò.</small>
+                      <small class="ob-muted">{{ hint(p) }}</small>
                     }
                     @if (permissionError(); as e) {
                       <small
@@ -263,15 +263,13 @@ const CHAIN = '';
                 @if (p.admin) {
                   <p class="ob-callout mb-2 text-sm">
                     <i class="pi pi-shield" aria-hidden="true"></i>
-                    Quản trị hệ thống: có mọi quyền ở mọi cửa hàng (quyền lẻ không áp dụng; quyền
-                    "tại cửa hàng gốc" vẫn chỉ dùng ở cửa hàng gốc).
+                    Quản trị hệ thống có mọi quyền ở mọi cửa hàng.
                   </p>
                 }
                 <ob-effective-grid [access]="p" [stores]="d.stores" [heldOnly]="heldOnly()" />
               } @else {
                 <p class="ob-callout ob-callout-warn text-sm">
-                  Không xem trước được (chưa tải được danh sách vai trò). Bấm "Lưu phân quyền" để
-                  server tính lại quyền thực tế.
+                  Chưa xem trước được quyền thực tế. Bấm "Lưu phân quyền" để lưu và xem lại.
                 </p>
               }
             </section>
@@ -372,7 +370,7 @@ export class AccessEditor {
     this.self()
       ? 'Bạn không tự sửa quyền của mình được; nhờ người quản lý thực hiện.'
       : this.editable()
-        ? 'Chỉ giao được vai trò, quyền mà bạn có tại phạm vi đó. Trừ quyền luôn thắng cộng quyền. Thay đổi chỉ có hiệu lực khi bấm "Lưu phân quyền".'
+        ? 'Chỉ giao được vai trò, quyền mà bạn có tại phạm vi đó.'
         : 'Bạn chỉ được xem phân quyền của nhân viên này.',
   );
   protected readonly roleOptions = computed(() =>
@@ -412,7 +410,7 @@ export class AccessEditor {
   }
 
   private scopes(chainOnly: boolean): { label: string; value: string }[] {
-    const choices = [{ label: 'Toàn chuỗi (mọi cửa hàng)', value: CHAIN }];
+    const choices = [{ label: 'Toàn chuỗi', value: CHAIN }];
     if (!chainOnly) {
       for (const s of this.draft()?.stores ?? []) {
         choices.push({ label: s.name, value: s.storeId });

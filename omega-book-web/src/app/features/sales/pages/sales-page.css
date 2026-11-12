@@ -83,14 +83,6 @@
   align-items: center;
   gap: var(--ob-space-3);
 }
-.ob-sales-scan-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-left: auto;
-  color: var(--ob-text-secondary);
-  font-size: var(--ob-text-xs);
-}
 .ob-sales-grid {
   flex: 1;
   min-height: 8rem;
@@ -119,8 +111,5 @@
   .ob-sales-body {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(16rem, 0.9fr) minmax(26rem, 1.1fr);
-  }
-  .ob-sales-scan-hint {
-    display: none;
   }
 }

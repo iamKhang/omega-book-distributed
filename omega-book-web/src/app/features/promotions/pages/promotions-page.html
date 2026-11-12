@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Chương trình khuyến mãi"
-  subtitle="Giảm giá theo sản phẩm hoặc theo hoá đơn, theo thời gian và cửa hàng"
-  icon="pi-percentage"
->
+<ob-page-header title="Chương trình khuyến mãi" icon="pi-percentage">
   <ng-container *obCan="'PROMOTION_MANAGE'">
     <p-button
       label="Khuyến mãi hoá đơn"
@@ -27,7 +23,7 @@
   [list]="list"
   searchHint="Mã hoặc tên chương trình"
   emptyTitle="Chưa có chương trình khuyến mãi"
-  emptyDetail="Tạo chương trình giảm giá cho sản phẩm hoặc cho hoá đơn; lưu nháp rồi kích hoạt khi sẵn sàng."
+  emptyDetail="Tạo chương trình giảm giá cho sản phẩm hoặc hoá đơn."
   emptyIcon="pi-percentage"
 >
   <ng-container filters>
@@ -199,7 +195,7 @@
           />
         }
         <ob-money-box
-          [label]="timingOf(d) || 'Thời gian (tính cả hai ngày)'"
+          [label]="timingOf(d) || 'Thời gian'"
           [value]="period(d.promotion?.startedDate, d.promotion?.endedDate)"
           tone="secondary"
           testId="promo-period"
@@ -231,16 +227,7 @@
             <dt>Áp dụng tại</dt>
             <dd>{{ whereDetail(d) }}</dd>
           </div>
-          @if (d.promotion?.kind === 'PRODUCT') {
-            <div>
-              <dt>Đổi trả</dt>
-              <dd>
-                {{
-                  d.promotion?.allowReturns ? 'Cho đổi trả' : 'Không đổi trả (chỉ đổi hàng lỗi 1-1)'
-                }}
-              </dd>
-            </div>
-          } @else {
+          @if (d.promotion?.kind !== 'PRODUCT') {
             <div>
               <dt>Giảm tối đa</dt>
               <dd>
@@ -248,20 +235,6 @@
                   d.promotion?.maxDiscount === undefined || d.promotion?.maxDiscount === null
                     ? 'Không giới hạn'
                     : money(d.promotion?.maxDiscount)
-                }}
-              </dd>
-            </div>
-            <div>
-              <dt>Đối tượng</dt>
-              <dd>{{ audience(!!d.promotion?.membersOnly, d.promotion?.minimumRank) }}</dd>
-            </div>
-            <div>
-              <dt>Hàng đang giảm giá</dt>
-              <dd>
-                {{
-                  d.promotion?.excludeDiscountedItems
-                    ? 'Không tính vào đơn, không giảm thêm'
-                    : 'Vẫn tính và được giảm thêm'
                 }}
               </dd>
             </div>

@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Quản lí đơn bán"
-  subtitle="Hoá đơn đã thanh toán, mới nhất trước"
-  icon="pi-receipt"
->
+<ob-page-header title="Quản lí đơn bán" icon="pi-receipt">
   <p-button
     label="Xuất Excel"
     icon="pi pi-file-excel"
@@ -15,9 +11,8 @@
 
 <ob-list-view
   [list]="list"
-  searchHint="Mã hoá đơn (HD...)"
+  searchHint="Mã hoá đơn"
   emptyTitle="Chưa có hoá đơn nào"
-  emptyDetail="Hoá đơn thanh toán ở màn hình Bán hàng sẽ hiện ở đây."
   emptyIcon="pi-receipt"
 >
   <ng-container filters>

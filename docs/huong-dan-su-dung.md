@@ -212,7 +212,7 @@ Các màn hình của nhóm Quỹ tiền mặt và Nhân sự làm như bản Ja
 
 **Vai trò và quyền** (`/staff/roles`): bảng quyền theo nhóm của từng vai trò, ô tìm quyền (không dấu, theo tên, nhóm hoặc mã), ô chọn cả nhóm. Tích / bỏ tích nhiều vai trò rồi **Lưu thay đổi** một lần (**Bỏ thay đổi** để về như trên máy chủ). Ô khoá: vai trò Quản trị (luôn có mọi quyền), chỉ xem (không có quyền sửa vai trò), quyền bạn chưa có ở mọi cửa hàng. **Thêm vai trò** (có thể chép quyền từ vai trò khác), **Sửa tên**, **Xoá** (vai trò còn phân công thì phải gỡ trước). Thẻ **Nhật ký phân quyền**: mọi thay đổi vai trò, phân công, tài khoản nhân viên; lọc mã nhân viên, hành động, thời gian. Lưu xong, menu và nút của chính bạn cập nhật ngay nếu vai trò của bạn vừa đổi; nhân viên khác thấy quyền mới ở lần đăng nhập sau.
 
-**Phiên đăng nhập** (`/staff/sessions`): ai đang đăng nhập ở máy nào (địa chỉ máy, JavaFX / Web, phiên bản), lọc mã nhân viên, cửa hàng, *Đang đăng nhập*, ngày. **Đăng xuất từ xa** phiên bị bỏ quên của người khác (quyền quản lý nhân viên tại cửa hàng của phiên); máy đó về màn hình đăng nhập ở lần thao tác tiếp theo. Phiên của chính bạn: đăng xuất ở menu tài khoản.
+**Phiên đăng nhập** (`/staff/sessions`): ai đang đăng nhập ở máy nào (địa chỉ máy, máy quầy hay trình duyệt), lọc mã nhân viên, cửa hàng, *Đang đăng nhập*, ngày. **Đăng xuất từ xa** phiên bị bỏ quên của người khác (quyền quản lý nhân viên tại cửa hàng của phiên); máy đó về màn hình đăng nhập ở lần thao tác tiếp theo. Phiên của chính bạn: đăng xuất ở menu tài khoản.
 
 ## Bản web: Thống kê (W7)
 

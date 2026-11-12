@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Cửa hàng"
-  subtitle="Thêm cửa hàng mới, sửa thông tin in trên hoá đơn, ngừng hoạt động cửa hàng đã đóng"
-  icon="pi-shop"
->
+<ob-page-header title="Cửa hàng" icon="pi-shop">
   <p-button
     *obCan="'STORE_MANAGE'"
     label="Thêm cửa hàng"
@@ -164,10 +160,6 @@
             <dd>{{ d.store.updatedAt ? date(d.store.updatedAt, 'datetime') : '—' }}</dd>
           </div>
           <div class="ob-wide">
-            <dt>Tên cửa hàng</dt>
-            <dd>{{ d.store.name }}</dd>
-          </div>
-          <div class="ob-wide">
             <dt>Địa chỉ</dt>
             <dd data-testid="store-detail-address">{{ d.store.address }}</dd>
           </div>
@@ -175,11 +167,7 @@
       </section>
       <section>
         <h4 class="ob-section-title">Nhật ký</h4>
-        <ob-event-list
-          [events]="events()"
-          testId="store-history"
-          empty="Chưa có thay đổi nào được ghi lại (cửa hàng có từ trước khi có nhật ký)."
-        />
+        <ob-event-list [events]="events()" testId="store-history" empty="Chưa có thay đổi nào" />
       </section>
     </div>
   } @else if (detail.loadError(); as error) {
@@ -251,9 +239,7 @@
           [ngModel]="value().storeId"
           (ngModelChange)="patch({ storeId: $event })"
         />
-        <small class="ob-note"
-          >Không đổi được sau khi tạo. Mã quầy đầu tiên là &lt;mã&gt;-Q1.</small
-        >
+        <small class="ob-note">Không đổi được sau khi tạo</small>
         <small class="ob-field-error">{{ errors()['storeId'] }}</small>
       </div>
     }
@@ -281,7 +267,6 @@
         [ngModel]="value().address"
         (ngModelChange)="patch({ address: $event })"
       />
-      <small class="ob-note">In trên hoá đơn bán tại cửa hàng này</small>
       <small class="ob-field-error">{{ errors()['address'] }}</small>
     </div>
     <div class="ob-field">
@@ -296,7 +281,7 @@
         [ngModel]="value().phone"
         (ngModelChange)="patch({ phone: $event })"
       />
-      <small class="ob-note">Không bắt buộc; in trên hoá đơn nếu có</small>
+      <small class="ob-note">Không bắt buộc</small>
       <small class="ob-field-error">{{ errors()['phoneNumber'] }}</small>
     </div>
     @if (formError(); as message) {

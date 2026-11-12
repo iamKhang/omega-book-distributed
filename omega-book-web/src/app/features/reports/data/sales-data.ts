@@ -279,7 +279,7 @@ export function paymentLines(data: SalesReportDto): PaymentLine[] {
   return [
     { label: 'Hoá đơn thanh toán tiền mặt', count: p.cashBills, amount: p.cashSales },
     { label: 'Hoá đơn thanh toán ATM', count: p.atmBills, amount: p.atmSales },
-    { label: 'Hoá đơn chuyển khoản PayOS', count: p.payosBills, amount: p.payosSales },
+    { label: 'Hoá đơn chuyển khoản', count: p.payosBills, amount: p.payosSales },
     { label: 'Hoá đơn ví MoMo', count: p.momoBills, amount: p.momoSales },
     { label: 'Khách trả thêm khi đổi hàng bằng tiền mặt', count: null, amount: p.exchangeCash },
     { label: 'Khách trả thêm khi đổi hàng bằng ATM', count: null, amount: p.exchangeAtm },
@@ -290,7 +290,7 @@ export function paymentLines(data: SalesReportDto): PaymentLine[] {
     },
     { label: 'Hoàn tiền qua ví MoMo trong kỳ', count: null, amount: p.refundsGateway },
     {
-      label: 'Đơn đổi trả đang chờ duyệt (hiện tại, chưa tính vào doanh thu)',
+      label: 'Đơn đổi trả đang chờ duyệt (chưa tính vào doanh thu)',
       count: p.pendingReturns,
       amount: null,
     },
@@ -443,8 +443,7 @@ export function uncostedWarning(totals: SalesFigures, profit: boolean): string |
   return (
     'Doanh thu chưa có giá vốn: ' +
     money(totals.uncostedRevenue) +
-    ' (hoá đơn trước khi có thẻ kho, sản phẩm chưa từng nhập): không tính vào giá vốn, lợi nhuận gộp' +
-    ' và tỉ suất lợi nhuận'
+    ', không tính vào giá vốn, lợi nhuận gộp và tỉ suất lợi nhuận'
   );
 }
 

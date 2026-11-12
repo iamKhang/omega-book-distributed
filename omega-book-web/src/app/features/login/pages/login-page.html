@@ -1,28 +1,7 @@
 <div class="ob-login">
-  <section class="ob-login-brand" aria-label="Giới thiệu">
-    <div class="ob-login-logo" aria-hidden="true">
-      <span class="ob-brand-mark ob-brand-mark-lg">Ω</span>
-    </div>
-    <div class="ob-login-hero">
-      <h1 class="ob-login-title">Omega Book</h1>
-      <p class="ob-login-lead">
-        Quản lí nhà sách liền mạch: bán hàng, kho, quỹ tiền mặt và báo cáo cho cả chuỗi cửa hàng.
-      </p>
-      <ul class="ob-login-features">
-        @for (feature of features; track feature.text) {
-          <li>
-            <span class="ob-login-feature-icon" aria-hidden="true"
-              ><i class="pi {{ feature.icon }}"></i
-            ></span>
-            <span>{{ feature.text }}</span>
-          </li>
-        }
-      </ul>
-    </div>
-    <div class="ob-login-meta">
-      <p>Giao diện web · phiên bản {{ version }}</p>
-      <p>Máy chủ: {{ server }}</p>
-    </div>
+  <section class="ob-login-brand" aria-label="Omega Book">
+    <span class="ob-brand-mark ob-brand-mark-lg" aria-hidden="true">Ω</span>
+    <h1 class="ob-login-title">Omega Book</h1>
   </section>
 
   <section class="ob-login-panel">
@@ -31,9 +10,9 @@
         <span class="ob-brand-mark">Ω</span>
         <span>{{ appName }}</span>
       </div>
-      @if (update.message(); as message) {
+      @if (update.message()) {
         <p-message severity="warn" styleClass="mb-4 w-full" data-testid="update-required">
-          <span class="grow">{{ message }}</span>
+          <span class="grow">{{ updateText }}</span>
           <p-button label="Tải lại trang" size="small" class="ml-3" (onClick)="update.reload()" />
         </p-message>
       }
@@ -45,8 +24,7 @@
           novalidate
           aria-labelledby="login-title"
         >
-          <h2 id="login-title" class="ob-login-heading">Đăng nhập</h2>
-          <p class="ob-muted mb-6">Dùng mã nhân viên và mật khẩu được cấp.</p>
+          <h2 id="login-title" class="ob-login-heading mb-4">Đăng nhập</h2>
 
           @if (loginError(); as error) {
             <p-message severity="error" styleClass="mb-3 w-full" data-testid="login-error">{{
@@ -77,7 +55,6 @@
               type="password"
               pInputText
               autocomplete="current-password"
-              placeholder="Mật khẩu"
               [formField]="loginForm.password"
               [attr.aria-invalid]="passwordError() ? true : null"
               aria-describedby="password-error"
@@ -110,8 +87,7 @@
           novalidate
           aria-labelledby="change-title"
         >
-          <h2 id="change-title" class="ob-login-heading">Đổi mật khẩu</h2>
-          <p class="ob-muted mb-6">Nhập mật khẩu cũ và mật khẩu mới hai lần.</p>
+          <h2 id="change-title" class="ob-login-heading mb-4">Đổi mật khẩu</h2>
 
           @if (changeError(); as error) {
             <p-message severity="error" styleClass="mb-3 w-full" data-testid="change-error">{{
@@ -125,7 +101,7 @@
             id="changeEmployeeId"
             pInputText
             autocomplete="username"
-            placeholder="Mã nhân viên"
+            placeholder="Ví dụ: NV0001"
             [formField]="changeForm.employeeId"
           />
           <label for="currentPassword" class="ob-label">Mật khẩu cũ</label>
@@ -134,7 +110,6 @@
             type="password"
             pInputText
             autocomplete="current-password"
-            placeholder="Mật khẩu hiện tại"
             [formField]="changeForm.currentPassword"
           />
           <label for="newPassword" class="ob-label">Mật khẩu mới</label>
@@ -143,7 +118,6 @@
             type="password"
             pInputText
             autocomplete="new-password"
-            placeholder="Mật khẩu mới"
             [formField]="changeForm.newPassword"
           />
           <label for="confirmPassword" class="ob-label">Nhập lại mật khẩu mới</label>
@@ -152,7 +126,6 @@
             type="password"
             pInputText
             autocomplete="new-password"
-            placeholder="Nhập lại mật khẩu mới"
             [formField]="changeForm.confirmPassword"
           />
           <p-button
@@ -171,7 +144,6 @@
           />
         </form>
       }
-      <p class="ob-login-foot">Phiên đăng nhập được bảo vệ bằng cookie an toàn của máy chủ.</p>
     </div>
   </section>
 </div>

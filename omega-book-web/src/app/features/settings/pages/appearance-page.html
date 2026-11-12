@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Giao diện"
-  subtitle="Đổi chế độ sáng/tối và màu của ứng dụng. Thay đổi hiện ngay; nhấn Lưu để giữ cho lần sau."
-  icon="pi-palette"
->
+<ob-page-header title="Giao diện" icon="pi-palette">
   @if (theme.dirty()) {
     <p-tag badges value="Có thay đổi chưa lưu" severity="warn" data-testid="appearance-unsaved" />
   }
@@ -14,7 +10,6 @@
       <header class="ob-section-head">
         <div class="ob-section-heading">
           <h2 id="appearance-mode-title" class="ob-section-name">Chế độ</h2>
-          <p class="ob-section-sub">Chế độ được nhớ trên máy này.</p>
         </div>
       </header>
       <div class="ob-section-body flex flex-col gap-4">
@@ -35,7 +30,7 @@
             [ngModel]="theme.motion()"
             (ngModelChange)="theme.motion.set($event)"
           />
-          <label for="appearance-motion">Hiệu ứng chuyển động (mở ngăn kéo, thông báo)</label>
+          <label for="appearance-motion">Hiệu ứng chuyển động</label>
         </div>
       </div>
     </section>
@@ -44,7 +39,6 @@
       <header class="ob-section-head">
         <div class="ob-section-heading">
           <h2 id="appearance-preset-title" class="ob-section-name">Mẫu màu có sẵn</h2>
-          <p class="ob-section-sub">Chọn một mẫu rồi tinh chỉnh bên dưới nếu muốn.</p>
         </div>
       </header>
       <div class="ob-section-body">
@@ -129,7 +123,6 @@
       <header class="ob-section-head">
         <div class="ob-section-heading">
           <h2 id="appearance-contrast-title" class="ob-section-name">Độ tương phản</h2>
-          <p class="ob-section-sub">Kiểm tra theo chuẩn WCAG AA để chữ dễ đọc.</p>
         </div>
       </header>
       <div class="ob-section-body">
@@ -144,8 +137,7 @@
             </li>
           } @empty {
             <li class="ob-callout ob-callout-success ob-contrast-ok">
-              <i class="pi pi-check-circle" aria-hidden="true"></i>Mọi cặp chữ/nền đều đạt chuẩn
-              tương phản WCAG AA.
+              <i class="pi pi-check-circle" aria-hidden="true"></i>Chữ đủ rõ trên mọi nền.
             </li>
           }
         </ul>
@@ -153,7 +145,7 @@
     </section>
 
     <div class="ob-card ob-appearance-bar">
-      <span class="ob-muted text-xs">Màu lưu trên trình duyệt này của máy này.</span>
+      <span class="ob-muted text-xs">Màu chỉ lưu trên máy này.</span>
       <div class="flex flex-wrap items-center justify-end gap-2">
         <p-button
           label="Khôi phục mặc định"

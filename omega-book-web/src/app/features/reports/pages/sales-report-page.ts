@@ -43,7 +43,6 @@ type Tab = 'period' | 'store' | 'vat' | 'payment';
       [kit]="kit"
       title="Thống kê doanh thu"
       icon="pi-chart-line"
-      subtitle="Doanh thu, hoá đơn, hàng trả, thuế và thanh toán theo kỳ; bấm vào cột hoặc mở một dòng để xem chứng từ"
       [empty]="store.empty()"
       (refresh)="store.refresh()"
       (changed)="store.reload()"

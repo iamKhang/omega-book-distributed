@@ -70,7 +70,7 @@ export function validateReceipt(lines: readonly ReceiptLine[]): LineProblem | nu
     if (accepted > line.order.remainingQuantity) {
       return {
         index: i,
-        message: `${id} chỉ còn ${line.order.remainingQuantity} cái chưa giao, không nhận quá số đã đặt (hàng giao thừa cần lập đơn bổ sung)`,
+        message: `${id} chỉ còn ${line.order.remainingQuantity} cái chưa giao`,
       };
     }
     if (rejected > 0 && noteOf(line) === null) {
@@ -81,7 +81,7 @@ export function validateReceipt(lines: readonly ReceiptLine[]): LineProblem | nu
   if (total === 0) {
     return {
       index: -1,
-      message: 'Chưa nhận được sản phẩm nào; nếu cả lô bị trả lại, không cần lập phiếu nhập',
+      message: 'Chưa nhập số nhận cho sản phẩm nào',
     };
   }
   return null;

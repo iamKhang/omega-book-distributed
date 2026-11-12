@@ -47,7 +47,7 @@ export interface QuantityChange {
       <ob-empty-state
         icon="pi-shopping-cart"
         title="Giỏ hàng trống"
-        detail="Quét mã vạch, gõ mã ở ô tìm hoặc bấm vào sản phẩm bên trái để thêm vào giỏ."
+        detail="Quét mã hoặc chọn sản phẩm bên trái"
       />
     } @else {
       <ul class="ob-cart-list" aria-label="Giỏ hàng" data-testid="cart">

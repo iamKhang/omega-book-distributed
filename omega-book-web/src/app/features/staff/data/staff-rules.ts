@@ -106,7 +106,9 @@ export function employeeErrors(
   const iso = birth === '' ? null : parseBirthday(birth);
   add(
     'dateOfBirth',
-    birth !== '' && iso === null ? 'Ngày sinh không hợp lệ (dd/MM/yyyy)' : birthError(iso, today),
+    birth !== '' && iso === null
+      ? 'Ngày sinh không hợp lệ (ngày/tháng/năm)'
+      : birthError(iso, today),
   );
   add('phoneNumber', phoneError(value.phoneNumber));
   add('citizenId', citizenIdError(value.citizenId));
@@ -187,17 +189,19 @@ const PLATFORMS: Record<string, string> = {
   'linux-aarch64': 'Linux (ARM)',
 };
 
-const APPS: Record<string, string> = { fx: 'JavaFX', swing: 'Swing', web: 'Web' };
+const APPS: Record<string, string> = {
+  fx: 'Máy quầy',
+  swing: 'Máy quầy',
+  web: 'Trình duyệt',
+};
 
-/** "JavaFX 1.2 · Windows" (LoginSessionsView.clientText); không biết thì "". */
+/** "Máy quầy · Windows" (LoginSessionsView.clientText); không biết thì "". */
 export function clientText(session: LoginSessionDto): string {
   const app = session.clientApp ? (APPS[session.clientApp] ?? session.clientApp) : '';
-  const version = session.clientVersion ?? '';
   const platform = session.clientPlatform
     ? (PLATFORMS[session.clientPlatform] ?? session.clientPlatform)
     : '';
-  const head = [app, version].filter(Boolean).join(' ');
-  return [head, platform].filter(Boolean).join(' · ');
+  return [app, platform].filter(Boolean).join(' · ');
 }
 
 /** Trạng thái một phiên đăng nhập: chữ và màu (LoginSessionsView). */

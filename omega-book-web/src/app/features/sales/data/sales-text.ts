@@ -182,10 +182,10 @@ export function customerName(customer: CustomerDto | null): string {
 /** Dòng phụ trên chip khách hàng (phím web: Alt+L thay F6). */
 export function customerDetail(customer: CustomerDto | null): string {
   if (!customer) {
-    return 'Nhập số điện thoại (F8) hoặc chọn khách lẻ (Alt+L)';
+    return '';
   }
   if (customer.defaultCustomer) {
-    return 'Tài khoản mặc định, không tích điểm';
+    return 'Không tích điểm';
   }
   const rank = customer.rank ? ` · Hạng ${rankName(customer.rank)}` : '';
   return `${customer.phoneNumber ?? ''}${rank} · ${formatNumber(customer.score)} điểm`;
@@ -222,7 +222,7 @@ export function cartProblem(problem: Problem): Notice | null {
     }
     return {
       tone: 'danger',
-      text: `Số lượng sản phẩm không đủ! Sản phẩm ${productId} chỉ còn ${typeof available === 'number' ? available : '?'}`,
+      text: `Sản phẩm ${productId} chỉ còn ${typeof available === 'number' ? available : '?'}`,
     };
   }
   return null;
@@ -231,8 +231,8 @@ export function cartProblem(problem: Problem): Notice | null {
 /** Câu hỏi khi huỷ đơn. */
 export function cancelQuestion(draftId: string | null): string {
   return draftId === null
-    ? 'Bạn có muốn hủy hóa đơn hiện tại?'
-    : `Bạn có muốn hủy hóa đơn lưu tạm ${draftId}? Đơn lưu tạm sẽ bị xóa.`;
+    ? 'Huỷ đơn hiện tại?'
+    : `Huỷ đơn tạm ${draftId}? Đơn tạm sẽ bị xoá, không hoàn tác được.`;
 }
 
 /** Tên hình thức thanh toán (dùng chung với màn hình Đơn bán, Đổi trả). */

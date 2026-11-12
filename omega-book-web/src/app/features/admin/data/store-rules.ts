@@ -169,7 +169,7 @@ export function effectsText(preview: StoreDeactivationDto): string {
     if (preview.employeesLosingLogin > 0) {
       text +=
         `, trong đó ${preview.employeesLosingLogin} người không có phân công ở nơi khác sẽ không ` +
-        'đăng nhập được: hãy chuyển họ sang cửa hàng khác ở Nhân sự › Quản lí nhân viên';
+        'đăng nhập được. Chuyển họ sang cửa hàng khác ở Nhân sự › Quản lí nhân viên';
     }
     text += '.';
   }
@@ -184,10 +184,7 @@ export const REACTIVATE_TEXT =
 
 /** Lời nhắc trên chi tiết cửa hàng đã ngừng (`lúc` đã định dạng). */
 export function inactiveText(at: string): string {
-  return (
-    `Ngừng hoạt động từ ${at}: không mở ca, không bán, không nhận hàng chuyển tới, không chọn ` +
-    'được cho chứng từ, khuyến mãi, voucher mới. Hoá đơn, chứng từ cũ và thống kê vẫn xem được.'
-  );
+  return `Ngừng hoạt động từ ${at}.`;
 }
 
 export const AUDIT_ACTIONS: Record<

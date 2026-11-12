@@ -137,7 +137,7 @@ export const PromotionReportStore = signalStore(
                 ],
               },
             ],
-            ['Theo ngày thanh toán, chưa trừ hàng trả; chỉ có số liệu từ giai đoạn 6'],
+            ['Theo ngày thanh toán, chưa trừ hàng trả'],
           )
         : null;
       return store.kit.export(request);
@@ -264,7 +264,7 @@ export const VoucherReportStore = signalStore(
                 ],
               },
             ],
-            ['Hoá đơn theo ngày thanh toán, chưa trừ hàng trả; chỉ có số liệu từ giai đoạn 10'],
+            ['Hoá đơn theo ngày thanh toán, chưa trừ hàng trả'],
           )
         : null;
       return store.kit.export(request);

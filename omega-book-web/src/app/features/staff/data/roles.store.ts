@@ -207,7 +207,7 @@ export const RolesStore = signalStore(
               store.matrix.saved(result);
             } catch (error) {
               const done =
-                saved.length === 0 ? '' : `\n(đã lưu: ${saved.map((r) => r.name).join(', ')})`;
+                saved.length === 0 ? '' : `\nĐã lưu: ${saved.map((r) => r.name).join(', ')}.`;
               notifier.warn(
                 'Không lưu được quyền',
                 `Vai trò "${role.name}": ${explain(error)}${done}`,

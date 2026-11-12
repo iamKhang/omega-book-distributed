@@ -76,11 +76,7 @@ import { StatCard } from '../../../shared/ui/stat-card';
     }
   `,
   template: `
-    <ob-page-header
-      title="Tồn kho"
-      subtitle="Dòng đỏ: dưới tồn tối thiểu (tồn bán được cộng hàng đang về), cần nhập thêm"
-      icon="pi-box"
-    >
+    <ob-page-header title="Tồn kho" icon="pi-box">
       <p-button
         label="Xuất Excel"
         icon="pi pi-file-excel"
@@ -98,7 +94,6 @@ import { StatCard } from '../../../shared/ui/stat-card';
         label="Sản phẩm"
         icon="pi-box"
         [value]="number(list.result()?.totalElements ?? 0)"
-        caption="khớp bộ lọc"
         [loading]="list.loading() && !list.result()"
       />
       <ob-stat-card
@@ -107,7 +102,6 @@ import { StatCard } from '../../../shared/ui/stat-card';
         icon="pi-exclamation-triangle"
         [tone]="lowCount() > 0 ? 'warn' : 'neutral'"
         [value]="number(lowCount())"
-        caption="dưới tồn tối thiểu"
         [loading]="list.loading() && !list.result()"
       />
       <ob-stat-card
@@ -125,7 +119,6 @@ import { StatCard } from '../../../shared/ui/stat-card';
       [list]="list"
       searchHint="Mã hoặc tên sản phẩm"
       emptyTitle="Chưa có tồn kho"
-      emptyDetail="Tồn kho tăng khi nhận hàng, nhận chuyển kho hoặc kiểm kê."
       emptyIcon="pi-box"
     >
       <ng-container filters>
@@ -255,7 +248,7 @@ import { StatCard } from '../../../shared/ui/stat-card';
             @if (l.minQuantity > 0) {
               <div class="ob-stock-gauge">
                 <div class="flex justify-between text-xs">
-                  <span class="ob-muted">Tồn bán được + đang về so với tồn tối thiểu</span>
+                  <span class="ob-muted">Tồn so với tối thiểu</span>
                   <span class="ob-tabular font-semibold">
                     {{ number(l.onHand + l.onOrder) }}/{{ number(l.minQuantity) }}
                   </span>
@@ -271,17 +264,11 @@ import { StatCard } from '../../../shared/ui/stat-card';
             }
           </div>
           <div class="ob-figures">
-            <ob-money-box label="Giá trị tồn (giá vốn)" [value]="money(l.costPrice * l.onHand)" />
+            <ob-money-box label="Giá trị tồn" [value]="money(l.costPrice * l.onHand)" />
             <ob-money-box label="Giá bán" [value]="money(l.price)" tone="secondary" />
             <ob-money-box label="Giá vốn" [value]="money(l.costPrice)" tone="secondary" />
           </div>
-          @if (l.low) {
-            <p class="ob-callout ob-callout-warn text-sm">
-              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-              Tồn bán được cộng hàng đang về không quá tồn tối thiểu; sản phẩm có trong gợi ý khi
-              lập đơn đặt hàng.
-            </p>
-          }
+          @if (l.low) {}
           <section class="ob-doc-panel">
             <div class="ob-doc-panel-head">
               <h4 class="ob-section-title">Thẻ kho gần nhất</h4>

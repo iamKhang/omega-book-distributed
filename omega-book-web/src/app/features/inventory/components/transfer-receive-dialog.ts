@@ -49,8 +49,7 @@ import {
         <div class="flex flex-col gap-3" data-testid="transfer-receive-dialog">
           <p class="ob-callout text-sm">
             <i class="pi pi-info-circle" aria-hidden="true"></i>
-            Từ {{ t.fromStoreName }}. Số thực nhận mặc định bằng số chuyển; nhận thiếu thì sửa ô có
-            nền màu và ghi chú lí do.
+            Từ {{ t.fromStoreName }}. Nhận thiếu thì sửa số thực nhận và ghi chú lí do.
           </p>
           <div class="ob-field">
             <label class="ob-label" for="transfer-receive-note">Ghi chú</label>
@@ -119,7 +118,7 @@ import {
               <span class="ob-stat-value" [class.ob-danger]="shortage() > 0">{{
                 number(shortage())
               }}</span>
-              <span class="ob-stat-label">Thiếu (không nhập kho)</span>
+              <span class="ob-stat-label">Thiếu</span>
             </div>
           </div>
           @if (error(); as message) {

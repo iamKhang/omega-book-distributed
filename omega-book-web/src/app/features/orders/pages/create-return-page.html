@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Tạo đơn đổi trả"
-  subtitle="Đổi hoặc trả hàng trong 7 ngày kể từ ngày mua. Đơn chờ xác nhận ở Quản lí đơn đổi trả."
-  icon="pi-replay"
-/>
+<ob-page-header title="Tạo đơn đổi trả" icon="pi-replay" />
 
 <ob-stepper
   class="mb-5"
@@ -24,7 +20,7 @@
         <span class="ob-return-done-icon" aria-hidden="true"><i class="pi pi-check"></i></span>
         <h2 class="ob-return-done-title">Đã tạo đơn {{ order.returnOrderId }}</h2>
         <div class="ob-return-done-message" data-testid="return-done-message">
-          @for (line of createdMessage(order); track $index) {
+          @for (line of createdMessage(); track $index) {
             <p>{{ line }}</p>
           }
         </div>
@@ -71,7 +67,6 @@
               <div class="ob-wizard-head">
                 <span class="ob-wizard-eyebrow">Bước 1 / {{ lastStep }}</span>
                 <h2 id="find-bill-title" class="ob-section-name">Tìm hoá đơn</h2>
-                <p class="ob-muted text-sm">Nhập hoặc quét mã trên hoá đơn khách mang tới</p>
               </div>
               <form class="ob-scan-form" (ngSubmit)="find()">
                 <i class="pi pi-barcode ob-scan-icon" aria-hidden="true"></i>
@@ -82,7 +77,7 @@
                   name="bill"
                   class="ob-scan-input"
                   aria-label="Mã hoá đơn"
-                  placeholder="Mã hoá đơn (HD...)"
+                  placeholder="Mã hoá đơn"
                   autocomplete="off"
                   [ngModel]="billCode()"
                   (ngModelChange)="billCode.set($event)"
@@ -163,11 +158,7 @@
               </div>
               <p class="ob-callout text-sm">
                 <i class="pi pi-info-circle" aria-hidden="true"></i>
-                <span>
-                  Nhập "SL trả" cho sản phẩm khách mang lại; "Nguyên vẹn" là số được nhập lại kho,
-                  phần còn lại là hàng lỗi. Hàng khuyến mãi "chỉ đổi hàng lỗi 1-1" chỉ đổi đúng sản
-                  phẩm đó, cùng số lượng (tự thêm vào hàng đổi), không hoàn tiền.
-                </span>
+                <span> "Nguyên vẹn": số nhập lại kho; phần còn lại là hàng lỗi. </span>
               </p>
               @if (store.draft(); as draft) {
                 @for (line of draft.lines; track $index; let i = $index) {
@@ -288,10 +279,7 @@
               @if (store.type() === 'REFUND') {
                 <p class="ob-callout text-sm">
                   <i class="pi pi-info-circle" aria-hidden="true"></i>
-                  <span>
-                    Khách trả hàng và nhận lại tiền qua chuyển khoản. Muốn đổi sang sản phẩm khác,
-                    chọn "Đổi hàng".
-                  </span>
+                  <span> Tiền hoàn trả qua chuyển khoản. </span>
                 </p>
               } @else {
                 <div class="flex flex-col gap-3" data-testid="exchange-area">
@@ -334,7 +322,7 @@
                     />
                   </form>
                   @if (receivedRows().length === 0) {
-                    <p class="ob-note">Chưa có hàng khách nhận. Nhập mã sản phẩm rồi bấm Thêm.</p>
+                    <p class="ob-note">Chưa có hàng khách nhận.</p>
                   }
                   @for (row of receivedRows(); track row.productId) {
                     <div
@@ -423,10 +411,8 @@
                 <p class="ob-callout text-sm">
                   <i class="pi pi-wallet" aria-hidden="true"></i>
                   <span>
-                    Hoá đơn trả bằng ví MoMo: khi đơn được xác nhận,
-                    {{ money(store.quote()!.refund) }} tự hoàn về ví MoMo của khách. Tài khoản ngân
-                    hàng không bắt buộc: chỉ dùng khi MoMo từ chối hoàn và kế toán phải chuyển khoản
-                    tay.
+                    Khi đơn được xác nhận, {{ money(store.quote()!.refund) }} tự hoàn về ví MoMo của
+                    khách. Tài khoản ngân hàng không bắt buộc.
                   </span>
                 </p>
               }
@@ -444,14 +430,13 @@
                   <i class="pi pi-info-circle" aria-hidden="true"></i>
                   @if (wholeBill()) {
                     <span>
-                      Đơn này trả hết hoá đơn: sau khi đơn được xác nhận, mã voucher
-                      {{ voucher }} được khôi phục nếu mã còn hạn và đợt chưa dừng. Phần giảm
-                      voucher không hoàn bằng tiền.
+                      Mã voucher {{ voucher }} được khôi phục khi đơn được xác nhận (nếu mã còn
+                      hạn). Phần giảm voucher không hoàn bằng tiền.
                     </span>
                   } @else {
                     <span>
-                      Hoá đơn dùng voucher {{ voucher }}: phần giảm voucher không hoàn bằng tiền;
-                      trả một phần hoặc đổi hàng không khôi phục mã.
+                      Phần giảm của voucher {{ voucher }} không hoàn bằng tiền và mã không được khôi
+                      phục.
                     </span>
                   }
                 </p>
@@ -488,7 +473,6 @@
                     <i class="pi pi-building-columns ob-muted mr-1" aria-hidden="true"></i>Tài khoản
                     nhận tiền hoàn
                   </h2>
-                  <p class="ob-muted text-sm">Tiền hoàn chỉ chuyển khoản</p>
                 </div>
                 <div class="grid gap-3 md:grid-cols-3">
                   <div class="flex flex-col gap-1">
@@ -547,10 +531,7 @@
                     }}</span>
                   </div>
                 </div>
-                <p class="ob-note">
-                  Kế toán chuyển khoản trong 7 ngày sau khi đơn được xác nhận. Nhân viên không chi
-                  tiền mặt từ két.
-                </p>
+                <p class="ob-note">Không chi tiền mặt tại quầy.</p>
               </section>
             }
           }
@@ -642,11 +623,7 @@
       }
     } @else {
       <p class="ob-note">
-        {{
-          store.loadingBill()
-            ? 'Đang tải hoá đơn…'
-            : 'Tìm hoá đơn để bắt đầu. Số tiền hoàn hoặc khách trả thêm hiện ở đây.'
-        }}
+        {{ store.loadingBill() ? 'Đang tải hoá đơn…' : 'Tìm hoá đơn để bắt đầu.' }}
       </p>
     }
   </aside>

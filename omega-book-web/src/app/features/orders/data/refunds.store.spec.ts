@@ -60,7 +60,6 @@ describe('RefundsStore', () => {
     expect(store.overdue()).toBe(1);
     expect(store.amount()).toBe(70000);
     expect(store.pendingShown()).toBe(true);
-    expect(store.summary()).toBe('2 khoản chờ hoàn, 1 khoản quá hạn trong trang');
   });
 
   it('ghi nhận đã chuyển khoản với mã giao dịch', async () => {

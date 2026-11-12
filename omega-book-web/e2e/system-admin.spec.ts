@@ -233,7 +233,7 @@ test('thông tin doanh nghiệp: đổi tên, xem trước, PDF máy chủ in d�
     'Tổng đài góp ý/khiếu nại: 1800 9999',
   );
   await page.getByTestId('company-save').click();
-  await toast(page, 'Đã lưu thông tin doanh nghiệp; phiếu in từ bây giờ dùng thông tin mới');
+  await toast(page, 'Đã lưu thông tin doanh nghiệp');
   await expect(page.getByTestId('company-status')).toHaveText('Đã lưu');
 
   // Phiếu ca do máy chủ in: đầu phiếu theo tên mới (phiếu ca không in hotline)
@@ -251,7 +251,7 @@ test('thông tin doanh nghiệp: đổi tên, xem trước, PDF máy chủ in d�
   await name.fill(originalName);
   await hotline.fill(originalHotline);
   await page.getByTestId('company-save').click();
-  await toast(page, 'Đã lưu thông tin doanh nghiệp; phiếu in từ bây giờ dùng thông tin mới');
+  await toast(page, 'Đã lưu thông tin doanh nghiệp');
   await expect(name).toHaveValue(originalName);
   await toastsGone(page);
   await logout(page);
@@ -276,7 +276,7 @@ test('phiên bản máy quầy: tải gói, phát hành, máy đang đăng nhậ
     .getByRole('link', { name: /Phiên bản máy quầy/ })
     .click();
   await expect(page.getByRole('heading', { name: 'Phiên bản máy quầy' })).toBeVisible();
-  await expect(page.getByTestId('release-key')).toContainText('Khoá công khai của máy chủ:');
+  await expect(page.getByTestId('release-key')).toContainText('Khoá công khai:');
 
   // Tải gói đã ký lên: máy chủ kiểm bản kê, SHA-256, chữ ký
   const bundle = await request.get(`${CONTROL}/release-bundle?version=2.0.0&platform=win`);
@@ -289,7 +289,7 @@ test('phiên bản máy quầy: tải gói, phát hành, máy đang đăng nhậ
   await toast(page, /Đã tải lên 2\.0\.0 \(Windows\): chữ ký đúng\./);
   await expect(page.getByTestId('release-title')).toHaveText('2.0.0 · Windows');
   await expect(page.getByTestId('release-status')).toHaveText('Bản nháp');
-  await expect(page.getByTestId('release-check')).toContainText('SHA-256 của cả 2 file khớp');
+  await expect(page.getByTestId('release-check')).toContainText('Chữ ký đúng');
   await expect(page.getByTestId('release-notes')).toHaveText('Bản thử e2e');
   await expect(page.getByTestId('release-files')).toContainText('lib/omega-book-common.jar');
 
@@ -307,8 +307,11 @@ test('phiên bản máy quầy: tải gói, phát hành, máy đang đăng nhậ
   await expect(page.getByTestId('platform-latest-win')).toHaveText('2.0.0');
   await expect(page.getByTestId('platform-minimum-win')).toHaveText('Không giới hạn');
   const usage = page.getByTestId('usage-table');
-  await expect(usage).toContainText('Web (trình duyệt)');
-  await expect(usage).toContainText('Không rõ (bản cũ)');
+  await expect(usage).toContainText('Trình duyệt web');
+  // Máy không báo ứng dụng (bản cũ): cột Ứng dụng ghi "Không rõ"
+  await expect(
+    usage.locator('tbody tr td:first-child', { hasText: /^\s*Không rõ\s*$/ }),
+  ).toHaveCount(1);
 
   // Phiên bản tối thiểu: không được cao hơn bản mới nhất; đặt rồi bỏ
   await page.getByTestId('platform-row-win').click();
@@ -361,7 +364,7 @@ test('phiên bản máy quầy: tải gói, phát hành, máy đang đăng nhậ
 test('quản lý cửa hàng không mở được màn hình quản trị hệ thống', async ({ page }) => {
   await login(page, MANAGER);
   const nav = page.getByRole('navigation');
-  await expect(nav.getByRole('link', { name: /Máy quầy web/ })).toBeVisible();
+  await expect(nav.getByRole('link', { name: /^Máy quầy$/ })).toBeVisible();
   for (const name of [/^Cửa hàng/, /Cài đặt hệ thống/, /Thông tin doanh nghiệp/, /Phiên bản/]) {
     await expect(nav.getByRole('link', { name })).toHaveCount(0);
   }
@@ -385,9 +388,7 @@ test('quản lý cửa hàng không mở được màn hình quản trị hệ t
   await expect(page.getByTestId('appearance-unsaved')).toBeVisible();
   const dark = (await page.locator('html.dark').count()) > 0;
   await expect.poll(accent).toBe(dark ? '#fb923c' : '#c2410c');
-  await expect(page.getByTestId('appearance-contrast')).toContainText(
-    'Mọi cặp chữ/nền đều đạt chuẩn tương phản WCAG AA.',
-  );
+  await expect(page.getByTestId('appearance-contrast')).toContainText('Chữ đủ rõ trên mọi nền.');
   await page.getByTestId('appearance-revert').click();
   await expect(page.getByTestId('appearance-unsaved')).toHaveCount(0);
   await expect.poll(accent).toBe(before);

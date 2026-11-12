@@ -189,7 +189,7 @@ export class CustomersPage {
 
   protected openEdit(customer: CustomerDto): void {
     if (customer.defaultCustomer) {
-      this.notifier.warn('Không được sửa khách hàng mặc định (khách vãng lai)');
+      this.notifier.warn('Không sửa được khách lẻ');
       return;
     }
     this.dialog().openEdit(customer);
@@ -231,7 +231,7 @@ export class CustomersPage {
       await this.exporter.save(table, table.fileName!);
       this.notifier.success(`Đã xuất ${formatNumber(all.length)} khách hàng ra ${table.fileName}`);
     } catch (error) {
-      this.notifier.error('Không thể xuất file Excel: ' + describe(toProblem(error)));
+      this.notifier.error('Không xuất được tệp Excel: ' + describe(toProblem(error)));
     } finally {
       this.exporting.set(false);
     }

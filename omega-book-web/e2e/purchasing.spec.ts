@@ -54,7 +54,7 @@ test('lập đơn, đặt hàng, nhận một phần: tồn kho tăng; đóng đ
   await expect(editor.getByTestId('order-editor-total')).toContainText('175.000');
   await page.locator('#order-note').fill('Đơn e2e');
   await page.getByTestId('order-save').click();
-  await toast(page, /Đã lưu nháp đơn \S+\. Bấm "Đặt hàng" để chốt đơn/);
+  await toast(page, /Đã lưu nháp đơn \S+/);
 
   const detail = page.getByTestId('order-detail');
   await expect(detail.getByTestId('order-status')).toHaveText('Nháp');
@@ -151,7 +151,7 @@ test('kế toán xem công nợ nhà cung cấp và thanh toán', async ({ page 
 
   await page.getByTestId('payable-pay').click();
   const dialog = page.getByTestId('payment-dialog');
-  await expect(dialog).toContainText('Số tiền thanh toán được trừ vào các khoản nợ cũ nhất trước');
+  await expect(dialog).toContainText('Thanh toán được trừ vào khoản nợ cũ nhất trước');
   await page.locator('#payment-amount').fill('999999999');
   await page.getByTestId('payment-submit').click();
   await expect(dialog).toContainText('Số tiền vượt quá công nợ còn lại');

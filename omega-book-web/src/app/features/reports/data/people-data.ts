@@ -65,11 +65,7 @@ export function customerTiles(now: CustomerFigures, before: Before): Record<stri
         (revenueShare === null ? '' : '  ·  ' + percent(revenueShare) + ' doanh thu'),
       rateDelta(memberBillShare(now), before ? memberBillShare(before) : null, true),
     ),
-    customers: tile(
-      number(now.customers),
-      'Khách thành viên có hoá đơn trong kỳ',
-      countDelta(now.customers, before?.customers, true),
-    ),
+    customers: tile(number(now.customers), '', countDelta(now.customers, before?.customers, true)),
     newCustomers: tile(
       number(now.newCustomers),
       shareText(now.newCustomers, now.customers) + 'Mua lần đầu',

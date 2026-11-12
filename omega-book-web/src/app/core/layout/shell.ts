@@ -68,6 +68,7 @@ export class Shell {
   protected readonly theme = inject(ThemeService);
   protected readonly hotkeys = inject(HotkeyService);
   protected readonly update = inject(UpdateRequired);
+  protected readonly updateText = UpdateRequired.TEXT;
   private readonly router = inject(Router);
 
   protected readonly appName = APP_NAME;
@@ -89,7 +90,7 @@ export class Shell {
     if (current?.status !== 'ACTIVE') {
       return 'Chưa có quầy';
     }
-    return current.openSessionId ? `Ca ${current.openSessionId}` : 'Chưa mở ca';
+    return current.openSessionId ? current.openSessionId : 'Chưa mở ca';
   });
   /** Màu chip ca: xanh đang mở ca, vàng máy chưa có quầy, xám chưa mở ca (như thanh ca). */
   protected readonly cashState = computed(() => {

@@ -139,7 +139,7 @@ export const FEATURES: readonly FeatureInfo[] = [
   f('ROLES', 'STAFF', 'Vai trò và quyền', 'roles', ['ROLE_MANAGE', 'ACCESS_ASSIGN'], 'pi-shield'),
   f('LOGIN_SESSIONS', 'STAFF', 'Phiên đăng nhập', 'sessions', ['SHIFT_VIEW'], 'pi-sign-in'),
   f('STORES', 'SYSTEM', 'Cửa hàng', 'stores', ['STORE_MANAGE'], 'pi-shop'),
-  f('DEVICES', 'SYSTEM', 'Máy quầy web', 'devices', ['DEVICE_MANAGE'], 'pi-desktop'),
+  f('DEVICES', 'SYSTEM', 'Máy quầy', 'devices', ['DEVICE_MANAGE'], 'pi-desktop'),
   f(
     'SYSTEM_SETTINGS',
     'SYSTEM',

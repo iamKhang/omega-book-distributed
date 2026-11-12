@@ -160,9 +160,6 @@ import { STOCK_BUCKETS } from '../utils/stock-text';
               <tr>
                 <td [attr.colspan]="columns()" class="ob-line-empty">
                   <strong>Chưa có sản phẩm</strong>
-                  <span class="ob-muted"
-                    >Gõ hoặc quét mã sản phẩm ở ô phía trên rồi bấm Enter.</span
-                  >
                 </td>
               </tr>
             }

@@ -38,7 +38,6 @@
 
       <section class="ob-form-section" aria-labelledby="product-general">
         <h3 id="product-general" class="ob-form-section-title">Thông tin chung</h3>
-        <p class="ob-form-section-desc">Tên, mã để quét và giá bán (sách nhập đúng giá bìa)</p>
         <div class="ob-form-grid">
           <ob-field label="Tên sản phẩm" inputId="product-name" [error]="err('name')" wide>
             <input
@@ -51,12 +50,7 @@
               (ngModelChange)="patch({ name: $event })"
             />
           </ob-field>
-          <ob-field
-            label="ISBN"
-            inputId="product-isbn"
-            help="Bỏ trống nếu không có"
-            [error]="err('isbn')"
-          >
+          <ob-field label="ISBN" inputId="product-isbn" [error]="err('isbn')">
             <input
               pInputText
               id="product-isbn"
@@ -68,12 +62,7 @@
               (ngModelChange)="patch({ isbn: $event })"
             />
           </ob-field>
-          <ob-field
-            label="Mã vạch"
-            inputId="product-barcode"
-            help="Bỏ trống nếu không có"
-            [error]="err('barcode')"
-          >
+          <ob-field label="Mã vạch" inputId="product-barcode" [error]="err('barcode')">
             <input
               pInputText
               id="product-barcode"
@@ -85,15 +74,20 @@
               (ngModelChange)="patch({ barcode: $event })"
             />
           </ob-field>
-          <ob-field label="Giá bán" inputId="product-price" [error]="err('price')">
+          <ob-field
+            label="Giá bán"
+            inputId="product-price"
+            [help]="value().kind === 'BOOK' ? 'Sách: nhập đúng giá bìa' : null"
+            [error]="err('price')"
+          >
             <input
               pInputText
               id="product-price"
               name="price"
               autocomplete="off"
               inputmode="decimal"
-              placeholder="VD: 86000"
-              aria-describedby="product-price-error"
+              placeholder="Ví dụ: 86000"
+              aria-describedby="product-price-help product-price-error"
               [ngModel]="value().price"
               (ngModelChange)="patch({ price: $event })"
             />
@@ -105,7 +99,7 @@
               name="vat"
               autocomplete="off"
               inputmode="decimal"
-              placeholder="VD: 5, 10"
+              placeholder="Ví dụ: 5"
               aria-describedby="product-vat-error"
               [ngModel]="value().vat"
               (ngModelChange)="patch({ vat: $event })"
@@ -117,7 +111,6 @@
       @if (value().kind === 'BOOK') {
         <section class="ob-form-section" aria-labelledby="product-book">
           <h3 id="product-book" class="ob-form-section-title">Chi tiết sách</h3>
-          <p class="ob-form-section-desc">Thông tin in trên bìa và trang bản quyền</p>
           <div class="ob-form-grid">
             <ob-field label="Tác giả" inputId="book-author" [error]="err('book.author')">
               <input
@@ -247,13 +240,11 @@
       } @else {
         <section class="ob-form-section" aria-labelledby="product-stationery">
           <h3 id="product-stationery" class="ob-form-section-title">Chi tiết văn phòng phẩm</h3>
-          <p class="ob-form-section-desc">
-            {{
-              brands().length === 0
-                ? 'Chưa có thương hiệu nào: thêm ở mục "Thương hiệu" trước'
-                : 'Phân loại và đặc điểm'
-            }}
-          </p>
+          @if (brands().length === 0) {
+            <p class="ob-form-section-desc">
+              Chưa có thương hiệu nào: thêm ở mục "Thương hiệu" trước
+            </p>
+          }
           <div class="ob-form-grid">
             <ob-field
               label="Loại văn phòng phẩm"
@@ -329,7 +320,7 @@
                 name="weight"
                 autocomplete="off"
                 inputmode="decimal"
-                placeholder="Gam, VD: 5, 10.5"
+                placeholder="Ví dụ: 5"
                 aria-describedby="stationery-weight-error"
                 [ngModel]="value().weight"
                 (ngModelChange)="patch({ weight: $event })"
@@ -367,19 +358,12 @@
               <span class="ob-tabular font-semibold">{{ number(product.inventory) }}</span>
             </div>
           </div>
-          <p class="ob-note">
-            <i class="pi pi-info-circle mr-1 text-[0.75rem]" aria-hidden="true"></i>Giá vốn và tồn
-            kho chỉ thay đổi qua nhập hàng, kiểm kho.
-          </p>
         </section>
       }
     </div>
 
     <section class="ob-editor-images" aria-labelledby="product-images">
       <h3 id="product-images" class="ob-form-section-title">Hình ảnh</h3>
-      <p class="ob-form-section-desc mt-0 mb-3">
-        Tối đa {{ limits().maxImagesPerProduct }} ảnh, ảnh đầu tiên là ảnh chính
-      </p>
       <ob-product-gallery
         [productId]="editing()?.productId ?? null"
         [model]="gallery()"
@@ -400,7 +384,7 @@
       <p-button label="Đóng" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
       <p-button
         icon="pi pi-check"
-        [label]="editing() ? 'Cập nhật' : 'Thêm sản phẩm'"
+        [label]="editing() ? 'Lưu thay đổi' : 'Thêm sản phẩm'"
         [loading]="saving()"
         (onClick)="submit()"
       />

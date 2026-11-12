@@ -54,7 +54,7 @@ export function levelParams(
 export function minError(text: string | null | undefined): string | null {
   const value = (text ?? '').trim();
   if (value === '') {
-    return 'Vui lòng nhập Tồn tối thiểu';
+    return 'Vui lòng nhập tồn tối thiểu';
   }
   if (!/^[+-]?\d+$/.test(value)) {
     return 'Tồn tối thiểu phải là số nguyên';
@@ -235,9 +235,9 @@ export const StockLevelsStore = signalStore(
             stockLevelTable(store.stores.name(query.filters.storeId), all),
             'TonKho.xlsx',
           );
-          store._notifier.success(`Đã xuất ${formatNumber(all.length)} sản phẩm ra file`);
+          store._notifier.success(`Đã xuất ${formatNumber(all.length)} sản phẩm ra Excel`);
         } catch (error) {
-          store._notifier.error('Không thể xuất file Excel', toProblem(error).message);
+          store._notifier.error('Không xuất được Excel', toProblem(error).message);
         } finally {
           patchState(store, { exporting: false });
         }

@@ -25,6 +25,8 @@ import {
   attemptStatusLabel,
   attemptStatusTone,
   canRefund,
+  eventKindLabel,
+  eventOutcomeLabel,
   issueText,
   needsAttention,
   providerLabel,
@@ -83,6 +85,8 @@ export class PaymentsPage {
   protected readonly canRefund = canRefund;
   protected readonly advice = advice;
   protected readonly refundStatusLabel = refundStatusLabel;
+  protected readonly eventKindLabel = eventKindLabel;
+  protected readonly eventOutcomeLabel = eventOutcomeLabel;
   protected readonly question = signal<NoteQuestion | null>(null);
   private noteAction: ((note: string) => Promise<unknown>) | null = null;
 
@@ -116,7 +120,7 @@ export class PaymentsPage {
       label: 'Lí do hoàn tiền',
       placeholder: 'Ví dụ: khách trả sau khi mã đã huỷ',
       acceptLabel: 'Hoàn qua MoMo',
-      required: 'Vui lòng nhập ghi chú',
+      required: 'Vui lòng nhập lí do hoàn tiền',
       maxLength: 200,
     });
   }
@@ -127,10 +131,10 @@ export class PaymentsPage {
     this.question.set({
       header: 'Đánh dấu đã xử lí',
       summary: this.summary(t),
-      label: 'Cách đã xử lí (bắt buộc)',
+      label: 'Cách đã xử lí',
       placeholder: 'Ví dụ: đã chuyển khoản trả khách 30.000 ₫, mã FT123',
       acceptLabel: 'Đánh dấu đã xử lí',
-      required: 'Vui lòng nhập ghi chú',
+      required: 'Vui lòng nhập cách đã xử lí',
     });
   }
 

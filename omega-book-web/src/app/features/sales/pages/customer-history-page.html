@@ -91,11 +91,7 @@
             [emptyTitle]="
               ranged() ? 'Không có hoá đơn trong khoảng ngày này' : 'Khách chưa mua lần nào'
             "
-            [emptyDetail]="
-              ranged()
-                ? 'Chọn khoảng ngày khác hoặc bỏ lọc ngày để xem toàn bộ.'
-                : 'Hoá đơn thanh toán cho khách này ở màn hình Bán hàng sẽ hiện ở đây.'
-            "
+            [emptyDetail]="ranged() ? 'Chọn khoảng ngày khác hoặc bỏ lọc ngày để xem toàn bộ.' : ''"
             emptyIcon="pi-receipt"
             [skeletonColumns]="6"
           >
@@ -174,7 +170,6 @@
             [emptyTitle]="
               ranged() ? 'Không có đơn đổi trả trong khoảng ngày này' : 'Khách chưa đổi trả lần nào'
             "
-            emptyDetail="Đơn đổi trả lập từ hoá đơn của khách sẽ hiện ở đây."
             emptyIcon="pi-replay"
             [skeletonColumns]="5"
           >
@@ -249,8 +244,7 @@
             @if (customer.defaultCustomer) {
               <p class="ob-callout text-sm">
                 <i class="pi pi-info-circle" aria-hidden="true"></i>
-                Khách vãng lai dùng chung cho khách lẻ ở quầy: lịch sử gồm mọi hoá đơn không gắn
-                khách.
+                Khách lẻ ở quầy: gồm mọi hoá đơn không gắn khách.
               </p>
             } @else {
               <div class="ob-stat-row">
@@ -290,12 +284,7 @@
           @if (!store.summary()) {
             <ob-loading-state text="Đang tải..." />
           } @else if (store.topProducts().length === 0) {
-            <ob-empty-state
-              [compact]="true"
-              icon="pi-book"
-              title="Chưa có sản phẩm"
-              detail="Sản phẩm khách mua sẽ hiện ở đây."
-            />
+            <ob-empty-state [compact]="true" icon="pi-book" title="Chưa có sản phẩm" />
           } @else {
             <ol class="flex flex-col gap-3">
               @for (p of store.topProducts(); track p.productId; let i = $index) {

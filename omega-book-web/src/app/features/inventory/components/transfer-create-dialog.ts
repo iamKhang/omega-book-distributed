@@ -76,8 +76,7 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
           <ob-line-editor [draft]="draft" inputId="transfer-product" />
           <p class="ob-callout text-sm">
             <i class="pi pi-info-circle" aria-hidden="true"></i>
-            Hàng bán được được xuất khỏi kho ngay khi lập phiếu; cửa hàng nhận xác nhận số thực nhận
-            để nhập kho.
+            Hàng được trừ khỏi kho ngay khi lập phiếu.
           </p>
           @if (error(); as message) {
             <p class="ob-field-error" role="alert" data-testid="transfer-error">{{ message }}</p>

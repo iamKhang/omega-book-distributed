@@ -2,11 +2,11 @@ import { safeReturnUrl, validateChange } from './login-rules';
 
 describe('Quy tắc đăng nhập (như máy quầy)', () => {
   it('kiểm biểu mẫu đổi mật khẩu theo thứ tự', () => {
-    expect(validateChange('', 'a', 'b', 'b')).toBe('Mã đăng nhập không được bỏ trống!');
-    expect(validateChange('NV1', '', 'b', 'b')).toBe('Mật khẩu không được bỏ trống!');
-    expect(validateChange('NV1', 'a', '', 'b')).toBe('Mật khẩu mới không được bỏ trống!');
-    expect(validateChange('NV1', 'a', 'b', '')).toBe('Bạn chưa xác nhận mật khẩu mới');
-    expect(validateChange('NV1', 'a', 'b', 'c')).toBe('Mật khẩu xác nhận không trùng khớp!');
+    expect(validateChange('', 'a', 'b', 'b')).toBe('Vui lòng nhập mã nhân viên');
+    expect(validateChange('NV1', '', 'b', 'b')).toBe('Vui lòng nhập mật khẩu cũ');
+    expect(validateChange('NV1', 'a', '', 'b')).toBe('Vui lòng nhập mật khẩu mới');
+    expect(validateChange('NV1', 'a', 'b', '')).toBe('Vui lòng nhập lại mật khẩu mới');
+    expect(validateChange('NV1', 'a', 'b', 'c')).toBe('Mật khẩu nhập lại không khớp');
     expect(validateChange('NV1', 'a', 'b', 'b')).toBeNull();
   });
 

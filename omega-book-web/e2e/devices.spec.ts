@@ -8,7 +8,7 @@ test('quản lý đăng kí máy làm quầy, thu ngân thấy quầy, thu hồi
   await expect(page.getByTestId('device-indicator')).toContainText('Máy chưa đăng kí quầy');
 
   await page.getByTestId('device-indicator').click();
-  await expect(page.getByRole('heading', { name: 'Máy quầy web' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Máy quầy' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Quầy' }).click();
   await page.getByRole('option', { name: 'Quầy 2' }).click();
   await page.getByLabel('Tên máy').fill('Máy e2e');

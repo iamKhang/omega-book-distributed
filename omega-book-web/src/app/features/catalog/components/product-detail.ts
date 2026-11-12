@@ -78,7 +78,9 @@ interface Field {
           <dl class="ob-detail-grid">
             @for (field of section.fields; track field.label) {
               <div [class.ob-wide]="field.wide">
-                <dt>{{ field.label }}</dt>
+                @if (field.label) {
+                  <dt>{{ field.label }}</dt>
+                }
                 <dd [class.whitespace-pre-line]="field.wide">{{ field.value || '—' }}</dd>
               </div>
             }
@@ -296,7 +298,7 @@ export function productSections(
     if (book.description?.trim()) {
       sections.push({
         title: 'Mô tả',
-        fields: [{ label: 'Mô tả', value: book.description, wide: true }],
+        fields: [{ label: '', value: book.description, wide: true }],
       });
     }
   }

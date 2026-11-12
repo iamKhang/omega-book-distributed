@@ -96,18 +96,18 @@ export const PERMISSION_INFO: Readonly<
   STORE_MANAGE: { group: 'SYSTEM', name: 'Thêm, sửa, ngừng hoạt động cửa hàng' },
   SYSTEM_SETTINGS: { group: 'SYSTEM', name: 'Cài đặt hệ thống, thông tin doanh nghiệp' },
   CLIENT_RELEASE_MANAGE: { group: 'SYSTEM', name: 'Phát hành phiên bản máy quầy' },
-  DEVICE_MANAGE: { group: 'SYSTEM', name: 'Đăng kí, thu hồi máy quầy web' },
+  DEVICE_MANAGE: { group: 'SYSTEM', name: 'Đăng kí, thu hồi máy quầy' },
 };
 
 /** Mọi quyền theo thứ tự của enum Java (nhóm, rồi thứ tự khai báo). */
 export const ALL_PERMISSIONS = Object.keys(PERMISSION_INFO) as Permission[];
 
 export function permissionName(permission: Permission | null | undefined): string {
-  return permission ? (PERMISSION_INFO[permission]?.name ?? permission) : '';
+  return permission ? (PERMISSION_INFO[permission]?.name ?? 'Quyền khác') : '';
 }
 
 export function groupLabel(group: PermissionGroup): string {
-  return PERMISSION_GROUPS.find((g) => g.group === group)?.label ?? group;
+  return PERMISSION_GROUPS.find((g) => g.group === group)?.label ?? 'Khác';
 }
 
 /** "Nhóm › Tên quyền" (ô chọn quyền lẻ). */
@@ -125,11 +125,11 @@ export const SCOPE_LABELS: Readonly<Record<PermissionScope, string>> = {
 export function scopeHint(permission: Permission): string {
   switch (PERMISSION_SCOPES[permission]) {
     case 'CHAIN':
-      return 'Toàn chuỗi: có ở một phân công bất kỳ là có';
+      return 'Có hiệu lực ở mọi cửa hàng';
     case 'STORE':
-      return 'Theo cửa hàng: chỉ có hiệu lực tại cửa hàng được phân công (phân công toàn chuỗi: mọi cửa hàng)';
+      return 'Chỉ có hiệu lực tại cửa hàng được phân công';
     case 'HOME':
-      return 'Tại cửa hàng gốc: chỉ làm ở cửa hàng gốc của nhân viên, và phải được phân công tại đó';
+      return 'Chỉ dùng được tại cửa hàng gốc của nhân viên';
   }
 }
 

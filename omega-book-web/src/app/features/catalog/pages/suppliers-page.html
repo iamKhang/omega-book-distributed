@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Nhà cung cấp"
-  subtitle="Liên hệ, chiết khấu sách mặc định và hạn công nợ"
-  icon="pi-building"
->
+<ob-page-header title="Nhà cung cấp" icon="pi-building">
   <p-button
     *obCan="'SUPPLIER_EDIT'"
     label="Thêm nhà cung cấp"
@@ -81,14 +77,12 @@
           [value]="percent(supplier.defaultDiscount)"
           icon="pi-percentage"
           tone="info"
-          caption="chiết khấu sách mặc định"
         />
         <ob-stat-card
-          label="Hạn công nợ"
+          label="Số ngày nợ"
           [value]="number(supplier.paymentTermDays) + ' ngày'"
           icon="pi-calendar"
           tone="warn"
-          caption="được nợ kể từ ngày nhận hàng"
         />
       </div>
 
@@ -109,16 +103,6 @@
             <i class="pi pi-id-card" aria-hidden="true"></i>
             <span class="ob-muted">Mã số thuế</span>
             <span class="ob-tabular">{{ supplier.taxCode || '—' }}</span>
-          </li>
-          <li>
-            <i class="pi pi-map-marker" aria-hidden="true"></i>
-            <span class="ob-muted">Địa chỉ</span>
-            <span>{{ supplier.address || '—' }}</span>
-          </li>
-          <li>
-            <i class="pi pi-hashtag" aria-hidden="true"></i>
-            <span class="ob-muted">Mã nhà cung cấp</span>
-            <span class="ob-tabular">{{ supplier.supplierId }}</span>
           </li>
         </ul>
       </section>
@@ -238,7 +222,7 @@
         <ob-field
           label="Số ngày nợ"
           inputId="supplier-paymentTermDays"
-          help="Tính hạn thanh toán công nợ, trống là 30 ngày"
+          help="Để trống: 30 ngày"
           [error]="errors()['paymentTermDays']"
         >
           <input

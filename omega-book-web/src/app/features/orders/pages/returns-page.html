@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Quản lí đơn đổi trả"
-  subtitle="Xác nhận đơn để nhập lại kho, xuất hàng đổi và mở khoản hoàn tiền"
-  icon="pi-history"
->
+<ob-page-header title="Quản lí đơn đổi trả" icon="pi-history">
   <p-button
     *obCan="'RETURN_CREATE'"
     label="Tạo đơn đổi trả"
@@ -15,7 +11,6 @@
   [list]="list"
   searchHint="Mã đơn, hoá đơn, SĐT, tên khách"
   emptyTitle="Chưa có đơn đổi trả nào"
-  emptyDetail="Đơn lập ở màn hình Tạo đơn đổi trả sẽ chờ xác nhận ở đây."
   emptyIcon="pi-history"
 >
   <ng-container filters>
@@ -268,22 +263,6 @@
         <div class="ob-doc-panel-head"><h4 class="ob-section-title">Thông tin</h4></div>
         <div class="ob-doc-panel-body">
           <dl class="ob-detail-grid">
-            <div>
-              <dt>Hoá đơn</dt>
-              <dd>{{ order.orderId }}</dd>
-            </div>
-            <div>
-              <dt>Ngày lập</dt>
-              <dd>{{ date(order.createdAt, 'datetime') }}</dd>
-            </div>
-            <div>
-              <dt>Nhân viên lập</dt>
-              <dd>{{ order.employeeName }}</dd>
-            </div>
-            <div>
-              <dt>Khách hàng</dt>
-              <dd>{{ customerText(order.customer) || '—' }}</dd>
-            </div>
             <div>
               <dt>Xử lí</dt>
               <dd data-testid="return-decided">{{ decidedText(order) }}</dd>

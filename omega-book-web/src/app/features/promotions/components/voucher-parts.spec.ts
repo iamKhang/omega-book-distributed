@@ -3,7 +3,7 @@ import { formatMoney } from '../../../shared/pipes/format';
 import { lookupEvents } from '../data/voucher-events';
 import { codeHint } from './batch-panel';
 import { cancelledText, issuedText, prefillRange } from './code-dialogs';
-import { NO_EXPORT, NO_MANAGE } from './issue-panel';
+import { NO_MANAGE } from './issue-panel';
 
 const code = (codeId: number, value: string, masked = false) =>
   ({ codeId, code: value, masked, status: 'NEW' }) as VoucherCodeDto;
@@ -12,12 +12,10 @@ describe('Voucher: phần nhỏ của chi tiết đợt', () => {
   it('nhắc quyền dưới các nút của thẻ Mã', () => {
     expect(codeHint(true, true)).toBeNull();
     expect(codeHint(true, false)).toBe(
-      'Xuất Excel, in phiếu: cần quyền "xem toàn bộ mã voucher, xuất file, in phiếu" ở mọi cửa hàng của đợt',
+      'Xuất Excel, in phiếu: cần quyền xem toàn bộ mã voucher ở mọi cửa hàng của đợt',
     );
     expect(codeHint(false, true)).toBe('Sinh, nhập, huỷ mã: ' + NO_MANAGE.toLocaleLowerCase('vi'));
-    expect(codeHint(false, false)).toBe(
-      NO_MANAGE + '; xuất, in mã: ' + NO_EXPORT.toLocaleLowerCase('vi'),
-    );
+    expect(codeHint(false, false)).toBe('Bạn chỉ xem được đợt này');
   });
 
   it('khoảng mã lấy từ các mã đang chọn, trừ khi mã bị che', () => {
@@ -35,7 +33,7 @@ describe('Voucher: phần nhỏ của chi tiết đợt', () => {
       'Đã huỷ 3 mã (bỏ qua 1 mã đã dùng hoặc đã huỷ)',
     );
     expect(issuedText({ affected: 5, skipped: 2 } as never)).toBe(
-      'Đã phát hành 5 mã (bỏ qua 2 mã không còn chưa phát hành)',
+      'Đã phát hành 5 mã (bỏ qua 2 mã đã phát hành, đã dùng hoặc đã huỷ)',
     );
   });
 

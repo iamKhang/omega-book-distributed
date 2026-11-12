@@ -141,7 +141,7 @@ export async function readZip(bytes: Uint8Array): Promise<Map<string, Uint8Array
     } else if (method === 8) {
       files.set(name, await inflate(raw));
     } else {
-      throw new Error(`Kiểu nén ${method} không hỗ trợ`);
+      throw new Error('File Excel không đọc được, hãy lưu lại bằng Excel rồi thử lại');
     }
   }
   return files;
@@ -184,7 +184,7 @@ function concat(parts: readonly Uint8Array[]): Uint8Array {
 /** Các trang tính của file .xlsx theo thứ tự trong sổ. */
 export async function readWorkbook(bytes: Uint8Array): Promise<SheetData[]> {
   if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
-    throw new Error('chỉ nhận file Excel .xlsx');
+    throw new Error('Chỉ nhận file Excel .xlsx');
   }
   const files = await readZip(bytes);
   const text = (name: string): string | null => {

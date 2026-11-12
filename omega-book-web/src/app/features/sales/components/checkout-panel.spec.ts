@@ -93,7 +93,7 @@ describe('CheckoutPanel', () => {
     const { panel, key } = await render();
     await key({ key: 'Enter', code: 'Enter' }, panel());
     expect(panel().querySelector('[data-testid="checkout-problem"]')?.textContent).toContain(
-      'Vui lòng nhập số tiền khách đã đưa!',
+      'Vui lòng nhập số tiền khách đã đưa',
     );
     expect(listener.confirm).not.toHaveBeenCalled();
     await key({ code: 'Digit2', key: '2', altKey: true });
@@ -126,7 +126,7 @@ describe('CheckoutPanel', () => {
     const text = nb(panel().textContent);
     expect(text).toContain('Khách quét mã VietQR bằng ứng dụng ngân hàng bất kì');
     expect(text).toContain('Mã hết hạn sau 02:05');
-    expect(text).toContain('Cổng PayOS đang ở môi trường thử');
+    expect(text).toContain('Thanh toán thử qua PayOS');
     expect(panel().querySelector('svg[role="img"]')).not.toBeNull();
     expect(panel().querySelector('[data-testid="gateway-cancel"]')).not.toBeNull();
     // đang chờ khách trả: khoá đổi hình thức

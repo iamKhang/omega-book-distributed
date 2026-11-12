@@ -1,8 +1,4 @@
-<ob-page-header
-  title="Voucher"
-  subtitle="Mã giảm giá dùng một lần, phát hành theo đợt"
-  icon="pi-ticket"
->
+<ob-page-header title="Voucher" icon="pi-ticket">
   <ng-container *obCan="'VOUCHER_MANAGE'">
     <p-button
       label="Mở khoá nhập voucher"
@@ -34,7 +30,6 @@
   [list]="list"
   searchHint="Mã hoặc tên đợt"
   emptyTitle="Chưa có đợt voucher nào"
-  emptyDetail="Tạo đợt, sinh hoặc nhập mã, kích hoạt rồi phát hành mã cho khách."
   emptyIcon="pi-ticket"
 >
   <ng-container filters>

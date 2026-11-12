@@ -14,7 +14,9 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
     await expect(page.getByText('Vui lòng nhập mật khẩu')).toBeVisible();
     await page.getByLabel('Mật khẩu').fill('sai-mat-khau');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-    await expect(page.getByTestId('login-error')).toContainText(':');
+    await expect(page.getByTestId('login-error')).toContainText(
+      'Mã nhân viên hoặc mật khẩu không chính xác',
+    );
     expect(errors.filter((e) => !e.includes('401'))).toEqual([]);
   });
 
@@ -26,7 +28,7 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
 
     const nav = page.getByRole('navigation');
     await expect(nav.getByRole('link', { name: /Bán hàng/ }).first()).toBeVisible();
-    await expect(nav.getByRole('link', { name: /Máy quầy web/ })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^Máy quầy$/ })).toBeVisible();
     // Quyền toàn chuỗi của Quản trị (cửa hàng, cài đặt) không có ở Cửa hàng trưởng
     await expect(nav.getByRole('link', { name: /Cài đặt hệ thống/ })).toHaveCount(0);
 
@@ -183,7 +185,7 @@ test.describe('Đăng nhập, khung ứng dụng, đăng xuất', () => {
     await login(page, STAFF);
     const nav = page.getByRole('navigation');
     await expect(nav.getByRole('link', { name: /Bán hàng/ }).first()).toBeVisible();
-    await expect(nav.getByRole('link', { name: /Máy quầy web/ })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: /^Máy quầy$/ })).toHaveCount(0);
     await expect(page.getByTestId('device-indicator')).toContainText('Máy chưa đăng kí quầy');
     await logout(page);
   });

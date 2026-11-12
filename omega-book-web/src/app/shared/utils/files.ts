@@ -38,7 +38,7 @@ export function saveResponse(
   doc: Document = document,
 ): void {
   if (!response.body) {
-    throw new Error('Máy chủ không trả nội dung file');
+    throw new Error('Không tải được file, vui lòng thử lại');
   }
   saveBlob(response.body, fileNameOf(response.headers.get('Content-Disposition'), fallback), doc);
 }

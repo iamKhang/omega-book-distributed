@@ -77,7 +77,7 @@ export function documentsExcel(
 ): ReportExportRequest {
   const lines = describeLines(result.header, null);
   if (result.truncated) {
-    lines.push('Danh sách chỉ gồm các chứng từ mới nhất (bị giới hạn số dòng)');
+    lines.push('Chỉ gồm các chứng từ mới nhất; chọn khoảng ngày ngắn hơn để xem hết');
   }
   const columns = visibleColumns(DOCUMENT_COLUMNS, !!result.header?.profitVisible, false);
   return {

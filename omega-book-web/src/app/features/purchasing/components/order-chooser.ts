@@ -32,7 +32,6 @@ import { orderStatusLabel, orderTone } from '../../../shared/utils/stock-text';
       [draggable]="false"
       [style]="{ width: 'min(36rem, 95vw)' }"
     >
-      <p class="ob-note mb-2">Đơn đã đặt hoặc đang nhận dở của cửa hàng, đặt sớm nhất ở trên.</p>
       <div
         class="ob-choice-list"
         role="listbox"

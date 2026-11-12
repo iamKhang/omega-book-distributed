@@ -289,7 +289,7 @@ export function accessHint(code: string | null | undefined): string | null {
     case 'SELF_ACCESS_CHANGE':
       return 'Bạn không tự đổi quyền, cửa hàng gốc hay trạng thái của chính mình được; nhờ một người quản lý khác thực hiện.';
     case 'EMPLOYEE_OUTRANKS':
-      return 'Nhân viên này có quyền mà bạn không có. Chỉ người có đủ các quyền đó (hoặc Quản trị hệ thống) mới sửa hồ sơ, đặt lại mật khẩu, đăng xuất hay phân quyền cho họ được.';
+      return 'Nhân viên này có quyền mà bạn không có; nhờ người có đủ quyền thực hiện.';
     case 'PERMISSION_NOT_HELD':
       return 'Bạn chỉ giao được vai trò, quyền mà mình đang có ở đúng phạm vi đó. Bỏ quyền này ra, hoặc nhờ người có quyền thực hiện.';
     case 'LAST_ADMIN':
@@ -297,7 +297,7 @@ export function accessHint(code: string | null | undefined): string | null {
     case 'ADMIN_ROLE_LOCKED':
       return 'Vai trò Quản trị hệ thống luôn có mọi quyền ở mọi cửa hàng, không sửa hay xoá được.';
     case 'ROLE_IN_USE':
-      return 'Gỡ vai trò này khỏi các nhân viên ở màn hình Quản lí nhân viên rồi xoá lại.';
+      return 'Gỡ vai trò này khỏi các nhân viên ở Nhân sự › Quản lí nhân viên rồi xoá lại.';
     case 'ROLE_NAME_TAKEN':
       return 'Chọn một tên vai trò khác.';
     default:

@@ -103,7 +103,7 @@ export function customerTable(customers: readonly CustomerDto[]): TableExportReq
     columns: [
       { name: 'Mã khách hàng' },
       { name: 'Tên' },
-      { name: 'Điểm tích lũy', format: 'INTEGER' },
+      { name: 'Điểm tích luỹ', format: 'INTEGER' },
       { name: 'Giới tính' },
       { name: 'Ngày sinh', format: 'DATE' },
       { name: 'Số điện thoại' },

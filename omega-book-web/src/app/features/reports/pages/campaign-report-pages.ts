@@ -21,7 +21,6 @@ const IMPORTS = [ReportChart, ReportFrame, ReportTable, ReportTile];
       [kit]="kit"
       title="Thống kê khuyến mãi"
       icon="pi-chart-pie"
-      subtitle="Hiệu quả từng chương trình trong kỳ, hoá đơn có và không có khuyến mãi"
       [empty]="store.empty()"
       (refresh)="store.refresh()"
       (changed)="store.reload()"
@@ -52,11 +51,7 @@ const IMPORTS = [ReportChart, ReportFrame, ReportTable, ReportTile];
           />
         </div>
       }
-      <p class="ob-note">
-        Số liệu theo ngày thanh toán hoá đơn, chưa trừ hàng trả. Chỉ có từ khi hoá đơn ghi chương
-        trình khuyến mãi (giai đoạn 6); hoá đơn cũ hơn tính là không có khuyến mãi. Doanh số được
-        giảm: của các dòng được giảm (khuyến mãi sản phẩm) hoặc của cả hoá đơn (khuyến mãi hoá đơn).
-      </p>
+      <p class="ob-note">Theo ngày thanh toán hoá đơn, chưa trừ hàng trả.</p>
       <div class="grid gap-4 xl:grid-cols-2">
         <section
           class="ob-card ob-report-card flex flex-col gap-3"
@@ -135,7 +130,6 @@ export class PromotionReportPage {
       [kit]="kit"
       title="Thống kê voucher"
       icon="pi-ticket"
-      subtitle="Mã voucher phát hành, đã dùng và tiền giảm của từng đợt; hoá đơn có và không có mã"
       [empty]="store.empty()"
       (refresh)="store.refresh()"
       (changed)="store.reload()"
@@ -166,11 +160,7 @@ export class PromotionReportPage {
           />
         </div>
       }
-      <p class="ob-note">
-        Hoá đơn tính theo ngày thanh toán tại cửa hàng bán, chưa trừ hàng trả. Mã tạo, phát hành,
-        huỷ, hết hạn tính theo ngày xảy ra trong kỳ; tỉ lệ dùng = số lần dùng / số mã phát hành
-        trong kỳ. Lần dùng đã được khôi phục (khách trả cả hoá đơn) không tính.
-      </p>
+      <p class="ob-note">Theo ngày thanh toán hoá đơn, chưa trừ hàng trả.</p>
       <div class="grid gap-4 xl:grid-cols-2">
         <section
           class="ob-card ob-report-card flex flex-col gap-3"

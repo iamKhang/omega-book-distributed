@@ -172,7 +172,7 @@ test('kết toán ngày: chặn khi còn ca mở, chốt ngày hôm qua, in phi�
   );
   await dialog.locator('#day-close-atm').fill('0');
   await page.getByTestId('day-close-ok').click();
-  await confirmButton(page, 'Chốt sổ').click();
+  await confirmButton(page, 'Chốt kết toán').click();
   await toast(page, new RegExp(`Đã kết toán ngày ${day.text} \\(`));
   await confirmButton(page, 'In phiếu').click();
   await expect.poll(() => printed.length).toBe(1);
@@ -234,7 +234,7 @@ test('đối soát thanh toán: MoMo trả qua cổng giả, PayOS xác nhận t
   await registerDevice(page, 'Quầy 1', 'Máy đối soát e2e');
   await login(page, STAFF);
   await page.goto('/sales/pos');
-  await expect(page.getByTestId('cash-chip')).toContainText('Ca CATEST0001');
+  await expect(page.getByTestId('cash-chip')).toContainText('CATEST0001');
   // Thu ngân không có quyền đối soát
   await expect(
     page.getByRole('navigation').getByRole('link', { name: /Đối soát thanh toán/ }),
@@ -255,7 +255,7 @@ test('đối soát thanh toán: MoMo trả qua cổng giả, PayOS xác nhận t
   await page.getByRole('button', { name: 'Tạo mã QR' }).click();
   await expect(page.getByTestId('gateway-status')).toHaveText('Đang chờ khách thanh toán…');
   expect((await request.post(`${CONTROL}/pay/momo`)).ok()).toBe(true);
-  await toast(page, /Đã tạo thành công đơn hàng/);
+  await toast(page, /Đã tạo đơn HD/);
   await expect(page.getByTestId('checkout-panel')).toHaveCount(0);
 
   // PayOS: cổng chưa báo; thu ngân không có quyền xác nhận tay → cần mã, mật khẩu quản lý
@@ -270,7 +270,7 @@ test('đối soát thanh toán: MoMo trả qua cổng giả, PayOS xác nhận t
   await manual.getByLabel('Mã quản lí xác nhận').fill(MANAGER);
   await manual.getByLabel('Mật khẩu quản lí').fill(PASSWORD);
   await manual.getByTestId('manual-confirm-submit').click();
-  await toast(page, /Đã tạo thành công đơn hàng/);
+  await toast(page, /Đã tạo đơn HD/);
   await expect(page.getByTestId('checkout-panel')).toHaveCount(0);
   await toastsGone(page);
   await logout(page);

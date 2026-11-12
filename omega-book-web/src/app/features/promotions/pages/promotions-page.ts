@@ -40,7 +40,6 @@ import {
 } from '../data/promo-labels';
 import {
   activateMessage,
-  audience,
   conditions,
   details,
   discountText,
@@ -104,7 +103,6 @@ export class PromotionsPage {
   protected readonly kindLabel = promotionKindLabel;
   protected readonly editable = promotionEditable;
   protected readonly warningText = warningText;
-  protected readonly audience = audience;
   protected readonly NO_RIGHT = NO_RIGHT;
   private readonly today = todayIso();
 
@@ -218,7 +216,7 @@ export class PromotionsPage {
   protected async remove(d: PromotionDetailDto): Promise<void> {
     const yes = await ask(this.confirmation, {
       header: 'Xoá nháp',
-      message: `Xoá chương trình nháp "${d.promotion?.name}"?\n\nKhông khôi phục được.`,
+      message: `Xoá chương trình nháp "${d.promotion?.name}"?\n\nKhông hoàn tác được.`,
       acceptLabel: 'Xoá nháp',
       danger: true,
     });

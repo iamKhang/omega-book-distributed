@@ -81,7 +81,6 @@ export function greeting(hour: number): string {
           <section aria-labelledby="figures-title" data-testid="home-figures">
             <div class="ob-home-heading">
               <h2 id="figures-title" class="ob-home-title">Chỉ số hôm nay</h2>
-              <p class="ob-note">Chỉ hiện số liệu bạn có quyền xem</p>
             </div>
             <div class="ob-stat-grid">
               @for (f of figures(); track f.id) {
@@ -146,7 +145,7 @@ export function greeting(hour: number): string {
           }
         </ob-section>
 
-        <ob-section title="Phím tắt hữu ích">
+        <ob-section title="Phím tắt">
           <ul class="flex flex-col gap-2.5 text-sm">
             @for (tip of tips; track tip.id) {
               <li class="flex items-center justify-between gap-3">

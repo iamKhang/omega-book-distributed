@@ -23,7 +23,7 @@ import { CashRegisterStore } from './cash-register.store';
       [class.ob-chip-warn]="!cash.registered()"
       data-testid="cash-chip"
       aria-haspopup="menu"
-      [attr.aria-label]="'Ca thu ngân: ' + cash.label() + ' (Alt+C ở màn hình Bán hàng)'"
+      [attr.aria-label]="'Ca thu ngân: ' + cash.label()"
       (click)="cashMenu.toggle($event)"
     >
       <span class="ob-shift-dot" aria-hidden="true"></span>{{ cash.label() }}

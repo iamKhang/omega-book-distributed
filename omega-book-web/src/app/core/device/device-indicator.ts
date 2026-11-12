@@ -57,10 +57,10 @@ export class DeviceIndicator {
   protected readonly hint = computed(() => {
     const device = this.devices.device();
     if (this.devices.status() === 'ACTIVE' && device) {
-      return `Máy "${device.name}" là ${device.registerName} (${device.registerId}) của ${device.storeName}`;
+      return `${device.registerName} · ${device.storeName}`;
     }
     return this.canManage()
       ? 'Bấm để đăng kí máy này làm quầy thu ngân'
-      : 'Muốn mở ca trên máy này, nhờ quản lý đăng kí máy làm quầy thu ngân';
+      : 'Nhờ quản lí đăng kí máy này làm quầy thu ngân';
   });
 }

@@ -65,7 +65,7 @@ export const DEFAULT_COLORS: Record<ThemeMode, Record<ThemeToken, string>> = {
 /** Các màu có ô chọn trên trang (như `Token.editable()` của máy quầy), theo thứ tự hiển thị. */
 export const EDITABLE_TOKENS: readonly { readonly token: ThemeToken; readonly label: string }[] = [
   { token: 'app-background', label: 'Nền ứng dụng' },
-  { token: 'surface', label: 'Bề mặt (thẻ, bảng, hộp thoại)' },
+  { token: 'surface', label: 'Nền thẻ, bảng' },
   { token: 'sidebar-background', label: 'Nền thanh bên' },
   { token: 'sidebar-text', label: 'Chữ thanh bên' },
   { token: 'topbar-background', label: 'Nền thanh trên' },
@@ -296,7 +296,7 @@ export const CONTRAST_CHECKS: readonly {
     minimum: AA,
   },
   {
-    description: 'Màu nhấn trên bề mặt thẻ (liên kết, viền ô đang chọn)',
+    description: 'Màu nhấn trên bề mặt thẻ',
     foreground: 'accent',
     background: 'surface',
     minimum: 3.0,

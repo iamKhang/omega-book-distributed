@@ -96,10 +96,10 @@ export function indexOfDigit(digit: number): number {
  */
 export function cashProblem(given: number | null, due: number): string | null {
   if (given === null) {
-    return 'Vui lòng nhập số tiền khách đã đưa!';
+    return 'Vui lòng nhập số tiền khách đã đưa';
   }
   if (given + 1e-6 < due) {
-    return 'Tiền khách đưa ít hơn số tiền cần thanh toán!';
+    return 'Tiền khách đưa ít hơn số tiền cần thanh toán';
   }
   return null;
 }

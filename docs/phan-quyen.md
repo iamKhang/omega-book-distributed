@@ -132,7 +132,7 @@ Từ giai đoạn 8 không còn màn hình nào gọi RMI server cũ, nên nhóm
 | Xem, lập xuất huỷ | ✓ | ✓ | | xem | ✓ | xem |
 | Xem, quản lý nhân viên, phân công | ✓ | ✓ | | | | xem nhân viên |
 | Quản lý vai trò, nhật ký | ✓ | | | | | |
-| Đăng kí, thu hồi máy quầy web | ✓ | ✓ | | | | |
+| Đăng kí, thu hồi máy quầy | ✓ | ✓ | | | | |
 | Tạo, sửa, dừng khuyến mãi | ✓ | ✓ (cửa hàng mình) | | | | |
 | Đợt voucher: tạo, phát hành, huỷ mã, dừng; mở khoá ô voucher | ✓ | ✓ (cửa hàng mình) | | | | |
 | Xem toàn bộ mã voucher, xuất file, in phiếu | ✓ | | | | | |
@@ -373,7 +373,7 @@ Chi tiết nghiệp vụ: [nghiep-vu-voucher.md](nghiep-vu-voucher.md) mục 4.
 
 ## 17. Máy quầy web (V16)
 
-- Quyền mới `DEVICE_MANAGE` ("Đăng kí, thu hồi máy quầy web"), nhóm **Quản trị hệ thống**, **theo cửa hàng**. V16 cấp
+- Quyền mới `DEVICE_MANAGE` ("Đăng kí, thu hồi máy quầy"), nhóm **Quản trị hệ thống**, **theo cửa hàng**. V16 cấp
   cho Cửa hàng trưởng; Quản trị có sẵn mọi quyền. Giao cho người khác bằng vai trò tự tạo hoặc quyền lẻ cộng.
 - Đăng kí máy (`POST /api/devices`): cần `DEVICE_MANAGE` tại cửa hàng của quầy chọn; quầy phải đang hoạt động. Thu
   ngân **không** tự gắn máy vào quầy được: cửa hàng trưởng đăng nhập ở máy đó, đăng kí, rồi đăng xuất. Máy đã đăng kí

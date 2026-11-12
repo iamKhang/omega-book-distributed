@@ -167,10 +167,10 @@
       </div>
     </header>
 
-    @if (update.message(); as message) {
+    @if (update.message()) {
       <div class="ob-banner ob-banner-warn" role="status" data-testid="update-required">
         <i class="pi pi-sync" aria-hidden="true"></i>
-        <span class="grow">Có bản web mới: {{ message }}</span>
+        <span class="grow">{{ updateText }}</span>
         <p-button label="Tải lại trang" size="small" (onClick)="update.reload()" />
       </div>
     }

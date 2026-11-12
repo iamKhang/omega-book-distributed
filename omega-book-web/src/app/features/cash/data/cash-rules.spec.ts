@@ -14,6 +14,8 @@ import {
   canReview,
   countsText,
   dayCloseError,
+  eventKindLabel,
+  eventOutcomeLabel,
   handling,
   handlingTone,
   issueText,
@@ -129,7 +131,7 @@ describe('Kết toán ngày', () => {
   });
 
   it('tiền ATM theo phiếu chốt POS', () => {
-    expect(atmError(null)).toContain('0 nếu không có');
+    expect(atmError(null)).toBe('Vui lòng nhập tổng tiền theo phiếu chốt máy POS');
     expect(atmError(0)).toBeNull();
     expect(atmDifference(100_000, preview({}))).toContain('so với hệ thống');
     expect(atmDifference(null, preview({}))).toBe('');
@@ -157,5 +159,15 @@ describe('Đối soát thanh toán', () => {
     expect(canRefund(tx({ orderId: 'HD1' }))).toBe(false);
     expect(canRefund(tx({ provider: 'PAYOS' }))).toBe(false);
     expect(canRefund(tx({ refundedAmount: 100_000 }))).toBe(false);
+  });
+});
+
+describe('nhật kí cổng thanh toán', () => {
+  it('đổi mã việc, kết quả của máy chủ thành chữ, không hiện mã thô', () => {
+    expect(eventKindLabel('WEBHOOK')).toBe('Cổng báo kết quả');
+    expect(eventKindLabel('MANUAL_CONFIRM')).toBe('Xác nhận tay');
+    expect(eventOutcomeLabel('INVALID_SIGNATURE')).toBe('Sai chữ ký');
+    expect(eventOutcomeLabel('ORDER_NOT_CREATED')).toBe('Đã nhận tiền nhưng chưa tạo được hoá đơn');
+    expect(eventOutcomeLabel(null)).toBe('');
   });
 });

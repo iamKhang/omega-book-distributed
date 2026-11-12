@@ -227,7 +227,7 @@ export const CustomerHistoryStore = signalStore(
         try {
           await store._printer.print(billPdfUrl(orderId));
         } catch (error) {
-          store._notifier.error('Không thể xuất file hóa đơn', toProblem(error).message);
+          store._notifier.error('Không in được hoá đơn', toProblem(error).message);
         } finally {
           patchState(store, { printing: false });
         }

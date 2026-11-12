@@ -74,11 +74,6 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
             </div>
           </div>
           <ob-line-editor [draft]="draft" [bucket]="true" inputId="return-product" />
-          <p class="ob-callout text-sm">
-            <i class="pi pi-info-circle" aria-hidden="true"></i>
-            Hàng được xuất kho ngay khi lập phiếu, giá trị tính theo giá nhập gần nhất từ nhà cung
-            cấp và trừ vào công nợ. Cột "Lấy từ" chọn hàng bán được hoặc hàng lỗi.
-          </p>
           @if (error(); as message) {
             <p class="ob-field-error" role="alert" data-testid="supplier-return-error">
               {{ message }}

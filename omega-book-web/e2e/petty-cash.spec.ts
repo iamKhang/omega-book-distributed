@@ -187,8 +187,8 @@ test('phiếu chi trong và vượt hạn mức, phiếu thu, in, huỷ, tiền 
   await close.getByTestId('cash-close-submit').click();
   const result = page.getByRole('dialog', { name: 'Đã kết ca ' + sessionId });
   await expect(result).toContainText('Tiền phải có: 450.000');
-  await expect(result).toContainText('Phiếu chi (ngoài bán hàng): −600.000');
-  await expect(result).toContainText('Phiếu thu (ngoài bán hàng): +50.000');
+  await expect(result).toContainText('Phiếu chi: −600.000');
+  await expect(result).toContainText('Phiếu thu: +50.000');
   await expect(result).toContainText('Chênh lệch: Khớp');
   await result.getByRole('button', { name: 'Đóng' }).click();
   await expect(page.getByTestId('cash-chip')).toContainText('Chưa mở ca');

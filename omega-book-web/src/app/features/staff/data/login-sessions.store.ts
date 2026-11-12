@@ -33,7 +33,7 @@ export function sessionParams(
 }
 
 export const REMOTE_LOGOUT_HINT =
-  'Chỉ đăng xuất được phiên đang mở của người khác, tại cửa hàng bạn có quyền "Quản lý nhân viên"';
+  'Chỉ đăng xuất được phiên của người khác, tại cửa hàng bạn có quyền quản lí nhân viên';
 
 /**
  * Phiên đăng nhập (LoginSessionsView của máy quầy): ai đang đăng nhập ở máy nào; đăng xuất từ xa

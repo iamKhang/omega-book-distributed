@@ -50,10 +50,9 @@ import { LineDraft, stockLines } from '../../../shared/utils/line-draft';
             />
           </div>
           <ob-line-editor [draft]="draft" [bucket]="true" inputId="write-off-product" />
-          <p class="ob-callout ob-callout-warn text-sm">
-            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-            Hàng bị trừ khỏi kho ngay và không khôi phục được. Mặc định lấy từ hàng lỗi; đổi cột
-            "Lấy từ" nếu huỷ hàng bán được.
+          <p class="ob-callout text-sm">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            Mặc định lấy từ hàng lỗi; đổi cột "Lấy từ" nếu huỷ hàng bán được.
           </p>
           @if (error(); as message) {
             <p class="ob-field-error" role="alert" data-testid="write-off-error">{{ message }}</p>

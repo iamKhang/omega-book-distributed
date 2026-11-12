@@ -112,7 +112,7 @@ test('doanh thu tháng này tăng đúng sau một hoá đơn; mở chứng từ
   await expect(checkout.getByTestId('checkout-due')).toContainText('20.000');
   await page.keyboard.press('Alt+Digit4');
   await checkout.getByRole('button', { name: 'Xác nhận thanh toán' }).click();
-  const sold = page.locator('.p-toast').getByText(/Đã tạo thành công đơn hàng HD\d+/);
+  const sold = page.locator('.p-toast').getByText(/Đã tạo đơn HD\d+/);
   await expect(sold).toBeVisible();
   billId = /HD\d+/.exec((await sold.textContent()) ?? '')![0];
   await expect.poll(() => printed.length).toBe(1);
@@ -210,7 +210,7 @@ test('doanh thu tháng này tăng đúng sau một hoá đơn; mở chứng từ
 
   // Trang chủ: chỉ số hôm nay
   await page.goto('/');
-  await expect(page.getByTestId('home-figures')).toContainText('Chỉ hiện số liệu bạn có quyền xem');
+  await expect(page.getByTestId('home-figures')).toContainText('Chỉ số hôm nay');
   await expect(page.getByTestId('kpi-bills')).not.toContainText('…');
   expect(
     numberOf(await page.getByTestId('kpi-bills').locator('.ob-tile-value').textContent()),

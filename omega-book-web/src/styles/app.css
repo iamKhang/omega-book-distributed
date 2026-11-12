@@ -91,7 +91,9 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
     overflow: hidden;
     padding: 2.5rem clamp(2rem, 5vw, 4.5rem);
     background:
@@ -115,58 +117,11 @@
     position: relative;
     z-index: 1;
   }
-  .ob-login-logo {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    font-size: var(--ob-text-md);
-    font-weight: 700;
-  }
-  .ob-login-hero {
-    max-width: 32rem;
-    margin-top: auto;
-  }
   .ob-login-title {
     font-size: clamp(2rem, 3.2vw, 2.75rem);
     font-weight: 750;
     letter-spacing: -0.03em;
     line-height: 1.1;
-  }
-  .ob-login-lead {
-    margin-top: 1rem;
-    color: rgb(255 255 255 / 0.86);
-    font-size: 1.05rem;
-    line-height: 1.6;
-  }
-  .ob-login-features {
-    display: flex;
-    flex-direction: column;
-    gap: 0.875rem;
-    margin-top: 2rem;
-  }
-  .ob-login-features li {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
-    color: rgb(255 255 255 / 0.92);
-  }
-  .ob-login-feature-icon {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 0.625rem;
-    background: rgb(255 255 255 / 0.12);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
-  }
-  .ob-login-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.5rem;
-    margin-top: auto;
-    color: rgb(255 255 255 / 0.75);
-    font-size: var(--ob-text-xs);
   }
   .ob-login-panel {
     display: flex;
@@ -200,12 +155,6 @@
     font-size: var(--ob-text-2xl);
     font-weight: 700;
     letter-spacing: -0.02em;
-  }
-  .ob-login-foot {
-    margin-top: 2rem;
-    color: var(--ob-text-secondary);
-    font-size: var(--ob-text-xs);
-    text-align: center;
   }
   @media (max-width: 56rem) {
     .ob-login {

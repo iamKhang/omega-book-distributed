@@ -150,7 +150,7 @@ export const ProductReportStore = signalStore(
             value: number(list.length),
             detail:
               list.length === all().length
-                ? 'Tất cả sản phẩm có bán trong kỳ'
+                ? ''
                 : 'Theo bộ lọc, trên tổng ' + number(all().length) + ' sản phẩm',
             delta: null,
           },

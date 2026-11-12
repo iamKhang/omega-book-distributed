@@ -40,14 +40,11 @@
             <span class="ob-icon-box ob-icon-box-success" aria-hidden="true">
               <i class="pi pi-file-excel"></i>
             </span>
-            <h3 class="ob-form-section-title">Bước 1 · Lấy file mẫu</h3>
+            <h3 class="ob-form-section-title">Tải tệp mẫu</h3>
           </div>
-          <p class="ob-note">
-            Mẫu có hai sheet Sach và VanPhongPham, danh sách chọn theo danh mục hiện tại. Dán ảnh
-            vào cột Ảnh.
-          </p>
+          <p class="ob-note">Điền sản phẩm vào mẫu, dán ảnh vào cột Ảnh.</p>
           <p-button
-            label="Tải file mẫu"
+            label="Tải tệp mẫu"
             icon="pi pi-download"
             severity="secondary"
             [outlined]="true"
@@ -61,7 +58,7 @@
           <ul class="ob-wizard-rules">
             <li>
               <i class="pi pi-plus-circle" aria-hidden="true"></i>
-              <span>Chỉ thêm sản phẩm mới; tồn kho 0, giá vốn 0 như thêm tay.</span>
+              <span>Chỉ thêm sản phẩm mới, tồn kho và giá vốn bằng 0.</span>
             </li>
             <li>
               <i class="pi pi-forward" aria-hidden="true"></i>
@@ -69,17 +66,13 @@
             </li>
             <li>
               <i class="pi pi-times-circle" aria-hidden="true"></i>
-              <span>Dòng lỗi không được thêm; tải file lỗi để sửa rồi tải lên lại.</span>
-            </li>
-            <li>
-              <i class="pi pi-clock" aria-hidden="true"></i>
-              <span>Kết quả kiểm tra được giữ 24 giờ.</span>
+              <span>Dòng lỗi không được thêm; tải tệp lỗi để sửa rồi tải lên lại.</span>
             </li>
           </ul>
         </section>
       </div>
       <section class="flex flex-col gap-3">
-        <h3 class="ob-form-section-title">Bước 2 · Tải file lên để kiểm tra</h3>
+        <h3 class="ob-form-section-title">Tải tệp lên</h3>
         <div
           class="ob-dropzone"
           [class.ob-dropzone-over]="dragging()"
@@ -90,13 +83,10 @@
           <span class="ob-dropzone-icon" aria-hidden="true"
             ><i class="pi pi-cloud-upload"></i
           ></span>
-          <span class="text-base font-semibold">Kéo thả file Excel vào đây</span>
-          <span class="ob-note max-w-md"
-            >File .xlsx theo mẫu, tối đa 50 MB và 1.000 dòng. Server kiểm tra từng dòng, chưa thêm
-            sản phẩm nào cho tới khi bạn bấm Nhập.</span
-          >
+          <span class="text-base font-semibold">Kéo thả tệp Excel vào đây</span>
+          <span class="ob-note max-w-md">Tệp .xlsx theo mẫu, tối đa 50 MB và 1.000 dòng</span>
           <p-button
-            label="Chọn file Excel..."
+            label="Chọn tệp Excel"
             icon="pi pi-folder-open"
             [disabled]="!!store.busy()"
             (onClick)="choose()"
@@ -168,7 +158,7 @@
 
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div class="min-w-0">
-        <div class="ob-wizard-tabs" role="tablist" aria-label="Sheet">
+        <div class="ob-wizard-tabs" role="tablist" aria-label="Loại sản phẩm">
           <p-button
             role="tab"
             [label]="'Sách (' + store.bookRows().length + ')'"
@@ -249,7 +239,7 @@
           @if (selectedMessages().length === 0) {
             <p class="ob-callout ob-callout-success text-sm">
               <i class="pi pi-check-circle" aria-hidden="true"></i
-              ><span>Không có lỗi, cảnh báo.</span>
+              ><span>Không có lỗi hay cảnh báo</span>
             </p>
           } @else {
             <ul class="mb-4 flex flex-col gap-1.5 text-sm">
@@ -270,7 +260,7 @@
             </ul>
           }
           @if (positions(row).length > 0) {
-            <h5 class="ob-section-title">Ảnh (ảnh đầu là ảnh chính)</h5>
+            <h5 class="ob-section-title">Ảnh</h5>
             <div class="flex flex-wrap gap-2">
               @for (position of positions(row); track position) {
                 <ob-import-image [importId]="result.importId!" [row]="row" [position]="position" />
@@ -303,7 +293,7 @@
       @if (store.step() !== 'FILE') {
         @if (store.hasErrors()) {
           <p-button
-            label="Tải file lỗi"
+            label="Tải tệp lỗi"
             icon="pi pi-download"
             severity="secondary"
             [outlined]="true"
@@ -312,7 +302,7 @@
           />
         }
         <p-button
-          label="Chọn file khác"
+          label="Chọn tệp khác"
           icon="pi pi-folder-open"
           severity="secondary"
           [outlined]="true"

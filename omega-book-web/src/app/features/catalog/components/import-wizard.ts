@@ -237,7 +237,7 @@ export class ImportWizard {
   protected readonly bookSheet = BOOK_SHEET;
   protected readonly stationerySheet = STATIONERY_SHEET;
   protected readonly steps = [
-    { id: 'FILE', label: 'Chuẩn bị file' },
+    { id: 'FILE', label: 'Chuẩn bị tệp' },
     { id: 'PREVIEW', label: 'Kiểm tra và xem trước' },
     { id: 'RESULT', label: 'Kết quả' },
   ];

@@ -217,7 +217,7 @@ export const ReleasesStore = signalStore(
           notifier.error('Gói phát hành không hợp lệ', problem);
           return false;
         }
-        notifier.info(`Đang tải ${file.name} lên máy chủ…`);
+        notifier.info(`Đang tải ${file.name} lên…`);
         const result = await act(
           () => firstValueFrom(api.clientReleaseUpload({ file }, options)),
           'Gói phát hành không hợp lệ',

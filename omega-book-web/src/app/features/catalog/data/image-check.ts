@@ -44,7 +44,7 @@ export function imageProblem(
   limits: CatalogLimitsDto,
 ): string | null {
   if (bytes === 0) {
-    return 'file rỗng';
+    return 'tệp rỗng';
   }
   if (bytes > limits.maxImageBytes) {
     return tooLarge(limits);
@@ -63,5 +63,5 @@ export function imageProblem(
 
 /** Chữ của ô thả ảnh khi chưa có ảnh. */
 export function dropzoneText(limits: CatalogLimitsDto): string {
-  return `hoặc bấm "Thêm ảnh" · JPEG, PNG, GIF tối đa ${megabytes(limits)} MB · tối đa ${limits.maxImagesPerProduct} ảnh, ảnh đầu là ảnh chính`;
+  return `JPEG, PNG, GIF tối đa ${megabytes(limits)} MB · tối đa ${limits.maxImagesPerProduct} ảnh`;
 }

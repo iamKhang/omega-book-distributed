@@ -106,21 +106,19 @@ export function productForm(product: ProductDto): ProductForm {
 export function nameError(value: string): string | null {
   const name = value.trim();
   if (name === '') {
-    return 'Tên sản phẩm không được rỗng';
+    return 'Tên sản phẩm không được để trống';
   }
   return name.length > 500 ? 'Tên sản phẩm tối đa 500 kí tự' : null;
 }
 
 export function priceError(value: string): string | null {
   const price = decimal(value);
-  return price === null || !(price > 0)
-    ? 'Giá bán phải là số lớn hơn 0 (VD: 86000). Sách nhập đúng giá bìa'
-    : null;
+  return price === null || !(price > 0) ? 'Giá bán phải là số lớn hơn 0' : null;
 }
 
 export function vatError(value: string): string | null {
   const vat = decimal(value);
-  return vat === null || vat < 0 || vat > 100 ? 'VAT phải là số từ 0 đến 100 (VD: 5, 10)' : null;
+  return vat === null || vat < 0 || vat > 100 ? 'VAT phải là số từ 0 đến 100' : null;
 }
 
 export function publishYearError(value: string, thisYear: number): string | null {
@@ -138,13 +136,13 @@ export function pagesError(value: string): string | null {
 export function colorError(value: string): string | null {
   const color = value.trim();
   return color === '' || color.length > 255
-    ? 'Màu sắc văn phòng phẩm không được rỗng và tối đa 255 kí tự'
+    ? 'Màu sắc văn phòng phẩm không được để trống và tối đa 255 kí tự'
     : null;
 }
 
 export function weightError(value: string): string | null {
   const weight = decimal(value);
-  return weight === null || weight <= 0 ? 'Trọng lượng phải là số lớn hơn 0 (VD: 5, 10.5)' : null;
+  return weight === null || weight <= 0 ? 'Trọng lượng phải là số lớn hơn 0' : null;
 }
 
 const blank = (value: string, message: string) => (value.trim() === '' ? message : null);
@@ -163,23 +161,23 @@ export function validateProduct(form: ProductForm, thisYear: number): ProductErr
   put('price', priceError(form.price));
   put('vat', vatError(form.vat));
   if (form.kind === 'BOOK') {
-    put('book.author', blank(form.author, 'Tác giả sách không được rỗng'));
-    put('book.publisher', blank(form.publisher, 'Nhà xuất bản sách không được rỗng'));
+    put('book.author', blank(form.author, 'Tác giả sách không được để trống'));
+    put('book.publisher', blank(form.publisher, 'Nhà xuất bản sách không được để trống'));
     put('book.publishYear', publishYearError(form.publishYear, thisYear));
     put('book.pageQuantity', pagesError(form.pages));
-    put('book.language', blank(form.language, 'Ngôn ngữ sách không được rỗng'));
+    put('book.language', blank(form.language, 'Ngôn ngữ sách không được để trống'));
     put('book.category', form.category ? null : 'Thể loại không được để trống');
     put('book.origin', form.origin ? null : 'Nguồn gốc không được để trống');
   } else {
     put('stationery.type', form.type ? null : 'Loại văn phòng phẩm không được để trống');
-    put(
-      'stationery.brandId',
-      form.brandId ? null : 'Chưa chọn thương hiệu (thêm thương hiệu ở mục "Quản lí thương hiệu")',
-    );
+    put('stationery.brandId', form.brandId ? null : 'Chưa chọn thương hiệu');
     put('stationery.color', colorError(form.color));
-    put('stationery.material', blank(form.material, 'Chất liệu văn phòng phẩm không được rỗng'));
+    put(
+      'stationery.material',
+      blank(form.material, 'Chất liệu văn phòng phẩm không được để trống'),
+    );
     put('stationery.weight', weightError(form.weight));
-    put('stationery.origin', blank(form.madeIn, 'Xuất xứ văn phòng phẩm không được rỗng'));
+    put('stationery.origin', blank(form.madeIn, 'Xuất xứ văn phòng phẩm không được để trống'));
   }
   return errors;
 }

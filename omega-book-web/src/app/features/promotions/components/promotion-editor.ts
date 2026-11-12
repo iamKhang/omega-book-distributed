@@ -116,8 +116,7 @@ const FIELDS = [
                 <span>
                   Chương trình đang diễn ra: chỉ sửa được tên, mô tả, ngày kết thúc{{
                     product() ? ', cho đổi trả' : ''
-                  }}. Muốn đổi mức giảm, sản phẩm, cửa hàng... hãy dừng chương trình rồi tạo chương
-                  trình mới.
+                  }}.
                 </span>
               </p>
             }
@@ -197,9 +196,6 @@ const FIELDS = [
                   />
                   <label for="promo-returns">Cho đổi trả hàng mua theo chương trình này</label>
                 </span>
-                <p class="ob-note">
-                  Mặc định hàng khuyến mãi không đổi trả (chỉ đổi hàng lỗi 1-1).
-                </p>
               </section>
             } @else {
               <section class="ob-form-section min-w-0">
@@ -272,10 +268,6 @@ const FIELDS = [
                   />
                   <label for="promo-exclude">Không áp dụng cho hàng đang giảm giá</label>
                 </span>
-                <p class="ob-note">
-                  Bật thì hàng đang hưởng khuyến mãi sản phẩm không tính vào đơn tối thiểu và không
-                  được giảm thêm.
-                </p>
               </section>
             }
 
@@ -438,9 +430,7 @@ const FIELDS = [
                   </table>
                 </div>
                 <small class="ob-field-error" role="alert">{{ errors()['productIds'] }}</small>
-                <p class="ob-note">
-                  Lưu thành danh sách cố định: sản phẩm tạo sau không tự vào chương trình.
-                </p>
+                <p class="ob-note">Sản phẩm thêm vào danh mục sau này không tự vào chương trình.</p>
               </section>
             }
           </div>
@@ -545,7 +535,7 @@ export class PromotionEditor {
       case 'PRICE':
         return this.product() ? 'đồng trên mỗi sản phẩm' : 'đồng trên hoá đơn';
       default:
-        return 'đồng: giá bán sau giảm; sản phẩm rẻ hơn giữ giá cũ';
+        return 'đồng: giá bán sau giảm';
     }
   });
   protected readonly preview = computed(() => {

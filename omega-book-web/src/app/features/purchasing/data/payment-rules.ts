@@ -6,8 +6,7 @@ import { formatMoney } from '../../../shared/pipes/format';
  * hạn (không có thì trả hết), số tiền lớn hơn 0 và không vượt số còn nợ. Máy chủ trừ vào khoản nợ cũ
  * nhất trước và cũng chặn trả vượt (`PAYMENT_EXCEEDS_BALANCE`).
  */
-export const OLDEST_FIRST =
-  'Số tiền thanh toán được trừ vào các khoản nợ cũ nhất trước (theo hạn thanh toán của từng lần nhập hàng). Không ghi nhận được số tiền lớn hơn công nợ còn lại.';
+export const OLDEST_FIRST = 'Thanh toán được trừ vào khoản nợ cũ nhất trước.';
 
 /** Số tiền gợi ý: phần quá hạn nếu có, không thì toàn bộ số còn nợ. */
 export function suggested(balance: SupplierBalanceDto): number {

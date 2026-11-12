@@ -404,7 +404,7 @@ export const EmployeesStore = signalStore(
           await store._exporter.save(table, table.fileName!);
           notifier.success(`Đã xuất ${all.length} nhân viên ra ${table.fileName}`);
         } catch (error) {
-          notifier.error('Không thể xuất file Excel', toProblem(error).message);
+          notifier.error('Không xuất được tệp Excel', toProblem(error).message);
         } finally {
           patchState(store, { exporting: false });
         }
