@@ -155,7 +155,10 @@ Server đọc cấu hình từ biến môi trường:
 | `OMEGA_STORAGE_DIR` | `./omega-data` | Thư mục lưu ảnh sản phẩm. Nên đặt đường dẫn tuyệt đối. Server tự tạo thư mục và **dừng ngay nếu không ghi được**. |
 | `OMEGA_RELEASE_PUBLIC_KEY` | (trống) | Khoá công khai phát hành bản máy quầy: đường dẫn file `release-public-key.txt` hoặc nội dung Base64 của nó (xem [Phát hành bản máy quầy](#phát-hành-bản-máy-quầy)). Chưa đặt thì tải gói lên được nhưng không phát hành được. Đặt sai (file hỏng) thì server dừng ngay. |
 | `OMEGA_ALLOW_DEV_CLIENTS` | `false` | `true`: bản JavaFX build từ mã nguồn (phiên bản `dev`) vẫn đăng nhập được khi đã đặt phiên bản tối thiểu. Chỉ bật trên server thử nghiệm. |
-| `OMEGA_BOOTSTRAP_ADMIN` | (trống) | Mã nhân viên được gán vai trò **Quản trị hệ thống** khi khởi động, **chỉ khi chưa ai có vai trò này**. Dùng cho lần chạy đầu (xem bước 5), sau đó bỏ được. |
+| `OMEGA_INITIAL_ADMIN_ENABLED` | `true` | Lần chạy đầu, khi CSDL **chưa có nhân viên nào**: tự tạo cửa hàng `ST001`, "Quầy 1", khách lẻ và một tài khoản **Quản trị hệ thống** (xem bước 5). `false`: không tự tạo. |
+| `OMEGA_INITIAL_ADMIN_ID`, `OMEGA_INITIAL_ADMIN_PASSWORD` | `admin`, `admin` | Tên đăng nhập (3 đến 32 chữ cái không dấu, chữ số, `.` `-` `_`; không phân biệt hoa thường) và mật khẩu ban đầu của tài khoản đó. Chỉ đọc ở lần tạo; có nhân viên rồi thì không còn tác dụng. **Đổi mật khẩu ngay sau khi đăng nhập.** |
+| `OMEGA_INITIAL_STORE_NAME`, `OMEGA_INITIAL_STORE_ADDRESS` | `Omega Book`, (trống) | Tên, địa chỉ cửa hàng `ST001` tạo cùng lúc. |
+| `OMEGA_BOOTSTRAP_ADMIN` | (trống) | Mã nhân viên được gán vai trò **Quản trị hệ thống** khi khởi động, **chỉ khi chưa ai có vai trò này**. Dùng khi CSDL đã có nhân viên (chuyển từ hệ thống cũ, hoặc tạo tay bằng SQL, xem bước 5), sau đó bỏ được. |
 | `OMEGA_PUBLIC_BASE_URL` | (trống) | Địa chỉ server nhìn từ Internet (`https://...`, không có `/` cuối), để PayOS, MoMo gọi về khi khách trả xong. Bỏ trống: server tự hỏi cổng (chậm hơn vài giây). Xem [Thanh toán PayOS / MoMo](#thanh-toán-payos--momo). |
 | `OMEGA_PAYOS_CLIENT_ID`, `OMEGA_PAYOS_API_KEY`, `OMEGA_PAYOS_CHECKSUM_KEY` | (trống) | Khoá kênh thanh toán payOS. Thiếu một trong ba thì không có nút PayOS ở máy quầy. |
 | `OMEGA_PAYOS_BASE_URL` | `https://api-merchant.payos.vn` | Chỉ đổi khi chạy thử với máy chủ giả. |
@@ -224,7 +227,16 @@ Chọn một trong ba trường hợp:
 
 - **Đang dùng Omega Book bản cũ (SQL Server):** chuyển dữ liệu bằng lệnh `db-transfer`, xem [docs/nang-cap-tu-he-thong-cu.md](docs/nang-cap-tu-he-thong-cu.md).
 - **Muốn dùng thử với dữ liệu mẫu** (2 cửa hàng, 68 sản phẩm có ảnh...): lệnh `db-load-sample`, xem [docs/phat-trien.md](docs/phat-trien.md#dữ-liệu-mẫu-cho-máy-dev-db-load-sample).
-- **Cài mới:** chạy server một lần để Flyway tạo bảng, dừng server, rồi tạo cửa hàng đầu tiên, tài khoản quản trị đầu tiên và khách lẻ bằng `psql`:
+- **Cài mới:** không phải làm gì. Lần khởi động đầu, khi CSDL chưa có nhân viên nào, server tự tạo cửa hàng `ST001` ("Omega Book") với "Quầy 1", khách lẻ `KH000000000` và tài khoản **`admin`**, mật khẩu **`admin`**, giữ vai trò **Quản trị hệ thống** (mọi quyền ở mọi cửa hàng).
+
+Đăng nhập `admin` / `admin` (không phân biệt hoa thường; mã lưu trong hệ thống là `ADMIN`) rồi **đổi mật khẩu ngay** ở màn hình đăng nhập (mật khẩu mới ít nhất 8 kí tự, có chữ hoa, chữ thường và số): chừng nào chưa đổi, ai vào được server cũng đăng nhập được với toàn quyền. Sau đó làm phần còn lại trên giao diện: điền **Quản trị hệ thống › Thông tin doanh nghiệp** (in trên hoá đơn), sửa tên, địa chỉ cửa hàng và thêm các cửa hàng khác ở **Quản trị hệ thống › Cửa hàng** (mỗi cửa hàng mới có sẵn "Quầy 1" và cài đặt quỹ mặc định), tạo nhân viên, phân quyền, thêm quầy, nhập sản phẩm (có thể nhập từ Excel).
+
+Đổi tên đăng nhập, mật khẩu, tên cửa hàng ban đầu: đặt `OMEGA_INITIAL_ADMIN_ID`, `OMEGA_INITIAL_ADMIN_PASSWORD`, `OMEGA_INITIAL_STORE_NAME`, `OMEGA_INITIAL_STORE_ADDRESS` **trước lần khởi động đầu** ([Cấu hình server](#3-cấu-hình-server)). Server chỉ tạo khi chưa có nhân viên nào và không bao giờ sửa tài khoản đã có.
+
+<details>
+<summary>Cách cũ: tự tạo bằng SQL (chỉ khi đặt <code>OMEGA_INITIAL_ADMIN_ENABLED=false</code>)</summary>
+
+Chạy server một lần để Flyway tạo bảng, dừng server, rồi tạo cửa hàng đầu tiên, tài khoản quản trị đầu tiên và khách lẻ bằng `psql`:
 
 ```sql
 -- Cửa hàng đầu tiên (mã do bạn đặt, nên theo dạng ST001 để cửa hàng thêm sau trên giao diện tự lấy ST002, ST003...).
@@ -242,7 +254,9 @@ INSERT INTO Customer (customerID, name, dateOfBirth, gender, phoneNumber, score,
 VALUES ('KH000000000', 'Khách lẻ', '2000-01-01', true, '0000000000', 0, '');
 ```
 
-Khởi động lại server với `OMEGA_BOOTSTRAP_ADMIN=NV119902026001`. Người này đăng nhập trên máy quầy, đổi mật khẩu ở màn hình đăng nhập, rồi làm phần còn lại trên giao diện: điền **Quản trị hệ thống › Thông tin doanh nghiệp** (in trên hoá đơn), thêm các cửa hàng khác ở **Quản trị hệ thống › Cửa hàng** (mỗi cửa hàng mới có sẵn "Quầy 1" và cài đặt quỹ mặc định), tạo nhân viên, phân quyền, thêm quầy, nhập sản phẩm (có thể nhập từ Excel).
+Khởi động lại server với `OMEGA_BOOTSTRAP_ADMIN=NV119902026001`. Người này đăng nhập, đổi mật khẩu ở màn hình đăng nhập, rồi làm tiếp trên giao diện như trên.
+
+</details>
 
 ### 6. Cài ứng dụng máy quầy
 

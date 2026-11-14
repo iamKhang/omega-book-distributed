@@ -14,7 +14,30 @@ public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone,
 		@DefaultValue Sales sales, @DefaultValue Returns returns, @DefaultValue Storage storage,
 		@DefaultValue Catalog catalog, @DefaultValue Vouchers vouchers, @DefaultValue ProductImport productImport,
 		@DefaultValue ClientUpdates clientUpdates, @DefaultValue Payments payments, @DefaultValue Devices devices,
-		@DefaultValue PettyCash pettyCash) {
+		@DefaultValue PettyCash pettyCash, @DefaultValue InitialAdmin initialAdmin) {
+
+	/**
+	 * Khởi tạo lần đầu (CSDL chưa có nhân viên nào): cửa hàng ST001, tài khoản Quản trị hệ thống, khách lẻ, "Quầy 1".
+	 * Có nhân viên rồi thì không còn tác dụng. Giá trị trống được coi như chưa đặt (lấy mặc định).
+	 *
+	 * @param enabled      {@code false}: không bao giờ khởi tạo (ví dụ sắp chuyển dữ liệu từ hệ thống cũ)
+	 * @param employeeId   tên đăng nhập (mã nhân viên) của tài khoản Quản trị; lưu ở dạng chữ hoa như mọi mã, lúc đăng
+	 *                     nhập không phân biệt hoa thường
+	 * @param password     mật khẩu ban đầu của tài khoản đó (không qua chính sách mật khẩu; đổi sau khi đăng nhập)
+	 * @param storeName    tên cửa hàng đầu tiên
+	 * @param storeAddress địa chỉ cửa hàng đầu tiên
+	 */
+	public record InitialAdmin(@DefaultValue("true") boolean enabled, @DefaultValue("admin") String employeeId,
+			@DefaultValue("admin") String password, @DefaultValue("Omega Book") String storeName,
+			@DefaultValue("") String storeAddress) {
+
+		/** Không in mật khẩu (record tự sinh toString có mọi trường). */
+		@Override
+		public String toString() {
+			return "InitialAdmin[enabled=" + enabled + ", employeeId=" + employeeId + ", storeName=" + storeName
+					+ ", storeAddress=" + storeAddress + "]";
+		}
+	}
 
 	/**
 	 * Phiếu thu, phiếu chi quỹ tiền mặt (V17).

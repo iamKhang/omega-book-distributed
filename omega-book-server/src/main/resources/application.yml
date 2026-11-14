@@ -113,6 +113,14 @@ omega:
     web:
       # Bản web nhận JWT trong cookie HttpOnly OMEGA_SESSION (SameSite=Strict, Path=/api) và cookie XSRF-TOKEN.
       cookie-secure: ${OMEGA_COOKIE_SECURE:${OMEGA_DEVICE_COOKIE_SECURE:true}}
+  # Khởi tạo lần đầu: CSDL chưa có nhân viên nào thì tạo cửa hàng ST001, tài khoản Quản trị hệ thống (tên đăng nhập
+  # employee-id, mật khẩu password), khách lẻ, "Quầy 1". Có nhân viên rồi thì bỏ qua. Giá trị trống = mặc định.
+  initial-admin:
+    enabled: ${OMEGA_INITIAL_ADMIN_ENABLED:true}
+    employee-id: ${OMEGA_INITIAL_ADMIN_ID:admin}
+    password: ${OMEGA_INITIAL_ADMIN_PASSWORD:admin}
+    store-name: ${OMEGA_INITIAL_STORE_NAME:Omega Book}
+    store-address: ${OMEGA_INITIAL_STORE_ADDRESS:}
   sales:
     default-customer-id: KH000000000
     # Số đơn lưu tạm tối đa của MỖI nhân viên.

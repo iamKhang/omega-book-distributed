@@ -69,7 +69,7 @@ Tên nút có thể khác đôi chút giữa các bản Coolify; các bước d�
 4. Coolify đọc file compose và hiện ba dịch vụ. Ở dịch vụ **web**, đặt **Domains** là `https://pos.example.vn` (không thêm cổng: nginx nghe cổng 80, cổng mặc định của Coolify). `server` và `db` để trống tên miền. Coolify có thể tự gán cho `web` một địa chỉ thử dạng `http://...sslip.io`: thay bằng tên miền thật, phải là `https://`.
 5. **Environment Variables**: xem bảng dưới. Ba biến `SERVICE_*` Coolify đã tự sinh, không phải điền. Bấm **Save**.
 6. **Deploy**. Lần đầu mất khoảng 5 đến 10 phút (tải image, thư viện Maven, npm). Xem **Deployment Logs**; xong thì ba dịch vụ ở trạng thái *healthy* (máy chủ có tối đa 3 phút để khởi động lần đầu).
-7. Mở `https://pos.example.vn`: hiện trang đăng nhập. Chưa có tài khoản nào: làm mục [Lần chạy đầu](#lần-chạy-đầu-cửa-hàng-và-tài-khoản-quản-trị).
+7. Mở `https://pos.example.vn`: hiện trang đăng nhập. Đăng nhập `admin` / `admin` rồi **đổi mật khẩu ngay**: mục [Lần chạy đầu](#lần-chạy-đầu-cửa-hàng-và-tài-khoản-quản-trị).
 
 Mỗi lần sửa biến môi trường phải **Redeploy** (Coolify ghi biến lúc triển khai; *Restart* có thể vẫn dùng giá trị cũ).
 
@@ -82,7 +82,10 @@ Coolify tạo một biến cho mỗi `${...}` trong [`docker-compose.yml`](../do
 | `SERVICE_PASSWORD_POSTGRES` | Có | Mật khẩu của tài khoản CSDL `omega` (dùng chung cho `db` và `server`) | (32 kí tự ngẫu nhiên) | Coolify tự sinh. **Không đổi sau lần chạy đầu**: PostgreSQL chỉ đặt mật khẩu khi tạo CSDL, đổi biến thì server không đăng nhập CSDL được |
 | `SERVICE_PASSWORD_64_JWT` | Có | Khoá ký phiên đăng nhập (`OMEGA_JWT_SECRET`) | (64 kí tự ngẫu nhiên) | Coolify tự sinh. Đổi thì mọi người bị đăng xuất |
 | `SERVICE_URL_WEB` | Không | Địa chỉ công khai của `web`, mặc định cho `OMEGA_PUBLIC_BASE_URL` | `https://pos.example.vn` | Coolify, theo tên miền đặt cho `web` |
-| `OMEGA_BOOTSTRAP_ADMIN` | Lần chạy đầu | Mã nhân viên được gán **Quản trị hệ thống** khi chưa ai có vai trò này | `NV119902026001` | Bạn (mục dưới); để trống sau khi xong |
+| `OMEGA_INITIAL_ADMIN_ID`, `OMEGA_INITIAL_ADMIN_PASSWORD` | Không | Tên đăng nhập và mật khẩu của tài khoản **Quản trị hệ thống** mà server tự tạo ở lần chạy đầu (CSDL chưa có nhân viên nào). Trống: `admin` / `admin`. Có nhân viên rồi thì không còn tác dụng (đổi biến **không** đổi mật khẩu) | `admin` | Mặc định; nên đặt mật khẩu riêng **trước lần triển khai đầu** (mục dưới) |
+| `OMEGA_INITIAL_STORE_NAME`, `OMEGA_INITIAL_STORE_ADDRESS` | Không | Tên, địa chỉ cửa hàng đầu tiên (`ST001`) tạo cùng lúc. Trống: "Omega Book", không địa chỉ. Sửa được sau trên giao diện | `Omega Book Gò Vấp` | Bạn, nếu muốn |
+| `OMEGA_INITIAL_ADMIN_ENABLED` | Không | `false`: không tự tạo gì ở lần chạy đầu (tự tạo bằng SQL) | `true` | Mặc định `true` |
+| `OMEGA_BOOTSTRAP_ADMIN` | Không | Mã nhân viên được gán **Quản trị hệ thống** khi CSDL đã có nhân viên nhưng chưa ai có vai trò này (vừa chuyển dữ liệu từ hệ thống cũ, hoặc tạo tài khoản bằng SQL) | `NV119902026001` | Bạn, chỉ khi cần; để trống sau khi xong |
 | `OMEGA_COOKIE_SECURE` | Không | `true` (mặc định): cookie của bản web chỉ gửi qua https. Giữ `true` trên Coolify | `true` | Mặc định |
 | `OMEGA_PUBLIC_BASE_URL` | Không | Địa chỉ PayOS, MoMo gọi về. Trống: lấy `SERVICE_URL_WEB`; không có địa chỉ công khai thì server tự hỏi cổng (chậm hơn vài giây) | `https://pos.example.vn` | Bạn, chỉ khi khác tên miền của `web` |
 | `OMEGA_PAYOS_CLIENT_ID`, `OMEGA_PAYOS_API_KEY`, `OMEGA_PAYOS_CHECKSUM_KEY` | Không | Khoá kênh thanh toán payOS; thiếu một trong ba thì không có nút PayOS | `<client id payOS>` | Bạn, lấy ở trang quản lí payOS. Đánh dấu **Is Secret** (nếu Coolify có) |
@@ -98,25 +101,23 @@ Biến `SERVICE_*` là "biến tự sinh" (magic variables) của Coolify, theo 
 
 ## Lần chạy đầu: cửa hàng và tài khoản quản trị
 
-CSDL mới chỉ có bảng, chưa có cửa hàng, nhân viên hay khách lẻ. Tạo chúng một lần bằng `psql` trong container `db` (như mục "Cài mới" của [README](../README.md#5-dữ-liệu-ban-đầu)):
+CSDL mới chỉ có bảng. Ở lần khởi động đầu (CSDL **chưa có nhân viên nào**), server tự tạo:
 
-1. Coolify: ứng dụng › **Terminal**, chọn container `db`, chạy `psql -U omega -d omegabook`, rồi dán (sửa tên, địa chỉ cửa hàng; mã cửa hàng nên theo dạng `ST001`):
+- cửa hàng `ST001` (tên theo `OMEGA_INITIAL_STORE_NAME`, mặc định "Omega Book") và "Quầy 1" (`ST001-Q1`);
+- khách lẻ `KH000000000`;
+- tài khoản **`admin`**, mật khẩu **`admin`**, giữ vai trò **Quản trị hệ thống** trên toàn chuỗi: có **mọi quyền** ở mọi cửa hàng.
 
-   ```sql
-   INSERT INTO Store (storeID, name, address) VALUES ('ST001', 'Omega Book Gò Vấp', '12 Nguyễn Văn Bảo, Gò Vấp, TP HCM');
-   INSERT INTO Employee (employeeID, name, role, status, dateOfBirth, gender, phoneNumber, citizenIdentification, address, storeID)
-   VALUES ('NV119902026001', 'Quản trị', 'Quản trị', true, '1990-01-01', true, '0900000000', '000000000000', '', 'ST001');
-   INSERT INTO Account (employeeID, password) VALUES ('NV119902026001', md5('doi-mat-khau-ngay'));
-   INSERT INTO Customer (customerID, name, dateOfBirth, gender, phoneNumber, score, address)
-   VALUES ('KH000000000', 'Khách lẻ', '2000-01-01', true, '0000000000', 0, '');
-   ```
+Log của `server` ghi `Khởi tạo lần đầu xong: đã tạo tài khoản Quản trị hệ thống, tên đăng nhập ADMIN...` (không ghi mật khẩu). Việc cần làm:
 
-   Gõ `\q` để thoát.
-2. **Environment Variables**: `OMEGA_BOOTSTRAP_ADMIN` = `NV119902026001`, **Redeploy**. Log của `server` ghi `Đã gán Quản trị hệ thống cho nhân viên NV119902026001` và `Đã tạo "Quầy 1"...`.
-3. Mở `https://pos.example.vn`, đăng nhập `NV119902026001` / `doi-mat-khau-ngay` rồi **đổi mật khẩu ngay** (nút đổi mật khẩu ở màn hình đăng nhập). Điền **Quản trị hệ thống › Thông tin doanh nghiệp**, thêm cửa hàng, nhân viên, phân quyền, quầy, sản phẩm trên giao diện.
-4. Có thể xoá giá trị `OMEGA_BOOTSTRAP_ADMIN` (biến chỉ có tác dụng khi chưa ai có vai trò Quản trị hệ thống).
+1. Mở `https://pos.example.vn`, đăng nhập `admin` / `admin` (tên đăng nhập không phân biệt hoa thường; trong danh sách nhân viên mã hiện là `ADMIN`).
+2. **Đổi mật khẩu ngay**: đăng xuất, bấm nút đổi mật khẩu ở màn hình đăng nhập (mật khẩu mới ít nhất 8 kí tự, có chữ hoa, chữ thường và số). Trang web nằm trên Internet công khai: chừng nào chưa đổi, **ai cũng đăng nhập được bằng `admin` / `admin` với toàn quyền**.
+3. Điền **Quản trị hệ thống › Thông tin doanh nghiệp**, sửa tên, địa chỉ cửa hàng, thêm cửa hàng, nhân viên, phân quyền, quầy, sản phẩm trên giao diện. Nên tạo tài khoản riêng cho từng người, không dùng chung `admin` để bán hàng.
 
-Chuyển dữ liệu từ hệ thống cũ (SQL Server) thay cho bước 1: [nang-cap-tu-he-thong-cu.md](nang-cap-tu-he-thong-cu.md) (lệnh `db-transfer` cần CSDL đích trống, nên chạy trước lần khởi động đầu của server, từ một máy nối được cả hai CSDL). Dữ liệu mẫu (`db-load-sample`) chỉ dành cho máy thử, không nạp lên máy chủ thật.
+Muốn tên đăng nhập, mật khẩu khác ngay từ đầu (an toàn hơn, không có lúc nào dùng `admin` / `admin`): đặt `OMEGA_INITIAL_ADMIN_ID`, `OMEGA_INITIAL_ADMIN_PASSWORD` (đánh dấu **Is Secret**), `OMEGA_INITIAL_STORE_NAME`, `OMEGA_INITIAL_STORE_ADDRESS` ở **Environment Variables** **trước lần triển khai đầu**. Tên đăng nhập gồm 3 đến 32 chữ cái không dấu, chữ số, dấu `.` `-` `_`. Các biến này chỉ được đọc khi CSDL chưa có nhân viên nào: sau đó đổi biến không đổi mật khẩu, và server không bao giờ tạo lại hay sửa tài khoản đã có. Quên mật khẩu `admin`: một Quản trị khác đặt lại ở **Quản lí nhân viên**.
+
+Không muốn server tự tạo: đặt `OMEGA_INITIAL_ADMIN_ENABLED=false`, rồi tạo tay bằng `psql` trong container `db` (ứng dụng › **Terminal**, `psql -U omega -d omegabook`) theo các lệnh `INSERT` ở [README, Dữ liệu ban đầu](../README.md#5-dữ-liệu-ban-đầu), đặt `OMEGA_BOOTSTRAP_ADMIN` = mã nhân viên vừa tạo và **Redeploy**.
+
+Chuyển dữ liệu từ hệ thống cũ (SQL Server): [nang-cap-tu-he-thong-cu.md](nang-cap-tu-he-thong-cu.md) (lệnh `db-transfer` cần CSDL đích trống, nên chạy trước lần khởi động đầu của server, từ một máy nối được cả hai CSDL). CSDL chuyển sang đã có nhân viên nên server không tạo `admin`; dùng `OMEGA_BOOTSTRAP_ADMIN` để gán Quản trị cho một nhân viên đã có. Dữ liệu mẫu (`db-load-sample`) chỉ dành cho máy thử, không nạp lên máy chủ thật.
 
 ## Máy quầy JavaFX, Swing và bộ cài
 
@@ -188,4 +189,4 @@ docker compose up -d --build
 docker compose ps                                       # chờ ba dịch vụ healthy
 ```
 
-Mở `http://localhost:8088` (trình duyệt coi `localhost` là an toàn nên cookie `Secure` vẫn chạy; mở bằng IP / tên máy khác qua http thì đặt `OMEGA_COOKIE_SECURE=false` trong `.env`). Tạo tài khoản như [Lần chạy đầu](#lần-chạy-đầu-cửa-hàng-và-tài-khoản-quản-trị) bằng `docker compose exec db psql -U omega -d omegabook`, đặt `OMEGA_BOOTSTRAP_ADMIN` trong `.env` rồi `docker compose up -d`. Xoá hết (cả dữ liệu): `docker compose down -v`. `.env` và `docker-compose.override.yml` không đưa vào git.
+Mở `http://localhost:8088` (trình duyệt coi `localhost` là an toàn nên cookie `Secure` vẫn chạy; mở bằng IP / tên máy khác qua http thì đặt `OMEGA_COOKIE_SECURE=false` trong `.env`). Đăng nhập `admin` / `admin` (tài khoản server tự tạo, xem [Lần chạy đầu](#lần-chạy-đầu-cửa-hàng-và-tài-khoản-quản-trị); đổi tên đăng nhập, mật khẩu ban đầu bằng `OMEGA_INITIAL_ADMIN_ID`, `OMEGA_INITIAL_ADMIN_PASSWORD` trong `.env` trước lần `up` đầu). Xoá hết (cả dữ liệu): `docker compose down -v`. `.env` và `docker-compose.override.yml` không đưa vào git.

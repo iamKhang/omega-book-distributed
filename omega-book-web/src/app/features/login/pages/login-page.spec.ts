@@ -72,6 +72,19 @@ describe('LoginPage', () => {
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
+  it('đăng nhập bằng tài khoản admin / admin của lần chạy đầu (không theo dạng mã NV)', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const { root, set, submit } = await render();
+    await set('employeeId', 'admin');
+    await set('password', 'admin');
+    await submit();
+    expect(root.textContent).not.toContain('Vui lòng nhập');
+    const request = http.expectOne('/api/auth/login');
+    expect(request.request.body).toEqual({ employeeId: 'admin', password: 'admin', force: false });
+    request.flush(loginResponse(accessOf({})));
+    expect(navigate).toHaveBeenCalledWith('/');
+  });
+
   it('sai mật khẩu: hiện "tiêu đề: nội dung" trên form, không bật thông báo nổi', async () => {
     const add = vi.spyOn(TestBed.inject(MessageService), 'add');
     const { fixture, root, set, submit } = await render();

@@ -69,14 +69,23 @@ public class BootstrapAdmin implements ApplicationRunner {
 			LOGGER.error("OMEGA_BOOTSTRAP_ADMIN={}: không có nhân viên đang làm việc với mã này", employeeId);
 			return;
 		}
+		grant(employee, "cấu hình omega.security.bootstrap-admin");
+	}
+
+	/**
+	 * Gán Quản trị (toàn chuỗi) cho nhân viên, bỏ các vai trò Quản trị theo cửa hàng của người đó, ghi nhật ký phân
+	 * quyền. Gọi trong transaction đang mở.
+	 *
+	 * @param source nguồn của lần gán, ghi vào nhật ký
+	 */
+	void grant(Employee employee, String source) {
 		Role admin = roleRepository.findById(Role.ADMIN).orElseThrow();
 		assignmentRepository.findByEmployee(employee.getEmployeeId()).stream()
 				.filter(a -> a.getRole().isAdmin()).forEach(assignmentRepository::delete);
 		assignmentRepository.flush();
 		assignmentRepository.save(new RoleAssignment(employee, admin, null));
 		auditService.record(null, AccessAuditAction.BOOTSTRAP_ADMIN, employee.getEmployeeId(), admin.getRoleId(),
-				admin.getName(), "Gán Quản trị hệ thống lần đầu cho " + employee.getName()
-						+ " (cấu hình omega.security.bootstrap-admin)");
+				admin.getName(), "Gán Quản trị hệ thống lần đầu cho " + employee.getName() + " (" + source + ")");
 		accessService.invalidate();
 		LOGGER.info("Đã gán Quản trị hệ thống cho nhân viên {}", employee.getEmployeeId());
 	}

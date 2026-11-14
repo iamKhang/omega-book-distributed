@@ -10,6 +10,13 @@ describe('Quy tắc đăng nhập (như máy quầy)', () => {
     expect(validateChange('NV1', 'a', 'b', 'b')).toBeNull();
   });
 
+  it('tên đăng nhập không cần theo dạng mã nhân viên: tài khoản admin tạo ở lần chạy đầu', () => {
+    expect(validateChange('admin', 'admin', 'MatKhauMoi2026', 'MatKhauMoi2026')).toBeNull();
+    expect(validateChange('', 'admin', 'MatKhauMoi2026', 'MatKhauMoi2026')).toBe(
+      'Vui lòng nhập mã nhân viên',
+    );
+  });
+
   it('chỉ quay lại trang trong ứng dụng', () => {
     expect(safeReturnUrl('/admin/devices')).toBe('/admin/devices');
     expect(safeReturnUrl('https://evil.example')).toBe('/');

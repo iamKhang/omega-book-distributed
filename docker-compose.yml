@@ -52,7 +52,16 @@ services:
       OMEGA_FORWARD_HEADERS: native
       # Cookie đăng nhập của bản web chỉ gửi qua https: tên miền của `web` phải là https://
       OMEGA_COOKIE_SECURE: ${OMEGA_COOKIE_SECURE:-true}
-      # Mã nhân viên được gán Quản trị hệ thống khi chưa ai có vai trò này (lần chạy đầu)
+      # Lần chạy đầu (CSDL chưa có nhân viên nào): tự tạo cửa hàng ST001, khách lẻ, "Quầy 1" và tài khoản Quản trị hệ
+      # thống với tên đăng nhập, mật khẩu dưới đây. ĐỔI MẬT KHẨU ngay sau khi đăng nhập. Có nhân viên rồi thì các biến
+      # này không còn tác dụng. OMEGA_INITIAL_ADMIN_ENABLED=false: không tự tạo.
+      OMEGA_INITIAL_ADMIN_ENABLED: ${OMEGA_INITIAL_ADMIN_ENABLED:-true}
+      OMEGA_INITIAL_ADMIN_ID: ${OMEGA_INITIAL_ADMIN_ID:-admin}
+      OMEGA_INITIAL_ADMIN_PASSWORD: ${OMEGA_INITIAL_ADMIN_PASSWORD:-admin}
+      OMEGA_INITIAL_STORE_NAME: ${OMEGA_INITIAL_STORE_NAME:-Omega Book}
+      OMEGA_INITIAL_STORE_ADDRESS: ${OMEGA_INITIAL_STORE_ADDRESS:-}
+      # Mã nhân viên được gán Quản trị hệ thống khi chưa ai có vai trò này (CSDL đã có nhân viên, ví dụ vừa chuyển
+      # dữ liệu từ hệ thống cũ)
       OMEGA_BOOTSTRAP_ADMIN: ${OMEGA_BOOTSTRAP_ADMIN:-}
       # Địa chỉ PayOS / MoMo gọi về (webhook); mặc định là địa chỉ công khai của `web`
       OMEGA_PUBLIC_BASE_URL: ${OMEGA_PUBLIC_BASE_URL:-${SERVICE_URL_WEB}}
