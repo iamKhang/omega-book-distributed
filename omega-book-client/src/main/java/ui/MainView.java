@@ -235,12 +235,7 @@ public class MainView extends JLayeredPane {
 					}
 					break;
 				case 2:
-					try {
-						Application.showForm(new SupplierManagement_GUI());
-					} catch (RemoteException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
-					}
+					Application.showForm(new SupplierManagement_GUI());
 					break;
 				case 3:
 					Application.showForm(new BrandManagement_GUI());

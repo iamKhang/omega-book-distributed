@@ -1,119 +1,121 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
- */
 package ui;
 
-import java.net.MalformedURLException;
-import java.rmi.Naming;
-import java.rmi.NotBoundException;
-import java.rmi.RemoteException;
-import java.util.ArrayList;
+import java.awt.event.KeyEvent;
 import java.util.List;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.event.ListSelectionEvent;
 import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
+import com.omegabook.client.api.OmegaBookApi;
+import com.omegabook.client.session.ClientContext;
+import com.omegabook.client.swing.BusyGuard;
+import com.omegabook.client.swing.Toasts;
+import com.omegabook.common.dto.catalog.SupplierDto;
+import com.omegabook.common.dto.catalog.SupplierRequest;
 
-import bus.SupplierManagement_BUS;
-import entity.Bill;
-import entity.PurchaseOrder;
-import entity.PurchaseOrderDetail;
-import entity.Supplier;
-import main.Application;
-import raven.toast.Notifications;
-import utilities.RMIService;
 import utilities.SVGIcon;
 
 /**
+ * Quản lý nhà cung cấp qua REST API. Chỉ cửa hàng trưởng được thêm/sửa (server cũng kiểm tra).
  *
  * @author thanhcanhit
  */
 public class SupplierManagement_GUI extends javax.swing.JPanel {
 
-    /**
-	 * 
-	 */
 	private static final long serialVersionUID = -8491343702182644534L;
+	private static final String[] COLUMNS = { "Mã nhà cung cấp", "Tên nhà cung cấp", "Địa chỉ" };
 
-	/**
-     * Creates new form Sales_GUI
-     */
-    private SupplierManagement_BUS bus;
+	private final transient OmegaBookApi api = ClientContext.api();
+	private final transient BusyGuard guard;
+	private DefaultTableModel tblModel_supplier;
+	/** Các nhà cung cấp đang hiển thị, cùng thứ tự với các dòng của {@link #tblModel_supplier}. */
+	private transient List<SupplierDto> suppliers = List.of();
 
-    //
-    @SuppressWarnings("unused")
-    private PurchaseOrder purchaseOrder;
-    @SuppressWarnings("unused")
-	private ArrayList<PurchaseOrderDetail> cart;
-    private DefaultTableModel tblModel_cart;
-    @SuppressWarnings({ "unused", "rawtypes" })
-    private DefaultComboBoxModel cmbModel_suplier;
+	public SupplierManagement_GUI() {
+		initComponents();
+		guard = new BusyGuard(this, btn_search, btn_create, btn_update, btn_clear);
+		init();
+		loadSuppliers(null);
+	}
 
-    public SupplierManagement_GUI() throws RemoteException {
-        initComponents();
-        init();
-    }
-
-    private void init() throws RemoteException {
-		try {
-			bus = (SupplierManagement_BUS) Naming.lookup(RMIService.supplierBus);
-		} catch (MalformedURLException | RemoteException | NotBoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
+	private void init() {
+		txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã, tên nhà cung cấp hoặc địa chỉ");
+		txt_supplierID.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tự tạo khi thêm mới");
+		txa_address.setLineWrap(true);
+		txa_address.setWrapStyleWord(true);
+		if (!ClientContext.isStoreManager()) {
+			String tip = "Chỉ cửa hàng trưởng được thêm hoặc sửa nhà cung cấp";
+			btn_create.setEnabled(false);
+			btn_update.setEnabled(false);
+			btn_create.setToolTipText(tip);
+			btn_update.setToolTipText(tip);
 		}
 
+		tblModel_supplier = new DefaultTableModel(COLUMNS, 0) {
+			private static final long serialVersionUID = 1L;
 
-//        table
-        cart = new ArrayList<>();
-        tblModel_cart = new DefaultTableModel(new String[]{"Mã nhà cung cấp", "Tên nhà cung cấp", "Địa chỉ"},0) ;
-        tbl_supplier.getSelectionModel().addListSelectionListener((ListSelectionEvent event) -> {
-            int rowIndex = tbl_supplier.getSelectedRow();
-            if (rowIndex != -1) {
-                String id = tblModel_cart.getValueAt(rowIndex, 0).toString();
-                @SuppressWarnings("unused")
-				Bill order;
-                try {
-                    txt_supplierID.setText(id);
-                    txt_supplierName.setText(tblModel_cart.getValueAt(rowIndex, 1).toString());
-                    txa_address.setText(tblModel_cart.getValueAt(rowIndex, 2).toString());
-                } catch (Exception ex) {
-                    Logger.getLogger(OrderManagement_GUI.class.getName()).log(Level.SEVERE, null, ex);
-                }
-                
-            }
-            return;
- 
-        });
-        
-        tbl_supplier.setModel(tblModel_cart);
-        renderSupplierTable(bus.getAll());
+			@Override
+			public boolean isCellEditable(int row, int column) {
+				return false;
+			}
+		};
+		tbl_supplier.setModel(tblModel_supplier);
+		tbl_supplier.getSelectionModel().addListSelectionListener(event -> {
+			if (!event.getValueIsAdjusting()) {
+				showSelectedSupplier();
+			}
+		});
+	}
 
-    }
+	/** Tải danh sách theo ô tìm kiếm rồi chọn lại nhà cung cấp {@code selectId} (nếu có). */
+	private void loadSuppliers(String selectId) {
+		String search = txt_search.getText().trim();
+		guard.run(() -> api.suppliers(search), result -> {
+			suppliers = result;
+			tblModel_supplier.setRowCount(0);
+			for (SupplierDto supplier : suppliers) {
+				tblModel_supplier.addRow(new Object[] { supplier.supplierId(), supplier.name(), supplier.address() });
+			}
+			selectSupplier(selectId);
+		}, "Không thể tải danh sách nhà cung cấp: ");
+	}
 
-    private void renderSupplierTable(List<Supplier> list) {
-        tblModel_cart.setRowCount(0);
+	private void selectSupplier(String supplierId) {
+		for (int row = 0; supplierId != null && row < suppliers.size(); row++) {
+			if (suppliers.get(row).supplierId().equals(supplierId)) {
+				int viewRow = tbl_supplier.convertRowIndexToView(row);
+				if (viewRow >= 0) {
+					tbl_supplier.setRowSelectionInterval(viewRow, viewRow);
+					tbl_supplier.scrollRectToVisible(tbl_supplier.getCellRect(viewRow, 0, true));
+					return;
+				}
+			}
+		}
+		clearForm();
+	}
 
-        for (Supplier supplier : list) {
-            Object[] newRow = new Object[]{supplier.getSupplierID(),  supplier.getName(),supplier.getAddress()};
+	private void showSelectedSupplier() {
+		int viewRow = tbl_supplier.getSelectedRow();
+		if (viewRow < 0) {
+			return;
+		}
+		// Bảng có sắp xếp theo cột nên phải đổi chỉ số dòng hiển thị sang chỉ số trong model
+		SupplierDto supplier = suppliers.get(tbl_supplier.convertRowIndexToModel(viewRow));
+		txt_supplierID.setText(supplier.supplierId());
+		txt_supplierName.setText(supplier.name());
+		txa_address.setText(supplier.address());
+	}
 
-            tblModel_cart.addRow(newRow);
-        }
-    }
+	private void clearForm() {
+		tbl_supplier.clearSelection();
+		txt_supplierID.setText("");
+		txt_supplierName.setText("");
+		txa_address.setText("");
+	}
 
-
-
-    private void rerender() throws RemoteException {
-        Application.showForm(new SupplierManagement_GUI());
-    }
-
-    
-
-
+	private SupplierRequest formRequest() {
+		return new SupplierRequest(txt_supplierName.getText().trim(), txa_address.getText().trim());
+	}
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -163,7 +165,6 @@ public class SupplierManagement_GUI extends javax.swing.JPanel {
         pnl_header.setPreferredSize(new java.awt.Dimension(1366, 60));
         pnl_header.setLayout(new javax.swing.BoxLayout(pnl_header, javax.swing.BoxLayout.LINE_AXIS));
 
-        txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã nhà cung cấp");
         txt_search.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txt_searchKeyPressed(evt);
@@ -180,12 +181,7 @@ public class SupplierManagement_GUI extends javax.swing.JPanel {
             + "foreground:$Menu.foreground;");
         btn_search.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                try {
-					btn_searchActionPerformed(evt);
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
+                btn_searchActionPerformed(evt);
             }
         });
         pnl_header.add(btn_search);
@@ -320,84 +316,52 @@ public class SupplierManagement_GUI extends javax.swing.JPanel {
         add(splitPane_main);
     }// </editor-fold>//GEN-END:initComponents
 
-    private void btn_searchActionPerformed(java.awt.event.ActionEvent evt) throws RemoteException {//GEN-FIRST:event_btn_searchActionPerformed
-        if(txt_search.getText().trim().length()>0){
-            renderSupplierTable(bus.search(txt_search.getText()));
-        }
-    }//GEN-LAST:event_btn_searchActionPerformed
+	private void btn_searchActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_searchActionPerformed
+		loadSuppliers(txt_supplierID.getText().trim());
+	}// GEN-LAST:event_btn_searchActionPerformed
 
-    private void btn_createActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_createActionPerformed
-        if(txt_supplierName.getText().trim().length()>0){
-            if(txa_address.getText().trim().length()>0){
-                if(txt_supplierID.getText().trim().length()<=0){
-                    try {
-                        bus.create(txt_supplierName.getText(), txa_address.getText());
-                        Notifications.getInstance().show(Notifications.Type.INFO, Notifications.Location.TOP_CENTER, "Thêm nhà cung cấp thành công");
-                        rerender();
-                    } catch (Exception ex) {
-                        Logger.getLogger(SupplierManagement_GUI.class.getName()).log(Level.SEVERE, null, ex);
-                    }
-                }else {
-                    Notifications.getInstance().show(Notifications.Type.INFO, Notifications.Location.TOP_CENTER, "Mã nhà cung cấp đã tồn tại, hãy bấm nút huỷ để thêm mới !");
-                    return;
-                }
-                
-            }
-        }else{
-            Notifications.getInstance().show(Notifications.Type.ERROR, Notifications.Location.TOP_CENTER, "Thêm thất bại !");
-            return;
-        }
-        
-    }//GEN-LAST:event_btn_createActionPerformed
+	private void btn_createActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_createActionPerformed
+		if (!txt_supplierID.getText().isBlank()) {
+			Toasts.warning(
+					"Đang chọn nhà cung cấp " + txt_supplierID.getText() + ", hãy bấm \"Xóa trắng\" trước khi thêm mới");
+			return;
+		}
+		SupplierRequest request = formRequest();
+		guard.run(() -> api.createSupplier(request), supplier -> {
+			Toasts.success("Đã thêm nhà cung cấp " + supplier.supplierId());
+			txt_search.setText("");
+			loadSuppliers(supplier.supplierId());
+		}, "Thêm nhà cung cấp thất bại: ");
+	}// GEN-LAST:event_btn_createActionPerformed
 
-    private void txt_searchKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txt_searchKeyPressed
+	private void txt_searchKeyPressed(java.awt.event.KeyEvent evt) {// GEN-FIRST:event_txt_searchKeyPressed
+		if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+			btn_search.doClick();
+		}
+	}// GEN-LAST:event_txt_searchKeyPressed
 
+	private void btn_clearActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_clearActionPerformed
+		txt_search.setText("");
+		clearForm();
+		loadSuppliers(null);
+	}// GEN-LAST:event_btn_clearActionPerformed
 
-    }//GEN-LAST:event_txt_searchKeyPressed
+	private void txt_supplierNameActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_txt_supplierNameActionPerformed
+		txa_address.requestFocusInWindow();
+	}// GEN-LAST:event_txt_supplierNameActionPerformed
 
-    private void btn_clearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_clearActionPerformed
-            txt_search.setText("");
-            txt_supplierID.setText("");
-            txt_supplierName.setText("");
-            txa_address.setText("");
-            try {
-				rerender();
-			} catch (RemoteException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-            Notifications.getInstance().show(Notifications.Type.INFO, "Đã xoá trắng");
-        
-    }//GEN-LAST:event_btn_clearActionPerformed
-
-    private void txt_supplierNameActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txt_supplierNameActionPerformed
-
-    }//GEN-LAST:event_txt_supplierNameActionPerformed
-
-    private void btn_updateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_updateActionPerformed
-        // TODO add your handling code here:
-        
-        if(txt_supplierName.getText().trim().length()>0){
-            if(txa_address.getText().trim().length()>0){
-                if(txt_supplierID.getText().trim().length()>0){
-                    try {
-                        Supplier supplier = new Supplier(txt_supplierID.getText(), txt_supplierName.getText(), txa_address.getText());
-                       
-                        bus.update(txt_supplierID.getText(), supplier);
-                        Notifications.getInstance().show(Notifications.Type.INFO, Notifications.Location.TOP_CENTER, "Cập nhật thành công");
-                        rerender();
-                    } catch (Exception ex) {
-                        Logger.getLogger(SupplierManagement_GUI.class.getName()).log(Level.SEVERE, null, ex);
-                    }
-                }
-                
-            }
-        }else{
-            Notifications.getInstance().show(Notifications.Type.ERROR, Notifications.Location.TOP_CENTER, "Cập nhật thất bại !");
-        }
-    }//GEN-LAST:event_btn_updateActionPerformed
-
-
+	private void btn_updateActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_updateActionPerformed
+		String supplierId = txt_supplierID.getText().trim();
+		if (supplierId.isEmpty()) {
+			Toasts.warning("Hãy chọn nhà cung cấp cần cập nhật trong danh sách");
+			return;
+		}
+		SupplierRequest request = formRequest();
+		guard.run(() -> api.updateSupplier(supplierId, request), supplier -> {
+			Toasts.success("Đã cập nhật nhà cung cấp " + supplier.supplierId());
+			loadSuppliers(supplier.supplierId());
+		}, "Cập nhật nhà cung cấp thất bại: ");
+	}// GEN-LAST:event_btn_updateActionPerformed
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btn_clear;
     private javax.swing.JButton btn_create;

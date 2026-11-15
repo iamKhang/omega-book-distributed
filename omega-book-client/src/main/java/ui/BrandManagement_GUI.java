@@ -1,116 +1,112 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
- */
 package ui;
 
-import java.net.MalformedURLException;
-import java.rmi.Naming;
-import java.rmi.NotBoundException;
-import java.rmi.RemoteException;
-import java.util.ArrayList;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.awt.event.KeyEvent;
+import java.util.List;
 
-import javax.swing.event.ListSelectionEvent;
 import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
+import com.omegabook.client.api.OmegaBookApi;
+import com.omegabook.client.session.ClientContext;
+import com.omegabook.client.swing.BusyGuard;
+import com.omegabook.client.swing.Toasts;
+import com.omegabook.common.dto.catalog.BrandDto;
+import com.omegabook.common.dto.catalog.BrandRequest;
 
-import bus.BrandManagement_BUS;
-import entity.Brand;
-//import entity.Bill;
-//import entity.PurchaseOrder;
-import entity.PurchaseOrderDetail;
-import main.Application;
-import raven.toast.Notifications;
-import utilities.RMIService;
 import utilities.SVGIcon;
 
 /**
+ * Quản lý thương hiệu qua REST API.
  *
  * @author KienTran
  */
 public class BrandManagement_GUI extends javax.swing.JPanel {
 
-	/**
-	 * 
-	 */
 	private static final long serialVersionUID = 4021084556288869754L;
+	private static final String[] COLUMNS = { "Mã thương hiệu", "Tên thương hiệu", "Quốc gia" };
 
-	/**
-	 * Creates new form Sales_GUI
-	 */
-	private BrandManagement_BUS bus;
-
-//    //
-//    private PurchaseOrder purchaseOrder;
-	@SuppressWarnings("unused")
-	private ArrayList<PurchaseOrderDetail> cart;
-	private DefaultTableModel tblModel_cart;
-//    private DefaultComboBoxModel cmbModel_suplier;
+	private final transient OmegaBookApi api = ClientContext.api();
+	private final transient BusyGuard guard;
+	private DefaultTableModel tblModel_brand;
+	/** Các thương hiệu đang hiển thị, cùng thứ tự với các dòng của {@link #tblModel_brand}. */
+	private transient List<BrandDto> brands = List.of();
 
 	public BrandManagement_GUI() {
 		initComponents();
-		try {
-			init();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+		guard = new BusyGuard(this, btn_search, btn_create, btn_update, btn_clear);
+		init();
+		loadBrands(null);
 	}
 
-	private void init() throws RemoteException {
-		try {
-			bus = (BrandManagement_BUS) Naming.lookup(RMIService.brandBus);
-		} catch (MalformedURLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (NotBoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+	private void init() {
+		txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã, tên thương hiệu hoặc quốc gia");
+		txt_brandID.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tự tạo khi thêm mới");
+		txa_country.setLineWrap(true);
 
-//        table
-		cart = new ArrayList<>();
-		tblModel_cart = new DefaultTableModel(new String[] { "Mã thương hiệu", "Tên thương hiệu", "Thành phố" }, 0);
-		tbl_brand.getSelectionModel().addListSelectionListener((ListSelectionEvent event) -> {
-			int rowIndex = tbl_brand.getSelectedRow();
-			if (rowIndex != -1) {
-				String id = tblModel_cart.getValueAt(rowIndex, 0).toString();
-				try {
-					txt_brandID.setText(id);
-					txt_brandName.setText(tblModel_cart.getValueAt(rowIndex, 1).toString());
-					txa_country.setText(tblModel_cart.getValueAt(rowIndex, 2).toString());
-				} catch (Exception ex) {
-					Logger.getLogger(OrderManagement_GUI.class.getName()).log(Level.SEVERE, null, ex);
-				}
+		tblModel_brand = new DefaultTableModel(COLUMNS, 0) {
+			private static final long serialVersionUID = 1L;
 
+			@Override
+			public boolean isCellEditable(int row, int column) {
+				return false;
 			}
-			return;
-
+		};
+		tbl_brand.setModel(tblModel_brand);
+		tbl_brand.getSelectionModel().addListSelectionListener(event -> {
+			if (!event.getValueIsAdjusting()) {
+				showSelectedBrand();
+			}
 		});
-
-		tbl_brand.setModel(tblModel_cart);
-		renderSupplierTable(bus.getALLBrand());
-
 	}
 
-	private void renderSupplierTable(ArrayList<Brand> list) {
-		tblModel_cart.setRowCount(0);
+	/** Tải danh sách theo ô tìm kiếm rồi chọn lại thương hiệu {@code selectId} (nếu có). */
+	private void loadBrands(String selectId) {
+		String search = txt_search.getText().trim();
+		guard.run(() -> api.brands(search), result -> {
+			brands = result;
+			tblModel_brand.setRowCount(0);
+			for (BrandDto brand : brands) {
+				tblModel_brand.addRow(new Object[] { brand.brandId(), brand.name(), brand.country() });
+			}
+			selectBrand(selectId);
+		}, "Không thể tải danh sách thương hiệu: ");
+	}
 
-		for (Brand brand : list) {
-			Object[] newRow = new Object[] { brand.getBrandID(), brand.getName(), brand.getCountry() };
-
-			tblModel_cart.addRow(newRow);
+	private void selectBrand(String brandId) {
+		for (int row = 0; brandId != null && row < brands.size(); row++) {
+			if (brands.get(row).brandId().equals(brandId)) {
+				int viewRow = tbl_brand.convertRowIndexToView(row);
+				if (viewRow >= 0) {
+					tbl_brand.setRowSelectionInterval(viewRow, viewRow);
+					tbl_brand.scrollRectToVisible(tbl_brand.getCellRect(viewRow, 0, true));
+					return;
+				}
+			}
 		}
+		clearForm();
 	}
 
-	private void rerender() throws RemoteException {
-		Application.showForm(new BrandManagement_GUI());
+	private void showSelectedBrand() {
+		int viewRow = tbl_brand.getSelectedRow();
+		if (viewRow < 0) {
+			return;
+		}
+		// Bảng có sắp xếp theo cột nên phải đổi chỉ số dòng hiển thị sang chỉ số trong model
+		BrandDto brand = brands.get(tbl_brand.convertRowIndexToModel(viewRow));
+		txt_brandID.setText(brand.brandId());
+		txt_brandName.setText(brand.name());
+		txa_country.setText(brand.country());
+	}
+
+	private void clearForm() {
+		tbl_brand.clearSelection();
+		txt_brandID.setText("");
+		txt_brandName.setText("");
+		txa_country.setText("");
+	}
+
+	private BrandRequest formRequest() {
+		return new BrandRequest(txt_brandName.getText().trim(), txa_country.getText().trim());
 	}
 
 	/**
@@ -166,7 +162,6 @@ public class BrandManagement_GUI extends javax.swing.JPanel {
 		pnl_header.setPreferredSize(new java.awt.Dimension(1366, 60));
 		pnl_header.setLayout(new javax.swing.BoxLayout(pnl_header, javax.swing.BoxLayout.LINE_AXIS));
 
-		txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã thương hiệu");
 		txt_search.addKeyListener(new java.awt.event.KeyAdapter() {
 			public void keyPressed(java.awt.event.KeyEvent evt) {
 				txt_searchKeyPressed(evt);
@@ -189,7 +184,7 @@ public class BrandManagement_GUI extends javax.swing.JPanel {
 
 		pnl_left.add(pnl_header, java.awt.BorderLayout.NORTH);
 
-		pnl_cart.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Danh sách nhà cung cấp",
+		pnl_cart.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Danh sách thương hiệu",
 				javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION,
 				new java.awt.Font("Segoe UI", 1, 14), new java.awt.Color(71, 118, 185))); // NOI18N
 		pnl_cart.setLayout(new java.awt.BorderLayout());
@@ -212,7 +207,7 @@ public class BrandManagement_GUI extends javax.swing.JPanel {
 
 		pnl_orderInfo
 				.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-						javax.swing.BorderFactory.createTitledBorder(null, "Thông tin đơn nhập",
+						javax.swing.BorderFactory.createTitledBorder(null, "Thông tin thương hiệu",
 								javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION,
 								javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 14),
 								new java.awt.Color(71, 118, 185)),
@@ -262,7 +257,7 @@ public class BrandManagement_GUI extends javax.swing.JPanel {
 
 		pnl_container.setLayout(new java.awt.GridLayout(1, 0));
 
-		lbl_country.setText("Nơi sản xuất:");
+		lbl_country.setText("Quốc gia:");
 		lbl_country.setToolTipText("");
 		lbl_country.setPreferredSize(new java.awt.Dimension(130, 40));
 		pnl_container.add(lbl_country);
@@ -327,92 +322,50 @@ public class BrandManagement_GUI extends javax.swing.JPanel {
 	}// </editor-fold>//GEN-END:initComponents
 
 	private void btn_searchActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_searchActionPerformed
-		if (txt_search.getText().trim().length() > 0) {
-			try {
-				renderSupplierTable(bus.search(txt_search.getText()));
-			} catch (RemoteException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-		}
+		loadBrands(txt_brandID.getText().trim());
 	}// GEN-LAST:event_btn_searchActionPerformed
 
 	private void btn_createActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_createActionPerformed
-		if (txt_brandName.getText().trim().length() > 0) {
-			if (txa_country.getText().trim().length() > 0) {
-				if (txt_brandID.getText().trim().length() <= 0) {
-					try {
-						bus.create(txt_brandName.getText(), txa_country.getText());
-						Notifications.getInstance().show(Notifications.Type.INFO, Notifications.Location.TOP_CENTER,
-								"Thêm thương hiệu thành công ");
-						rerender();
-					} catch (Exception ex) {
-						Logger.getLogger(BrandManagement_GUI.class.getName()).log(Level.SEVERE, null, ex);
-					}
-				} else {
-					Notifications.getInstance().show(Notifications.Type.INFO, Notifications.Location.TOP_CENTER,
-							"Mã thương hiệu đã tồn tại, hãy bấm nút huỷ để thêm mới !");
-					return;
-				}
-
-			}
-		} else {
-			Notifications.getInstance().show(Notifications.Type.ERROR, Notifications.Location.TOP_CENTER,
-					"Thêm thất bại !");
+		if (!txt_brandID.getText().isBlank()) {
+			Toasts.warning("Đang chọn thương hiệu " + txt_brandID.getText() + ", hãy bấm \"Xóa trắng\" trước khi thêm mới");
 			return;
 		}
-
+		BrandRequest request = formRequest();
+		guard.run(() -> api.createBrand(request), brand -> {
+			Toasts.success("Đã thêm thương hiệu " + brand.brandId());
+			txt_search.setText("");
+			loadBrands(brand.brandId());
+		}, "Thêm thương hiệu thất bại: ");
 	}// GEN-LAST:event_btn_createActionPerformed
 
 	private void txt_searchKeyPressed(java.awt.event.KeyEvent evt) {// GEN-FIRST:event_txt_searchKeyPressed
-
+		if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+			btn_search.doClick();
+		}
 	}// GEN-LAST:event_txt_searchKeyPressed
 
 	private void btn_clearActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_clearActionPerformed
 		txt_search.setText("");
-		txt_brandID.setText("");
-		txt_brandName.setText("");
-		txa_country.setText("");
-		try {
-			rerender();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		Notifications.getInstance().show(Notifications.Type.INFO, "Đã xoá trắng");
-
+		clearForm();
+		loadBrands(null);
 	}// GEN-LAST:event_btn_clearActionPerformed
 
 	private void txt_brandNameActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_txt_brandNameActionPerformed
-
+		txa_country.requestFocusInWindow();
 	}// GEN-LAST:event_txt_brandNameActionPerformed
 
 	private void btn_updateActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_updateActionPerformed
-		// TODO add your handling code here:
-
-		if (txt_brandName.getText().trim().length() > 0) {
-			if (txa_country.getText().trim().length() > 0) {
-				if (txt_brandID.getText().trim().length() > 0) {
-					try {
-						Brand brand = new Brand(txt_brandID.getText(), txt_brandName.getText(), txa_country.getText());
-
-						bus.update(brand, txt_brandID.getText());
-						Notifications.getInstance().show(Notifications.Type.INFO, Notifications.Location.TOP_CENTER,
-								"Cập nhật thành công");
-						rerender();
-					} catch (Exception ex) {
-						Logger.getLogger(BrandManagement_GUI.class.getName()).log(Level.SEVERE, null, ex);
-					}
-				}
-
-			}
-		} else {
-			Notifications.getInstance().show(Notifications.Type.ERROR, Notifications.Location.TOP_CENTER,
-					"Cập nhật thất bại !");
+		String brandId = txt_brandID.getText().trim();
+		if (brandId.isEmpty()) {
+			Toasts.warning("Hãy chọn thương hiệu cần cập nhật trong danh sách");
 			return;
 		}
+		BrandRequest request = formRequest();
+		guard.run(() -> api.updateBrand(brandId, request), brand -> {
+			Toasts.success("Đã cập nhật thương hiệu " + brand.brandId());
+			loadBrands(brand.brandId());
+		}, "Cập nhật thương hiệu thất bại: ");
 	}// GEN-LAST:event_btn_updateActionPerformed
-
 	// Variables declaration - do not modify//GEN-BEGIN:variables
 	private javax.swing.JButton btn_clear;
 	private javax.swing.JButton btn_create;
