@@ -32,7 +32,8 @@ WORKDIR /app
 COPY --from=build /src/omega-book-server/target/omega-book-server.jar /app/omega-book-server.jar
 
 # /data: ảnh sản phẩm, file nhập Excel, gói phát hành máy quầy (OMEGA_STORAGE_DIR). Phải là volume và
-# phải sao lưu cùng CSDL. Bộ nhớ heap theo giới hạn bộ nhớ của container.
+# phải sao lưu cùng CSDL. Với OMEGA_STORAGE_TYPE=s3, ảnh và gói phát hành nằm trên S3 / MinIO, /data chỉ còn
+# file tạm. Bộ nhớ heap theo giới hạn bộ nhớ của container.
 ENV OMEGA_STORAGE_DIR=/data \
     OMEGA_FORWARD_HEADERS=native \
     TZ=Asia/Ho_Chi_Minh \

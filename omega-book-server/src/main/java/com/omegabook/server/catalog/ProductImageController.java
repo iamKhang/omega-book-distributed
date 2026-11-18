@@ -4,10 +4,14 @@ import static com.omegabook.common.enums.Permission.PRODUCT_EDIT;
 
 import java.io.IOException;
 import java.net.URI;
+import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -27,6 +31,7 @@ import com.omegabook.server.access.AnyEmployee;
 import com.omegabook.server.access.RequiresPermission;
 import com.omegabook.server.auth.CurrentEmployee;
 import com.omegabook.server.common.Texts;
+import com.omegabook.server.config.OmegaProperties;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -41,10 +46,20 @@ public class ProductImageController {
 
 	private static final String PRODUCT = ApiPaths.PRODUCTS + "/{productId}";
 
-	private final ProductImageService imageService;
+	/** Ảnh chính có thể đổi: trình duyệt nhớ lời chuyển hướng tối đa chừng này. */
+	private static final Duration MAIN_REDIRECT_MAX_AGE = Duration.ofSeconds(60);
 
-	public ProductImageController(ProductImageService imageService) {
+	private final ProductImageService imageService;
+	private final Duration presignExpiry;
+	private final Duration redirectMaxAge;
+
+	public ProductImageController(ProductImageService imageService, OmegaProperties properties) {
 		this.imageService = imageService;
+		OmegaProperties.S3 s3 = properties.storage().s3();
+		this.presignExpiry = s3.presignExpiry();
+		// Trình duyệt không được dùng lại lời chuyển hướng khi địa chỉ có chữ ký đã hết hạn
+		this.redirectMaxAge = s3.redirectMaxAge().compareTo(s3.presignExpiry()) < 0 ? s3.redirectMaxAge()
+				: s3.presignExpiry().dividedBy(2);
 	}
 
 	/** Danh sách ảnh theo thứ tự hiển thị (không kèm nội dung). */
@@ -54,22 +69,55 @@ public class ProductImageController {
 		return imageService.list(productId);
 	}
 
-	/** Nội dung một ảnh. Nội dung của một mã ảnh không bao giờ đổi nên cho phép cache lâu dài. */
+	/**
+	 * Nội dung một ảnh. Nội dung của một mã ảnh không bao giờ đổi nên cho phép cache lâu dài.
+	 * <p>
+	 * Ảnh lưu trên S3 ({@code omega.storage.type=s3}) và yêu cầu không có header {@code Authorization} (bản web, đăng
+	 * nhập bằng cookie): trả {@code 302} tới địa chỉ có chữ ký trên S3, trình duyệt tải thẳng từ đó. Yêu cầu có
+	 * {@code Authorization: Bearer} (JavaFX, Swing: HTTP client không theo chuyển hướng) luôn nhận nội dung.
+	 */
 	@AnyEmployee
 	@GetMapping(PRODUCT + ApiPaths.IMAGES + "/{imageId}")
-	public ResponseEntity<byte[]> image(@PathVariable String productId, @PathVariable String imageId) {
+	public ResponseEntity<byte[]> image(@PathVariable String productId, @PathVariable String imageId,
+			HttpServletRequest request) {
+		if (redirects(request)) {
+			Optional<URI> link = imageService.link(productId, imageId, presignExpiry);
+			if (link.isPresent()) {
+				return redirect(link.get(), redirectMaxAge);
+			}
+		}
 		ProductImageService.ImageContent image = imageService.content(productId, imageId);
 		return ResponseEntity.ok().contentType(image.mediaType())
 				.cacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable()).body(image.data());
 	}
 
-	/** Nội dung ảnh chính. Ảnh chính có thể đổi bất cứ lúc nào nên không cho cache. */
+	/**
+	 * Nội dung ảnh chính. Ảnh chính có thể đổi bất cứ lúc nào nên không cho cache. Với S3 và bản web: {@code 302} như
+	 * {@link #image}, trình duyệt chỉ nhớ lời chuyển hướng trong thời gian ngắn.
+	 */
 	@AnyEmployee
 	@GetMapping(PRODUCT + ApiPaths.IMAGE)
-	public ResponseEntity<byte[]> mainImage(@PathVariable String productId) {
+	public ResponseEntity<byte[]> mainImage(@PathVariable String productId, HttpServletRequest request) {
+		if (redirects(request)) {
+			Optional<URI> link = imageService.mainImageLink(productId, presignExpiry);
+			if (link.isPresent()) {
+				return redirect(link.get(),
+						redirectMaxAge.compareTo(MAIN_REDIRECT_MAX_AGE) < 0 ? redirectMaxAge : MAIN_REDIRECT_MAX_AGE);
+			}
+		}
 		ProductImageService.ImageContent image = imageService.mainImage(productId);
 		return ResponseEntity.ok().contentType(image.mediaType()).cacheControl(CacheControl.noCache())
 				.body(image.data());
+	}
+
+	private boolean redirects(HttpServletRequest request) {
+		return imageService.linksAvailable() && request.getHeader(HttpHeaders.AUTHORIZATION) == null;
+	}
+
+	/** {@code Cache-Control: private}: lời chuyển hướng chứa địa chỉ có chữ ký, chỉ trình duyệt này được giữ. */
+	private static ResponseEntity<byte[]> redirect(URI location, Duration maxAge) {
+		return ResponseEntity.status(HttpStatus.FOUND).location(location)
+				.cacheControl(CacheControl.maxAge(maxAge).cachePrivate()).build();
 	}
 
 	/**

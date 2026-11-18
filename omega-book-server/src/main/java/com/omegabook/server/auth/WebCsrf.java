@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -36,13 +37,43 @@ final class WebCsrf {
 	private WebCsrf() {
 	}
 
-	static CookieCsrfTokenRepository repository(boolean secure) {
-		CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
-		repository.setCookieName(ApiHeaders.CSRF_COOKIE);
-		repository.setHeaderName(ApiHeaders.CSRF_HEADER);
-		repository.setCookiePath("/");
-		repository.setCookieCustomizer(cookie -> cookie.secure(secure).sameSite("Strict"));
-		return repository;
+	/**
+	 * Cookie {@value ApiHeaders#CSRF_COOKIE}. Spring Security đổi token sau mỗi yêu cầu đã xác thực (xoá rồi đặt lại
+	 * cookie); riêng yêu cầu nội dung ảnh sản phẩm bằng cookie phiên ({@link WebSessionTokenResolver#IMAGE_CONTENT},
+	 * thẻ {@code <img>}) thì cookie được để nguyên: các thẻ ảnh tải song song với yêu cầu của trang, không đọc được
+	 * {@code Set-Cookie} để gửi lại token, và không được làm mất / đổi token mà trang đang dùng.
+	 */
+	static CsrfTokenRepository repository(boolean secure) {
+		CookieCsrfTokenRepository cookies = CookieCsrfTokenRepository.withHttpOnlyFalse();
+		cookies.setCookieName(ApiHeaders.CSRF_COOKIE);
+		cookies.setHeaderName(ApiHeaders.CSRF_HEADER);
+		cookies.setCookiePath("/");
+		cookies.setCookieCustomizer(cookie -> cookie.secure(secure).sameSite("Strict"));
+		return new CsrfTokenRepository() {
+			@Override
+			public CsrfToken generateToken(HttpServletRequest request) {
+				return cookies.generateToken(request);
+			}
+
+			@Override
+			public void saveToken(CsrfToken token, HttpServletRequest request, HttpServletResponse response) {
+				if (token == null && imageTag(request)) {
+					return;
+				}
+				cookies.saveToken(token, request, response);
+			}
+
+			@Override
+			public CsrfToken loadToken(HttpServletRequest request) {
+				return cookies.loadToken(request);
+			}
+		};
+	}
+
+	/** {@code GET} nội dung ảnh sản phẩm không có {@code Authorization}: yêu cầu của thẻ {@code <img>} trên bản web. */
+	private static boolean imageTag(HttpServletRequest request) {
+		return !WebSessionCookies.hasAuthorizationHeader(request)
+				&& WebSessionTokenResolver.IMAGE_CONTENT.matches(request);
 	}
 
 	/** Yêu cầu phải mang token CSRF đúng (cổng thanh toán được loại riêng trong SecurityConfig). */

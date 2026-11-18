@@ -110,6 +110,7 @@
             class="ob-catalog-thumb"
             [productId]="p.productId"
             [hasImage]="p.hasImage"
+            [imageId]="p.imageIds?.[0]"
             [fallbackIcon]="p.kind === 'STATIONERY' ? 'pi-pencil' : 'pi-book'"
           />
         </td>

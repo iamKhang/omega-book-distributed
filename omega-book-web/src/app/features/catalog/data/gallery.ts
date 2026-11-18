@@ -7,7 +7,7 @@ export interface GalleryItem {
   readonly imageId: string | null;
   readonly fileName: string | null;
   readonly file: Blob | null;
-  /** URL hiển thị (blob:), `null` khi đang tải. */
+  /** URL hiển thị (ảnh đã lưu: địa chỉ của máy chủ; ảnh mới chọn: blob:), `null` khi chưa có. */
   readonly url: string | null;
   readonly problem: string | null;
 }

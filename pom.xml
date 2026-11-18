@@ -42,6 +42,8 @@
 		<spring-boot.version>4.2.0</spring-boot.version>
 		<!-- Dòng 3.x của springdoc dành cho Spring Boot 4 (3.3.0 build trên Boot 4.2.0) -->
 		<springdoc.version>3.3.0</springdoc.version>
+		<!-- AWS SDK for Java v2 (Apache-2.0): lưu file trên S3 / MinIO (omega.storage.type=s3) -->
+		<awssdk.version>2.61.7</awssdk.version>
 		<jakarta-validation.version>3.1.1</jakarta-validation.version>
 		<!-- Apache POI: client xuất Excel, server đọc file nhập sản phẩm và sinh file mẫu (cùng một phiên bản) -->
 		<poi.version>5.2.5</poi.version>

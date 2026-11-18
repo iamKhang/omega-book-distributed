@@ -11,6 +11,17 @@
 #   OMEGA_STORAGE_DIR   thư mục lưu file của server, ví dụ ảnh sản phẩm (mặc định ./omega-data, tính từ
 #                       thư mục chạy server). Sao lưu phải gồm cả thư mục này, không chỉ CSDL.
 #
+# Lưu ảnh sản phẩm, file bản phát hành máy quầy trên S3 / MinIO thay cho thư mục trên (docs/trien-khai-coolify.md):
+#   OMEGA_STORAGE_TYPE      local (mặc định) hoặc s3
+#   OMEGA_S3_ENDPOINT       địa chỉ server gọi S3, ví dụ https://s3.example.vn (bắt buộc khi s3)
+#   OMEGA_S3_ACCESS_KEY, OMEGA_S3_SECRET_KEY   khoá truy cập (bắt buộc khi s3)
+#   OMEGA_S3_BUCKET         tên bucket (mặc định omega-book; server tự tạo, để riêng tư)
+#   OMEGA_S3_REGION         mặc định us-east-1
+#   OMEGA_S3_PATH_STYLE     true (mặc định, MinIO): endpoint/bucket/khoá; false: bucket.endpoint/khoá
+#   OMEGA_S3_PUBLIC_URL     địa chỉ S3 trình duyệt thấy (mặc định = OMEGA_S3_ENDPOINT); bản web tải ảnh thẳng từ đây
+#                           bằng địa chỉ có chữ ký hết hạn sau 15 phút
+#   OMEGA_STORAGE_MIGRATE_LOCAL  true: lúc khởi động chép file đang có trong OMEGA_STORAGE_DIR lên S3 (một lần)
+#
 # Thanh toán qua cổng (bỏ trống thì cổng đó bị tắt, máy quầy không hiện nút):
 #   OMEGA_PUBLIC_BASE_URL     địa chỉ công khai https của server để cổng gọi về (webhook/IPN). Bỏ trống: server tự hỏi
 #                             trạng thái ở cổng (vẫn chạy được trên máy không có địa chỉ công khai).
@@ -135,6 +146,25 @@ omega:
     # ảnh sản phẩm nằm ở {dir}/products/{mã sản phẩm}/{mã ảnh}.{đuôi}.
     # Server tự tạo thư mục khi khởi động và dừng ngay nếu không ghi được.
     dir: ${OMEGA_STORAGE_DIR:./omega-data}
+    # Nơi lưu ảnh sản phẩm và file của bản phát hành máy quầy: local (thư mục dir ở trên) hoặc s3 (bucket S3 / MinIO).
+    # File tạm (ảnh của lần nhập Excel, gói phát hành đang kiểm tra) luôn nằm trong dir.
+    type: ${OMEGA_STORAGE_TYPE:local}
+    # Chỉ với type=s3: lúc khởi động chép mọi file CSDL đang trỏ tới từ dir lên S3 nếu trên S3 chưa có. Chép xong
+    # (xem log) thì bỏ biến này.
+    migrate-local: ${OMEGA_STORAGE_MIGRATE_LOCAL:false}
+    s3:
+      # KHÔNG ghi khoá vào file này: chỉ đọc từ biến môi trường. Bucket để riêng tư; server tự tạo nếu chưa có.
+      endpoint: ${OMEGA_S3_ENDPOINT:}
+      region: ${OMEGA_S3_REGION:us-east-1}
+      bucket: ${OMEGA_S3_BUCKET:omega-book}
+      access-key: ${OMEGA_S3_ACCESS_KEY:}
+      secret-key: ${OMEGA_S3_SECRET_KEY:}
+      path-style: ${OMEGA_S3_PATH_STYLE:true}
+      # Địa chỉ S3 mà trình duyệt thấy (trống: như endpoint). Bản web được chuyển hướng tới địa chỉ ảnh có chữ ký ở đây.
+      public-url: ${OMEGA_S3_PUBLIC_URL:}
+      # Địa chỉ ảnh có chữ ký hết hạn sau presign-expiry; trình duyệt nhớ lời chuyển hướng redirect-max-age (ngắn hơn).
+      presign-expiry: 15m
+      redirect-max-age: 10m
   catalog:
     # Mỗi sản phẩm có từ 0 tới max-images-per-product ảnh, ảnh đầu tiên là ảnh chính. Chỉ nhận JPEG, PNG, GIF (tối đa 40 megapixel).
     max-images-per-product: 10

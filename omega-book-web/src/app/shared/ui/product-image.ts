@@ -1,28 +1,27 @@
-import { HttpClient } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  effect,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
-import { Subscription } from 'rxjs';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
-import { silentErrors } from '../../core/errors/http-context';
+import { productImageUrl } from '../utils/product-images';
 
 /**
- * Ảnh chính của sản phẩm. Ảnh cần token đăng nhập nên không đặt thẳng vào `src`: tải bằng
- * HttpClient (có Bearer) thành blob rồi hiện qua URL `blob:` (CSP img-src cho phép). Không có ảnh
- * hoặc tải lỗi thì hiện biểu tượng.
+ * Ảnh của sản phẩm trong danh sách, lưới bán hàng, giỏ hàng: ảnh `imageId` nếu biết (ảnh đầu tiên
+ * trong `imageIds` của sản phẩm), không thì ảnh chính hiện tại. Địa chỉ ảnh đặt thẳng vào `src`
+ * (cùng nguồn, cookie phiên tự đi kèm); khi máy chủ lưu ảnh trên S3 trình duyệt theo lời chuyển
+ * hướng tới tên miền S3 (xem productImageUrl). Không có ảnh hoặc tải lỗi thì hiện biểu tượng.
  */
 @Component({
   selector: 'ob-product-image',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (url(); as src) {
-      <img [src]="src" [alt]="alt()" class="h-full w-full object-contain" />
+    @let url = src();
+    @if (url && failed() !== url) {
+      <img
+        [src]="url"
+        [alt]="alt()"
+        class="h-full w-full object-contain"
+        loading="lazy"
+        decoding="async"
+        (error)="failed.set(url)"
+      />
     } @else {
       <i class="pi {{ fallbackIcon() }} ob-muted text-2xl" aria-hidden="true"></i>
     }
@@ -30,44 +29,17 @@ import { silentErrors } from '../../core/errors/http-context';
   host: { class: 'flex items-center justify-center overflow-hidden' },
 })
 export class ProductImage {
-  private readonly http = inject(HttpClient);
   readonly productId = input.required<string>();
   readonly hasImage = input(true);
+  /** Mã ảnh cần hiện (thường là ảnh chính: `imageIds[0]`); bỏ trống thì hỏi ảnh chính. */
+  readonly imageId = input<string | null | undefined>(null);
   readonly alt = input('');
   readonly fallbackIcon = input('pi-book');
-  protected readonly url = signal<string | null>(null);
 
-  constructor() {
-    let subscription: Subscription | null = null;
-    let current: string | null = null;
-    const release = () => {
-      subscription?.unsubscribe();
-      if (current) {
-        URL.revokeObjectURL(current);
-        current = null;
-      }
-    };
-    effect(() => {
-      const id = this.productId();
-      const has = this.hasImage();
-      release();
-      this.url.set(null);
-      if (!id || !has) {
-        return;
-      }
-      subscription = this.http
-        .get(`/api/products/${encodeURIComponent(id)}/image`, {
-          responseType: 'blob',
-          context: silentErrors(),
-        })
-        .subscribe({
-          next: (blob) => {
-            current = URL.createObjectURL(blob);
-            this.url.set(current);
-          },
-          error: () => this.url.set(null),
-        });
-    });
-    inject(DestroyRef).onDestroy(release);
-  }
+  protected readonly src = computed(() => {
+    const id = this.productId();
+    return id && this.hasImage() ? productImageUrl(id, this.imageId()) : null;
+  });
+  /** Địa chỉ vừa tải lỗi (đổi sản phẩm / ảnh thì thử lại). */
+  protected readonly failed = signal<string | null>(null);
 }

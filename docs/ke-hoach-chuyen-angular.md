@@ -282,7 +282,7 @@ Lưu ý: PDF giờ tạo ở server bằng iText 5 (AGPL, như máy quầy trư�
 | Lịch sử giá | Không có | Máy quầy không có |
 | F5 tải lại danh sách | Alt+Shift+R | F5 là tải lại trang của trình duyệt |
 | Hộp chọn file | Tải file (mẫu, file lỗi, Excel) về thư mục tải xuống của trình duyệt, tên file theo `Content-Disposition` hoặc như máy quầy | Trình duyệt không cho chọn chỗ lưu |
-| Ảnh sản phẩm | Tải bằng `HttpClient` (có token) thành `blob:`; ảnh tạm của lần nhập tải ở kích thước 320 | `<img src>` không gửi được Bearer |
+| Ảnh sản phẩm | `<img src="/api/products/…">` cùng nguồn (cookie phiên tự đi kèm; máy chủ nhận cookie không kèm header bản web riêng cho hai địa chỉ nội dung ảnh). Ảnh tạm của lần nhập vẫn tải bằng `HttpClient` thành `blob:`, kích thước 320 | Ảnh lưu trên S3 thì máy chủ trả `302` tới tên miền S3: thẻ `<img>` theo chuyển hướng khác nguồn mà không cần CORS, `HttpClient` thì không |
 | Đọc kích thước ảnh trước khi gửi | `createImageBitmap` | Báo "ảnh quá lớn (W x H điểm ảnh…)" như máy quầy mà không phải gửi |
 | e2e nginx | `scripts/e2e-nginx.mjs` đặt quyền 0755 cho thư mục tạm | Chạy bằng root thì tiến trình con nginx (nobody) không ghi được thân request lớn (file Excel) và trả 500 |
 

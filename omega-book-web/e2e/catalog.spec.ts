@@ -24,6 +24,13 @@ async function toast(page: Page, text: string | RegExp): Promise<string> {
   return nb(await item.textContent());
 }
 
+/** Ảnh đã tải và giải mã xong (không phải biểu tượng thay thế, không bị CSP hay máy chủ từ chối). */
+async function expectImageLoaded(image: Locator) {
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0)))
+    .toBeGreaterThan(0);
+}
+
 function drawer(page: Page) {
   return page.locator('.p-drawer');
 }
@@ -164,6 +171,14 @@ test('sản phẩm: thêm sách có ảnh, sửa giá và thêm ảnh', async ({
   await expect(detail.getByTestId('detail-name')).toHaveText('Sách thêm tay e2e');
   await expect(detail.getByTestId('gallery-caption')).toHaveText('Ảnh 1/1');
   await expect(detail.locator('img')).toHaveCount(1);
+  // Ảnh đã lưu là <img src="/api/products/…"> (cookie phiên tự đi kèm, không tải bằng HttpClient):
+  // trình duyệt phải tải và giải mã được, ở khung chi tiết lẫn ô ảnh nhỏ của danh sách
+  await expect(detail.locator('img')).toHaveAttribute(
+    'src',
+    new RegExp(`^/api/products/${productId}/images/[0-9a-f-]{36}$`),
+  );
+  await expectImageLoaded(detail.locator('img'));
+  await expectImageLoaded(page.getByTestId(`product-row-${productId}`).locator('img'));
   await expect(detail).toContainText('Hết hàng ở cửa hàng');
 
   // Sửa: loại bị khoá, đổi giá, thêm ảnh thứ hai

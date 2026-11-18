@@ -92,10 +92,65 @@ public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone,
 	}
 
 	/**
-	 * @param dir thư mục gốc lưu file trên máy chủ (ảnh sản phẩm: {@code {dir}/products/{productId}/...}). Đường
-	 *            dẫn tương đối tính từ thư mục chạy server. Sao lưu phải gồm cả thư mục này.
+	 * Nơi lưu file của server.
+	 *
+	 * @param dir          thư mục gốc lưu file trên máy chủ (ảnh sản phẩm: {@code {dir}/products/{productId}/...}).
+	 *                     Đường dẫn tương đối tính từ thư mục chạy server. Với {@code type=local}, sao lưu phải gồm cả
+	 *                     thư mục này; với {@code type=s3} thư mục chỉ còn giữ file tạm (ảnh của lần nhập Excel đang
+	 *                     chờ, gói phát hành đang kiểm tra).
+	 * @param type         {@code local} (mặc định, trống cũng là local) hoặc {@code s3}: nơi lưu ảnh sản phẩm và file
+	 *                     của bản phát hành máy quầy
+	 * @param migrateLocal {@code true} với {@code type=s3}: lúc khởi động chép mọi file mà CSDL đang trỏ tới từ
+	 *                     {@code dir} lên S3 nếu trên S3 chưa có (chạy lại bao nhiêu lần cũng được)
+	 * @param s3           cấu hình S3 / MinIO, chỉ dùng khi {@code type=s3}
 	 */
-	public record Storage(@DefaultValue("./omega-data") Path dir) {
+	public record Storage(@DefaultValue("./omega-data") Path dir, String type, Boolean migrateLocal,
+			@DefaultValue S3 s3) {
+
+		public boolean migrateLocalOrDefault() {
+			return Boolean.TRUE.equals(migrateLocal);
+		}
+	}
+
+	/**
+	 * S3 / MinIO. Khoá truy cập chỉ đọc từ biến môi trường; không ghi vào CSDL, nhật ký, phản hồi API. Giá trị trống
+	 * được coi như chưa đặt (lấy mặc định).
+	 *
+	 * @param endpoint       địa chỉ server gọi S3 (https://s3.example.vn; có thể là địa chỉ nội bộ như
+	 *                       http://minio:9000)
+	 * @param region         vùng (MinIO không dùng nhưng chữ ký cần một giá trị), mặc định {@code us-east-1}
+	 * @param bucket         tên bucket, mặc định {@code omega-book}; server tự tạo nếu chưa có
+	 * @param pathStyle      địa chỉ dạng {@code endpoint/bucket/khoá} (MinIO), mặc định {@code true}; {@code false}:
+	 *                       {@code bucket.endpoint/khoá}
+	 * @param publicUrl      địa chỉ S3 mà trình duyệt thấy, dùng cho địa chỉ ảnh có chữ ký; trống thì là
+	 *                       {@code endpoint}
+	 * @param presignExpiry  thời hạn của địa chỉ ảnh có chữ ký
+	 * @param redirectMaxAge trình duyệt nhớ lời chuyển hướng tới địa chỉ có chữ ký trong bao lâu (phải ngắn hơn
+	 *                       {@code presignExpiry})
+	 */
+	public record S3(String endpoint, String region, String bucket, String accessKey, String secretKey,
+			Boolean pathStyle, String publicUrl, @DefaultValue("15m") Duration presignExpiry,
+			@DefaultValue("10m") Duration redirectMaxAge) {
+
+		public String regionOrDefault() {
+			return notBlank(region) ? region.strip() : "us-east-1";
+		}
+
+		public String bucketOrDefault() {
+			return notBlank(bucket) ? bucket.strip() : "omega-book";
+		}
+
+		public boolean pathStyleOrDefault() {
+			return !Boolean.FALSE.equals(pathStyle);
+		}
+
+		/** Không in khoá truy cập (record tự sinh toString có mọi trường). */
+		@Override
+		public String toString() {
+			return "S3[endpoint=" + endpoint + ", region=" + regionOrDefault() + ", bucket=" + bucketOrDefault()
+					+ ", pathStyle=" + pathStyleOrDefault() + ", publicUrl=" + publicUrl + ", configured="
+					+ (notBlank(endpoint) && notBlank(accessKey) && notBlank(secretKey)) + "]";
+		}
 	}
 
 	/**

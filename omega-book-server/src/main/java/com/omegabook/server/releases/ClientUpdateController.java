@@ -1,10 +1,7 @@
 package com.omegabook.server.releases;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Duration;
 
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -81,19 +78,17 @@ public class ClientUpdateController {
 		String relative = path.startsWith("/") ? path.substring(1) : path;
 		ClientRelease release = updates.published(platform, version);
 		ReleaseManifest.ReleaseFile entry = updates.publishedFile(release, relative);
-		Path file;
+		Resource file;
 		try {
 			ReleasePaths.check(entry.path());
-			file = files.file(ClientUpdateService.platform(release.getPlatform()),
-					ClientVersion.parse(release.getVersion()), entry.path());
+			file = files.resource(ClientUpdateService.platform(release.getPlatform()),
+					ClientVersion.parse(release.getVersion()), entry.path())
+					.orElseThrow(() -> new ApiException(ApiErrorCode.NOT_FOUND));
 		} catch (IllegalArgumentException e) {
-			throw new ApiException(ApiErrorCode.NOT_FOUND);
-		}
-		if (!Files.isRegularFile(file)) {
 			throw new ApiException(ApiErrorCode.NOT_FOUND);
 		}
 		return ResponseEntity.ok().eTag("\"" + entry.sha256() + "\"")
 				.cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())
-				.contentType(MediaType.APPLICATION_OCTET_STREAM).body(new FileSystemResource(file));
+				.contentType(MediaType.APPLICATION_OCTET_STREAM).body(file);
 	}
 }

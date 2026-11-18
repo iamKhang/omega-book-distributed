@@ -22,6 +22,8 @@ import { promotionNote, stockWarning, unitNet } from '../data/sales-text';
 /** Ảnh / loại của sản phẩm (biết từ lưới sản phẩm) để hiện ảnh nhỏ trên dòng giỏ. */
 export interface CartProduct {
   readonly hasImage: boolean;
+  /** Mã ảnh theo thứ tự hiển thị (ảnh đầu là ảnh chính), nếu biết. */
+  readonly imageIds?: readonly string[];
   readonly kind?: ProductKind;
 }
 
@@ -67,6 +69,7 @@ export interface QuantityChange {
                 class="h-full w-full"
                 [productId]="line.productId ?? ''"
                 [hasImage]="!!product(line)?.hasImage"
+                [imageId]="product(line)?.imageIds?.[0]"
                 [fallbackIcon]="product(line)?.kind === 'STATIONERY' ? 'pi-pencil' : 'pi-book'"
               />
             </span>

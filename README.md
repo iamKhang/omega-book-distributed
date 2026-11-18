@@ -152,7 +152,15 @@ Server đọc cấu hình từ biến môi trường:
 | `OMEGA_DB_PASSWORD` | (trống) | **Bắt buộc** |
 | `OMEGA_JWT_SECRET` | (trống) | **Nên đặt**, tối thiểu 32 kí tự. Bỏ trống thì mỗi lần khởi động sinh khoá ngẫu nhiên, nên mọi máy quầy bị đăng xuất khi restart server. |
 | `OMEGA_SERVER_PORT` | `8080` | Cổng HTTP |
-| `OMEGA_STORAGE_DIR` | `./omega-data` | Thư mục lưu ảnh sản phẩm. Nên đặt đường dẫn tuyệt đối. Server tự tạo thư mục và **dừng ngay nếu không ghi được**. |
+| `OMEGA_STORAGE_DIR` | `./omega-data` | Thư mục lưu ảnh sản phẩm. Nên đặt đường dẫn tuyệt đối. Server tự tạo thư mục và **dừng ngay nếu không ghi được**. Với `OMEGA_STORAGE_TYPE=s3` thư mục chỉ còn giữ file tạm (nhập Excel, gói phát hành đang kiểm tra). |
+| `OMEGA_STORAGE_TYPE` | `local` | Nơi lưu ảnh sản phẩm và file bản phát hành máy quầy: `local` (thư mục `OMEGA_STORAGE_DIR`) hoặc `s3` (bucket S3 / MinIO riêng tư; bản web được chuyển hướng `302` tới địa chỉ ảnh có chữ ký trên tên miền S3). Chi tiết: [Lưu file và ảnh trên S3/MinIO](docs/trien-khai-coolify.md#lưu-file-và-ảnh-trên-s3minio). |
+| `OMEGA_S3_ENDPOINT` | (trống) | Địa chỉ server gọi S3 / MinIO, ví dụ `https://s3.example.vn`. **Bắt buộc khi `s3`** (thiếu thì server dừng ngay với thông báo nêu tên biến). |
+| `OMEGA_S3_ACCESS_KEY`, `OMEGA_S3_SECRET_KEY` | (trống) | Khoá truy cập S3 / MinIO, **bắt buộc khi `s3`**. Chỉ đặt bằng biến môi trường; không bao giờ được ghi log. |
+| `OMEGA_S3_BUCKET` | `omega-book` | Tên bucket. Server tự tạo (riêng tư) nếu chưa có. |
+| `OMEGA_S3_REGION` | `us-east-1` | Vùng dùng để ký yêu cầu (MinIO giữ mặc định). |
+| `OMEGA_S3_PATH_STYLE` | `true` | `true`: `endpoint/bucket/khoá` (MinIO); `false`: `bucket.endpoint/khoá` (AWS S3). |
+| `OMEGA_S3_PUBLIC_URL` | như `OMEGA_S3_ENDPOINT` | Địa chỉ S3 mà trình duyệt thấy; địa chỉ ảnh có chữ ký (hết hạn sau 15 phút) được ký cho tên máy này. Phải được cho phép trong CSP `img-src` của bản web (`OMEGA_IMG_ORIGIN` của image `web`, hoặc sửa `nginx/snippets/omega-security-headers.conf`). |
+| `OMEGA_STORAGE_MIGRATE_LOCAL` | `false` | `true` với `s3`: lúc khởi động chép mọi file CSDL đang trỏ tới từ `OMEGA_STORAGE_DIR` lên S3 nếu chưa có (chạy lại được, không xoá file trên đĩa); xong thì bỏ. |
 | `OMEGA_RELEASE_PUBLIC_KEY` | (trống) | Khoá công khai phát hành bản máy quầy: đường dẫn file `release-public-key.txt` hoặc nội dung Base64 của nó (xem [Phát hành bản máy quầy](#phát-hành-bản-máy-quầy)). Chưa đặt thì tải gói lên được nhưng không phát hành được. Đặt sai (file hỏng) thì server dừng ngay. |
 | `OMEGA_ALLOW_DEV_CLIENTS` | `false` | `true`: bản JavaFX build từ mã nguồn (phiên bản `dev`) vẫn đăng nhập được khi đã đặt phiên bản tối thiểu. Chỉ bật trên server thử nghiệm. |
 | `OMEGA_INITIAL_ADMIN_ENABLED` | `true` | Lần chạy đầu, khi CSDL **chưa có nhân viên nào**: tự tạo cửa hàng `ST001`, "Quầy 1", khách lẻ và một tài khoản **Quản trị hệ thống** (xem bước 5). `false`: không tự tạo. |
@@ -505,6 +513,8 @@ Các khoá `*.hover`, `*.subtle`, `sidebar.selected` không ghi thì tự tính 
 pg_dump -U omega -Fc omegabook > omegabook-$(date +%F).dump
 tar czf omega-data-$(date +%F).tgz -C /srv omega-data
 ```
+
+Với `OMEGA_STORAGE_TYPE=s3`, ảnh và file bản máy quầy nằm trong bucket S3 / MinIO chứ không ở `OMEGA_STORAGE_DIR`: sao lưu **CSDL và bucket** (xem [Lưu file và ảnh trên S3/MinIO](docs/trien-khai-coolify.md#lưu-file-và-ảnh-trên-s3minio)).
 
 Khôi phục CSDL mà thiếu thư mục ảnh thì sản phẩm báo ảnh "không còn trên máy chủ"; thiếu `client-releases/` thì máy quầy không tải được bản đã phát hành (tải lại gói lên dưới phiên bản mới hơn). **Không** để khoá bí mật phát hành trong bản sao lưu của server: nó được sao lưu riêng, ngoại tuyến. Thư mục có thể còn vài file ảnh không thuộc sản phẩm nào, ví dụ khi server dừng đột ngột lúc đang lưu ảnh; chúng vô hại và xoá tay được.
 

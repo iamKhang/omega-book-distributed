@@ -2,10 +2,12 @@ package com.omegabook.server.catalog;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -13,6 +15,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -42,8 +45,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 
 /**
- * Ảnh sản phẩm (1..n ảnh, ảnh vị trí 0 là ảnh chính). Nội dung nằm trong file trên máy chủ
- * ({@link ProductImageFiles}), thông tin trong bảng ProductImage.
+ * Ảnh sản phẩm (1..n ảnh, ảnh vị trí 0 là ảnh chính). Nội dung nằm trong nơi lưu file của server: thư mục trên máy chủ
+ * hoặc bucket S3 ({@link ProductImageFiles}), thông tin trong bảng ProductImage.
  * <p>
  * Thêm, xoá, sắp xếp đều khoá dòng sản phẩm (PESSIMISTIC_WRITE) trước, nên giới hạn số ảnh và thứ tự liên tục
  * 0..n-1 luôn đúng dù nhiều máy thao tác cùng lúc.
@@ -138,6 +141,42 @@ public class ProductImageService {
 	}
 
 	/**
+	 * Ảnh có được trả bằng địa chỉ tạm trên S3 không ({@code omega.storage.type=s3}); không thì server tự trả nội dung.
+	 */
+	public boolean linksAvailable() {
+		return files.linksAvailable();
+	}
+
+	/**
+	 * Địa chỉ tạm (có chữ ký, hết hạn sau {@code ttl}) của một ảnh trên S3, để trình duyệt tải thẳng. Lỗi không tìm
+	 * thấy như {@link #content}.
+	 *
+	 * @return rỗng khi ảnh lưu trên đĩa máy chủ
+	 */
+	@Transactional(readOnly = true)
+	public Optional<URI> link(String productId, String imageId, Duration ttl) {
+		String id = Texts.normalizeId(productId);
+		ProductImage image = imageRepository.findByProductIdAndImageId(id, imageId).orElseThrow(() -> {
+			find(id);
+			return new ApiException(ApiErrorCode.PRODUCT_IMAGE_NOT_FOUND,
+					"Không tìm thấy ảnh " + imageId + " của sản phẩm " + id,
+					Map.of("productId", id, "imageId", imageId));
+		});
+		return files.presignedUrl(image.getProductId(), image.getFileName(), ttl);
+	}
+
+	/** Như {@link #link} cho ảnh chính (vị trí 0). */
+	@Transactional(readOnly = true)
+	public Optional<URI> mainImageLink(String productId, Duration ttl) {
+		String id = Texts.normalizeId(productId);
+		ProductImage image = imageRepository.findFirstByProductIdOrderByPositionAscImageIdAsc(id).orElseThrow(() -> {
+			find(id);
+			return new ApiException(ApiErrorCode.PRODUCT_IMAGE_NOT_FOUND);
+		});
+		return files.presignedUrl(image.getProductId(), image.getFileName(), ttl);
+	}
+
+	/**
 	 * Mã ảnh của nhiều sản phẩm bằng một câu truy vấn (cho một trang danh sách sản phẩm).
 	 *
 	 * @return mã ảnh theo thứ tự hiển thị của từng sản phẩm; sản phẩm không có ảnh không có trong map
@@ -171,7 +210,7 @@ public class ProductImageService {
 			}
 			String imageId = UUID.randomUUID().toString();
 			String fileName = imageId + "." + ImageFormats.extension(checked.type());
-			files.writeNew(id, fileName, checked.data());
+			files.writeNew(id, fileName, checked.data(), checked.type().toString());
 			ProductImage image = new ProductImage(imageId, id, fileName, checked.type().toString(),
 					checked.data().length, checked.dimensions().width(), checked.dimensions().height(), (int) count,
 					LocalDateTime.now(clock), current.employeeId());
@@ -222,7 +261,7 @@ public class ProductImageService {
 			}
 			String imageId = UUID.randomUUID().toString();
 			String fileName = imageId + "." + ImageFormats.extension(checked.type());
-			files.writeNew(id, fileName, checked.data());
+			files.writeNew(id, fileName, checked.data(), checked.type().toString());
 			ProductImage image = new ProductImage(imageId, id, fileName, checked.type().toString(),
 					checked.data().length, checked.dimensions().width(), checked.dimensions().height(),
 					(int) count + added.size(), LocalDateTime.now(clock), createdBy);
@@ -319,8 +358,8 @@ public class ProductImageService {
 
 	private ImageContent load(ProductImage image) {
 		byte[] data = files.read(image.getProductId(), image.getFileName()).orElseThrow(() -> {
-			log.warn("Thiếu file ảnh {} của sản phẩm {} trong thư mục lưu trữ {}", image.getFileName(),
-					image.getProductId(), files.root());
+			log.warn("Thiếu file ảnh {} của sản phẩm {} trong nơi lưu file ({})", image.getFileName(),
+					image.getProductId(), files.describe());
 			return new ApiException(ApiErrorCode.PRODUCT_IMAGE_NOT_FOUND,
 					"File ảnh không còn trên máy chủ, vui lòng báo quản trị khôi phục thư mục lưu trữ",
 					Map.of("productId", image.getProductId(), "imageId", image.getImageId()));

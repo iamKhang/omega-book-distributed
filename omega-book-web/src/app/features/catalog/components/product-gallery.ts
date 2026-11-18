@@ -14,12 +14,10 @@ import {
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-import { Subscription } from 'rxjs';
 
-import { ProductImageControllerService } from '../../../core/api/endpoints/product-image-controller/product-image-controller.service';
 import type { CatalogLimitsDto } from '../../../core/api/model';
-import { silentErrors } from '../../../core/errors/http-context';
-import { GalleryModel } from '../data/gallery';
+import { productImageUrl } from '../../../shared/utils/product-images';
+import { GalleryItem, GalleryModel } from '../data/gallery';
 import { DEFAULT_LIMITS, dropzoneText, imageProblem } from '../data/image-check';
 
 /** Đọc kích thước ảnh bằng trình duyệt; `null` nếu không giải mã được. */
@@ -117,7 +115,12 @@ async function imageSize(file: Blob): Promise<{ width: number; height: number } 
       >
         @if (model().current(); as current) {
           @if (current.url) {
-            <img [src]="current.url" [alt]="alt()" class="h-full w-full object-contain" />
+            <img
+              [src]="current.url"
+              [alt]="alt()"
+              class="h-full w-full object-contain"
+              (error)="failed(current)"
+            />
           } @else if (current.problem) {
             <span class="ob-danger text-sm">{{ current.problem }}</span>
           } @else {
@@ -174,7 +177,12 @@ async function imageSize(file: Blob): Promise<{ width: number; height: number } 
               (click)="model().select(i)"
             >
               @if (item.url) {
-                <img [src]="item.url" alt="" class="h-full w-full object-cover" />
+                <img
+                  [src]="item.url"
+                  alt=""
+                  class="h-full w-full object-cover"
+                  (error)="failed(item)"
+                />
               } @else {
                 <i class="pi pi-image ob-muted" aria-hidden="true"></i>
               }
@@ -323,8 +331,7 @@ async function imageSize(file: Blob): Promise<{ width: number; height: number } 
   `,
 })
 export class ProductGallery {
-  private readonly images = inject(ProductImageControllerService);
-  /** Mã sản phẩm có ảnh (để tải ảnh đã lưu); `null` với sản phẩm mới. */
+  /** Mã sản phẩm có ảnh (để hiện ảnh đã lưu); `null` với sản phẩm mới. */
   readonly productId = input<string | null>(null);
   readonly model = input.required<GalleryModel>();
   readonly editable = input(false);
@@ -335,45 +342,33 @@ export class ProductGallery {
   protected readonly dragging = signal(false);
   protected readonly dropHint = computed(() => dropzoneText(this.limits()));
 
-  /** URL blob: của ảnh (ảnh mới do thư viện tạo, ảnh đã lưu do khung này tải). */
+  /** URL blob: của ảnh mới chọn (chưa gửi), thu hồi khi bỏ ảnh hoặc đóng khung. */
   private readonly urls = new Set<string>();
-  private loads: Subscription[] = [];
 
   constructor() {
+    // Ảnh đã lưu: địa chỉ của máy chủ đặt thẳng vào <img src> (xem productImageUrl)
     effect(() => {
       const productId = this.productId();
-      const items = this.model().items();
+      const model = this.model();
+      const items = model.items();
       untracked(() => {
         for (const item of items) {
           if (productId && item.imageId && item.url === null && item.problem === null) {
-            this.load(productId, item.imageId);
+            model.loaded(item.imageId, productImageUrl(productId, item.imageId), null);
           }
         }
       });
     });
     inject(DestroyRef).onDestroy(() => {
-      this.loads.forEach((s) => s.unsubscribe());
       this.urls.forEach((url) => URL.revokeObjectURL(url));
     });
   }
 
-  private readonly loading = new Set<string>();
-
-  private load(productId: string, imageId: string): void {
-    if (this.loading.has(imageId)) {
-      return;
+  /** Trình duyệt không tải được ảnh đã lưu (file không còn, mất kết nối...). */
+  protected failed(item: GalleryItem): void {
+    if (item.imageId) {
+      this.model().loaded(item.imageId, null, 'Không tải được ảnh');
     }
-    this.loading.add(imageId);
-    this.loads.push(
-      this.images.productImageImage(productId, imageId, { context: silentErrors() }).subscribe({
-        next: (blob) => {
-          const url = URL.createObjectURL(blob);
-          this.urls.add(url);
-          this.model().loaded(imageId, url, null);
-        },
-        error: () => this.model().loaded(imageId, null, 'Không tải được ảnh'),
-      }),
-    );
   }
 
   pick(): void {

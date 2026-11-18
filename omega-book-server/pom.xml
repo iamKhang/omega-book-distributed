@@ -99,6 +99,37 @@
 			<version>${poi.version}</version>
 		</dependency>
 
+		<!--
+			Lưu ảnh sản phẩm, gói phát hành trên S3 / MinIO (omega.storage.type=s3). AWS SDK v2, giấy phép Apache-2.0.
+			Chỉ lấy client S3 đồng bộ với HTTP client của JDK (url-connection-client): bỏ Netty và Apache HttpClient
+			để file jar nhỏ
+			(file jar của server lớn thêm khoảng 9 MB).
+		-->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<version>${awssdk.version}</version>
+			<exclusions>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>apache-client</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>apache5-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>url-connection-client</artifactId>
+			<version>${awssdk.version}</version>
+		</dependency>
+
 		<!-- CSDL chính: PostgreSQL 18 -->
 		<dependency>
 			<groupId>org.flywaydb</groupId>

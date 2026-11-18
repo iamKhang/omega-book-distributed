@@ -55,6 +55,7 @@ export const SEARCH_DELAY_MS = 250;
               class="h-full w-full"
               [productId]="product.productId ?? ''"
               [hasImage]="product.hasImage"
+              [imageId]="product.imageIds?.[0]"
               [fallbackIcon]="product.kind === 'STATIONERY' ? 'pi-pencil' : 'pi-book'"
             />
             <span class="ob-badge ob-stock-badge {{ badgeTone(tone(product)) }}">{{

@@ -58,6 +58,7 @@ import com.omegabook.server.repository.ClientReleaseRepository;
 import com.omegabook.server.repository.ClientUpdatePolicyRepository;
 import com.omegabook.server.repository.EmployeeRepository;
 import com.omegabook.server.repository.ShiftRepository;
+import com.omegabook.server.storage.StorageException;
 
 import jakarta.persistence.EntityManager;
 
@@ -225,12 +226,11 @@ public class ClientReleaseService {
 					+ " cho " + platform.displayName() + ". Mỗi phiên bản chỉ tải lên một lần; hãy tăng số phiên bản",
 					Map.of("version", manifest.version().toString(), "platform", platform.id()));
 		}
-		Path target = files.versionDir(platform, manifest.version());
+		Runnable undo;
 		try {
-			// Thư mục còn sót (máy chủ dừng giữa lúc tải lên, hoặc bản nháp đã xoá nhưng chưa dọn được): không có
-			// dòng nào trỏ tới vì đang giữ khoá của nền tảng.
-			ClientReleaseFiles.deleteTree(target);
-			ClientReleaseFiles.move(extracted, target);
+			// File còn sót ở chỗ của phiên bản (máy chủ dừng giữa lúc tải lên, hoặc bản nháp đã xoá nhưng chưa dọn
+			// được) bị xoá trước: không có dòng nào trỏ tới vì đang giữ khoá của nền tảng.
+			undo = files.store(platform, manifest.version(), extracted);
 		} catch (IOException e) {
 			throw new UncheckedIOException("Không lưu được file của bản phát hành", e);
 		}
@@ -238,12 +238,8 @@ public class ClientReleaseService {
 			@Override
 			public void afterCompletion(int status) {
 				if (status != STATUS_COMMITTED) {
-					// Trả thư mục về chỗ cũ để lần chạy lại (TransactionRetry) dùng tiếp; không được thì xoá.
-					try {
-						ClientReleaseFiles.move(target, extracted);
-					} catch (IOException e) {
-						ClientReleaseFiles.deleteTree(target);
-					}
+					// Trả file về chỗ cũ để lần chạy lại (TransactionRetry) dùng tiếp
+					undo.run();
 				}
 			}
 		});
@@ -358,14 +354,14 @@ public class ClientReleaseService {
 				throw notEditable("Chỉ xoá được bản nháp chưa từng phát hành");
 			}
 			ReleasePlatform platform = ClientUpdateService.platform(release.getPlatform());
-			Path dir = files.versionDir(platform, ClientVersion.parse(release.getVersion()));
+			ClientVersion version = ClientVersion.parse(release.getVersion());
 			releases.delete(release);
 			audit(current, platform, release.getVersion(), ClientReleaseAuditAction.DELETED, "Xoá bản nháp");
 			entityManager.flush();
 			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 				@Override
 				public void afterCommit() {
-					ClientReleaseFiles.deleteTree(dir);
+					files.deleteVersion(platform, version);
 				}
 			});
 			return null;
@@ -440,21 +436,19 @@ public class ClientReleaseService {
 			throw invalid("Chữ ký của bản " + release.getVersion() + " không đúng với khoá công khai đang cấu hình "
 					+ signing.fingerprint());
 		}
-		Path dir = files.versionDir(platform, manifest.version());
 		try {
-			if (!java.util.Arrays.equals(Files.readAllBytes(dir.resolve(ReleaseProtocol.MANIFEST_FILE)),
-					release.getManifest())) {
+			byte[] storedManifest = files.read(platform, manifest.version(), ReleaseProtocol.MANIFEST_FILE)
+					.orElse(null);
+			if (!java.util.Arrays.equals(storedManifest, release.getManifest())) {
 				throw invalid("Bản kê trên đĩa khác bản đã lưu: hãy xoá bản nháp và tải gói lên lại");
 			}
 			for (ReleaseManifest.ReleaseFile file : manifest.files()) {
-				Path path = files.file(platform, manifest.version(), file.path());
-				if (!Files.isRegularFile(path) || Files.size(path) != file.size()
-						|| !ReleaseBundle.sha256(path).equals(file.sha256())) {
+				if (!files.matches(platform, manifest.version(), file.path(), file.size(), file.sha256())) {
 					throw invalid("File " + file.path() + " trên máy chủ bị thiếu hoặc đã thay đổi: hãy xoá bản nháp và "
 							+ "tải gói lên lại");
 				}
 			}
-		} catch (IOException e) {
+		} catch (IOException | StorageException e) {
 			throw invalid("Không đọc được file của bản phát hành trên máy chủ: " + e.getMessage());
 		}
 	}

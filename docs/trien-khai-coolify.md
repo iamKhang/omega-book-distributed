@@ -91,6 +91,15 @@ Coolify tạo một biến cho mỗi `${...}` trong [`docker-compose.yml`](../do
 | `OMEGA_PAYOS_CLIENT_ID`, `OMEGA_PAYOS_API_KEY`, `OMEGA_PAYOS_CHECKSUM_KEY` | Không | Khoá kênh thanh toán payOS; thiếu một trong ba thì không có nút PayOS | `<client id payOS>` | Bạn, lấy ở trang quản lí payOS. Đánh dấu **Is Secret** (nếu Coolify có) |
 | `OMEGA_MOMO_ENDPOINT` | Không | `https://test-payment.momo.vn` (thử, mặc định) hoặc `https://payment.momo.vn` (thật) | `https://payment.momo.vn` | Bạn |
 | `OMEGA_MOMO_PARTNER_CODE`, `OMEGA_MOMO_ACCESS_KEY`, `OMEGA_MOMO_SECRET_KEY` | Không | Khoá đối tác MoMo; thiếu một trong ba thì không có nút MoMo | `<partner code MoMo>` | Bạn, theo hợp đồng / bộ khoá thử của MoMo |
+| `OMEGA_STORAGE_TYPE` | Không | Nơi lưu ảnh sản phẩm và file bản phát hành máy quầy: `local` (volume `omega-data`, mặc định) hoặc `s3` (S3 / MinIO, [mục dưới](#lưu-file-và-ảnh-trên-s3minio)) | `s3` | Bạn, khi dùng S3 / MinIO |
+| `OMEGA_S3_ENDPOINT` | Khi `s3` | Địa chỉ `server` gọi S3 / MinIO | `https://s3.example.vn` | Bạn |
+| `OMEGA_S3_ACCESS_KEY`, `OMEGA_S3_SECRET_KEY` | Khi `s3` | Khoá truy cập của S3 / MinIO. Chỉ đặt ở đây, không ghi vào file nào trong kho | `<access key>` | Bạn, tạo ở trang quản trị MinIO. Đánh dấu **Is Secret** (nếu Coolify có) |
+| `OMEGA_S3_BUCKET` | Không | Tên bucket; server tự tạo nếu chưa có | `omega-book` | Mặc định `omega-book` |
+| `OMEGA_S3_REGION` | Không | Vùng dùng để ký yêu cầu (MinIO: giữ mặc định) | `us-east-1` | Mặc định |
+| `OMEGA_S3_PATH_STYLE` | Không | `true`: địa chỉ dạng `endpoint/bucket/khoá` (MinIO); `false`: `bucket.endpoint/khoá` (AWS S3) | `true` | Mặc định `true` |
+| `OMEGA_S3_PUBLIC_URL` | Không | Địa chỉ S3 mà **trình duyệt** thấy, khi khác `OMEGA_S3_ENDPOINT` (ví dụ `server` gọi MinIO bằng địa chỉ nội bộ). Trống: như `OMEGA_S3_ENDPOINT` | `https://s3.example.vn` | Bạn, chỉ khi khác |
+| `OMEGA_STORAGE_MIGRATE_LOCAL` | Không | `true`: lúc khởi động chép file đang có trong `omega-data` lên S3 (một lần, khi chuyển từ `local` sang `s3`) | `false` | Bạn, tạm thời |
+| `OMEGA_IMG_ORIGIN` | Không | Nguồn `web` cho phép tải ảnh ngoài chính trang (CSP `img-src`). Trống: lấy `OMEGA_S3_PUBLIC_URL`, rồi `OMEGA_S3_ENDPOINT` | `https://s3.example.vn` | Không cần đặt |
 | `OMEGA_RELEASE_PUBLIC_KEY` | Không | Khoá công khai phát hành bản máy quầy: **nội dung** một dòng Base64 của `release-public-key.txt` (trong container không có file đó). Trống: tải gói lên được nhưng không phát hành được | `<nội dung release-public-key.txt>` | Bạn, bằng lệnh `keygen` ([README](../README.md#phát-hành-bản-máy-quầy)). **Không bao giờ** đưa khoá bí mật lên Coolify |
 | `OMEGA_ALLOW_DEV_CLIENTS` | Không | `true`: bản JavaFX build từ mã nguồn (`dev`) vẫn đăng nhập được khi đã đặt phiên bản tối thiểu | `false` | Mặc định `false` |
 | `TZ` | Không | Múi giờ của container (log, giờ hệ điều hành). Giờ nghiệp vụ luôn theo `omega.time-zone` | `Asia/Ho_Chi_Minh` | Mặc định |
@@ -119,6 +128,49 @@ Không muốn server tự tạo: đặt `OMEGA_INITIAL_ADMIN_ENABLED=false`, r�
 
 Chuyển dữ liệu từ hệ thống cũ (SQL Server): [nang-cap-tu-he-thong-cu.md](nang-cap-tu-he-thong-cu.md) (lệnh `db-transfer` cần CSDL đích trống, nên chạy trước lần khởi động đầu của server, từ một máy nối được cả hai CSDL). CSDL chuyển sang đã có nhân viên nên server không tạo `admin`; dùng `OMEGA_BOOTSTRAP_ADMIN` để gán Quản trị cho một nhân viên đã có. Dữ liệu mẫu (`db-load-sample`) chỉ dành cho máy thử, không nạp lên máy chủ thật.
 
+## Lưu file và ảnh trên S3/MinIO
+
+Mặc định (`OMEGA_STORAGE_TYPE=local`) ảnh sản phẩm và file của các bản phát hành máy quầy nằm trong volume `omega-data`. Đặt `OMEGA_STORAGE_TYPE=s3` thì chúng nằm trong một bucket S3 / MinIO, bản web tải ảnh **thẳng từ tên miền S3**.
+
+**Đặt trên Coolify** (ứng dụng › **Environment Variables**, rồi **Redeploy**):
+
+| Biến | Giá trị |
+|---|---|
+| `OMEGA_STORAGE_TYPE` | `s3` |
+| `OMEGA_S3_ENDPOINT` | Địa chỉ MinIO, ví dụ `https://s3.example.vn` (cổng API của MinIO, không phải cổng trang quản trị) |
+| `OMEGA_S3_ACCESS_KEY`, `OMEGA_S3_SECRET_KEY` | Khoá truy cập tạo ở trang quản trị MinIO (**Access Keys**), đánh dấu **Is Secret** |
+| `OMEGA_S3_BUCKET` | Bỏ trống để dùng `omega-book`, hoặc tên bucket riêng |
+| `OMEGA_STORAGE_MIGRATE_LOCAL` | `true` **chỉ khi** máy chủ đã có ảnh trong `omega-data` (xem "Chuyển file đang có") |
+
+`OMEGA_S3_REGION` (`us-east-1`), `OMEGA_S3_PATH_STYLE` (`true`) giữ mặc định với MinIO. `OMEGA_S3_PUBLIC_URL` chỉ đặt khi trình duyệt phải dùng địa chỉ khác địa chỉ `server` gọi (ví dụ `OMEGA_S3_ENDPOINT=http://minio:9000` trong mạng nội bộ, `OMEGA_S3_PUBLIC_URL=https://s3.example.vn`); địa chỉ này phải là **https** khi trang web chạy https (trình duyệt chặn ảnh http trên trang https).
+
+Khoá truy cập cần quyền đọc, ghi, xoá, liệt kê trong bucket; nếu muốn server tự tạo bucket thì thêm quyền tạo bucket, không thì tạo sẵn bucket (riêng tư) trên MinIO. Khoá **chỉ** nằm ở Environment Variables của Coolify: không ghi vào `docker-compose.yml`, `.env.example` hay bất cứ file nào trong kho; server không ghi khoá ra log.
+
+**Lúc khởi động** với `s3`, server kiểm tra ngay và **dừng với thông báo rõ ràng** nếu thiếu `OMEGA_S3_ENDPOINT` / khoá, không gọi được MinIO hay khoá bị từ chối (xem log của `server`); bucket chưa có thì được tạo. Thành công thì log có dòng `Lưu file trên S3: bucket omega-book tại https://…`.
+
+**Bucket riêng tư, ảnh qua địa chỉ có chữ ký.** Không mở bucket công khai và không cần cấu hình CORS trên MinIO:
+
+- Bản web hiện ảnh bằng `<img src="/api/products/…">`. Máy chủ kiểm tra phiên đăng nhập rồi trả `302` tới địa chỉ có chữ ký trên tên miền S3 (`https://s3.example.vn/omega-book/products/<mã sản phẩm>/<mã ảnh>.jpg?X-Amz-…`), hết hạn sau 15 phút; trình duyệt tải ảnh thẳng từ MinIO. Trình duyệt nhớ lời chuyển hướng 10 phút (ảnh chính của sản phẩm: 60 giây, vì ảnh chính có thể đổi) nên không hỏi lại máy chủ mỗi lần vẽ.
+- Máy quầy JavaFX, Swing (đăng nhập bằng `Authorization: Bearer`) và trình cập nhật máy quầy vẫn nhận nội dung qua `server`, không cần truy cập được tên miền S3.
+- Tải ảnh lên, xoá ảnh, tải gói phát hành vẫn đi qua `server` (kiểm tra định dạng, dung lượng, chữ ký như cũ) rồi mới ghi vào bucket. CSDL chỉ giữ mã ảnh / tên file, không giữ địa chỉ, nên đổi tên miền S3 không phải sửa dữ liệu.
+- Khoá trong bucket: `products/<mã sản phẩm>/<mã ảnh>.<đuôi>`, `client-releases/<nền tảng>/<phiên bản>/<file>` (cùng bố cục với thư mục `omega-data`).
+
+**CSP của trang web.** Trang chỉ được tải ảnh từ chính nó, nên `web` phải được phép thêm tên miền S3 vào `img-src`. `docker-compose.yml` tự truyền `OMEGA_S3_PUBLIC_URL` (không có thì `OMEGA_S3_ENDPOINT`) cho `web` qua biến `OMEGA_IMG_ORIGIN`; lúc container `web` khởi động, log có dòng `CSP img-src cho phép thêm: https://s3.example.vn`. Vì vậy sau khi đổi các biến S3 phải **Redeploy cả ứng dụng** (cả `web`), không chỉ khởi động lại `server`. Ảnh không hiện mà bảng điều khiển (F12) của trình duyệt báo `Refused to load the image … violates … img-src` là `web` chưa nhận biến này.
+
+**Chuyển file đang có** (máy chủ đã chạy với `local`, đã có ảnh / bản phát hành trong `omega-data`):
+
+1. Sao lưu (mục dưới).
+2. Đặt các biến S3 ở trên **và** `OMEGA_STORAGE_MIGRATE_LOCAL=true`, rồi **Redeploy**.
+3. Lúc khởi động, server chép lên S3 mọi file mà CSDL đang trỏ tới (ảnh của từng sản phẩm, mọi file của từng bản phát hành máy quầy) nếu trên S3 chưa có, và ghi log số liệu: `Chép file lên S3 xong: Result[copied=…, present=…, missing=0, failed=0]. Có thể bỏ OMEGA_STORAGE_MIGRATE_LOCAL.` Trong vài giây / phút đang chép, ảnh chưa chép tới chưa hiện.
+4. Có `missing` (CSDL trỏ tới file không có trên đĩa) hoặc `failed` thì xem các dòng cảnh báo ngay trước đó, sửa rồi **Restart** `server`: chạy lại bao nhiêu lần cũng được, file đã có trên S3 được bỏ qua, file trong `omega-data` không bị xoá.
+5. Xong thì đặt lại `OMEGA_STORAGE_MIGRATE_LOCAL=false` (hoặc xoá biến). Giữ volume `omega-data` (xem dưới); các thư mục `products/`, `client-releases/` cũ trong đó có thể xoá sau khi đã kiểm tra ảnh trên web.
+
+Quay lại `local`: đặt `OMEGA_STORAGE_TYPE=local`; ảnh tải lên trong thời gian dùng S3 phải tự chép từ bucket về `/data` theo đúng bố cục khoá ở trên (không có công cụ chép ngược).
+
+**Volume `omega-data` vẫn cần** khi dùng S3: file tạm của chức năng nhập sản phẩm từ Excel (`imports/`, tự dọn sau 24 giờ) và gói phát hành đang kiểm tra nằm ở đó. Lệnh chuyển dữ liệu từ hệ thống cũ và migration V10 cũng ghi ảnh vào `omega-data`; chạy xong thì bật `OMEGA_STORAGE_MIGRATE_LOCAL=true` một lần để đưa lên S3.
+
+**Sao lưu khi dùng S3.** `omega-data` **không còn là nơi giữ ảnh và gói phát hành**: bản sao lưu phải gồm CSDL **và bucket** (sao lưu / nhân bản phía MinIO, ví dụ `mc mirror` sang nơi khác, hoặc bật versioning + sao lưu ổ đĩa của MinIO), lấy cùng thời điểm. Khôi phục CSDL mà thiếu đối tượng trong bucket thì sản phẩm báo mất ảnh, máy quầy không tải được bản đã phát hành. Server chỉ xoá đối tượng khi người dùng xoá ảnh / xoá bản nháp; đối tượng "mồ côi" (còn sót khi server dừng đột ngột) vô hại.
+
 ## Máy quầy JavaFX, Swing và bộ cài
 
 Địa chỉ server của máy quầy là `https://pos.example.vn` (ứng dụng tự thêm `/api/...`; không ghi cổng 8080): `omega.server.url=https://pos.example.vn` trong `omega-book-client.properties`, lúc trình cập nhật hỏi ở lần mở đầu, hoặc khi đóng bộ cài: `packaging/build-installer.sh --server-url https://pos.example.vn ...` ([README, Cài ứng dụng máy quầy](../README.md#6-cài-ứng-dụng-máy-quầy)). Máy quầy đi qua nginx như bản web (đăng nhập bằng `Authorization: Bearer`, không dùng cookie); tải bản cập nhật và gói phát hành (tối đa 300 MB) cũng qua đây.
@@ -131,7 +183,7 @@ Dữ liệu nằm ở ba volume (Coolify thêm tiền tố mã ứng dụng vào
 |---|---|---|
 | `omega-postgres` | `db`: `/var/lib/postgresql` | CSDL đang chạy. Không sao lưu thẳng thư mục này khi PostgreSQL đang chạy (file có thể không nhất quán) |
 | `omega-backups` | `db`: `/backups` | Bản `pg_dump` do tác vụ định kì dưới đây ghi |
-| `omega-data` | `server`: `/data` | Ảnh sản phẩm, file nhập Excel, gói phát hành máy quầy (`client-releases/`). Không có trong CSDL |
+| `omega-data` | `server`: `/data` | Ảnh sản phẩm, file nhập Excel, gói phát hành máy quầy (`client-releases/`). Không có trong CSDL. Với `OMEGA_STORAGE_TYPE=s3` ảnh và gói phát hành nằm trong bucket S3 / MinIO, ở đây chỉ còn file tạm: sao lưu **bucket** thay cho volume này ([Lưu file và ảnh trên S3/MinIO](#lưu-file-và-ảnh-trên-s3minio)) |
 
 Mỗi bản sao lưu phải gồm **cả CSDL lẫn `omega-data`**, lấy cùng lúc ([README, Vận hành](../README.md#vận-hành)):
 
@@ -174,6 +226,8 @@ Khôi phục (báo các quầy ngừng bán trước; trong lúc khôi phục, t
 | `No Available Server` / 404 của proxy | Tên miền chưa gán cho dịch vụ `web`, hoặc `web` chưa *healthy* (chờ `server` khởi động). Xem **Logs** |
 | `502 Bad Gateway` ở `/api/...` | `server` đang khởi động lại hoặc lỗi: xem log của `server` |
 | Server dừng ngay lúc khởi động, log nói không đăng nhập được CSDL | Đã đổi `SERVICE_PASSWORD_POSTGRES` sau lần chạy đầu. Đặt lại giá trị cũ, hoặc đổi mật khẩu trong `psql` (`ALTER ROLE omega PASSWORD '...'`) cho khớp |
+| Server dừng ngay: `OMEGA_STORAGE_TYPE=s3 nhưng chưa đặt …` hoặc `Không dùng được nơi lưu file S3 …` | Thiếu / sai `OMEGA_S3_ENDPOINT`, `OMEGA_S3_ACCESS_KEY`, `OMEGA_S3_SECRET_KEY`, MinIO không gọi được từ `server`, hoặc khoá không có quyền với bucket. Thông báo nêu biến và lỗi của MinIO (không in khoá) |
+| Dùng S3, trang web không hiện ảnh sản phẩm | F12 › Console báo `img-src`: `web` chưa nhận tên miền S3, **Redeploy** cả ứng dụng. F12 › Network thấy ảnh từ tên miền S3 trả 403: đồng hồ máy chủ lệch nhiều phút, hoặc `OMEGA_S3_PUBLIC_URL` không trỏ tới đúng MinIO mà `OMEGA_S3_ENDPOINT` trỏ tới. Ảnh `http://` trên trang `https://`: đặt `OMEGA_S3_PUBLIC_URL` là địa chỉ https |
 | Server dừng ngay vì `OMEGA_RELEASE_PUBLIC_KEY` | Giá trị không phải khoá công khai Base64 hợp lệ (dán đường dẫn file thay vì nội dung). Dán đúng một dòng nội dung file |
 | Build hết bộ nhớ | Máy chủ dưới 4 GB RAM: thêm swap, hoặc build ở máy khác |
 | Tải gói phát hành, file lớn báo `413` | nginx nhận tối đa 310 MB; server giới hạn từng loại (ảnh 5 MB, Excel 50 MB, gói máy quầy 300 MB) |
