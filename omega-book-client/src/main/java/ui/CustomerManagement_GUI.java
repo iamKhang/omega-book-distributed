@@ -1,209 +1,197 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
- */
 package ui;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.net.MalformedURLException;
-import java.rmi.Naming;
-import java.rmi.NotBoundException;
-import java.rmi.RemoteException;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Calendar;
+import java.util.Arrays;
 import java.util.Date;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.util.List;
 
-import javax.swing.JFileChooser;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellStyle;
-import org.apache.poi.ss.usermodel.Font;
-import org.apache.poi.ss.usermodel.HorizontalAlignment;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.VerticalAlignment;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.ss.util.CellRangeAddress;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-
 import com.formdev.flatlaf.FlatClientProperties;
+import com.omegabook.client.api.CustomerQuery;
+import com.omegabook.client.api.OmegaBookApi;
+import com.omegabook.client.export.ExcelFiles;
+import com.omegabook.client.export.ExcelTable;
+import com.omegabook.client.session.ClientContext;
+import com.omegabook.client.swing.BusyGuard;
+import com.omegabook.client.swing.Toasts;
+import com.omegabook.common.dto.catalog.CustomerDto;
+import com.omegabook.common.dto.catalog.CustomerRequest;
+import com.omegabook.common.enums.AgeGroup;
+import com.omegabook.common.enums.CustomerRank;
+import com.omegabook.common.enums.Gender;
 
-import bus.CustomerManagement_BUS;
-import entity.Customer;
-import raven.toast.Notifications;
-import utilities.RMIService;
 import utilities.SVGIcon;
 
 /**
+ * Quản lý khách hàng qua REST API.
  *
  * @author Hoàng Khang
  */
 public class CustomerManagement_GUI extends javax.swing.JPanel {
 
-	/**
-	 * 
-	 */
 	private static final long serialVersionUID = -5201041434744452853L;
-	private DefaultTableModel tblModel_customer;
-	private CustomerManagement_BUS customer_BUS;
+	private static final String[] COLUMNS = { "Mã", "Tên khách hàng", "Số điện thoại", "Ngày sinh", "Giới tính",
+			"Hạng" };
+	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+	/** Giá trị của các ô lọc, cùng thứ tự với danh sách chọn ("Tất cả" = {@code null}). */
+	private static final Gender[] GENDER_FILTER = { null, Gender.MALE, Gender.FEMALE };
+	private static final CustomerRank[] RANK_FILTER = { null, CustomerRank.NOTHING, CustomerRank.SILVER,
+			CustomerRank.GOLD, CustomerRank.DIAMOND };
+	private static final AgeGroup[] AGE_FILTER = { null, AgeGroup.UNDER_18, AgeGroup.FROM_18_TO_40, AgeGroup.OVER_40 };
 
-	/**
-	 * Creates new form CustomerManagement_GUI
-	 * 
-	 * @throws RemoteException
-	 */
+	private final transient OmegaBookApi api = ClientContext.api();
+	private final transient BusyGuard guard;
+	private DefaultTableModel tblModel_customer;
+	/** Các khách hàng đang hiển thị, cùng thứ tự với các dòng của {@link #tblModel_customer}. */
+	private transient List<CustomerDto> customers = List.of();
+	/** Bộ lọc đã dùng để tải {@link #customers}. */
+	private transient CustomerQuery shownQuery = CustomerQuery.ALL;
+
 	public CustomerManagement_GUI() {
-		try {
-			customer_BUS = (CustomerManagement_BUS) Naming.lookup(RMIService.customerBus);
-		} catch (MalformedURLException | RemoteException | NotBoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
 		initTableModel();
 		initComponents();
+		guard = new BusyGuard(this, btn_filter, btn_reloadList, btn_create, btn_update, btn_reloadForm,
+				btn_exportExcel);
 		alterTable();
-		try {
-			renderCustomerTable(customer_BUS.getAllCustomer());
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		tbl_customer.getSelectionModel().addListSelectionListener((e) -> {
-			int row = tbl_customer.getSelectedRow();
-			if (row != -1) {
-				String customerID = tblModel_customer.getValueAt(row, 0).toString();
-				Customer customer;
-				try {
-					customer = customer_BUS.getOne(customerID);
-					if (customer == null) {
-						return;
-					}
-					txt_customerID.setText(customerID);
-					txt_name.setText(customer.getName());
-					txt_phoneNumber.setText(customer.getPhoneNumber());
-					txt_address.setText(customer.getAddress());
-					txt_score.setText(Integer.toString(customer.getScore()));
-					txt_rank.setText(customer.getRank());
-					if (customer.isGender()) {
-						rad_men.setSelected(true);
-					} else {
-						rad_women.setSelected(true);
-					}
-					;
-					date_dateOfBirth.setDate(customer.getDateOfBirth());
-				} catch (RemoteException e1) {
-					// TODO Auto-generated catch block
-					e1.printStackTrace();
-				}
-			}
-		});
+		init();
+		reloadForm();
+		loadCustomers(CustomerQuery.ALL, null);
 	}
 
-	public void renderCustomerTable(ArrayList<Customer> list) {
-		tblModel_customer.setRowCount(0);
-		for (Customer customer : list) {
-			Object[] row = new Object[] { customer.getCustomerID(), customer.getName(), customer.getDateOfBirth(),
-					customer.isGender() ? "Nam" : "Nữ", customer.getRank() };
-			tblModel_customer.addRow(row);
-		}
+	private void init() {
+		lbl_filterNumberPhone.setText("Tìm kiếm:");
+		txt_searchForPhone.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã, tên hoặc số điện thoại");
+		txt_searchForPhone.addActionListener(event -> btn_filter.doClick());
+		txt_customerID.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tự tạo khi thêm mới");
+		btn_reloadList.setToolTipText("Bỏ lọc và tải lại toàn bộ danh sách");
+		date_dateOfBirth.setMaxSelectableDate(new Date());
+
+		tbl_customer.getSelectionModel().addListSelectionListener(event -> {
+			if (!event.getValueIsAdjusting()) {
+				showSelectedCustomer();
+			}
+		});
 	}
 
 	public void alterTable() {
 		DefaultTableCellRenderer rightAlign = new DefaultTableCellRenderer();
 		rightAlign.setHorizontalAlignment(JLabel.RIGHT);
-
-		//// Align
-		tbl_customer.getColumnModel().getColumn(2).setCellRenderer(rightAlign);
+		tbl_customer.getColumnModel().getColumn(3).setCellRenderer(rightAlign);
 	}
 
 	public void initTableModel() {
-		// Products
-		tblModel_customer = new DefaultTableModel(
-				new String[] { "Mã", "Tên khách hàng", "Ngày sinh", "Giới tính", "Hạng" }, 0);
+		tblModel_customer = new DefaultTableModel(COLUMNS, 0) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public boolean isCellEditable(int row, int column) {
+				return false;
+			}
+		};
 	}
 
+	/** Tải mọi khách hàng khớp bộ lọc rồi chọn lại khách hàng {@code selectId} (nếu có). */
+	private void loadCustomers(CustomerQuery query, String selectId) {
+		guard.run(() -> api.allCustomers(query), result -> {
+			customers = result;
+			shownQuery = query;
+			tblModel_customer.setRowCount(0);
+			for (CustomerDto customer : customers) {
+				tblModel_customer.addRow(new Object[] { customer.customerId(), customer.name(), customer.phoneNumber(),
+						customer.dateOfBirth() == null ? "" : DATE.format(customer.dateOfBirth()),
+						customer.gender().displayName(), customer.rank().displayName() });
+			}
+			if (customers.isEmpty() && query != CustomerQuery.ALL) {
+				Toasts.info("Không có khách hàng nào khớp điều kiện lọc");
+			}
+			selectCustomer(selectId);
+		}, "Không thể tải danh sách khách hàng: ");
+	}
+
+	private CustomerQuery filterQuery() {
+		return new CustomerQuery(txt_searchForPhone.getText().trim(),
+				GENDER_FILTER[Math.max(0, cbo_filterGender.getSelectedIndex())],
+				RANK_FILTER[Math.max(0, cbo_filterRank.getSelectedIndex())],
+				AGE_FILTER[Math.max(0, cbo_filterAge.getSelectedIndex())]);
+	}
+
+	private void selectCustomer(String customerId) {
+		for (int row = 0; customerId != null && row < customers.size(); row++) {
+			if (customers.get(row).customerId().equals(customerId)) {
+				int viewRow = tbl_customer.convertRowIndexToView(row);
+				if (viewRow >= 0) {
+					tbl_customer.setRowSelectionInterval(viewRow, viewRow);
+					tbl_customer.scrollRectToVisible(tbl_customer.getCellRect(viewRow, 0, true));
+					return;
+				}
+			}
+		}
+		reloadForm();
+	}
+
+	private CustomerDto selectedCustomer() {
+		int viewRow = tbl_customer.getSelectedRow();
+		return viewRow < 0 ? null : customers.get(tbl_customer.convertRowIndexToModel(viewRow));
+	}
+
+	private void showSelectedCustomer() {
+		CustomerDto customer = selectedCustomer();
+		if (customer == null) {
+			return;
+		}
+		txt_customerID.setText(customer.customerId());
+		txt_name.setText(customer.name());
+		txt_phoneNumber.setText(customer.phoneNumber());
+		txt_address.setText(customer.address());
+		txt_score.setText(Integer.toString(customer.score()));
+		txt_rank.setText(customer.rank().displayName());
+		(customer.gender() == Gender.MALE ? rad_men : rad_women).setSelected(true);
+		date_dateOfBirth.setDate(customer.dateOfBirth() == null ? null
+				: Date.from(customer.dateOfBirth().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+	}
+
+	/** Xóa trắng thông tin khách hàng (ngày sinh để trống để không vô tình lưu ngày hôm nay). */
 	public void reloadForm() {
+		tbl_customer.clearSelection();
 		txt_customerID.setText("");
 		txt_name.setText("");
 		txt_phoneNumber.setText("");
 		txt_rank.setText("");
 		txt_score.setText("");
-		date_dateOfBirth.setDate(Calendar.getInstance().getTime());
+		date_dateOfBirth.setDate(null);
 		txt_address.setText("");
 		rad_men.setSelected(true);
 	}
 
-	public static void createExcel(ArrayList<Customer> list, String filePath) {
-		Workbook workbook = new XSSFWorkbook();
-		Sheet sheet = workbook.createSheet("Customer Data");
-
-		// Gộp ô cho tiêu đề
-		sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 7));
-
-		// Thêm dòng thông tin đầu tiên
-		Row infoRow = sheet.createRow(0);
-		Cell infoCell = infoRow.createCell(0);
-		infoCell.setCellValue("Danh sách khách hàng");
-
-		// Thiết lập style cho phần tiêu đề
-		CellStyle titleStyle = workbook.createCellStyle();
-		Font titleFont = workbook.createFont();
-		titleFont.setFontHeightInPoints((short) 18);
-		titleStyle.setFont(titleFont);
-		titleStyle.setAlignment(HorizontalAlignment.CENTER);
-		titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
-
-		infoCell.setCellStyle(titleStyle);
-
-		Row row_date = sheet.createRow(1);
-		Cell cell_date = row_date.createCell(0);
-		cell_date.setCellValue("Ngày in: " + new Date());
-
-		// Tạo header row
-		Row headerRow = sheet.createRow(2);
-		String[] columns = { "Mã khách hàng", "Tên", "Điểm tích lũy", "Gới tính", "Ngày sinh",
-				"Số điện thoại", "Hạng", "Địa chỉ" };
-
-		for (int i = 0; i < columns.length; i++) {
-			Cell cell = headerRow.createCell(i);
-			cell.setCellValue(columns[i]);
+	/** Thông tin trên form, hoặc {@code null} (đã báo lỗi) nếu thiếu ngày sinh. */
+	private CustomerRequest formRequest() {
+		Date dateOfBirth = date_dateOfBirth.getDate();
+		if (dateOfBirth == null) {
+			Toasts.warning("Chưa chọn ngày sinh của khách hàng");
+			return null;
 		}
+		LocalDate birthDay = dateOfBirth.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+		return new CustomerRequest(txt_name.getText().trim(), txt_phoneNumber.getText().replaceAll("\\s", ""),
+				rad_men.isSelected() ? Gender.MALE : Gender.FEMALE, birthDay, txt_address.getText().trim());
+	}
 
-		// Đổ dữ liệu từ ArrayList vào Excel
-		int rowNum = 3;
-		for (Customer customer : list) {
-			Row row = sheet.createRow(rowNum++);
-
-			row.createCell(0).setCellValue(customer.getCustomerID());
-			row.createCell(1).setCellValue(customer.getName());
-			row.createCell(2).setCellValue(customer.getScore());
-			row.createCell(3).setCellValue(customer.isGender() ? "Nam" : "Nữ");
-			row.createCell(4).setCellValue(customer.getDateOfBirth().toString()); // Cần xử lý định dạng ngày tháng
-			row.createCell(5).setCellValue(customer.getPhoneNumber());
-			row.createCell(6).setCellValue(customer.getRank());
-			row.createCell(7).setCellValue(customer.getAddress());
+	static ExcelTable excelTable(List<CustomerDto> list) {
+		List<List<Object>> rows = new ArrayList<>();
+		for (CustomerDto customer : list) {
+			rows.add(Arrays.asList(customer.customerId(), customer.name(), customer.score(),
+					customer.gender().displayName(), customer.dateOfBirth(), customer.phoneNumber(),
+					customer.rank().displayName(), customer.address()));
 		}
-
-		// Ghi vào file
-		try (FileOutputStream outputStream = new FileOutputStream(filePath)) {
-			workbook.write(outputStream);
-		} catch (IOException e) {
-			e.printStackTrace();
-		} finally {
-			try {
-				workbook.close();
-			} catch (IOException e) {
-				e.printStackTrace();
-			}
-		}
+		return new ExcelTable("Danh sách khách hàng", List.of("Mã khách hàng", "Tên", "Điểm tích lũy", "Giới tính",
+				"Ngày sinh", "Số điện thoại", "Hạng", "Địa chỉ"), rows);
 	}
 
 	/**
@@ -292,7 +280,6 @@ public class CustomerManagement_GUI extends javax.swing.JPanel {
 		pnl_searchForPhone.add(lbl_filterNumberPhone);
 
 		txt_searchForPhone.setPreferredSize(new java.awt.Dimension(50, 22));
-		txt_searchForPhone.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Số điện thoại người dùng");
 		pnl_searchForPhone.add(txt_searchForPhone);
 
 		pnl_filterCustomer.add(pnl_searchForPhone);
@@ -352,12 +339,7 @@ public class CustomerManagement_GUI extends javax.swing.JPanel {
 		btn_filter.setIcon(SVGIcon.getSVGIcon("resources/imgs/public/filter.svg"));
 		btn_filter.addActionListener(new java.awt.event.ActionListener() {
 			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				try {
-					btn_filterActionPerformed(evt);
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
+				btn_filterActionPerformed(evt);
 			}
 		});
 		pnl_searchCustomer.add(btn_filter);
@@ -365,12 +347,7 @@ public class CustomerManagement_GUI extends javax.swing.JPanel {
 		btn_reloadList.setIcon(SVGIcon.getSVGIcon("resources/imgs/public/refresh.svg"));
 		btn_reloadList.addActionListener(new java.awt.event.ActionListener() {
 			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				try {
-					btn_reloadListActionPerformed(evt);
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
+				btn_reloadListActionPerformed(evt);
 			}
 		});
 		pnl_searchCustomer.add(btn_reloadList);
@@ -618,12 +595,7 @@ public class CustomerManagement_GUI extends javax.swing.JPanel {
 		btn_exportExcel.setIcon(SVGIcon.getSVGIcon("resources/imgs/public/excel.svg"));
 		btn_exportExcel.addActionListener(new java.awt.event.ActionListener() {
 			public void actionPerformed(java.awt.event.ActionEvent evt) {
-				try {
-					btn_exportExcelActionPerformed(evt);
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
+				btn_exportExcelActionPerformed(evt);
 			}
 		});
 		jPanel10.add(btn_exportExcel);
@@ -650,151 +622,88 @@ public class CustomerManagement_GUI extends javax.swing.JPanel {
 	}// </editor-fold>//GEN-END:initComponents
 
 	private void txt_addressActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_txt_addressActionPerformed
-		// TODO add your handling code here:
+		btn_create.requestFocusInWindow();
 	}// GEN-LAST:event_txt_addressActionPerformed
 
-	private void btn_exportExcelActionPerformed(java.awt.event.ActionEvent evt) throws RemoteException {// GEN-FIRST:event_btn_exportExcelActionPerformed
-		// Hiển thị hộp thoại chọn file
-		JFileChooser fileChooser = new JFileChooser();
-		fileChooser.setDialogTitle("Chọn đường dẫn và tên file");
-		fileChooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-
-		// Hiển thị hộp thoại và kiểm tra nếu người dùng chọn OK
-		int userSelection = fileChooser.showSaveDialog(null);
-		if (userSelection == JFileChooser.APPROVE_OPTION) {
-			// Lấy đường dẫn và tên file được chọn
-			File fileToSave = fileChooser.getSelectedFile();
-			String filePath = fileToSave.getAbsolutePath();
-
-			// Gọi phương thức để tạo file Excel với đường dẫn và tên file đã chọn
-			try {
-				createExcel(customer_BUS.getAllCustomer(), filePath + ".xlsx");
-			} catch (RemoteException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+	/** Xuất đúng danh sách đang hiển thị (theo bộ lọc hiện tại). */
+	private void btn_exportExcelActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_exportExcelActionPerformed
+		if (customers.isEmpty()) {
+			Toasts.warning("Danh sách khách hàng đang trống, không có gì để xuất");
+			return;
 		}
+		Path file = ExcelFiles.chooseSaveFile(this, "DanhSachKhachHang.xlsx");
+		if (file == null) {
+			return;
+		}
+		ExcelTable table = excelTable(customers);
+		guard.run(() -> {
+			table.writeTo(file, LocalDateTime.now());
+			return file;
+		}, saved -> Toasts.success("Đã xuất " + customers.size() + " khách hàng ra " + saved.getFileName()),
+				"Không thể xuất file Excel: ");
 	}// GEN-LAST:event_btn_exportExcelActionPerformed
 
-	private void btn_reloadListActionPerformed(java.awt.event.ActionEvent evt) throws RemoteException {// GEN-FIRST:event_btn_reloadListActionPerformed
-		renderCustomerTable(customer_BUS.getAllCustomer()); // TODO add your handling code here:
-	}// GEN-LAST:event_btn_reloadListActionPerformed
-
-	@SuppressWarnings("unused")
-	private void btn_searchActionPerformed(java.awt.event.ActionEvent evt) throws RemoteException {// GEN-FIRST:event_btn_searchActionPerformed
-		// TODO add your handling code here:
-		Customer customer = customer_BUS.searchByPhoneNumber(txt_searchForPhone.getText().trim());
-		if (customer == null) {
-			JOptionPane.showConfirmDialog(null, "Khách hàng chưa phải là thành viên");
-			txt_searchForPhone.setFocusable(true);
-		} else {
-			ArrayList<Customer> list = new ArrayList<>();
-			list.add(customer);
-			renderCustomerTable(list);
-			txt_searchForPhone.setText("");
-		}
-	}// GEN-LAST:event_btn_searchActionPerformed
-
-	private void cbo_filterRankActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_cbo_filterRankActionPerformed
-		// TODO add your handling code here:
-	}// GEN-LAST:event_cbo_filterRankActionPerformed
-
-	private void txt_customerIDActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_txt_customerIDActionPerformed
-		// TODO add your handling code here:
-	}// GEN-LAST:event_txt_customerIDActionPerformed
-
-	@SuppressWarnings("unused")
-	private void btn_reloadActionPerformed(java.awt.event.ActionEvent evt) throws RemoteException {// GEN-FIRST:event_btn_reloadActionPerformed
-		// TODO add your handling code here:
-		renderCustomerTable(customer_BUS.getAllCustomer());
-	}// GEN-LAST:event_btn_reloadActionPerformed
-
-	private void rad_womenActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_rad_womenActionPerformed
-		// TODO add your handling code here:
-	}// GEN-LAST:event_rad_womenActionPerformed
-
-	private void btn_updateActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_updateActionPerformed
-		int row = tbl_customer.getSelectedRow();
-		try {
-			// TODO add your handling code here:
-			if (row != -1) {
-				customer_BUS.updateCustomer(getValueForm(), txt_customerID.getText());
-				renderCustomerTable(customer_BUS.getAllCustomer());
-
-			} else {
-				Notifications.getInstance().show(Notifications.Type.ERROR,
-						"Chưa chọn khách hàng muốn cập nhật thông tin!");
-				return;
-			}
-			Notifications.getInstance().show(Notifications.Type.SUCCESS, "Cập nhật thông tin khách hàng thành công!");
-
-		} catch (Exception ex) {
-			Logger.getLogger(CustomerManagement_GUI.class.getName()).log(Level.SEVERE, null, ex);
-		}
-	}// GEN-LAST:event_btn_updateActionPerformed
-
-	private void btn_createActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_createActionPerformed
-		try {
-			// TODO add your handling code here:
-			boolean isCompleted = customer_BUS.createCustomer(txt_name.getText(), date_dateOfBirth.getDate(),
-					txt_phoneNumber.getText(), txt_address.getText(), rad_men.isSelected());
-			if (!isCompleted) {
-				Notifications.getInstance().show(Notifications.Type.ERROR, "Khách hàng đã tồn tại");
-				return;
-			}
-			renderCustomerTable(customer_BUS.getAllCustomer());
-			reloadForm();
-			Notifications.getInstance().show(Notifications.Type.SUCCESS, "Thêm khách hàng thành công!");
-
-		} catch (Exception ex) {
-			Notifications.getInstance().show(Notifications.Type.ERROR, ex.getMessage());
-		}
-
-	}// GEN-LAST:event_btn_createActionPerformed
-
-	// ...
-	private void btn_reloadFormActionPerformed(java.awt.event.ActionEvent evt) {
-		reloadForm();
+	private void btn_reloadListActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_reloadListActionPerformed
+		txt_searchForPhone.setText("");
 		cbo_filterAge.setSelectedIndex(0);
 		cbo_filterGender.setSelectedIndex(0);
 		cbo_filterRank.setSelectedIndex(0);
-		txt_searchForPhone.setText("");
+		CustomerDto selected = selectedCustomer();
+		loadCustomers(CustomerQuery.ALL, selected == null ? null : selected.customerId());
+	}// GEN-LAST:event_btn_reloadListActionPerformed
+
+	private void cbo_filterRankActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_cbo_filterRankActionPerformed
+	}// GEN-LAST:event_cbo_filterRankActionPerformed
+
+	private void txt_customerIDActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_txt_customerIDActionPerformed
+	}// GEN-LAST:event_txt_customerIDActionPerformed
+
+	private void rad_womenActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_rad_womenActionPerformed
+	}// GEN-LAST:event_rad_womenActionPerformed
+
+	private void btn_updateActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_updateActionPerformed
+		CustomerDto selected = selectedCustomer();
+		if (selected == null) {
+			Toasts.warning("Chưa chọn khách hàng muốn cập nhật thông tin");
+			return;
+		}
+		if (selected.defaultCustomer()) {
+			Toasts.warning("Không được sửa khách hàng mặc định (khách vãng lai)");
+			return;
+		}
+		CustomerRequest request = formRequest();
+		if (request == null) {
+			return;
+		}
+		CustomerQuery query = shownQuery;
+		guard.run(() -> api.updateCustomer(selected.customerId(), request), customer -> {
+			Toasts.success("Đã cập nhật thông tin khách hàng " + customer.customerId());
+			loadCustomers(query, customer.customerId());
+		}, "Cập nhật khách hàng thất bại: ");
+	}// GEN-LAST:event_btn_updateActionPerformed
+
+	private void btn_createActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_createActionPerformed
+		CustomerRequest request = formRequest();
+		if (request == null) {
+			return;
+		}
+		guard.run(() -> api.createCustomer(request), customer -> {
+			Toasts.success("Đã thêm khách hàng " + customer.customerId());
+			txt_searchForPhone.setText("");
+			cbo_filterAge.setSelectedIndex(0);
+			cbo_filterGender.setSelectedIndex(0);
+			cbo_filterRank.setSelectedIndex(0);
+			loadCustomers(CustomerQuery.ALL, customer.customerId());
+		}, "Thêm khách hàng thất bại: ");
+	}// GEN-LAST:event_btn_createActionPerformed
+
+	private void btn_reloadFormActionPerformed(java.awt.event.ActionEvent evt) {
+		reloadForm();
 	}
 
-	private void btn_filterActionPerformed(java.awt.event.ActionEvent evt) throws RemoteException {// GEN-FIRST:event_btn_filterActionPerformed
-		// TODO add your handling code here:
-		String gender = cbo_filterGender.getSelectedItem().toString();
-		String rank = cbo_filterRank.getSelectedItem().toString();
-		String age = cbo_filterAge.getSelectedItem().toString();
-		String phone = txt_searchForPhone.getText();
-		ArrayList<Customer> listFilter = customer_BUS.filterCustomer(gender, rank, age, phone);
-		renderCustomerTable(listFilter);
-
+	private void btn_filterActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_filterActionPerformed
+		loadCustomers(filterQuery(), null);
 	}// GEN-LAST:event_btn_filterActionPerformed
-
-	private Customer getValueForm() throws Exception {
-		String customerID = txt_customerID.getText();
-		String name = txt_name.getText();
-		Date dateOfBirthf = date_dateOfBirth.getDate();
-		String address = txt_address.getText();
-		String numberPhone = txt_phoneNumber.getText().trim();
-		boolean gender;
-		if (rad_men.isSelected()) {
-			gender = true;
-		} else {
-			gender = false;
-		}
-		int score = Integer.parseInt(txt_score.getText());
-		return new Customer(customerID, name, gender, dateOfBirthf, score, numberPhone, address);
-	}
-
-	public boolean checkValueForm() {
-		if (txt_name == null || txt_address == null || txt_phoneNumber == null) {
-			return false;
-		}
-		return true;
-	}
-
 	// Variables declaration - do not modify//GEN-BEGIN:variables
 	private javax.swing.JButton btn_create;
 	private javax.swing.JButton btn_exportExcel;
