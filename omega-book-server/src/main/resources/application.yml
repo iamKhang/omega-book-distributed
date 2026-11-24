@@ -132,6 +132,9 @@ omega:
     password: ${OMEGA_INITIAL_ADMIN_PASSWORD:admin}
     store-name: ${OMEGA_INITIAL_STORE_NAME:Omega Book}
     store-address: ${OMEGA_INITIAL_STORE_ADDRESS:}
+  # Dữ liệu mẫu để trình diễn (docs/du-lieu-mau.md): true thì lúc khởi động sinh một lần trên CSDL chưa có hoá đơn.
+  demo-data:
+    enabled: ${OMEGA_DEMO_DATA:false}
   sales:
     default-customer-id: KH000000000
     # Số đơn lưu tạm tối đa của MỖI nhân viên.

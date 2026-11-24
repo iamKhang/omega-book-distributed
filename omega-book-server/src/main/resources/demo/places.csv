@@ -1,0 +1,23 @@
+# Địa danh để ghép địa chỉ. Cột: thành phố (HCM, HN, DN)|quận, huyện|các phường (phân cách ;)|các đường (phân cách ;)
+HCM|Quận 1|Phường Bến Nghé;Phường Bến Thành;Phường Đa Kao;Phường Tân Định|Nguyễn Huệ;Lê Lợi;Đồng Khởi;Hai Bà Trưng;Nguyễn Thị Minh Khai;Pasteur;Lý Tự Trọng;Trần Hưng Đạo;Nguyễn Trãi;Đinh Tiên Hoàng
+HCM|Quận 3|Phường Võ Thị Sáu;Phường 9;Phường 11;Phường 14|Võ Văn Tần;Nam Kỳ Khởi Nghĩa;Cách Mạng Tháng Tám;Lê Văn Sỹ;Nguyễn Đình Chiểu;Trần Quốc Thảo;Kỳ Đồng
+HCM|Quận 5|Phường 2;Phường 5;Phường 9;Phường 12|Trần Hưng Đạo;An Dương Vương;Nguyễn Trãi;Hồng Bàng;Nguyễn Tri Phương;Trần Phú
+HCM|Quận 7|Phường Tân Phong;Phường Tân Hưng;Phường Phú Mỹ;Phường Tân Quy|Nguyễn Văn Linh;Nguyễn Thị Thập;Huỳnh Tấn Phát;Lê Văn Lương;Nguyễn Hữu Thọ;Trần Xuân Soạn
+HCM|Quận 10|Phường 4;Phường 12;Phường 14;Phường 15|Ba Tháng Hai;Sư Vạn Hạnh;Tô Hiến Thành;Lý Thường Kiệt;Thành Thái;Nguyễn Tri Phương
+HCM|Quận Bình Thạnh|Phường 1;Phường 13;Phường 22;Phường 25|Điện Biên Phủ;Xô Viết Nghệ Tĩnh;Phan Đăng Lưu;Bạch Đằng;Lê Quang Định;Nơ Trang Long;Đinh Bộ Lĩnh
+HCM|Quận Phú Nhuận|Phường 2;Phường 7;Phường 9;Phường 15|Phan Xích Long;Nguyễn Văn Trỗi;Hoàng Văn Thụ;Phan Đình Phùng;Huỳnh Văn Bánh;Trần Huy Liệu
+HCM|Quận Tân Bình|Phường 2;Phường 4;Phường 12;Phường 13|Cộng Hòa;Hoàng Hoa Thám;Trường Chinh;Lý Thường Kiệt;Âu Cơ;Bàu Cát;Nguyễn Hồng Đào
+HCM|Quận Gò Vấp|Phường 3;Phường 5;Phường 10;Phường 17|Quang Trung;Nguyễn Oanh;Phan Văn Trị;Lê Đức Thọ;Nguyễn Văn Lượng;Phạm Văn Chiêu
+HCM|Quận Tân Phú|Phường Tân Sơn Nhì;Phường Tây Thạnh;Phường Hòa Thạnh;Phường Phú Thọ Hòa|Lũy Bán Bích;Tân Kỳ Tân Quý;Tây Thạnh;Gò Dầu;Vườn Lài;Thoại Ngọc Hầu
+HCM|Thành phố Thủ Đức|Phường Linh Trung;Phường Hiệp Phú;Phường Thảo Điền;Phường An Phú;Phường Linh Chiểu|Võ Văn Ngân;Kha Vạn Cân;Đặng Văn Bi;Lê Văn Việt;Xa lộ Hà Nội;Quốc Hương;Hoàng Diệu 2
+HCM|Quận 12|Phường Tân Chánh Hiệp;Phường Hiệp Thành;Phường Thới An;Phường Trung Mỹ Tây|Tô Ký;Nguyễn Ảnh Thủ;Lê Văn Khương;Hà Huy Giáp;Nguyễn Văn Quá
+HCM|Quận Bình Tân|Phường An Lạc;Phường Bình Trị Đông;Phường Bình Hưng Hòa|Kinh Dương Vương;Tên Lửa;Tỉnh lộ 10;Lê Văn Quới;Đường số 7
+HN|Quận Hoàn Kiếm|Phường Hàng Bài;Phường Tràng Tiền;Phường Hàng Trống;Phường Cửa Nam|Đinh Lễ;Tràng Tiền;Hàng Bài;Bà Triệu;Lý Thường Kiệt;Hai Bà Trưng;Quang Trung
+HN|Quận Đống Đa|Phường Láng Hạ;Phường Ô Chợ Dừa;Phường Trung Liệt;Phường Kim Liên|Tây Sơn;Thái Hà;Chùa Bộc;Xã Đàn;Nguyễn Lương Bằng;Láng Hạ;Tôn Đức Thắng
+HN|Quận Cầu Giấy|Phường Dịch Vọng;Phường Quan Hoa;Phường Nghĩa Tân;Phường Yên Hòa|Xuân Thủy;Cầu Giấy;Trần Thái Tông;Nguyễn Phong Sắc;Hoàng Quốc Việt;Trung Kính
+HN|Quận Thanh Xuân|Phường Nhân Chính;Phường Khương Mai;Phường Thanh Xuân Trung|Nguyễn Trãi;Lê Văn Lương;Nguyễn Tuân;Khuất Duy Tiến;Vũ Trọng Phụng
+HN|Quận Hai Bà Trưng|Phường Bách Khoa;Phường Lê Đại Hành;Phường Bạch Mai|Bạch Mai;Đại Cồ Việt;Trần Đại Nghĩa;Lê Thanh Nghị;Minh Khai;Phố Huế
+DN|Quận Hải Châu|Phường Hải Châu 1;Phường Thạch Thang;Phường Phước Ninh;Phường Hòa Cường Bắc|Lê Duẩn;Nguyễn Văn Linh;Hùng Vương;Phan Châu Trinh;Trần Phú;Bạch Đằng;Hai Tháng Chín
+DN|Quận Thanh Khê|Phường Thạc Gián;Phường Xuân Hà;Phường An Khê|Điện Biên Phủ;Nguyễn Tri Phương;Hà Huy Tập;Lê Độ;Trần Cao Vân
+DN|Quận Sơn Trà|Phường An Hải Bắc;Phường Phước Mỹ;Phường Mân Thái|Ngô Quyền;Phạm Văn Đồng;Võ Văn Kiệt;Nguyễn Văn Thoại;Trần Hưng Đạo
+DN|Quận Liên Chiểu|Phường Hòa Khánh Bắc;Phường Hòa Minh;Phường Hòa Khánh Nam|Tôn Đức Thắng;Nguyễn Lương Bằng;Hoàng Thị Loan;Âu Cơ;Nguyễn Sinh Sắc

@@ -74,6 +74,9 @@ services:
       OMEGA_INITIAL_ADMIN_PASSWORD: ${OMEGA_INITIAL_ADMIN_PASSWORD:-admin}
       OMEGA_INITIAL_STORE_NAME: ${OMEGA_INITIAL_STORE_NAME:-Omega Book}
       OMEGA_INITIAL_STORE_ADDRESS: ${OMEGA_INITIAL_STORE_ADDRESS:-}
+      # true: lúc khởi động tạo dữ liệu mẫu cho bản trình diễn (3 cửa hàng, khoảng 6 tháng bán hàng; xem
+      # docs/du-lieu-mau.md). Chỉ chạy một lần, chỉ trên CSDL vừa khởi tạo (chưa có hoá đơn, sản phẩm); tạo xong nên đặt lại false.
+      OMEGA_DEMO_DATA: ${OMEGA_DEMO_DATA:-false}
       # Mã nhân viên được gán Quản trị hệ thống khi chưa ai có vai trò này (CSDL đã có nhân viên, ví dụ vừa chuyển
       # dữ liệu từ hệ thống cũ)
       OMEGA_BOOTSTRAP_ADMIN: ${OMEGA_BOOTSTRAP_ADMIN:-}
@@ -99,7 +102,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 180s
+      # Đủ cho lần khởi động có tạo dữ liệu mẫu (OMEGA_DEMO_DATA=true): máy chủ báo chưa sẵn sàng tới khi tạo xong.
+      start_period: 600s
     restart: unless-stopped
 
   web:

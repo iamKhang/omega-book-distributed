@@ -14,7 +14,19 @@ public record OmegaProperties(@DefaultValue("Asia/Ho_Chi_Minh") ZoneId timeZone,
 		@DefaultValue Sales sales, @DefaultValue Returns returns, @DefaultValue Storage storage,
 		@DefaultValue Catalog catalog, @DefaultValue Vouchers vouchers, @DefaultValue ProductImport productImport,
 		@DefaultValue ClientUpdates clientUpdates, @DefaultValue Payments payments, @DefaultValue Devices devices,
-		@DefaultValue PettyCash pettyCash, @DefaultValue InitialAdmin initialAdmin) {
+		@DefaultValue PettyCash pettyCash, @DefaultValue InitialAdmin initialAdmin,
+		@DefaultValue DemoData demoData) {
+
+	/**
+	 * Dữ liệu mẫu để trình diễn (xem docs/du-lieu-mau.md). Chỉ sinh trên CSDL chưa có hoá đơn nào, một lần duy nhất.
+	 *
+	 * @param enabled {@code true}: lúc khởi động, sinh dữ liệu mẫu nếu CSDL chưa từng sinh và chưa có hoá đơn
+	 * @param scale   tỉ lệ khối lượng so với bản đầy đủ (1.0); test dùng số nhỏ hơn cho nhanh
+	 * @param days    số ngày kinh doanh giả lập, tính lùi từ hôm nay
+	 */
+	public record DemoData(@DefaultValue("false") boolean enabled, @DefaultValue("1.0") double scale,
+			@DefaultValue("183") int days) {
+	}
 
 	/**
 	 * Khởi tạo lần đầu (CSDL chưa có nhân viên nào): cửa hàng ST001, tài khoản Quản trị hệ thống, khách lẻ, "Quầy 1".

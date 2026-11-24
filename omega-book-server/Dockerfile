@@ -42,6 +42,6 @@ VOLUME ["/data"]
 USER omega
 EXPOSE 8080
 # Lần chạy đầu Flyway tạo mọi bảng (V1..), nên cho thời gian khởi động dài.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=600s --retries=3 \
   CMD curl -fsS -o /dev/null http://127.0.0.1:8080/actuator/health || exit 1
 ENTRYPOINT ["java", "-jar", "/app/omega-book-server.jar"]

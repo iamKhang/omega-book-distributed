@@ -85,6 +85,7 @@ Coolify tạo một biến cho mỗi `${...}` trong [`docker-compose.yml`](../do
 | `OMEGA_INITIAL_ADMIN_ID`, `OMEGA_INITIAL_ADMIN_PASSWORD` | Không | Tên đăng nhập và mật khẩu của tài khoản **Quản trị hệ thống** mà server tự tạo ở lần chạy đầu (CSDL chưa có nhân viên nào). Trống: `admin` / `admin`. Có nhân viên rồi thì không còn tác dụng (đổi biến **không** đổi mật khẩu) | `admin` | Mặc định; nên đặt mật khẩu riêng **trước lần triển khai đầu** (mục dưới) |
 | `OMEGA_INITIAL_STORE_NAME`, `OMEGA_INITIAL_STORE_ADDRESS` | Không | Tên, địa chỉ cửa hàng đầu tiên (`ST001`) tạo cùng lúc. Trống: "Omega Book", không địa chỉ. Sửa được sau trên giao diện | `Omega Book Gò Vấp` | Bạn, nếu muốn |
 | `OMEGA_INITIAL_ADMIN_ENABLED` | Không | `false`: không tự tạo gì ở lần chạy đầu (tự tạo bằng SQL) | `true` | Mặc định `true` |
+| `OMEGA_DEMO_DATA` | Không | `true`: lần khởi động kế tiếp tạo dữ liệu mẫu cho bản trình diễn (một lần, chỉ trên CSDL vừa khởi tạo: chưa có hoá đơn, sản phẩm; mất vài phút). Xem [du-lieu-mau.md](du-lieu-mau.md) | `true` | Bạn, khi cần |
 | `OMEGA_BOOTSTRAP_ADMIN` | Không | Mã nhân viên được gán **Quản trị hệ thống** khi CSDL đã có nhân viên nhưng chưa ai có vai trò này (vừa chuyển dữ liệu từ hệ thống cũ, hoặc tạo tài khoản bằng SQL) | `NV119902026001` | Bạn, chỉ khi cần; để trống sau khi xong |
 | `OMEGA_COOKIE_SECURE` | Không | `true` (mặc định): cookie của bản web chỉ gửi qua https. Giữ `true` trên Coolify | `true` | Mặc định |
 | `OMEGA_PUBLIC_BASE_URL` | Không | Địa chỉ PayOS, MoMo gọi về. Trống: lấy `SERVICE_URL_WEB`; không có địa chỉ công khai thì server tự hỏi cổng (chậm hơn vài giây) | `https://pos.example.vn` | Bạn, chỉ khi khác tên miền của `web` |
@@ -125,6 +126,8 @@ Log của `server` ghi `Khởi tạo lần đầu xong: đã tạo tài khoản 
 Muốn tên đăng nhập, mật khẩu khác ngay từ đầu (an toàn hơn, không có lúc nào dùng `admin` / `admin`): đặt `OMEGA_INITIAL_ADMIN_ID`, `OMEGA_INITIAL_ADMIN_PASSWORD` (đánh dấu **Is Secret**), `OMEGA_INITIAL_STORE_NAME`, `OMEGA_INITIAL_STORE_ADDRESS` ở **Environment Variables** **trước lần triển khai đầu**. Tên đăng nhập gồm 3 đến 32 chữ cái không dấu, chữ số, dấu `.` `-` `_`. Các biến này chỉ được đọc khi CSDL chưa có nhân viên nào: sau đó đổi biến không đổi mật khẩu, và server không bao giờ tạo lại hay sửa tài khoản đã có. Quên mật khẩu `admin`: một Quản trị khác đặt lại ở **Quản lí nhân viên**.
 
 Không muốn server tự tạo: đặt `OMEGA_INITIAL_ADMIN_ENABLED=false`, rồi tạo tay bằng `psql` trong container `db` (ứng dụng › **Terminal**, `psql -U omega -d omegabook`) theo các lệnh `INSERT` ở [README, Dữ liệu ban đầu](../README.md#5-dữ-liệu-ban-đầu), đặt `OMEGA_BOOTSTRAP_ADMIN` = mã nhân viên vừa tạo và **Redeploy**.
+
+Muốn một bản trình diễn có sẵn dữ liệu (3 cửa hàng, khoảng 6 tháng bán hàng): đặt `OMEGA_DEMO_DATA=true` rồi Redeploy khi CSDL vừa khởi tạo (chưa có hoá đơn, sản phẩm), xem [du-lieu-mau.md](du-lieu-mau.md).
 
 Chuyển dữ liệu từ hệ thống cũ (SQL Server): [nang-cap-tu-he-thong-cu.md](nang-cap-tu-he-thong-cu.md) (lệnh `db-transfer` cần CSDL đích trống, nên chạy trước lần khởi động đầu của server, từ một máy nối được cả hai CSDL). CSDL chuyển sang đã có nhân viên nên server không tạo `admin`; dùng `OMEGA_BOOTSTRAP_ADMIN` để gán Quản trị cho một nhân viên đã có. Dữ liệu mẫu (`db-load-sample`) chỉ dành cho máy thử, không nạp lên máy chủ thật.
 

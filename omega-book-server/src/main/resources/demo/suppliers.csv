@@ -1,0 +1,58 @@
+# Nhà cung cấp. Tên nhà xuất bản, nhà phát hành, nhà sản xuất là tên doanh nghiệp có thật; mã số thuế, địa chỉ, số điện
+# thoại, email do bộ sinh dữ liệu mẫu tự đặt (không phải thông tin thật của doanh nghiệp).
+# Cột: tên|thành phố (HCM, HN, DN)|nhóm hàng (B sách, S văn phòng phẩm)|chiết khấu %|số ngày nợ|từ khoá: nhà xuất bản hoặc thương hiệu cung cấp (phân cách bằng ;)
+Công ty TNHH MTV Nhà xuất bản Trẻ|HCM|B|28|30|NXB Trẻ
+Nhà xuất bản Kim Đồng - Chi nhánh TP.HCM|HCM|B|30|30|NXB Kim Đồng
+Công ty CP Văn hóa và Truyền thông Nhã Nam|HN|B|32|45|NXB Hội Nhà Văn
+Công ty CP Sách Alpha|HN|B|33|45|NXB Thế Giới;NXB Công Thương
+Công ty CP Văn hóa Sáng tạo Trí Việt (First News)|HCM|B|30|30|NXB Tổng Hợp TP.HCM
+Công ty CP Sách Thái Hà|HN|B|32|45|NXB Lao Động;NXB Lao Động - Xã Hội
+Công ty CP Văn hóa Đông A|HN|B|30|30|NXB Văn Học
+Công ty CP Văn hóa Huy Hoàng|HN|B|35|30|NXB Văn Học
+Công ty TNHH Văn hóa và Truyền thông 1980 Books|HN|B|33|30|NXB Dân Trí
+Công ty CP Văn hóa Đinh Tị|HN|B|36|30|NXB Văn Hóa - Thông Tin;NXB Thanh Niên
+Công ty CP Sách và Thiết bị Giáo dục Miền Nam|HCM|B|22|15|NXB Giáo Dục Việt Nam;NXB Đại Học Sư Phạm
+Nhà xuất bản Giáo dục Việt Nam tại TP.HCM|HCM|B|20|15|NXB Giáo Dục Việt Nam
+Công ty CP Phát hành sách TP.HCM (FAHASA) - Kênh sỉ|HCM|B|25|30|Cambridge University Press;Oxford University Press;Macmillan Education;HarperCollins;Bloomsbury;Arrow Books;Vintage;Penguin Books;Random House Business
+Công ty CP Văn hóa Phương Nam|HCM|B|27|30|NXB Hồng Đức;NXB Thời Đại
+Công ty TNHH Sách và Truyền thông Việt Nam (Vinabook)|HCM|B|26|30|NXB Phụ Nữ Việt Nam
+Công ty CP Sách Omega Việt Nam (Omega Plus)|HN|B|32|45|NXB Tri Thức;NXB Thế Giới
+Nhà xuất bản Chính trị quốc gia Sự thật - Chi nhánh TP.HCM|HCM|B|20|15|NXB Chính Trị Quốc Gia Sự Thật
+Nhà xuất bản Đại học Quốc gia Hà Nội|HN|B|22|30|NXB Đại Học Quốc Gia Hà Nội
+Công ty CP Zenbooks|HCM|B|30|30|NXB Đà Nẵng
+Công ty TNHH Sách Tân Việt|HN|B|34|30|NXB Văn Học;NXB Hội Nhà Văn
+Công ty CP Sách MCBooks|HN|B|35|30|NXB Đại Học Quốc Gia Hà Nội;NXB Hồng Đức
+Công ty TNHH Văn hóa Minh Long|HN|B|38|30|NXB Văn Học;NXB Thanh Niên
+Công ty CP Văn hóa Văn Lang|HCM|B|33|30|NXB Hồng Đức;NXB Tổng Hợp TP.HCM
+Công ty TNHH Thương mại và Dịch vụ Văn hóa Hương Trang|HCM|B|34|30|NXB Hồng Đức
+Công ty CP Sách Bách Việt|HN|B|33|30|NXB Lao Động;NXB Văn Học
+Công ty TNHH Sách Hà Giang|HN|B|34|30|NXB Phụ Nữ Việt Nam
+Công ty CP Truyền thông Quảng Văn|HN|B|34|30|NXB Lao Động;NXB Phụ Nữ Việt Nam
+Công ty TNHH Văn hóa Sáng tạo Skybooks|HN|B|35|30|NXB Thế Giới;NXB Dân Trí
+Công ty CP Sách Nhân Dân|HCM|B|28|30|NXB Thời Đại
+Công ty TNHH Nhân Trí Việt|HCM|B|30|30|NXB Tổng Hợp TP.HCM
+Công ty CP Tập đoàn Thiên Long|HCM|S|25|30|Thiên Long;Điểm 10;Colokit;Flexoffice;Bizner
+Công ty CP Văn phòng phẩm Hồng Hà|HN|S|24|30|Hồng Hà
+Công ty CP Giấy Hải Tiến|HN|S|22|30|Hải Tiến
+Công ty CP Giấy Vĩnh Tiến|HCM|S|22|30|Vĩnh Tiến
+Công ty CP Bút mực Bến Nghé|HCM|S|25|30|Bến Nghé
+Công ty TNHH Kokuyo Việt Nam Trading|HCM|S|20|30|Campus;Kokuyo
+Công ty TNHH Deli Việt Nam|HN|S|28|30|Deli
+Công ty CP Xuất nhập khẩu Bình Tây (BITEX)|HCM|S|12|15|Casio
+Công ty TNHH Thương mại Thiết bị Văn phòng Tân Thành Công|HCM|S|18|30|Pentel;Pilot;Uni;Zebra
+Công ty TNHH Văn phòng phẩm Ánh Dương Xanh|HCM|S|20|30|Staedtler;Faber-Castell;Stabilo;UHU
+Công ty TNHH Thương mại Giấy Nam Phương Việt|HCM|S|10|15|Double A;IK Plus;Paper One;Bãi Bằng
+Công ty TNHH Thương mại Dịch vụ Mỹ thuật Sắc Màu Việt|HCM|S|22|30|Sakura;Marie's;Mungyo;Canson;Crayola;Winsor & Newton
+Công ty TNHH Văn phòng phẩm Hoàng Gia Phát|HCM|S|20|30|Tombow;Plus;Max;Artline;Kangaro;SDI
+Công ty TNHH Thương mại Bút Cao Cấp Kim Nguyên|HCM|S|15|30|Parker;Lamy;Sheaffer;Moleskine;Leuchtturm1917
+Công ty TNHH Thương mại Dịch vụ Văn phòng phẩm Đại Phát Lộc|HCM|S|22|30|Post-it;Scotch;Sharpie;Paper Mate;Bic;Maped
+Công ty TNHH Văn phòng phẩm Hàn Việt Thịnh|HN|S|22|30|Monami;Dong-A;M&G;Baoke;Aihao
+Công ty TNHH Sản xuất Thương mại Tập vở Klong|HCM|S|22|30|Klong
+Công ty CP Xuất nhập khẩu Vinacal|HCM|S|15|15|Vinacal
+Công ty TNHH Thương mại Văn phòng phẩm Phương Bắc Xanh|HN|S|20|30|Thiên Long;Hồng Hà;Deli
+Công ty TNHH Một thành viên Văn phòng phẩm Sông Hàn|DN|S|20|30|Thiên Long;Campus;Double A
+Công ty TNHH Sách và Thiết bị Trường học Đà Nẵng Xanh|DN|B|24|30|NXB Giáo Dục Việt Nam;NXB Kim Đồng
+Công ty TNHH Phát hành sách Miền Trung Việt|DN|B|27|30|NXB Trẻ;NXB Văn Học
+Công ty TNHH Thương mại Bao bì và In ấn Tân Hòa Phát Lộc|HCM|S|15|15|
+Công ty TNHH Thiết bị Giáo dục và Đồ chơi Tuổi Thơ Xanh|HCM|S|20|30|Colokit;Crayola
+Công ty TNHH Thương mại Quà tặng và Văn hóa phẩm An Nhiên Phát|HCM|S|25|30|

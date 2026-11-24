@@ -166,6 +166,7 @@ Server đọc cấu hình từ biến môi trường:
 | `OMEGA_INITIAL_ADMIN_ENABLED` | `true` | Lần chạy đầu, khi CSDL **chưa có nhân viên nào**: tự tạo cửa hàng `ST001`, "Quầy 1", khách lẻ và một tài khoản **Quản trị hệ thống** (xem bước 5). `false`: không tự tạo. |
 | `OMEGA_INITIAL_ADMIN_ID`, `OMEGA_INITIAL_ADMIN_PASSWORD` | `admin`, `admin` | Tên đăng nhập (3 đến 32 chữ cái không dấu, chữ số, `.` `-` `_`; không phân biệt hoa thường) và mật khẩu ban đầu của tài khoản đó. Chỉ đọc ở lần tạo; có nhân viên rồi thì không còn tác dụng. **Đổi mật khẩu ngay sau khi đăng nhập.** |
 | `OMEGA_INITIAL_STORE_NAME`, `OMEGA_INITIAL_STORE_ADDRESS` | `Omega Book`, (trống) | Tên, địa chỉ cửa hàng `ST001` tạo cùng lúc. |
+| `OMEGA_DEMO_DATA` | `false` | `true`: lúc khởi động tạo dữ liệu mẫu cho bản trình diễn, một lần, chỉ trên CSDL vừa khởi tạo (chưa có hoá đơn, sản phẩm). Xem [docs/du-lieu-mau.md](docs/du-lieu-mau.md) |
 | `OMEGA_BOOTSTRAP_ADMIN` | (trống) | Mã nhân viên được gán vai trò **Quản trị hệ thống** khi khởi động, **chỉ khi chưa ai có vai trò này**. Dùng khi CSDL đã có nhân viên (chuyển từ hệ thống cũ, hoặc tạo tay bằng SQL, xem bước 5), sau đó bỏ được. |
 | `OMEGA_PUBLIC_BASE_URL` | (trống) | Địa chỉ server nhìn từ Internet (`https://...`, không có `/` cuối), để PayOS, MoMo gọi về khi khách trả xong. Bỏ trống: server tự hỏi cổng (chậm hơn vài giây). Xem [Thanh toán PayOS / MoMo](#thanh-toán-payos--momo). |
 | `OMEGA_PAYOS_CLIENT_ID`, `OMEGA_PAYOS_API_KEY`, `OMEGA_PAYOS_CHECKSUM_KEY` | (trống) | Khoá kênh thanh toán payOS. Thiếu một trong ba thì không có nút PayOS ở máy quầy. |
@@ -235,6 +236,7 @@ Chọn một trong ba trường hợp:
 
 - **Đang dùng Omega Book bản cũ (SQL Server):** chuyển dữ liệu bằng lệnh `db-transfer`, xem [docs/nang-cap-tu-he-thong-cu.md](docs/nang-cap-tu-he-thong-cu.md).
 - **Muốn dùng thử với dữ liệu mẫu** (2 cửa hàng, 68 sản phẩm có ảnh...): lệnh `db-load-sample`, xem [docs/phat-trien.md](docs/phat-trien.md#dữ-liệu-mẫu-cho-máy-dev-db-load-sample).
+- **Muốn một bản trình diễn đầy đủ dữ liệu** (3 cửa hàng, hơn 400 sản phẩm có ảnh, khoảng 6 tháng bán hàng, quỹ, kho, công nợ, khuyến mãi...): khởi động server với `OMEGA_DEMO_DATA=true` trên CSDL vừa khởi tạo (chưa có hoá đơn, sản phẩm), xem [docs/du-lieu-mau.md](docs/du-lieu-mau.md).
 - **Cài mới:** không phải làm gì. Lần khởi động đầu, khi CSDL chưa có nhân viên nào, server tự tạo cửa hàng `ST001` ("Omega Book") với "Quầy 1", khách lẻ `KH000000000` và tài khoản **`admin`**, mật khẩu **`admin`**, giữ vai trò **Quản trị hệ thống** (mọi quyền ở mọi cửa hàng).
 
 Đăng nhập `admin` / `admin` (không phân biệt hoa thường; mã lưu trong hệ thống là `ADMIN`) rồi **đổi mật khẩu ngay** ở màn hình đăng nhập (mật khẩu mới ít nhất 8 kí tự, có chữ hoa, chữ thường và số): chừng nào chưa đổi, ai vào được server cũng đăng nhập được với toàn quyền. Sau đó làm phần còn lại trên giao diện: điền **Quản trị hệ thống › Thông tin doanh nghiệp** (in trên hoá đơn), sửa tên, địa chỉ cửa hàng và thêm các cửa hàng khác ở **Quản trị hệ thống › Cửa hàng** (mỗi cửa hàng mới có sẵn "Quầy 1" và cài đặt quỹ mặc định), tạo nhân viên, phân quyền, thêm quầy, nhập sản phẩm (có thể nhập từ Excel).
@@ -603,6 +605,7 @@ Lỗi thì tải báo cáo test (surefire, báo cáo Playwright, chỉ chữ) �
 | [docs/api.md](docs/api.md) | API REST |
 | [docs/trien-khai-coolify.md](docs/trien-khai-coolify.md) | Docker Compose, Coolify, CI/CD, biến môi trường, sao lưu, cập nhật |
 | [docs/phat-trien.md](docs/phat-trien.md) | Mã nguồn, migration, build, test, dữ liệu mẫu |
+| [docs/du-lieu-mau.md](docs/du-lieu-mau.md) | Dữ liệu mẫu cho bản trình diễn (`OMEGA_DEMO_DATA=true`): có gì, tài khoản mẫu, cách bật, cách tạo lại |
 | [docs/nang-cap-tu-he-thong-cu.md](docs/nang-cap-tu-he-thong-cu.md) | Chuyển từ hệ thống cũ, thay đổi so với bản cũ, lộ trình |
 | [docs/ke-hoach-chuyen-javafx.md](docs/ke-hoach-chuyen-javafx.md) | Kế hoạch giao diện JavaFX |
 | [docs/ke-hoach-chuyen-angular.md](docs/ke-hoach-chuyen-angular.md) | Kế hoạch chuyển giao diện sang web (Angular), việc đã làm ở W0–W8, việc còn cho W9 |
