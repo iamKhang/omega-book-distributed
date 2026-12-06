@@ -1,31 +1,15 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
- */
 package ui;
 
-import static utilities.OrderPrinter.FONT;
-
-import java.awt.Desktop;
 import java.awt.Image;
-import java.awt.event.ActionEvent;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.net.MalformedURLException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
-import java.rmi.Naming;
-import java.rmi.NotBoundException;
-import java.rmi.RemoteException;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.Year;
+import java.util.List;
 
-import javax.imageio.ImageIO;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.ImageIcon;
 import javax.swing.JComponent;
@@ -34,332 +18,604 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.event.ListSelectionEvent;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumnModel;
 
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellStyle;
-import org.apache.poi.ss.usermodel.HorizontalAlignment;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.VerticalAlignment;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.ss.util.CellRangeAddress;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-
 import com.formdev.flatlaf.FlatClientProperties;
-import com.itextpdf.text.Document;
-import com.itextpdf.text.DocumentException;
-import com.itextpdf.text.Font;
-import com.itextpdf.text.Paragraph;
-import com.itextpdf.text.pdf.BaseFont;
-import com.itextpdf.text.pdf.PdfPTable;
-import com.itextpdf.text.pdf.PdfWriter;
+import com.omegabook.client.api.ApiException;
+import com.omegabook.client.api.OmegaBookApi;
+import com.omegabook.client.api.ProductQuery;
+import com.omegabook.client.export.ExcelFiles;
+import com.omegabook.client.export.ExcelTable;
+import com.omegabook.client.export.ProductExcel;
+import com.omegabook.client.print.BarcodeSheetWriter;
+import com.omegabook.client.print.BillPdfWriter;
+import com.omegabook.client.print.Money;
+import com.omegabook.client.session.ClientContext;
+import com.omegabook.client.swing.Background;
+import com.omegabook.client.swing.BusyGuard;
+import com.omegabook.client.swing.ImageFiles;
+import com.omegabook.client.swing.Toasts;
+import com.omegabook.common.dto.auth.EmployeeDto;
+import com.omegabook.common.dto.catalog.BookDetails;
+import com.omegabook.common.dto.catalog.BrandDto;
+import com.omegabook.common.dto.catalog.ProductDto;
+import com.omegabook.common.dto.catalog.ProductRequest;
+import com.omegabook.common.dto.catalog.StationeryDetails;
+import com.omegabook.common.dto.common.PageResponse;
+import com.omegabook.common.enums.BookCategory;
+import com.omegabook.common.enums.BookOrigin;
+import com.omegabook.common.enums.ProductKind;
+import com.omegabook.common.enums.StationeryType;
+import com.omegabook.common.error.ApiErrorCode;
 
-import bus.ProductManagement_BUS;
-import entity.Book;
-import entity.Brand;
-import entity.Product;
-import entity.Stationery;
-import enums.BookCategory;
-import enums.BookType;
-import enums.StationeryType;
-import enums.Type;
-import main.Application;
-import raven.toast.Notifications;
-import utilities.BarcodeGenerator;
-import utilities.FormatNumber;
-import utilities.RMIService;
 import utilities.SVGIcon;
 
 /**
+ * Quản lý sản phẩm qua REST API: danh sách phân trang, lọc, thêm/sửa, ảnh, xuất Excel và tạo tem mã vạch.
  *
  * @author thanhcanhit
  */
 public class ProductManagement_GUI extends javax.swing.JPanel {
 
-	/**
-	 * 
-	 */
 	private static final long serialVersionUID = -7735722976684885532L;
+	private static final int PAGE_SIZE = 50;
+	private static final String[] COLUMNS = { "Mã sản phẩm", "Tên sản phẩm", "Giá nhập", "Giá bán", "Số lượng tồn" };
+	private static final String ALL = "Tất cả";
+	private static final String NO_IMAGE = "Không có hình ảnh mô tả";
 
-	/**
-	 * Creates new form Sales_GUI
-	 */
-	private ProductManagement_BUS bus;
+	/** Dữ liệu tải lúc mở màn hình. */
+	private record InitialData(List<BrandDto> brands, PageResponse<ProductDto> page) {
+	}
 
-//    Model
+	/** Kết quả thêm/sửa: sản phẩm đã lưu và lỗi khi lưu ảnh (nếu có). */
+	private record SaveResult(ProductDto product, Throwable imageError) {
+	}
+
+	private final transient OmegaBookApi api = ClientContext.api();
+	private final transient BusyGuard guard;
+	private final JFileChooser fileChooser_productImg = new JFileChooser();
 	private DefaultTableModel tblModel_products;
-	@SuppressWarnings("rawtypes")
-	private DefaultComboBoxModel cmbModel_type;
-	@SuppressWarnings("rawtypes")
-	private DefaultComboBoxModel cmbModel_subType;
-	@SuppressWarnings("rawtypes")
-	private DefaultComboBoxModel cmbModel_bookCategory;
-	@SuppressWarnings("rawtypes")
-	private DefaultComboBoxModel cmbModel_stationeryType;
-	@SuppressWarnings("rawtypes")
-	private DefaultComboBoxModel cmbModel_stationeryBrand;
 
-//    Internal frame
-	JFileChooser fileChooser_productImg;
-
-//    state
-	private Product currentProduct = null;
-	private int currentPage;
-	private int lastPage;
-	@SuppressWarnings("unused")
-	private ArrayList<Product> listExport = new ArrayList<>();
+	private transient List<BrandDto> brands = List.of();
+	/** Bộ lọc và trang (đánh số từ 0) đang hiển thị. */
+	private transient ProductQuery query = ProductQuery.ALL;
+	private int page;
+	/** Sản phẩm của trang đang hiển thị, cùng thứ tự với các dòng của {@link #tblModel_products}. */
+	private transient List<ProductDto> products = List.of();
+	/** Sản phẩm đang mở trên form, {@code null} khi đang nhập sản phẩm mới. */
+	private transient ProductDto currentProduct;
+	/** Ảnh người dùng vừa chọn, chỉ gửi lên server khi bấm "Thêm" hoặc "Cập nhật". */
+	private byte[] pendingImage;
+	/** Tăng mỗi lần đổi sản phẩm, để bỏ qua ảnh của sản phẩm trước tải về muộn. */
+	private int imageRequest;
 
 	public ProductManagement_GUI() {
 		initComponents();
-		try {
-			init();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+		guard = new BusyGuard(this, btn_search, btn_filter, btn_reset, btn_previous, btn_next, btn_add, btn_update,
+				btn_clear, btn_selectImg, btn_exportExcel, btn_export, btn_generateBarcode);
+		init();
+		guard.run(() -> new InitialData(api.brands(null), api.searchProducts(ProductQuery.ALL, 0, PAGE_SIZE)),
+				data -> {
+					renderBrands(data.brands());
+					showPage(ProductQuery.ALL, data.page(), null);
+				}, "Không thể tải danh sách sản phẩm: ");
 	}
 
-	private void init() throws RemoteException {
-		try {
-			bus = (ProductManagement_BUS) Naming.lookup(RMIService.productBus);
-		} catch (MalformedURLException | RemoteException | NotBoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-
-//        Frame
-		fileChooser_productImg = new javax.swing.JFileChooser();
+	private void init() {
 		fileChooser_productImg.setCurrentDirectory(new File(System.getProperty("user.home")));
+		fileChooser_productImg.setFileFilter(
+				new FileNameExtensionFilter("Hình ảnh JPEG, PNG, GIF (tối đa 2 MB)", "jpg", "jpeg", "png", "gif"));
 
-//        Table
+		txt_search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Mã sản phẩm (VD: SP1102)");
+		txt_search.addActionListener(event -> btn_search.doClick());
+		txt_name.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tên sản phẩm");
+		txt_name.addActionListener(event -> btn_filter.doClick());
+		txt_productId.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tự tạo khi thêm mới");
+		txt_productPrice.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Tự tính khi lưu");
+		txt_productPrice.setToolTipText("Giá bán = giá nhập × hệ số lợi nhuận × (1 + VAT)");
+		lbl_pageNumber.setText("");
+
 		initTable();
+		cmb_type.setModel(new DefaultComboBoxModel<>(new String[] { ALL, "Sách", "Văn phòng phẩm" }));
+		renderComboboxType();
+		cmb_bookCategory.setModel(new DefaultComboBoxModel<>(names(BookCategory.values())));
+		cmb_bookType.setModel(new DefaultComboBoxModel<>(names(BookOrigin.values())));
+		cmb_stationeryType.setModel(new DefaultComboBoxModel<>(names(StationeryType.values())));
+		cmb_stationeryBrand.setModel(new DefaultComboBoxModel<>());
+		renderComboboxTypeEx();
 
-//        Page
-		this.lastPage = bus.getLastPage();
-		this.currentPage = 1;
-		renderCurrentPage();
-
-//        Combobox model
-		initCombobox();
-
-//      Product detail
-		scr_bookDetail.setVisible(false);
-		scr_stationeryDetail.setVisible(false);
-
-		cmb_productType.addActionListener((ActionEvent e) -> {
-			toggleProductDetail();
-		});
+		cmb_productType.addActionListener(event -> toggleProductDetail());
+		toggleProductDetail();
+		renderImage(null);
 	}
 
 	private void formatTable() {
 		DefaultTableCellRenderer rightAlign = new DefaultTableCellRenderer();
 		rightAlign.setHorizontalAlignment(JLabel.RIGHT);
-
-//        Align
 		TableColumnModel columnModel = tbl_products.getColumnModel();
-		for (int index : new Integer[] { 2, 3, 4 }) {
+		for (int index : new int[] { 2, 3, 4 }) {
 			columnModel.getColumn(index).setCellRenderer(rightAlign);
 		}
 	}
 
-	@SuppressWarnings("serial")
 	private void initTable() {
-		tblModel_products = new DefaultTableModel(
-				new String[] { "Mã sản phẩm", "Tên sản phẩm", "Giá nhập", "Giá bán", "Số lượng tồn" }, 50) {
+		tblModel_products = new DefaultTableModel(COLUMNS, 0) {
+			private static final long serialVersionUID = 1L;
+
 			@Override
 			public boolean isCellEditable(int row, int column) {
 				return false;
 			}
 		};
 		tbl_products.setModel(tblModel_products);
-		tbl_products.getSelectionModel().addListSelectionListener((ListSelectionEvent event) -> {
-			int rowIndex = tbl_products.getSelectedRow();
-			if (rowIndex == -1) {
-				return;
+		tbl_products.getSelectionModel().addListSelectionListener(event -> {
+			if (!event.getValueIsAdjusting()) {
+				showSelectedProduct();
 			}
-
-			String productID = tbl_products.getValueAt(rowIndex, 0).toString();
-			try {
-				this.currentProduct = bus.getProduct(productID);
-			} catch (RemoteException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-			fileChooser_productImg.setSelectedFile(null);
-			renderCurrentProduct();
-
 		});
-
 		formatTable();
 	}
 
-	@SuppressWarnings({ "unchecked", "rawtypes" })
-	private void initCombobox() {
-		cmbModel_type = new DefaultComboBoxModel(new String[] { "Tất cả", "Sách", "Văn phòng phẩm" });
-		cmbModel_bookCategory = new DefaultComboBoxModel(new String[] { "Văn học", "Kinh tế", "Tâm lý - kỹ năng sống",
-				"Thiếu nhi", "Nuôi dạy con", "Tiểu sử - hồi ký", "Sách giáo khoa - tham khảo", "Sách học ngoại ngữ" });
-		cmbModel_stationeryType = new DefaultComboBoxModel(new String[] { "Bút - viết", "Dụng cụ học sinh",
-				"Dụng cụ văn phòng", "Dụng cụ vẽ", "Sản phẩm về giấy", "Sản phẩm khác" });
-		cmb_type.setModel(cmbModel_type);
-		cmb_stationeryType.setModel(cmbModel_stationeryType);
-		cmb_bookCategory.setModel(cmbModel_bookCategory);
-
-		renderComboboxType();
-		try {
-			renderBrand();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
+	private static String[] names(Enum<?>[] values) {
+		String[] names = new String[values.length];
+		for (int i = 0; i < values.length; i++) {
+			names[i] = switch (values[i]) {
+			case BookCategory category -> category.displayName();
+			case BookOrigin origin -> origin.displayName();
+			case StationeryType type -> type.displayName();
+			default -> values[i].name();
+			};
 		}
+		return names;
 	}
 
-	@SuppressWarnings({ "unchecked", "rawtypes" })
-	private void renderBrand() throws RemoteException {
-		Object[] items = bus.getAllBrand().toArray();
-		cmbModel_stationeryBrand = new DefaultComboBoxModel(items);
-		cmb_stationeryBrand.setModel(cmbModel_stationeryBrand);
+	private static String[] withAll(String[] names) {
+		String[] result = new String[names.length + 1];
+		result[0] = ALL;
+		System.arraycopy(names, 0, result, 1, names.length);
+		return result;
 	}
 
-	private String getBrandIDSelected() {
-		Pattern pattern = Pattern.compile("\\(([^\\)]+)\\)");
-		Matcher matcher = pattern.matcher(cmbModel_stationeryBrand.getSelectedItem().toString());
+	// ------------------------------------------------------------------------------- Danh sách
 
-		if (matcher.find()) {
-			String id = matcher.group(0);
-			id = id.replaceAll("\\(", "");
-			id = id.replaceAll("\\)", "");
-			return id;
+	private void renderBrands(List<BrandDto> list) {
+		brands = list;
+		DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+		for (BrandDto brand : brands) {
+			model.addElement(brand.name() + " (" + brand.brandId() + ")");
 		}
-		return null;
+		cmb_stationeryBrand.setModel(model);
 	}
 
-	private void renderCurrentProduct() {
-//        update form
-		txt_productId.setText(currentProduct.getProductID());
-		txa_productName.setText(currentProduct.getName());
-		txt_productCostPrice.setText(currentProduct.getCostPrice().toString());
-		txt_productPrice.setText(currentProduct.getPrice().toString());
-		txt_productVAT.setText(currentProduct.getVAT().toString());
-		txt_productInventory.setText(currentProduct.getInventory().toString());
-		cmb_productType.setSelectedItem(currentProduct.getType() == Type.BOOK ? "Sách" : "Văn phòng phẩm");
-		if (currentProduct.getImage() != null) {
-			ImageIcon imageIcon = new ImageIcon(currentProduct.getImage());
-			Image image = imageIcon.getImage();
-			Image scaledImage = image.getScaledInstance(lbl_productImg.getWidth(), lbl_productImg.getHeight(),
-					Image.SCALE_SMOOTH | Image.SCALE_AREA_AVERAGING);
-
-			// Tạo lại đối tượng ImageIcon với kích thước mới
-			imageIcon = new ImageIcon(scaledImage);
-			lbl_productImg.setIcon(imageIcon);
-			lbl_productImg.setText("");
-		} else {
-			lbl_productImg.setIcon(null);
-			lbl_productImg.setText("Không có hình ảnh mô tả");
-		}
-
-//        Update detail form
-		if (currentProduct.getType() == Type.BOOK) {
-			Book book = (Book) currentProduct;
-			txt_bookAuthor.setText(book.getAuthor());
-			txt_bookLanguage.setText(book.getLanguage() == null ? "Tiếng Việt" : "Tiếng Anh");
-			txt_bookPublisher.setText(book.getPublisher());
-			txt_bookPublishDate.setText(book.getPublishYear().toString());
-			txt_bookTranslator.setText(book.getTranslator());
-			txt_bookQuantityPage.setText(book.getPageQuantity().toString());
-			cmb_bookCategory.setSelectedIndex(book.getBookCategory().getValue() - 1);
-			cmb_bookHardCover.setSelectedIndex(book.getIsHardCover() ? 0 : 1);
-			cmb_bookType.setSelectedIndex(book.getBookOrigin().getValue() - 1);
-		} else {
-			Stationery stationery = (Stationery) currentProduct;
-			txt_stationeryColor.setText(stationery.getColor());
-			txt_stationeryOrigin.setText(stationery.getOrigin());
-			txt_stationeryWeight.setText(stationery.getWeight().toString());
-			txt_stationeryMaterial.setText(stationery.getMaterial());
-			cmb_stationeryType.setSelectedIndex(stationery.getStationeryType().getValue() - 1);
-			Brand brand = stationery.getBrand();
-			cmb_stationeryBrand.setSelectedItem(brand);
-		}
+	private void loadPage(ProductQuery newQuery, int newPage, String selectId) {
+		guard.run(() -> api.searchProducts(newQuery, newPage, PAGE_SIZE),
+				result -> showPage(newQuery, result, selectId), "Không thể tải danh sách sản phẩm: ");
 	}
 
-	private void renderCurrentPage() throws RemoteException {
-		lbl_pageNumber.setText(currentPage + "/" + lastPage);
-		renderProductsTable(bus.getDataOfPage(currentPage));
-
-//      Toggle button
-		btn_previous.setEnabled(currentPage > 1);
-		btn_next.setEnabled(currentPage < lastPage);
-	}
-
-	private void renderProductsTable(ArrayList<Product> productList) {
-		tblModel_products.setRowCount(0);
-		for (Product product : productList) {
-			if (product == null) {
-				continue;
-			}
-			Object[] newRow = new Object[] { product.getProductID(), product.getName(),
-					FormatNumber.toVND(product.getCostPrice()), FormatNumber.toVND(product.getPrice()),
-					product.getInventory() };
-			tblModel_products.addRow(newRow);
-		}
-	}
-
-	@SuppressWarnings({ "unchecked", "rawtypes" })
-	private void renderComboboxType() {
-		String currentType = cmbModel_type.getSelectedItem().toString();
-
-		cmb_typeDetail.setEnabled(!currentType.equals("Tất cả"));
-
-		switch (currentType) {
-
-		case "Tất cả":
-
+	private void showPage(ProductQuery newQuery, PageResponse<ProductDto> result, String selectId) {
+		// Trang đang xem không còn (ví dụ số sản phẩm khớp bộ lọc giảm đi): chuyển về trang cuối
+		if (result.content().isEmpty() && result.page() > 0 && result.totalPages() > 0) {
+			loadPage(newQuery, result.totalPages() - 1, selectId);
 			return;
-		case "Sách":
-			cmbModel_subType = new DefaultComboBoxModel(
-					new String[] { "Tất cả", "Văn học", "Kinh tế", "Tâm lý - kỹ năng sống", "Thiếu nhi", "Nuôi dạy con",
-							"Tiểu sử - hồi ký", "Sách giáo khoa - tham khảo", "Sách học ngoại ngữ" });
-			cmb_typeDetail.setModel(cmbModel_subType);
-			break;
-		case "Văn phòng phẩm":
-			cmbModel_subType = new DefaultComboBoxModel(new String[] { "Tất cả", "Bút - viết", "Dụng cụ học sinh",
-					"Dụng cụ văn phòng", "Dụng cụ vẽ", "Sản phẩm về giấy", "Sản phẩm khác" });
-			cmb_typeDetail.setModel(cmbModel_subType);
-			break;
-		default:
-			break;
 		}
+		query = newQuery;
+		page = result.page();
+		products = result.content();
+		tblModel_products.setRowCount(0);
+		for (ProductDto product : products) {
+			tblModel_products.addRow(new Object[] { product.productId(), product.name(),
+					Money.vnd(product.costPrice()), Money.vnd(product.price()), product.inventory() });
+		}
+		lbl_pageNumber.setText((result.totalElements() == 0 ? 0 : page + 1) + "/" + result.totalPages());
+		lbl_pageNumber.setToolTipText(result.totalElements() + " sản phẩm");
+		btn_previous.setEnabled(page > 0);
+		btn_next.setEnabled(result.hasNext());
+		if (products.isEmpty() && newQuery != ProductQuery.ALL) {
+			Toasts.info("Không có sản phẩm nào khớp điều kiện tìm kiếm");
+		}
+		selectProduct(selectId);
+	}
 
+	/** Chọn dòng của sản phẩm trên trang hiện tại; không có thì giữ nguyên form. */
+	private void selectProduct(String productId) {
+		for (int row = 0; productId != null && row < products.size(); row++) {
+			if (products.get(row).productId().equals(productId)) {
+				int viewRow = tbl_products.convertRowIndexToView(row);
+				if (viewRow >= 0) {
+					tbl_products.setRowSelectionInterval(viewRow, viewRow);
+					tbl_products.scrollRectToVisible(tbl_products.getCellRect(viewRow, 0, true));
+				}
+				return;
+			}
+		}
+	}
+
+	private void renderComboboxType() {
+		int kind = cmb_type.getSelectedIndex();
+		String[] items = switch (kind) {
+		case 1 -> withAll(names(BookCategory.values()));
+		case 2 -> withAll(names(StationeryType.values()));
+		default -> new String[] { ALL };
+		};
+		cmb_typeDetail.setModel(new DefaultComboBoxModel<>(items));
+		cmb_typeDetail.setEnabled(kind > 0);
 	}
 
 	private void renderComboboxTypeEx() {
-		String currentType = cbo_typeEx.getSelectedItem().toString();
-		cbo_typeEx.setEnabled(!currentType.equals("Tất cả"));
-		if (currentType.equals("Tất cả")) {
-			cbo_categoryEx.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Tất cả" }));
-		} else if (currentType.equals("Sách")) {
-			cbo_categoryEx.setModel(new javax.swing.DefaultComboBoxModel<>(
-					new String[] { "Tất cả", "Văn học", "Kinh tế", "Tâm lý - kỹ năng sống", "Thiếu nhi", "Nuôi dạy con",
-							"Tiểu sử - hồi ký", "Sách giáo khoa - tham khảo", "Sách học ngoại ngữ" }));
+		int kind = cbo_typeEx.getSelectedIndex();
+		String[] items = switch (kind) {
+		case 1 -> withAll(names(BookCategory.values()));
+		case 2 -> withAll(names(StationeryType.values()));
+		default -> new String[] { ALL };
+		};
+		cbo_categoryEx.setModel(new DefaultComboBoxModel<>(items));
+		// Bản cũ khóa nhầm ô "Loại sản phẩm" khi chọn "Tất cả", không đổi lại được nữa
+		cbo_categoryEx.setEnabled(kind > 0);
+	}
 
+	/** Loại sản phẩm theo vị trí trong danh sách chọn có mục "Tất cả" đứng đầu. */
+	private static ProductKind kindOf(int index) {
+		return switch (index) {
+		case 1 -> ProductKind.BOOK;
+		case 2 -> ProductKind.STATIONERY;
+		default -> null;
+		};
+	}
+
+	private static ProductQuery queryOf(String name, int kindIndex, int detailIndex, boolean outOfStock) {
+		ProductKind kind = kindOf(kindIndex);
+		BookCategory category = kind == ProductKind.BOOK && detailIndex > 0 ? BookCategory.values()[detailIndex - 1]
+				: null;
+		StationeryType type = kind == ProductKind.STATIONERY && detailIndex > 0
+				? StationeryType.values()[detailIndex - 1]
+				: null;
+		return new ProductQuery(null, name, kind, category, type, outOfStock ? Boolean.TRUE : null);
+	}
+
+	private void resetFilters() {
+		txt_name.setText("");
+		chk_empty.setSelected(false);
+		cmb_type.setSelectedIndex(0);
+		renderComboboxType();
+	}
+
+	// ------------------------------------------------------------------------------- Form sản phẩm
+
+	private void toggleProductDetail() {
+		boolean isBook = cmb_productType.getSelectedIndex() == 0;
+		scr_bookDetail.setVisible(isBook);
+		scr_stationeryDetail.setVisible(!isBook);
+		pnl_rightCenter.revalidate();
+		pnl_rightCenter.repaint();
+	}
+
+	private void showSelectedProduct() {
+		int viewRow = tbl_products.getSelectedRow();
+		if (viewRow < 0) {
+			return;
+		}
+		ProductDto product = products.get(tbl_products.convertRowIndexToModel(viewRow));
+		boolean sameProduct = currentProduct != null && currentProduct.productId().equals(product.productId());
+		if (sameProduct && product.equals(currentProduct)) {
+			return; // Chọn lại đúng sản phẩm đang mở (ví dụ sau khi tải lại trang): giữ nguyên form và ảnh
+		}
+		if (!sameProduct) {
+			pendingImage = null;
+		}
+		showProduct(product);
+	}
+
+	/** Hiện sản phẩm lên form. Ảnh đang chờ lưu (nếu có) được giữ nguyên. */
+	private void showProduct(ProductDto product) {
+		currentProduct = product;
+		txt_productId.setText(product.productId());
+		txa_productName.setText(product.name());
+		txt_productCostPrice.setText(plain(product.costPrice()));
+		txt_productPrice.setText(Money.vnd(product.price()));
+		txt_productVAT.setText(plain(product.vat()));
+		txt_productInventory.setText(Integer.toString(product.inventory()));
+		cmb_productType.setSelectedIndex(product.kind() == ProductKind.BOOK ? 0 : 1);
+		// Server không cho đổi loại sản phẩm (mã sản phẩm phụ thuộc vào loại)
+		cmb_productType.setEnabled(false);
+		cmb_productType.setToolTipText("Không thể đổi loại của sản phẩm đã có");
+
+		clearDetailFields();
+		BookDetails book = product.book();
+		if (book != null) {
+			txt_bookAuthor.setText(book.author());
+			txt_bookLanguage.setText(book.language());
+			txt_bookPublisher.setText(book.publisher());
+			txt_bookPublishDate.setText(book.publishYear() == null ? "" : book.publishYear().toString());
+			txt_bookTranslator.setText(book.translator() == null ? "" : book.translator());
+			txt_bookQuantityPage.setText(book.pageQuantity() == null ? "" : book.pageQuantity().toString());
+			txa_bookDescription.setText(book.description() == null ? "" : book.description());
+			cmb_bookCategory.setSelectedIndex(book.category().ordinal());
+			cmb_bookHardCover.setSelectedIndex(book.hardCover() ? 0 : 1);
+			cmb_bookType.setSelectedIndex(book.origin().ordinal());
+		}
+		StationeryDetails stationery = product.stationery();
+		if (stationery != null) {
+			txt_stationeryColor.setText(stationery.color());
+			txt_stationeryOrigin.setText(stationery.origin());
+			txt_stationeryWeight.setText(stationery.weight() == null ? "" : plain(stationery.weight()));
+			txt_stationeryMaterial.setText(stationery.material());
+			cmb_stationeryType.setSelectedIndex(stationery.type().ordinal());
+			cmb_stationeryBrand.setSelectedIndex(brandIndex(stationery.brandId()));
+		}
+		toggleProductDetail();
+
+		if (pendingImage != null) {
+			imageRequest++;
+			renderImage(pendingImage);
 		} else {
-			cbo_categoryEx.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Tất cả", "Bút - viết",
-					"Dụng cụ học sinh", "Dụng cụ văn phòng", "Dụng cụ vẽ", "Sản phẩm về giấy", "Sản phẩm khác" }));
-
+			loadImage(product);
 		}
 	}
 
-	private void toggleProductDetail() {
-		int selectionIndex = cmb_productType.getSelectedIndex();
-		boolean isBook = selectionIndex == 0;
-		scr_bookDetail.setVisible(isBook);
-		scr_stationeryDetail.setVisible(!isBook);
+	private int brandIndex(String brandId) {
+		for (int i = 0; i < brands.size(); i++) {
+			if (brands.get(i).brandId().equals(brandId)) {
+				return i;
+			}
+		}
+		return -1;
+	}
 
-		pnl_rightCenter.revalidate();
-		pnl_rightCenter.repaint();
+	/** Tải ảnh ở nền, không khóa màn hình; chỉ tải khi sản phẩm có ảnh. */
+	private void loadImage(ProductDto product) {
+		int request = ++imageRequest;
+		if (!product.hasImage()) {
+			renderImage(null);
+			return;
+		}
+		lbl_productImg.setIcon(null);
+		lbl_productImg.setText("Đang tải hình ảnh...");
+		Background.run(() -> api.productImage(product.productId()), image -> {
+			if (request == imageRequest) {
+				renderImage(image);
+			}
+		}, error -> {
+			if (request == imageRequest) {
+				lbl_productImg.setText("Không tải được hình ảnh");
+			}
+		});
+	}
+
+	/** Hiện ảnh vừa khung, giữ đúng tỉ lệ (bản cũ kéo giãn ảnh theo khung vuông). */
+	private void renderImage(byte[] data) {
+		if (data == null) {
+			lbl_productImg.setIcon(null);
+			lbl_productImg.setText(NO_IMAGE);
+			return;
+		}
+		ImageIcon icon = new ImageIcon(data);
+		if (icon.getIconWidth() <= 0 || icon.getIconHeight() <= 0) {
+			lbl_productImg.setIcon(null);
+			lbl_productImg.setText("Không đọc được hình ảnh");
+			return;
+		}
+		int boxWidth = lbl_productImg.getWidth() > 0 ? lbl_productImg.getWidth() : 200;
+		int boxHeight = lbl_productImg.getHeight() > 0 ? lbl_productImg.getHeight() : 200;
+		double scale = Math.min((double) boxWidth / icon.getIconWidth(), (double) boxHeight / icon.getIconHeight());
+		int width = Math.max(1, (int) Math.round(icon.getIconWidth() * scale));
+		int height = Math.max(1, (int) Math.round(icon.getIconHeight() * scale));
+		lbl_productImg.setIcon(new ImageIcon(icon.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH)));
+		lbl_productImg.setText("");
+	}
+
+	private void clearDetailFields() {
+		for (JTextField field : new JTextField[] { txt_bookAuthor, txt_bookLanguage, txt_bookPublishDate,
+				txt_bookPublisher, txt_bookQuantityPage, txt_bookTranslator, txt_stationeryColor, txt_stationeryOrigin,
+				txt_stationeryWeight, txt_stationeryMaterial }) {
+			field.setText("");
+		}
+		txa_bookDescription.setText("");
+		cmb_bookCategory.setSelectedIndex(0);
+		cmb_bookType.setSelectedIndex(0);
+		cmb_bookHardCover.setSelectedIndex(0);
+		cmb_stationeryType.setSelectedIndex(0);
+		cmb_stationeryBrand.setSelectedIndex(brands.isEmpty() ? -1 : 0);
+	}
+
+	public void clearAllValue() {
+		tbl_products.clearSelection();
+		currentProduct = null;
+		pendingImage = null;
+		imageRequest++;
+		for (JTextField field : new JTextField[] { txt_productId, txt_productCostPrice, txt_productPrice,
+				txt_productInventory, txt_productVAT }) {
+			field.setText("");
+		}
+		txa_productName.setText("");
+		clearDetailFields();
+		cmb_productType.setEnabled(true);
+		cmb_productType.setToolTipText(null);
+		cmb_productType.setSelectedIndex(0);
+		toggleProductDetail();
+		fileChooser_productImg.setSelectedFile(null);
+		renderImage(null);
+	}
+
+	public void showMessageFocus(String message, JComponent item) {
+		Toasts.warning(message);
+		item.requestFocusInWindow();
+		if (item instanceof JTextField field) {
+			field.selectAll();
+		}
+		if (item instanceof JTextArea area) {
+			area.selectAll();
+		}
+	}
+
+	/** Số dạng "131400" thay vì "131400.0" để sửa lại cho dễ. */
+	private static String plain(double value) {
+		return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+	}
+
+	private static Double parseDecimal(JTextField field) {
+		String text = field.getText().trim().replace(" ", "");
+		if (text.indexOf(',') >= 0 && text.indexOf('.') < 0) {
+			text = text.replace(',', '.');
+		}
+		try {
+			double value = Double.parseDouble(text);
+			return Double.isFinite(value) ? value : null;
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
+	private static Integer parseInteger(JTextField field) {
+		try {
+			return Integer.valueOf(field.getText().trim().replace(" ", ""));
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
+	private static String textOrNull(String text) {
+		return text == null || text.isBlank() ? null : text.trim();
+	}
+
+	/**
+	 * Đọc và kiểm tra form. Trả về {@code null} (đã báo lỗi và đặt con trỏ vào ô sai) nếu dữ liệu không hợp lệ.
+	 *
+	 * @param expectedInventory số tồn kho lúc mở sản phẩm khi cập nhật, {@code null} khi thêm mới
+	 */
+	private ProductRequest formRequest(Integer expectedInventory) {
+		String name = txa_productName.getText().trim();
+		if (name.isEmpty()) {
+			showMessageFocus("Tên sản phẩm không được rỗng", txa_productName);
+			return null;
+		}
+		Double costPrice = parseDecimal(txt_productCostPrice);
+		if (costPrice == null || costPrice <= 0) {
+			showMessageFocus("Giá nhập phải là số lớn hơn 0 (VD: 52000)", txt_productCostPrice);
+			return null;
+		}
+		Integer inventory = parseInteger(txt_productInventory);
+		if (inventory == null || inventory < 0) {
+			showMessageFocus("Số lượng tồn phải là số nguyên lớn hơn hoặc bằng 0 (VD: 1, 20, 500)",
+					txt_productInventory);
+			return null;
+		}
+		Double vat = parseDecimal(txt_productVAT);
+		if (vat == null || vat < 0 || vat > 100) {
+			showMessageFocus("VAT phải là số từ 0 đến 100 (VD: 5, 10)", txt_productVAT);
+			return null;
+		}
+
+		if (cmb_productType.getSelectedIndex() == 0) {
+			BookDetails book = bookFromForm();
+			return book == null ? null
+					: new ProductRequest(name, ProductKind.BOOK, costPrice, vat, inventory, expectedInventory, book,
+							null);
+		}
+		StationeryDetails stationery = stationeryFromForm();
+		return stationery == null ? null
+				: new ProductRequest(name, ProductKind.STATIONERY, costPrice, vat, inventory, expectedInventory, null,
+						stationery);
+	}
+
+	private BookDetails bookFromForm() {
+		String author = txt_bookAuthor.getText().trim();
+		if (author.isEmpty()) {
+			showMessageFocus("Tác giả sách không được rỗng", txt_bookAuthor);
+			return null;
+		}
+		String publisher = txt_bookPublisher.getText().trim();
+		if (publisher.isEmpty()) {
+			showMessageFocus("Nhà xuất bản sách không được rỗng", txt_bookPublisher);
+			return null;
+		}
+		Integer publishYear = parseInteger(txt_bookPublishDate);
+		int thisYear = Year.now().getValue();
+		if (publishYear == null || publishYear < 1900 || publishYear > thisYear) {
+			showMessageFocus("Năm xuất bản phải là số từ 1900 đến " + thisYear, txt_bookPublishDate);
+			return null;
+		}
+		String language = txt_bookLanguage.getText().trim();
+		if (language.isEmpty()) {
+			showMessageFocus("Ngôn ngữ sách không được rỗng", txt_bookLanguage);
+			return null;
+		}
+		Integer pageQuantity = parseInteger(txt_bookQuantityPage);
+		if (pageQuantity == null || pageQuantity <= 0) {
+			showMessageFocus("Số trang sách phải là số nguyên lớn hơn 0", txt_bookQuantityPage);
+			return null;
+		}
+		return new BookDetails(author, publisher, publishYear, textOrNull(txa_bookDescription.getText()),
+				pageQuantity, cmb_bookHardCover.getSelectedIndex() == 0, language,
+				textOrNull(txt_bookTranslator.getText()), BookOrigin.values()[cmb_bookType.getSelectedIndex()],
+				BookCategory.values()[cmb_bookCategory.getSelectedIndex()]);
+	}
+
+	private StationeryDetails stationeryFromForm() {
+		String origin = txt_stationeryOrigin.getText().trim();
+		if (origin.isEmpty()) {
+			showMessageFocus("Xuất xứ văn phòng phẩm không được rỗng", txt_stationeryOrigin);
+			return null;
+		}
+		String color = txt_stationeryColor.getText().trim();
+		if (color.isEmpty() || color.length() > 255) {
+			showMessageFocus("Màu sắc văn phòng phẩm không được rỗng và tối đa 255 kí tự", txt_stationeryColor);
+			return null;
+		}
+		String material = txt_stationeryMaterial.getText().trim();
+		if (material.isEmpty()) {
+			showMessageFocus("Chất liệu văn phòng phẩm không được rỗng", txt_stationeryMaterial);
+			return null;
+		}
+		Double weight = parseDecimal(txt_stationeryWeight);
+		if (weight == null || weight <= 0) {
+			showMessageFocus("Trọng lượng phải là số lớn hơn 0 (VD: 5, 10.5)", txt_stationeryWeight);
+			return null;
+		}
+		int brand = cmb_stationeryBrand.getSelectedIndex();
+		if (brand < 0 || brand >= brands.size()) {
+			showMessageFocus("Chưa chọn thương hiệu (thêm thương hiệu ở mục \"Quản lí thương hiệu\")",
+					cmb_stationeryBrand);
+			return null;
+		}
+		return new StationeryDetails(color, weight, material, origin,
+				StationeryType.values()[cmb_stationeryType.getSelectedIndex()], brands.get(brand).brandId(), null);
+	}
+
+	// ------------------------------------------------------------------------------- Lưu
+
+	/** Chạy ở luồng nền: lưu sản phẩm rồi lưu ảnh (nếu có ảnh mới). */
+	private SaveResult save(String productId, ProductRequest request, byte[] image) {
+		ProductDto saved = productId == null ? api.createProduct(request) : api.updateProduct(productId, request);
+		if (image == null) {
+			return new SaveResult(saved, null);
+		}
+		try {
+			api.saveProductImage(saved.productId(), image);
+		} catch (RuntimeException e) {
+			return new SaveResult(saved, e);
+		}
+		return new SaveResult(api.product(saved.productId()), null);
+	}
+
+	private void afterSave(SaveResult result, String action) {
+		ProductDto product = result.product();
+		if (result.imageError() == null) {
+			pendingImage = null;
+			Toasts.success("Đã " + action + " sản phẩm " + product.productId());
+		} else {
+			// Giữ ảnh đang chờ để người dùng bấm "Cập nhật" lưu lại
+			Toasts.error("Đã " + action + " sản phẩm " + product.productId() + " nhưng chưa lưu được hình ảnh: ",
+					result.imageError());
+		}
+		showProduct(product);
+	}
+
+	private String printedBy() {
+		EmployeeDto employee = ClientContext.employee();
+		return employee == null ? null : employee.employeeId() + " - " + employee.name();
 	}
 
 	/**
@@ -1375,67 +1631,39 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 	}// </editor-fold>//GEN-END:initComponents
 
 	private void cmb_typeActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_cmb_typeActionPerformed
-
 		renderComboboxType();
 	}// GEN-LAST:event_cmb_typeActionPerformed
 
 	private void btn_nextActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_nextActionPerformed
-		this.currentPage++;
-		try {
-			renderCurrentPage();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+		loadPage(query, page + 1, null);
 	}// GEN-LAST:event_btn_nextActionPerformed
 
 	private void btn_previousActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_previousActionPerformed
-		this.currentPage--;
-		try {
-			renderCurrentPage();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+		loadPage(query, Math.max(0, page - 1), null);
 	}// GEN-LAST:event_btn_previousActionPerformed
 
-	private static byte[] getImageBytes(File file) throws IOException {
-		byte[] fileContent = Files.readAllBytes(file.toPath());
-		return fileContent;
-	}
-
+	/** Tìm theo mã (mã bắt đầu bằng chuỗi đã nhập), bỏ qua bộ lọc bên dưới. */
 	private void btn_searchActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_searchActionPerformed
-		String searchQuery = txt_search.getText();
-		if (searchQuery.isBlank()) {
-			Notifications.getInstance().show(Notifications.Type.INFO, "Vui lòng điền mã sản phẩm");
+		String id = txt_search.getText().trim();
+		if (id.isEmpty()) {
+			Toasts.info("Vui lòng điền mã sản phẩm");
+			txt_search.requestFocusInWindow();
 			return;
 		}
-		try {
-			renderProductsTable(bus.searchById(searchQuery));
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		disablePage();
+		resetFilters();
+		loadPage(new ProductQuery(id, null, null, null, null, null), 0, null);
 	}// GEN-LAST:event_btn_searchActionPerformed
 
 	private void btn_resetActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_resetActionPerformed
-		enablePage();
+		txt_search.setText("");
+		resetFilters();
+		loadPage(ProductQuery.ALL, 0, currentProduct == null ? null : currentProduct.productId());
 	}// GEN-LAST:event_btn_resetActionPerformed
 
 	private void btn_filterActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_filterActionPerformed
-		String queryName = txt_name.getText();
-		Boolean isEmpty = chk_empty.isSelected();
-		int type = cmb_type.getSelectedIndex();
-		int detailType = cmb_typeDetail.getSelectedIndex();
-
-		try {
-			renderProductsTable(bus.filter(queryName, isEmpty, type, detailType));
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		disablePage();
+		txt_search.setText("");
+		loadPage(queryOf(txt_name.getText().trim(), cmb_type.getSelectedIndex(), cmb_typeDetail.getSelectedIndex(),
+				chk_empty.isSelected()), 0, null);
 	}// GEN-LAST:event_btn_filterActionPerformed
 
 	private void btn_clearActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_clearActionPerformed
@@ -1443,740 +1671,174 @@ public class ProductManagement_GUI extends javax.swing.JPanel {
 	}// GEN-LAST:event_btn_clearActionPerformed
 
 	private void btn_updateActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_updateActionPerformed
-
-		Product newData = revertObjectFromForm();
-		try {
-			if (bus.updateProduct(currentProduct.getProductID(), newData)) {
-				Notifications.getInstance().show(Notifications.Type.SUCCESS, "Cập nhật thông tin sản phẩm thành công!");
-				currentProduct = bus.getProduct(currentProduct.getProductID());
-				renderCurrentProduct();
-				renderCurrentPage();
-			} else {
-				Notifications.getInstance().show(Notifications.Type.ERROR, "Cập nhật thông tin sản phẩm thất bại!");
-			}
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-	}// GEN-LAST:event_btn_updateActionPerformed
-
-	private void btn_addActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_addActionPerformed
-		Product product = revertObjectFromForm();
-		if (product == null) {
+		ProductDto current = currentProduct;
+		if (current == null) {
+			Toasts.warning("Hãy chọn sản phẩm cần cập nhật trong danh sách");
 			return;
 		}
-
-		try {
-			if (bus.createProduct(product)) {
-				Notifications.getInstance().show(Notifications.Type.SUCCESS, "Thêm thông tin sản phẩm thành công!");
-				renderCurrentPage();
-			} else {
-				Notifications.getInstance().show(Notifications.Type.ERROR, "Thêm thông tin sản phẩm thất bại!");
-			}
-		} catch (Exception e) {
-			e.printStackTrace();
-			Notifications.getInstance().show(Notifications.Type.ERROR, "Thêm thông tin sản phẩm thất bại!");
+		// Gửi kèm số tồn kho lúc mở sản phẩm: server chỉ ghi số mới nếu tồn kho chưa bị đổi ở nơi khác
+		ProductRequest request = formRequest(current.inventory());
+		if (request == null) {
+			return;
 		}
+		byte[] image = pendingImage;
+		ProductQuery shownQuery = query;
+		int shownPage = page;
+		guard.run(() -> save(current.productId(), request, image), result -> {
+			afterSave(result, "cập nhật");
+			loadPage(shownQuery, shownPage, result.product().productId());
+		}, error -> {
+			if (error instanceof ApiException apiError && apiError.is(ApiErrorCode.CONCURRENT_UPDATE)) {
+				refreshInventory(current.productId());
+			} else {
+				Toasts.error("Cập nhật sản phẩm thất bại: ", error);
+			}
+		});
+	}// GEN-LAST:event_btn_updateActionPerformed
 
+	/**
+	 * Tồn kho đã bị đổi ở nơi khác (thường là vừa bán) trong lúc đang sửa: lấy số mới nhất, giữ nguyên các thông
+	 * tin khác đang nhập để người dùng kiểm tra rồi lưu lại.
+	 */
+	private void refreshInventory(String productId) {
+		guard.run(() -> api.product(productId), fresh -> {
+			if (currentProduct == null || !currentProduct.productId().equals(productId)) {
+				return;
+			}
+			currentProduct = fresh;
+			txt_productInventory.setText(Integer.toString(fresh.inventory()));
+			showMessageFocus("Tồn kho của " + productId + " vừa thay đổi thành " + fresh.inventory()
+					+ ". Hãy kiểm tra lại số lượng tồn rồi bấm \"Cập nhật\".", txt_productInventory);
+		}, "Tồn kho đã thay đổi nhưng không tải lại được sản phẩm: ");
+	}
+
+	private void btn_addActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_addActionPerformed
+		ProductRequest request = formRequest(null);
+		if (request == null) {
+			return;
+		}
+		// Chỉ gửi ảnh vừa chọn (bản cũ chép nhầm ảnh của sản phẩm đang chọn, hoặc lỗi khi chưa chọn dòng nào)
+		byte[] image = pendingImage;
+		guard.run(() -> save(null, request, image), result -> {
+			afterSave(result, "thêm");
+			String id = result.product().productId();
+			txt_search.setText(id);
+			resetFilters();
+			loadPage(new ProductQuery(id, null, null, null, null, null), 0, id);
+		}, "Thêm sản phẩm thất bại: ");
 	}// GEN-LAST:event_btn_addActionPerformed
 
 	private void btn_exportExcelActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_exportExcelActionPerformed
-		// TODO add your handling code here:
+		pnl_exportOption.setLocationRelativeTo(this);
 		pnl_exportOption.setVisible(true);
 	}// GEN-LAST:event_btn_exportExcelActionPerformed
 
 	private void cbo_typeExActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_cbo_typeExActionPerformed
-		renderComboboxTypeEx(); // TODO add your handling code here:
+		renderComboboxTypeEx();
 	}// GEN-LAST:event_cbo_typeExActionPerformed
 
 	private void bnt_cancelActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_bnt_cancelActionPerformed
-		// TODO add your handling code here:int choice = JOptionPane.showConfirmDialog(
-		int choice = JOptionPane.showConfirmDialog(this, "Bạn không muốn tiếp tục xuất file?", "Xác nhận đóng",
-				JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-
+		int choice = JOptionPane.showConfirmDialog(pnl_exportOption, "Bạn không muốn tiếp tục xuất file?",
+				"Xác nhận đóng", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
 		if (choice == JOptionPane.YES_OPTION) {
 			pnl_exportOption.setVisible(false);
 		}
 	}// GEN-LAST:event_bnt_cancelActionPerformed
 
 	private void btn_exportAncestorAdded(javax.swing.event.AncestorEvent evt) {// GEN-FIRST:event_btn_exportAncestorAdded
-		// TODO add your handling code here:
 	}// GEN-LAST:event_btn_exportAncestorAdded
 
 	private void btn_selectImgActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_btn_selectImgActionPerformed
-		int isSelected = fileChooser_productImg.showOpenDialog(this);
-
-//        Nếu người dùng có chọn file
-		if (isSelected == JFileChooser.APPROVE_OPTION) {
-			File fileSelected = fileChooser_productImg.getSelectedFile();
-			String path = fileSelected.getPath();
-
-			if (path.isEmpty()) {
-				JOptionPane.showMessageDialog(this, "Hãy chọn hình ảnh trước khi lưu.");
-				return;
-			}
-			try {
-
-				// Chuyển đổi hình ảnh
-				byte[] imageBytes = getImageBytes(fileSelected);
-				ImageIcon imageIcon = new ImageIcon(imageBytes);
-				Image image = imageIcon.getImage();
-				Image scaledImage = image.getScaledInstance(lbl_productImg.getWidth(), -1,
-						Image.SCALE_SMOOTH | Image.SCALE_AREA_AVERAGING);
-
-				// Tạo lại đối tượng ImageIcon với kích thước mới
-				imageIcon = new ImageIcon(scaledImage);
-
-				lbl_productImg.setIcon(imageIcon);
-				lbl_productImg.revalidate();
-				lbl_productImg.repaint();
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
+		if (fileChooser_productImg.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+			return;
 		}
+		File file = fileChooser_productImg.getSelectedFile();
+		if (file == null || !file.isFile()) {
+			Toasts.warning("Hãy chọn một file hình ảnh");
+			return;
+		}
+		if (file.length() > ImageFiles.MAX_BYTES) {
+			Toasts.warning("Hình ảnh không được lớn hơn 2 MB");
+			return;
+		}
+		byte[] image;
+		try {
+			image = Files.readAllBytes(file.toPath());
+		} catch (IOException e) {
+			Toasts.error("Không đọc được file " + file.getName() + ": ", e);
+			return;
+		}
+		if (!ImageFiles.isSupported(image)) {
+			Toasts.warning("Chỉ hỗ trợ hình ảnh JPEG, PNG hoặc GIF");
+			return;
+		}
+		pendingImage = image;
+		imageRequest++;
+		renderImage(image);
+		Toasts.info("Hình ảnh sẽ được lưu khi bấm \"" + (currentProduct == null ? "Thêm" : "Cập nhật") + "\"");
 	}// GEN-LAST:event_btn_selectImgActionPerformed
 
+	/** Xuất theo loại/danh mục đã chọn trong hộp thoại (bản cũ: chọn "Tất cả" danh mục thì file rỗng). */
 	private void btn_exportActionPerformed(java.awt.event.ActionEvent evt) {
-		// TODO add your handling code here:
-		ArrayList<Product> list = null;
-		try {
-			list = bus.getAll();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
+		ProductQuery exportQuery = queryOf(null, cbo_typeEx.getSelectedIndex(), cbo_categoryEx.getSelectedIndex(),
+				false);
+		Path file = ExcelFiles.chooseSaveFile(pnl_exportOption, switch (cbo_typeEx.getSelectedIndex()) {
+		case 1 -> "DanhSachSach.xlsx";
+		case 2 -> "DanhSachVanPhongPham.xlsx";
+		default -> "DanhSachSanPham.xlsx";
+		});
+		if (file == null) {
+			return;
 		}
-		// Hiển thị hộp thoại và kiểm tra nếu người dùng chọn OK
-		JFileChooser fileChooser = new JFileChooser();
-		fileChooser.setDialogTitle("Chọn đường dẫn và tên file");
-		fileChooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-		int userSelection = fileChooser.showSaveDialog(null);
-		if (userSelection == JFileChooser.APPROVE_OPTION) {
-			// Lấy đường dẫn và tên file được chọn
-			File fileToSave = fileChooser.getSelectedFile();
-			String filePath = fileToSave.getAbsolutePath();
-			if (cbo_typeEx.getSelectedIndex() == 0) {
-				createExcelAll(list, filePath + ".xlsx");
+		String printedBy = printedBy();
+		guard.run(() -> {
+			List<ProductDto> list = api.allProducts(exportQuery);
+			if (list.isEmpty()) {
+				return 0;
 			}
-			if (cbo_typeEx.getSelectedIndex() == 1) {
-				try {
-					list = bus.filter(1, cbo_categoryEx.getSelectedIndex());
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
-				createExcelBook(list, filePath + ".xlsx");
+			ExcelTable table = exportQuery.kind() == null ? ProductExcel.all(list)
+					: exportQuery.kind() == ProductKind.BOOK ? ProductExcel.books(list, exportQuery.bookCategory())
+							: ProductExcel.stationery(list, exportQuery.stationeryType());
+			table.writeTo(file, LocalDateTime.now(), printedBy);
+			return list.size();
+		}, count -> {
+			if (count == 0) {
+				JOptionPane.showMessageDialog(pnl_exportOption, "Không có sản phẩm nào thuộc loại đã chọn",
+						"Xuất file", JOptionPane.INFORMATION_MESSAGE);
+				return;
 			}
-			if (cbo_typeEx.getSelectedIndex() == 2) {
-				try {
-					list = bus.filter(2, cbo_categoryEx.getSelectedIndex());
-				} catch (RemoteException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
-				createExcelStationery(list, filePath + ".xlsx");
-
-			}
-
 			pnl_exportOption.setVisible(false);
-
-		}
-
-		// Gọi phương thức để tạo file Excel với đường dẫn và tên file đã chọn
-	}//
-
-	private void generateBarcodeFileForProduct(String filepath, String productID, String productName)
-			throws FileNotFoundException, DocumentException, IOException, Exception {
-		filepath += ".pdf";
-		// Create Document instance.
-		Document document = new Document();
-
-		// Create OutputStream instance.
-		OutputStream outputStream = new FileOutputStream(new File(filepath));
-
-		// Create PDFWriter instance.
-		PdfWriter writer = PdfWriter.getInstance(document, outputStream);
-		writer.setLanguage("VN");
-		// Open the document.
-		document.open();
-		document.setMargins(0, 0, 0, 0);
-
-		BaseFont bf = BaseFont.createFont(FONT, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-		Font font = new Font(bf, 12);
-
-		document.add(new Paragraph(String.format("Mã sản phẩm:  %s - %s", productID, productName), font));
-
-//        table
-		PdfPTable table = new PdfPTable(4);
-		table.setSpacingBefore(20);
-		table.setWidthPercentage(100);
-		table.setSplitRows(true);
-
-//            generate barcode
-		// Convert the BufferedImage to a byte array
-		ByteArrayOutputStream baos = new ByteArrayOutputStream();
-		ImageIO.write(BarcodeGenerator.generateBarcode(productID), "PNG", baos);
-		byte[] bytes = baos.toByteArray();
-
-		// Create an Image from the byte array
-		com.itextpdf.text.Image image = com.itextpdf.text.Image.getInstance(bytes);
-
-//        Tạo 100 mã
-		int i = 0;
-		while (i < 100) {
-			table.addCell(image);
-			i++;
-		}
-
-		document.add(table);
-		// Close document and outputStream.
-		document.close();
-		outputStream.close();
-
-		Desktop d = Desktop.getDesktop();
-		d.open(new File(filepath));
+			Toasts.success("Đã xuất " + count + " sản phẩm ra " + file.getFileName());
+		}, error -> JOptionPane.showMessageDialog(pnl_exportOption, Toasts.message(error), "Xuất file thất bại",
+				JOptionPane.ERROR_MESSAGE));
 	}
 
 	private void btn_generateBarcodeActionPerformed(java.awt.event.ActionEvent evt) {
-		JFileChooser fileChooser = new JFileChooser();
-		fileChooser.setDialogTitle("Chọn đường dẫn và tên file");
-		fileChooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-
-		// Hiển thị hộp thoại và kiểm tra nếu người dùng chọn OK
-		int userSelection = fileChooser.showSaveDialog(null);
-		if (userSelection == JFileChooser.APPROVE_OPTION) {
-			// Lấy đường dẫn và tên file được chọn
-			File fileToSave = fileChooser.getSelectedFile();
-			String filePath = fileToSave.getAbsolutePath();
-
-			try {
-				int row = tbl_products.getSelectedRow();
-
-				if (row == -1) {
-					Notifications.getInstance().show(Notifications.Type.INFO, "Vui lòng chọn sản phẩm muốn tạo mã");
-					return;
-				}
-
-				String id = tblModel_products.getValueAt(row, 0).toString();
-				String name = tblModel_products.getValueAt(row, 1).toString();
-
-				generateBarcodeFileForProduct(filePath, id, name);
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
+		ProductDto product = currentProduct;
+		if (product == null) {
+			Toasts.info("Vui lòng chọn sản phẩm muốn tạo mã");
+			return;
 		}
+		JFileChooser chooser = new JFileChooser();
+		chooser.setDialogTitle("Chọn nơi lưu file mã vạch");
+		chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+		chooser.setFileFilter(new FileNameExtensionFilter("PDF (*.pdf)", "pdf"));
+		chooser.setSelectedFile(new File("MaVach_" + product.productId() + ".pdf"));
+		if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		Path file = BarcodeSheetWriter.withExtension(chooser.getSelectedFile().toPath());
+		if (Files.exists(file) && JOptionPane.showConfirmDialog(this, "File " + file.getFileName()
+				+ " đã tồn tại. Ghi đè?", "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+			return;
+		}
+		guard.run(() -> {
+			BarcodeSheetWriter.write(file, product.productId(), product.name());
+			return BillPdfWriter.open(file);
+		}, opened -> Toasts.success("Đã tạo file mã vạch " + file.getFileName()
+				+ (opened ? "" : " (máy không tự mở được, hãy mở file bằng trình xem PDF)")),
+				"Không thể tạo file mã vạch: ");
 	}
-
-	public void clearAllValue() {
-		JTextField[] txt_list = new JTextField[] { txt_productId, txt_productCostPrice, txt_productPrice,
-				txt_productInventory, txt_productVAT, txt_bookAuthor, txt_bookLanguage, txt_bookPublishDate,
-				txt_bookPublisher, txt_bookQuantityPage, txt_bookTranslator, txt_stationeryColor, txt_stationeryOrigin,
-				txt_stationeryWeight };
-
-		for (JTextField item : txt_list) {
-			item.setText("");
-		}
-
-		JTextArea[] txa_list = new JTextArea[] { txa_productName, txa_bookDescription };
-		for (JTextArea item : txa_list) {
-			item.setText("");
-		}
-
-		cmb_productType.setSelectedIndex(0);
-		cmb_bookCategory.setSelectedIndex(0);
-		cmb_bookType.setSelectedIndex(0);
-		cmb_bookHardCover.setSelectedIndex(0);
-		cmb_stationeryBrand.setSelectedIndex(0);
-		cmb_stationeryType.setSelectedIndex(0);
-		fileChooser_productImg.setSelectedFile(null);
-		lbl_productImg.setIcon(null);
-	}
-
-	public void showMessageFocus(String message, JComponent item) {
-		Notifications.getInstance().show(Notifications.Type.ERROR, 5000, message);
-		item.requestFocus();
-
-//        Nếu là ô input thì selectAll
-		if (item instanceof JTextField) {
-			((JTextField) (item)).selectAll();
-		}
-		if (item instanceof JTextArea) {
-			((JTextArea) (item)).selectAll();
-		}
-
-	}
-
-	public boolean validateForm() {
-//        Validate all input form
-
-		String name = txa_productName.getText();
-		if (name.isEmpty()) {
-			showMessageFocus("Tên sản phẩm không được rỗng", txa_productName);
-			return false;
-		}
-
-		try {
-			double costPrice = Double.parseDouble(txt_productCostPrice.getText());
-			if (costPrice <= 0) {
-				showMessageFocus("Giá nhập phải lớn hơn 0", txt_productCostPrice);
-				return false;
-			}
-		} catch (Exception e) {
-			showMessageFocus("Giá nhập phải là số thực (ex: 520.44)", txt_productCostPrice);
-			return false;
-		}
-
-		try {
-			int inventory = Integer.parseInt(txt_productInventory.getText());
-			if (inventory < 0) {
-				showMessageFocus("Sản phẩm tồn kho phải lớn hơn hoặc bằng 0", txt_productInventory);
-				return false;
-			}
-		} catch (Exception e) {
-			showMessageFocus("Sản phẩm tồn kho phải là số nguyên (ex: 1, 20, 500)", txt_productInventory);
-			return false;
-		}
-
-		try {
-			double vat = Double.parseDouble(txt_productVAT.getText());
-			if (vat < 0) {
-				showMessageFocus("VAT phải lớn hơn hoặc bằng 0", txt_productVAT);
-				return false;
-			}
-		} catch (Exception e) {
-			showMessageFocus("VAT phải là số thực (ex: 5.0, 10.0)", txt_productVAT);
-			return false;
-		}
-
-		Type type = Type.fromInt(cmb_productType.getSelectedIndex() + 1);
-		if (type == Type.BOOK) {
-			String author = txt_bookAuthor.getText();
-			if (author.isEmpty()) {
-				showMessageFocus("Tác giả sách không được rỗng", txt_bookAuthor);
-				return false;
-			}
-
-			String publisher = txt_bookPublisher.getText();
-			if (publisher.isEmpty()) {
-				showMessageFocus("Nhà xuất bản sách không được rỗng", txt_bookPublisher);
-				return false;
-			}
-
-			try {
-				int publishYear = Integer.parseInt(txt_bookPublishDate.getText());
-//                Thieeus coi lai dieu kien
-				if (publishYear < 1900) {
-					showMessageFocus("Năm xuất bản sách không hợp lệ", txt_bookPublishDate);
-					return false;
-				}
-			} catch (Exception e) {
-				showMessageFocus("Năm xuất bản sách phải là số nguyên", txt_bookPublishDate);
-				return false;
-			}
-
-			String language = txt_bookLanguage.getText();
-			if (language.isEmpty()) {
-				showMessageFocus("Ngôn ngữ sách không được rỗng", txt_bookLanguage);
-				return false;
-			}
-
-			try {
-				int pageQuantity = Integer.parseInt(txt_bookQuantityPage.getText());
-				if (pageQuantity < 0) {
-					showMessageFocus("Số trang sách phải lớn hơn 0", txt_bookQuantityPage);
-					return false;
-				}
-			} catch (Exception e) {
-				showMessageFocus("Số trang sách phải là số nguyên", txt_bookQuantityPage);
-				return false;
-			}
-		} else if (type == Type.STATIONERY) {
-			String origin = txt_stationeryOrigin.getText();
-			if (origin.isEmpty()) {
-				showMessageFocus("Xuất xứ văn phòng phẩm không được rỗng", txt_stationeryOrigin);
-				return false;
-			}
-			String color = txt_stationeryColor.getText();
-			if (color.isEmpty()) {
-				showMessageFocus("Màu sắc văn phòng phẩm không được rỗng", txt_stationeryColor);
-				return false;
-			}
-			String material = txt_stationeryMaterial.getText();
-			if (material.isEmpty()) {
-				showMessageFocus("Chất liệu văn phòng phẩm không được rỗng", txt_stationeryMaterial);
-				return false;
-			}
-			try {
-				Double weight = Double.valueOf(txt_stationeryWeight.getText());
-				if (weight <= 0) {
-					showMessageFocus("Trọng lượng phải lớn hơn 0", txt_stationeryWeight);
-					return false;
-				}
-			} catch (Exception e) {
-				showMessageFocus("Trọng lượng phải là số thực (ex: 5.0, 10.0)", txt_stationeryWeight);
-				return false;
-			}
-		}
-		return true;
-	}
-
-	public Product revertObjectFromForm() {
-//        Kiểm tra dữ liệu trước khi lấy
-		if (!validateForm()) {
-			return null;
-		}
-
-		Product proc = null;
-
-		String id = txt_productId.getText();
-		String name = txa_productName.getText();
-		double costPrice = Double.parseDouble(txt_productCostPrice.getText());
-		int inventory = Integer.parseInt(txt_productInventory.getText());
-		double vat = Double.parseDouble(txt_productVAT.getText());
-		byte[] image = currentProduct.getImage();
-		try {
-			if (fileChooser_productImg.getSelectedFile() != null) {
-				image = getImageBytes(fileChooser_productImg.getSelectedFile());
-			}
-		} catch (IOException ex) {
-		}
-
-		Type type = Type.fromInt(cmb_productType.getSelectedIndex() + 1);
-
-		if (type == Type.BOOK) {
-			String author = txt_bookAuthor.getText();
-			String translator = txt_bookTranslator.getText();
-			int publishYear = Integer.parseInt(txt_bookPublishDate.getText());
-			String publisher = txt_bookPublisher.getText();
-			String language = txt_bookLanguage.getText();
-			int pageQuantity = Integer.parseInt(txt_bookQuantityPage.getText());
-			String description = txa_bookDescription.getText();
-			BookCategory category = BookCategory.fromInt(cmb_bookCategory.getSelectedIndex() + 1);
-			BookType bookType = BookType.fromInt(cmb_bookType.getSelectedIndex() + 1);
-			boolean isHardCover = cmb_bookHardCover.getSelectedIndex() == 0;
-
-			try {
-				proc = new Book(author, publisher, publishYear, description, pageQuantity, isHardCover, language,
-						translator.isEmpty() ? null : translator, bookType, category, id.isEmpty() ? "SP11020000" : id,
-						name, costPrice, image, vat, inventory, type);
-			} catch (Exception e) {
-				Notifications.getInstance().show(Notifications.Type.ERROR, "Không thể tạo mới sản phẩm sách này");
-				e.printStackTrace();
-			}
-		} else if (type == Type.STATIONERY) {
-			String origin = txt_stationeryOrigin.getText();
-			String color = txt_stationeryColor.getText();
-			String material = txt_stationeryMaterial.getText();
-			Double weight = Double.valueOf(txt_stationeryWeight.getText());
-//            Nhớ Convert to brand object
-			Brand brand = new Brand(getBrandIDSelected());
-			StationeryType stationeryType = StationeryType.fromInt(cmb_stationeryType.getSelectedIndex() + 1);
-
-			try {
-				proc = new Stationery(color, weight, material, origin, stationeryType, brand,
-						id.isEmpty() ? "SP00000000" : id, name, costPrice, image, vat, inventory, type);
-			} catch (Exception ex) {
-				Notifications.getInstance().show(Notifications.Type.ERROR,
-						"Không thể tạo mới sản phẩm văn phòng phẩm này");
-				ex.printStackTrace();
-			}
-		}
-		return proc;
-	}
-
-	public void enablePage() {
-		currentPage = 1;
-		btn_next.setEnabled(true);
-		btn_previous.setEnabled(false);
-		try {
-			renderCurrentPage();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-	}
-
-	public void disablePage() {
-		btn_next.setEnabled(false);
-		btn_previous.setEnabled(false);
-		lbl_pageNumber.setVisible(false);
-	}
-
-	public static void createExcelAll(ArrayList<Product> list, String filePath) {
-		Workbook workbook = new XSSFWorkbook();
-		Sheet sheet = workbook.createSheet("Product Data");
-
-		// Gộp ô cho tiêu đề
-		sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 7));
-
-		// Thêm dòng thông tin đầu tiên
-		Row infoRow = sheet.createRow(0);
-		Cell infoCell = infoRow.createCell(0);
-		infoCell.setCellValue("Danh sách sản phẩm");
-
-		// Thiết lập style cho phần tiêu đề
-		CellStyle titleStyle = workbook.createCellStyle();
-		org.apache.poi.ss.usermodel.Font titleFont = workbook.createFont();
-		titleFont.setFontHeightInPoints((short) 18);
-		titleStyle.setFont(titleFont);
-		titleStyle.setAlignment(HorizontalAlignment.CENTER);
-		titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
-
-		infoCell.setCellStyle(titleStyle);
-
-		Row row_date = sheet.createRow(1);
-		Cell cell_date = row_date.createCell(0);
-		cell_date.setCellValue("Ngày in: " + new Date());
-
-		Row row_emp = sheet.createRow(2);
-		Cell cell_emp = row_emp.createCell(0);
-		cell_emp.setCellValue(
-				"Nhân viên: " + Application.employee.getEmployeeID() + " - " + Application.employee.getName());
-
-		// Tạo header row
-		Row headerRow = sheet.createRow(3);
-		String[] columns = { "Mã sản phẩm", "Tên", "Giá nhập", "Chiết khấu", "Giá bán", "Số lượng tồn",
-				"Loại", "Danh mục" };
-
-		for (int i = 0; i < columns.length; i++) {
-			Cell cell = headerRow.createCell(i);
-			cell.setCellValue(columns[i]);
-		}
-
-		// Đổ dữ liệu từ ArrayList vào Excel
-		int rowNum = 3;
-		for (Product product : list) {
-			Row row = sheet.createRow(rowNum++);
-			row.createCell(0).setCellValue(product.getProductID());
-			row.createCell(1).setCellValue(product.getName());
-			row.createCell(2).setCellValue(product.getCostPrice());
-			row.createCell(3).setCellValue(product.getVAT());
-			row.createCell(4).setCellValue(product.getPrice()); // Cần xử lý định dạng ngày tháng
-			row.createCell(5).setCellValue(product.getInventory());
-			row.createCell(6).setCellValue(product.getType().getValue() == 1 ? "Sách" : "Văn phòng phẩm");
-			if (product.getType().getValue() == 1) {
-				Book book = (Book) product;
-				row.createCell(7).setCellValue(getCategoryBook(book.getBookCategory().getValue()));
-			} else {
-				Stationery stationery = (Stationery) product;
-				row.createCell(7).setCellValue(getStationeryType(stationery.getStationeryType().getValue()));
-
-			}
-
-		}
-
-		// Ghi vào file
-		try (FileOutputStream outputStream = new FileOutputStream(filePath)) {
-			workbook.write(outputStream);
-		} catch (IOException e) {
-			e.printStackTrace();
-		} finally {
-			try {
-				workbook.close();
-			} catch (IOException e) {
-				e.printStackTrace();
-			}
-		}
-	}
-
-	public static void createExcelBook(ArrayList<Product> list, String filePath) {
-		Workbook workbook = new XSSFWorkbook();
-		Sheet sheet = workbook.createSheet("Product Data");
-
-		// Gộp ô cho tiêu đề
-		sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 7));
-
-		// Thêm dòng thông tin đầu tiên
-		Row infoRow = sheet.createRow(0);
-		Cell infoCell = infoRow.createCell(0);
-		infoCell.setCellValue("Danh sách khách hàng");
-
-		// Thiết lập style cho phần tiêu đề
-		CellStyle titleStyle = workbook.createCellStyle();
-		org.apache.poi.ss.usermodel.Font titleFont = workbook.createFont();
-		titleFont.setFontHeightInPoints((short) 18);
-		titleStyle.setFont(titleFont);
-		titleStyle.setAlignment(HorizontalAlignment.CENTER);
-		titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
-
-		infoCell.setCellStyle(titleStyle);
-
-		Row row_date = sheet.createRow(1);
-		Cell cell_date = row_date.createCell(0);
-		cell_date.setCellValue("Ngày in: " + new Date());
-
-		Row row_emp = sheet.createRow(2);
-		Cell cell_emp = row_emp.createCell(0);
-		cell_emp.setCellValue(
-				"Nhân viên: " + Application.employee.getEmployeeID() + " - " + Application.employee.getName());
-
-		// Tạo header row
-		Row headerRow = sheet.createRow(3);
-		String[] columns = { "Mã sản phẩm", "Tên", "Giá nhập", "Chiết khấu", "Giá bán", "Số lượng tồn",
-				"Thể loại", "Tác giả", "Nhà xuất bản", "Dịch giả", "Năm xuất bản", "Loại bìa", "Số trang",
-				"Ngôn ngữ", "Tóm tắt" };
-
-		for (int i = 0; i < columns.length; i++) {
-			Cell cell = headerRow.createCell(i);
-			cell.setCellValue(columns[i]);
-		}
-		// Đổ dữ liệu từ ArrayList vào Excel
-		int rowNum = 4;
-		for (Product product : list) {
-			Book book = (Book) product;
-			Row row = sheet.createRow(rowNum++);
-			row.createCell(0).setCellValue(book.getProductID());
-			row.createCell(1).setCellValue(book.getName());
-			row.createCell(2).setCellValue(book.getCostPrice());
-			row.createCell(3).setCellValue(book.getVAT() + "%");
-			row.createCell(4).setCellValue(book.getPrice());
-			row.createCell(5).setCellValue(book.getInventory());
-			row.createCell(6).setCellValue(getCategoryBook(book.getBookCategory().getValue()));
-			row.createCell(7).setCellValue(book.getAuthor());
-			row.createCell(8).setCellValue(book.getPublisher());
-			row.createCell(9).setCellValue(book.getTranslator());
-			row.createCell(10).setCellValue(book.getPublishYear());
-			row.createCell(11).setCellValue(book.getIsHardCover() ? "Bìa cứng" : "Bìa mềm");
-			row.createCell(12).setCellValue(book.getPageQuantity());
-			row.createCell(13).setCellValue(book.getLanguage());
-			row.createCell(14).setCellValue(book.getDescription());
-
-		}
-
-		// Ghi vào file
-		try (FileOutputStream outputStream = new FileOutputStream(filePath)) {
-			workbook.write(outputStream);
-		} catch (IOException e) {
-			e.printStackTrace();
-		} finally {
-			try {
-				workbook.close();
-			} catch (IOException e) {
-				e.printStackTrace();
-			}
-		}
-	}
-
-	public static void createExcelStationery(ArrayList<Product> list, String filePath) {
-		Workbook workbook = new XSSFWorkbook();
-		Sheet sheet = workbook.createSheet("Product Data");
-
-		// Gộp ô cho tiêu đề
-		sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 7));
-
-		// Thêm dòng thông tin đầu tiên
-		Row infoRow = sheet.createRow(0);
-		Cell infoCell = infoRow.createCell(0);
-		infoCell.setCellValue("Danh sách văn phòng phẩm");
-
-		// Thiết lập style cho phần tiêu đề
-		CellStyle titleStyle = workbook.createCellStyle();
-		org.apache.poi.ss.usermodel.Font titleFont = workbook.createFont();
-		titleFont.setFontHeightInPoints((short) 18);
-		titleStyle.setFont(titleFont);
-		titleStyle.setAlignment(HorizontalAlignment.CENTER);
-		titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
-
-		infoCell.setCellStyle(titleStyle);
-
-		Row row_date = sheet.createRow(1);
-		Cell cell_date = row_date.createCell(0);
-		cell_date.setCellValue("Ngày in: " + new Date());
-
-		Row row_emp = sheet.createRow(2);
-		Cell cell_emp = row_emp.createCell(0);
-		cell_emp.setCellValue(
-				"Nhân viên: " + Application.employee.getEmployeeID() + " - " + Application.employee.getName());
-
-		// Tạo header row
-		Row headerRow = sheet.createRow(3);
-		String[] columns = { "STT", "Mã sản phẩm", "Tên", "Giá nhập", "Chiết khấu", "Giá bán",
-				"Số lượng tồn", "Loại", "Màu sắc", "Xuất xứ", "Trọng lượng", "Chất liệu", "Nhãn hàng" };
-
-		for (int i = 0; i < columns.length; i++) {
-			Cell cell = headerRow.createCell(i);
-			cell.setCellValue(columns[i]);
-		}
-		// Đổ dữ liệu từ ArrayList vào Excel
-		int rowNum = 4;
-		int index = 1;
-		for (Product product : list) {
-			Stationery stationery = (Stationery) product;
-			Row row = sheet.createRow(rowNum++);
-			row.createCell(0).setCellValue(index++);
-			row.createCell(1).setCellValue(stationery.getProductID());
-			row.createCell(2).setCellValue(stationery.getName());
-			row.createCell(3).setCellValue(stationery.getCostPrice());
-			row.createCell(4).setCellValue(stationery.getVAT() + "%");
-			row.createCell(5).setCellValue(stationery.getPrice());
-			row.createCell(6).setCellValue(stationery.getInventory());
-			row.createCell(7).setCellValue(getStationeryType(stationery.getStationeryType().getValue()));
-			row.createCell(8).setCellValue(stationery.getColor());
-			row.createCell(9).setCellValue(stationery.getOrigin());
-			row.createCell(10).setCellValue(stationery.getWeight());
-			row.createCell(11).setCellValue(stationery.getMaterial());
-			row.createCell(12).setCellValue(stationery.getBrand().toString());
-
-		}
-
-		// Ghi vào file
-		try (FileOutputStream outputStream = new FileOutputStream(filePath)) {
-			workbook.write(outputStream);
-		} catch (IOException e) {
-			e.printStackTrace();
-		} finally {
-			try {
-				workbook.close();
-			} catch (IOException e) {
-				e.printStackTrace();
-			}
-		}
-	}
-
-	public static String getCategoryBook(int category) {
-		switch (category) {
-		case 0:
-			return "Tất cả";
-		case 1:
-			return "Văn học";
-		case 2:
-			return "Kinh tế";
-		case 3:
-			return "Tâm lý - kỹ năng sống";
-		case 4:
-			return "Thiếu nhi";
-		case 5:
-			return "Nuôi dạy con";
-		case 6:
-			return "Tiểu sử - hồi ký";
-		case 7:
-			return "Sách giáo khoa - tham khảo";
-		case 8:
-			return "Sách học ngoại ngữ";
-
-		}
-		return null;
-	}
-
-	public static String getStationeryType(int stationeryType) {
-		switch (stationeryType) {
-		case 0:
-			return "Tất cả";
-		case 1:
-			return "Bút - viết";
-		case 2:
-			return "Dụng cụ học sinh";
-		case 3:
-			return "Đụng cụ văn phòng";
-		case 4:
-			return "Dụng cụ vẽ";
-		case 5:
-			return "Sản phẩm về giấy";
-		case 6:
-			return "Sản phẩm khác";
-		}
-		return null;
-	}
-
 	// Variables declaration - do not modify//GEN-BEGIN:variables
 	private javax.swing.JButton bnt_cancel;
 	private javax.swing.JButton btn_add;
